@@ -127,6 +127,15 @@ marker, because it returns lines rather than the file.
   have a trap. The harness moved to happy-dom (`issue #91`), adding 2 to 3 seconds to the suite,
   with parse5 as the lighter fallback. Open it before reconsidering happy-dom or picking another
   HTML parser.
+- **Activity Streams and how the Fediverse aggregates**
+  (`2026-11-26-activity-streams-and-how-the-fediverse-aggregates.md`) — AS2 is a vocabulary and
+  ActivityPub is a push-only transport that promises no acknowledgement, no ordering, no replay and
+  no history, with no authentication agreed at standardisation. The Fediverse has no aggregation
+  layer: catch-up is pull, bolted on in 2024-2025, and instance statistics are gathered by crawlers
+  polling `nodeinfo`. Open Badges 3.0 models an achievement and xAPI models a statistics feed; AS2
+  models neither. Open it before costing a page that aggregates a Person across the Brokered Apps,
+  before choosing how an application hands data to anything central, or when ActivityPub is proposed
+  by name.
 - **What stops a session**
   (`2026-11-27-what-stops-a-session.md`) — two hooks and a symlink, not the permission rules. Of 599
   stops in a month the note hook answered for 313, and only 84 of those opened a note;
