@@ -5,10 +5,9 @@ repositories. They run against the composition of ADR-0009, and they exist for o
 single application repository can make: **one sign-in, two applications, the same Person
 Identifier**.
 
-They are no longer optional. The spec used to commit to the Broker's HTTP surface and to treat
-end-to-end tests as a welcome extra; they are now a deliverable, because what is built is going to be
-judged by somebody clicking through it, and what somebody clicks through is worth having a machine
-click through first.
+They are a deliverable, not a welcome extra on top of the Broker's HTTP surface: what is built is
+going to be judged by somebody clicking through it, and what somebody clicks through is worth having a
+machine click through first.
 
 ## Considered Options
 
@@ -39,6 +38,3 @@ discovery document, the tokens, the error responses. The end-to-end seam asserts
 can see: the pages, the redirects between applications, the absence of a second sign-in. A Person
 Identifier is read where an application already exposes it, never from the Broker's database and
 never from an application's.
-
-**The cut list changes.** End-to-end tests headed the list of things to drop if time ran short. They
-no longer do, and the spec says so.

@@ -1,7 +1,7 @@
 # The documentation is written in English
 
 Everything this repository keeps as a record is written in **English**: ADRs, the glossary, specs,
-the agent docs, learning artifacts, issue and pull request bodies, and commit messages. The
+the agent docs, the orientation docs, issue and pull request bodies, and commit messages. The
 gitignored operational notes under `docs/private/` are held to the same rule, so that a conclusion
 can move from them into a public document without being rewritten first.
 
@@ -62,11 +62,6 @@ from this is in `docs/agents/external-repos.md`.
 The Veridas consultation (`docs/notes/veridas-technical-questions.md`) was sent in Spanish before
 this decision. It is kept as the English translation of what was sent, with a note saying so: the
 document is frozen, and an answer arriving in Spanish will be recorded the same way.
-
-The two learning artifacts published before this decision were translated and republished at their
-existing URLs, so the links already shared with the team still resolve. Translating them fixed only
-the language: the first one's third figure still contradicts ADR-0004, which is what issue #20 is
-for, and nothing in a learning artifact decides anything either way.
 
 Nothing here claims the English will be good. A clumsy English sentence that says the right thing is
 the expected output and is not worth a round trip to fix.

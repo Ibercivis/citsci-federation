@@ -24,9 +24,8 @@ context window. A short file that points at the spec costs a reader once; a page
 spec costs them twice and then disagrees with it. Keeping explainers in the repository is what makes
 their length something a reviewer can see and object to.
 
-This supersedes the *learning artifacts* practice, which ADR-0008 named among the documents written
-in English. The language rule is unaffected: orientation docs are written in English like everything
-else.
+This supersedes the *learning artifacts* practice. The language rule is unaffected: orientation docs
+are written in English like everything else (ADR-0008).
 
 ## Considered Options
 
