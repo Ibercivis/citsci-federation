@@ -9,7 +9,7 @@ driving one through its cases.
 A hook reads **a JSON payload on stdin** — the tool call, its input, the session's directory —
 and answers on two channels.
 
-**The exit status**, which is the only one that can refuse:
+**The exit status**, the blunter of the two ways to refuse:
 
 | exit | what the harness does |
 | --- | --- |
@@ -27,12 +27,16 @@ nothing at all, and the hooks wired to them return 0 whatever happens: a sync or
 wrong says so and carries on, because a hook that interrupts a session over its own bad day is a
 hook somebody switches off.
 
-**JSON on stdout**, which is how a hook says anything richer than yes or no — and the channel the
-exit status cannot reach. `hookSpecificOutput.permissionDecision` answers `"ask"`, which forces a
-permission prompt instead of deciding for the person; `systemMessage` tells them something without
-touching the call at all. Exit 0 alongside it: the status is not the answer here, the payload is.
-`ask-before-reading-a-note.sh` needs the first, `claim-issue.sh` the second, and neither could be
-written with exit statuses alone.
+**JSON on stdout**, which is how a hook says anything richer than yes or no.
+`hookSpecificOutput.permissionDecision` answers `"ask"`, which forces a permission prompt instead of
+deciding for the person, or `"deny"`, which refuses the call; `systemMessage` tells them something
+without touching the call at all. Exit 0 alongside it: the status is not the answer here, the
+payload is.
+
+`"deny"` and exit `2` both refuse, and both hand the agent the reason, so the choice between them is
+how it reads: a decision the project made, or a hook that fell over.
+`require-note-on-purpose.sh` takes the first. `"ask"` and `systemMessage` have no exit status at
+all — `claim-issue.sh` needs the second.
 
 ## Writing a new one
 
