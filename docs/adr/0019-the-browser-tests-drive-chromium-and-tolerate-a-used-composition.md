@@ -1,0 +1,57 @@
+# The browser tests drive Chromium from Vitest and tolerate a used composition
+
+The browser tests of ADR-0010 (seam 3 in the spec) drive a real Chromium through the `playwright`
+library, from Vitest, against a running Brokered Composition. They run on the host, from `pnpm
+test:browser`, under `tests/browser/` and their own Vitest config. `pnpm test` never reaches them.
+
+They never reset the composition and never need it fresh. Every assertion holds on a composition
+somebody has already signed into, by hand or by a previous run.
+
+## How they drive a browser
+
+- **The `playwright` library, not `@playwright/test`.** One runner and one assertion style for the
+  whole repository. The runner's fixtures, retries and parallel workers buy nothing here: the cases
+  share one composition and must not interleave.
+- **On the host, not in a container.** Every address is a `*.localhost` hostname, which a browser
+  resolves to its own loopback. Inside a container that loopback is not the proxy's.
+- **Chromium only.** The claim is about the composition, not about browsers.
+- **Apart from `pnpm test`.** The suite needs a Broker and nothing else, and CI starts only that. The
+  browser tests need every application up. Mixing them would turn every Broker-only run into a run
+  that skips or fails for an absent application.
+
+## What they may rest on
+
+The seed commands refuse a database holding an account they did not create, and the first sign-in
+through the Broker writes one. So a composition can be seeded once, and these tests cannot own a
+fresh one without `pnpm apps:reset` on every run. That costs minutes and destroys whatever somebody
+is clicking through by hand.
+
+They tolerate it instead:
+
+- **The Person is named.** The `demo` Identity the testing realm declares, never "the only account
+  there". Each pre-Broker account is a named seeded account.
+- **Identifiers are compared with each other, never with a stored value.** Two applications showing
+  the same Person Identifier is the claim. Which identifier it is does not matter.
+- **Consent is optional.** The Broker asks once per Person and application, and an application may
+  ask for its own terms on a first arrival. A run accepts either when asked and passes when it is not.
+- **"Not asked to sign in again" means no password field.** A consent screen on the way into the
+  second application is not a second sign-in. A password field on the Broker's host is one.
+- **A fresh browser context per case.** The Broker's session lives in the browser, so the first
+  sign-in of a case is always a real one.
+
+The same rules make the tests pointable at a public address. Every address, the Person and each
+seeded account are read from the environment, with the composition's values as defaults.
+
+## Considered Options
+
+- **Reset before every run.** Rejected for the reasons above. It would also hide a regression that
+  shows only on a second arrival, which is the arrival a Person makes most often.
+- **`@playwright/test` as a second runner.** Rejected: two configs, two report formats and two ways
+  to skip a case, for fixtures this repository does not need.
+- **The fetch-based harness of `tests/brokered-app.ts`.** It runs no JavaScript, and Geonity's and
+  OpenRed's sign-in and registration pages exist only once JavaScript has run.
+
+## What would change this
+
+A claim that holds only on an empty composition. That claim needs a reset made part of `pnpm
+test:browser`, not a reset assumed by one case.
