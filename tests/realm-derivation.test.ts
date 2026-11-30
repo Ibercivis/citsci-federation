@@ -158,6 +158,40 @@ describe("deriving the realm Keycloak imports", () => {
   });
 });
 
+/** A declaration whose imitation of `github` runs through `providerId`, which
+ *  is the one thing the cases below vary. */
+const imitatingGitHubThrough = (providerId: string) =>
+  derive(
+    "testing",
+    {
+      base: {
+        ...BASE,
+        identityProviders: [{ alias: "github", providerId: "github" }],
+      },
+      testing: {
+        identityProviders: [
+          { alias: "mock-identity-source-github", providerId },
+        ],
+      },
+      userProfile: PROFILE,
+    },
+    ISSUER,
+  );
+
+describe("refusing an imitation that proves nothing about the source it imitates", () => {
+  it("refuses one running through another provider than the source it imitates", () => {
+    expect(() => imitatingGitHubThrough("citsci-github")).toThrow(
+      '"mock-identity-source-github" imitates "github" but runs through ' +
+        '"citsci-github" where "github" runs through "github". An imitation ' +
+        "proves nothing about a launch source it does not share a provider with.",
+    );
+  });
+
+  it("builds one that shares the provider", () => {
+    expect(() => imitatingGitHubThrough("github")).not.toThrow();
+  });
+});
+
 /** A declaration whose base declares flows, which only these cases and the
  *  real one do. */
 const declaringFlows = (authenticationFlows: unknown[]) => ({

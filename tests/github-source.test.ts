@@ -21,7 +21,10 @@ import {
  * GitHub is not an OpenID provider, so it sends no `email_verified`. Keycloak's
  * own GitHub provider takes the primary address and never reads the `verified`
  * beside it. These cases arrive through the Mock Identity Source's GitHub
- * imitation, which serves that list the way GitHub does.
+ * imitation, which serves that list the way GitHub does. What they prove
+ * reaches the launch source — the one a Person presses, which no case here can
+ * sign in through — only while both run through one provider, and `derive.ts`
+ * refuses a realm where they do not.
  *
  * Each case uses an address of its own: the suite shares one Broker, and a
  * Person outlives the case that created them. A case that finishes a sign-in

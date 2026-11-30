@@ -68,8 +68,48 @@ export function derive(
     }
   }
   checkFlows(realm);
+  checkImitations(realm);
   realm["components"] = userProfileComponent(declaration.userProfile);
   return realm;
+}
+
+/** The prefix every Mock Identity Source alias carries. What follows it names
+ *  the launch source the imitation stands in for, where it imitates one. */
+const IMITATION_PREFIX = "mock-identity-source-";
+
+/**
+ * An imitation runs through the provider of the source it imitates.
+ *
+ * `mock-identity-source-github` imitates `github`, and the GitHub cases reach
+ * that provider only through the imitation: no test can sign in through the
+ * launch source itself, which needs a real account. The shared `providerId` is
+ * the whole of what carries those cases onto the button a Person presses.
+ *
+ * Refused here because nothing downstream would say anything. Split the two
+ * ids and Keycloak imports two working sources, each passing its own cases,
+ * while the button goes back to stock Keycloak — which is what issue #145
+ * closed and issue #225 found reopened.
+ */
+function checkImitations(realm: Realm): void {
+  const providers = (realm["identityProviders"] ?? []) as ReadonlyArray<{
+    alias: string;
+    providerId: string;
+  }>;
+  const runsThrough = new Map(
+    providers.map(({ alias, providerId }) => [alias, providerId]),
+  );
+
+  for (const { alias, providerId } of providers) {
+    if (!alias.startsWith(IMITATION_PREFIX)) continue;
+    const imitated = alias.slice(IMITATION_PREFIX.length);
+    const theirs = runsThrough.get(imitated);
+    if (theirs === undefined || theirs === providerId) continue;
+    throw new Error(
+      `"${alias}" imitates "${imitated}" but runs through "${providerId}" ` +
+        `where "${imitated}" runs through "${theirs}". An imitation proves ` +
+        "nothing about a launch source it does not share a provider with.",
+    );
+  }
 }
 
 /** The base's entries with the layer's after them, refusing what "A layer
