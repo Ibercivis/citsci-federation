@@ -7,6 +7,7 @@ import {
 } from "./clients.ts";
 import {
   Browser,
+  type HtmlForm,
   type Landing,
   type Page,
   type Pkce,
@@ -22,19 +23,16 @@ import {
   verifyIdToken,
 } from "./brokered-app.ts";
 import { ISSUER, PERSON_IDENTIFIER } from "./broker.ts";
+import { linkMailedTo, mailCountTo } from "./mailbox.ts";
 import {
   A_PASSWORD,
   type Registering,
-  choosePassword,
+  choosePassword as chooseOnForm,
   freshAddress,
   offeredOnSignIn,
   openConfirmation,
-  pageAfter,
-  pastConsent,
-  register,
-  registrationForm,
+  register as registerAt,
 } from "./registering.ts";
-import { linkMailedTo, mailsTo } from "./mailbox.ts";
 import {
   AFFIRMING_SOURCE_A,
   AFFIRMING_SOURCE_B,
@@ -45,14 +43,53 @@ import {
  * The Local Credential (ADR-0005): an email address and a password the Broker
  * holds itself, for whoever has no other Identity Source to arrive through.
  *
- * The steps themselves live in `registering.ts`, because other suites need
- * them: the cases about the join need a registration nobody answers, and
- * `e2e/geonity-mobile-sign-in.test.ts` needs the Person at the end of them.
- * The **claims** about each step are here, and only here.
+ * The walk itself lives in `registering.ts`, because two other suites need
+ * it: the cases about the join need a registration nobody answers, and
+ * `way-back.test.ts` needs one finished in a second browser. What is here is
+ * what the credential is held to once the walk is done.
  *
  * Each case registers at an address of its own: the suite shares one Broker,
  * and a Person outlives the case that created them.
  */
+
+/** The Broker's registration form, reached from the sign-in page this suite's
+ *  client sent the Person to. */
+const registrationForm = () =>
+  offeredOnSignIn(CONFIDENTIAL_CLIENT, /register/i, "email", "registration");
+
+/** Registers at the address, and says where that left the Person. */
+async function register(
+  address: string,
+): Promise<Registering & { landing: Landing }> {
+  const registering = await registerAt(CONFIDENTIAL_CLIENT, address);
+  const landing = await follow(
+    registering.browser,
+    registering.response,
+    CONFIDENTIAL_CLIENT,
+  );
+  return { ...registering, landing };
+}
+
+/**
+ * Presses Yes on the consent page if that is where the Person is, and says
+ * where they came to rest. A Person who reaches the application this way was
+ * granted a sign-in; one left on any other page was not.
+ */
+async function pastConsent(
+  browser: Browser,
+  landing: Landing,
+): Promise<Landing> {
+  if (landing.at !== "a page") return landing;
+  const consent = formsOn(landing.page).find(
+    (form) => "accept" in form.controls,
+  );
+  if (!consent) return landing;
+  return follow(
+    browser,
+    await browser.postForm(consent.action, { ...consent.fields, accept: "" }),
+    CONFIDENTIAL_CLIENT,
+  );
+}
 
 /** The authorization code a landing carries, or null when the Person was
  *  sent back with none — or never sent back at all. */
@@ -60,6 +97,28 @@ const codeIn = (landing: Landing): string | null =>
   landing.at === "the application"
     ? new URL(landing.location).searchParams.get("code")
     : null;
+
+/** Follows the link the Broker mailed, and returns the form asking for a
+ *  password. `seen` is how many mails that address already held, for a case
+ *  that asked for a second one. */
+const confirmationForm = (browser: Browser, address: string, seen?: number) =>
+  openConfirmation(browser, CONFIDENTIAL_CLIENT, address, seen);
+
+/** Chooses a password on that form, and says where it left the Person. */
+async function choosePassword(
+  browser: Browser,
+  form: HtmlForm,
+  password: string,
+): Promise<Landing> {
+  return pastConsent(
+    browser,
+    await follow(
+      browser,
+      await chooseOnForm(browser, form, password),
+      CONFIDENTIAL_CLIENT,
+    ),
+  );
+}
 
 /**
  * Everything a Person does between registering and being signed in:
@@ -72,10 +131,8 @@ async function confirm(
   password = A_PASSWORD,
 ): Promise<Record<string, unknown>> {
   const { browser } = registering;
-  const form = await openConfirmation(CONFIDENTIAL_CLIENT, browser, address);
-  const code = codeIn(
-    await choosePassword(CONFIDENTIAL_CLIENT, browser, form, password),
-  );
+  const form = await confirmationForm(browser, address);
+  const code = codeIn(await choosePassword(browser, form, password));
   if (!code) {
     throw new Error("Confirming did not send the Person back signed in.");
   }
@@ -103,11 +160,10 @@ describe("registering a Local Credential", () => {
   it("grants nothing until the address is confirmed", async () => {
     const address = freshAddress();
 
-    const { browser, landing } = await register(CONFIDENTIAL_CLIENT, address);
+    const { browser, landing } = await register(address);
     // The Person goes back to the application that sent them, as if to try
     // again, without having opened the mail.
     const again = await pastConsent(
-      CONFIDENTIAL_CLIENT,
       browser,
       await follow(
         browser,
@@ -120,19 +176,14 @@ describe("registering a Local Credential", () => {
       ),
     );
 
-    expect(
-      codeIn(await pastConsent(CONFIDENTIAL_CLIENT, browser, landing)),
-    ).toBeNull();
+    expect(codeIn(await pastConsent(browser, landing))).toBeNull();
     expect(codeIn(again)).toBeNull();
   });
 
   it("signs the Person in once they confirm, as a Person Identifier", async () => {
     const address = freshAddress();
 
-    const claims = await confirm(
-      await register(CONFIDENTIAL_CLIENT, address),
-      address,
-    );
+    const claims = await confirm(await register(address), address);
 
     expect(claims.sub).toMatch(PERSON_IDENTIFIER);
     // The address a Brokered App is told about is the one the mail proved, and
@@ -152,7 +203,7 @@ describe.each(CLIENT_TYPES)(
   (_shape, client) => {
     it("finds the Person Identifier in the same places, among the same claims", async () => {
       const address = freshAddress();
-      await confirm(await register(CONFIDENTIAL_CLIENT, address), address);
+      await confirm(await register(address), address);
 
       const local = await everyPlace(client, signingIn(address));
       const delegated = await everyPlace(
@@ -175,15 +226,10 @@ describe.each(CLIENT_TYPES)(
 describe("the declared password policy", () => {
   it("refuses a password shorter than twelve characters", async () => {
     const address = freshAddress();
-    const { browser } = await register(CONFIDENTIAL_CLIENT, address);
-    const form = await openConfirmation(CONFIDENTIAL_CLIENT, browser, address);
+    const { browser } = await register(address);
+    const form = await confirmationForm(browser, address);
 
-    const landing = await choosePassword(
-      CONFIDENTIAL_CLIENT,
-      browser,
-      form,
-      "elevenchars",
-    );
+    const landing = await choosePassword(browser, form, "elevenchars");
 
     expect(codeIn(landing)).toBeNull();
     // Still asked for one, rather than turned away.
@@ -197,7 +243,7 @@ describe("the declared password policy", () => {
     const address = freshAddress();
 
     const claims = await confirm(
-      await register(CONFIDENTIAL_CLIENT, address),
+      await register(address),
       address,
       "aaaaaaaaaaaa",
     );
@@ -210,11 +256,7 @@ describe("the declared password policy", () => {
  *  password: somebody with a Local Credential to sign in with. */
 async function personWithALocalCredential(password = A_PASSWORD) {
   const address = freshAddress();
-  const claims = await confirm(
-    await register(CONFIDENTIAL_CLIENT, address),
-    address,
-    password,
-  );
+  const claims = await confirm(await register(address), address, password);
   return { address, sub: claims.sub };
 }
 
@@ -231,16 +273,13 @@ async function recover(address: string, password: string): Promise<void> {
     "recovery",
   );
 
-  const mailsAlreadyThere = await mailsTo(address);
+  const seen = await mailCountTo(address);
   await browser.postForm(ask.action, { ...ask.fields, username: address });
-  const chosen = await pageAfter(
-    CONFIDENTIAL_CLIENT,
+  await choosePassword(
     browser,
-    await browser.get(await linkMailedTo(address, mailsAlreadyThere)),
+    await confirmationForm(browser, address, seen),
+    password,
   );
-  const form = formsOn(chosen).find((each) => "password-new" in each.fields);
-  if (!form) throw new Error("The recovery link asked for no password.");
-  await choosePassword(CONFIDENTIAL_CLIENT, browser, form, password);
 }
 
 describe("recovering a forgotten password", () => {

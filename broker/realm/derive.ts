@@ -102,6 +102,12 @@ interface BrokeredApp {
    *  Composition (ADR-0019), which is a different sentence and not this one
    *  with another repository in it. */
   description: string;
+  /** Where Keycloak's own pages send a Person back to the application, and
+   *  the only place they look for it (`issue #257`). Verbatim for the same
+   *  reason as the URIs below: LostAtNight is served at its own address where
+   *  the other three have a web app in front of the API, so the name of the
+   *  variable does not follow from the prefix. */
+  baseUrl: string;
   /** Verbatim, never composed. LostAtNight's is a wildcard namespace under
    *  its own address where the other three are one callback page under a web
    *  app's, so neither the path nor the name of the variable follows from the
@@ -132,6 +138,7 @@ function brokeredAppClient({
   prefix,
   name,
   description,
+  baseUrl,
   redirectUris,
 }: BrokeredApp): Realm {
   const clientId = `\${${prefix}_CLIENT_ID}`;
@@ -147,6 +154,7 @@ function brokeredAppClient({
     directAccessGrantsEnabled: false,
     serviceAccountsEnabled: false,
     consentRequired: true,
+    baseUrl,
     redirectUris: [...redirectUris],
     webOrigins: [],
     attributes: { "pkce.code.challenge.method": "S256" },

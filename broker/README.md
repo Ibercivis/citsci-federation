@@ -187,17 +187,19 @@ and substituted into the realm by the import, so the Broker and the application
 are told the same three values from one declaration. The application reads them
 as configuration (ADR-0001) and holds none of them in its code.
 
-**Declared once, as the four values that differ.** These clients are identical
+**Declared once, as the five values that differ.** These clients are identical
 but for the env-var prefix the three values above are read under, the `name` and
-the `description` the consent screen shows, and the `redirectUris`. So the base
-declares each application as an entry of `brokeredApps` carrying those four, and
-`realm/derive.ts` assembles the client: confidential, code flow with PKCE,
-consent required, the two Person Identifier mappers and an audience of its own.
-Integrating an application is one entry here and three names in `.env`.
+the `description` the consent screen shows, the `baseUrl` a Person is sent back
+to, and the `redirectUris`. So the base declares each application as an entry of
+`brokeredApps` carrying those five, and `realm/derive.ts` assembles the client:
+confidential, code flow with PKCE, consent required, the two Person Identifier
+mappers and an audience of its own. Integrating an application is one entry here
+and three names in `.env`.
 
-The description and the redirect URIs are **verbatim**, never composed from the
-prefix. What is below is why neither follows from it, and a template that
-assumed either would be wrong about an application already registered.
+The description, the base address and the redirect URIs are **verbatim**, never
+composed from the prefix. What is below is why none of them follows from it, and
+a template that assumed any would be wrong about an application already
+registered.
 
 **Not one per application `compose.apps.yaml` brings up.** Three of the four
 are in the Brokered Composition and CitSciSort is not (ADR-0019): it is
@@ -254,6 +256,20 @@ An unset name survives the import as the literal `${NAME}`, so a client whose
 secret is that string is the signature of a missing variable rather than of a
 mistake in this file. `compose.yaml` passes the three of each, and fails to
 start if `.env` declares none of them.
+
+### A base address on every client, so a Person can get back
+
+`baseUrl` is the only place Keycloak's pages find the way back to an
+application. `error.ftl` has no other source at all, and `info.ftl` falls
+through to it whenever the page was opened from a mail rather than in the
+browser the dialogue is in. A client without one strands whoever registers in
+one browser and confirms the address in another: the Person is complete at the
+Broker, the application has no account for them, and the page they are left on
+tells them to click a link it has not rendered (`issue #257`).
+
+So every client declares one, the stand-ins and `misconfigured-client`
+included — what that one is careless about is the flows it enables.
+`tests/way-back.test.ts` walks them all.
 
 ### Code flow only, for every client
 

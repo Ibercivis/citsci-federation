@@ -24,6 +24,7 @@ import { configured } from "./broker.ts";
 /** The parts of the realm the readers below look at. */
 interface ImportedRealm {
   identityProviders?: ReadonlyArray<RealmProvider>;
+  clients?: ReadonlyArray<Partial<DeclaredClient>>;
 }
 
 /** One `identityProviders` entry, as the realm holds it. */
@@ -154,6 +155,37 @@ export function declaredClients(layer: Layer): ReadonlyArray<DeclaredClient> {
     description: client.description ?? "",
     redirectUris: client.redirectUris ?? [],
   }));
+}
+
+/**
+ * Every client this Broker was built with, in declaration order.
+ *
+ * A different question from `declaredClients` above, which answers what one
+ * layer declares whatever the mode is. This one answers what the Broker a case
+ * is driving actually holds, so a case that walks it is asking for clients it
+ * can reach: a testing-layer stand-in is not in a `production` Broker, and
+ * walking one there would ask about a client it has never heard of.
+ *
+ * Which layers a mode is built from stays `derive.ts`'s to know, which is why
+ * this reads the derived realm rather than composing the layers itself.
+ */
+export function registeredClients(): ReadonlyArray<DeclaredClient> {
+  return (realm.clients ?? []).map((client) => {
+    const clientId = client.clientId ?? "";
+    if (!client.redirectUris?.length) {
+      throw new Error(
+        `The realm gives ${clientId} no redirect URI, so nothing it asks for ` +
+          "can be granted. Either the client lost it, or Keycloak moved where " +
+          "it lives.",
+      );
+    }
+    return {
+      clientId,
+      name: client.name ?? "",
+      description: client.description ?? "",
+      redirectUris: client.redirectUris,
+    };
+  });
 }
 
 /**
