@@ -42,6 +42,9 @@ export interface BrokeredApp {
   /** Signs in the way it did before the Broker, with an address and a
    *  password at the application's own form (ADR-0007). */
   existingAccount: ExistingAccount;
+  /** Uses the application the way it allows without an account, and returns
+   *  once the page shows what an anonymous visitor came for (ADR-0006). */
+  useAnonymously(page: Page): Promise<void>;
   /** Back from the Broker: finishes whatever the application asks of a
    *  Person on arrival that is not a sign-in, and returns once they are in. */
   arrive(page: Page): Promise<void>;
@@ -73,6 +76,12 @@ export const LOSTATNIGHT: BrokeredApp = {
     ),
   },
 
+  async useAnonymously(page) {
+    // A photo to georeference, offered to whoever opens the task page.
+    await page.goto(`${this.base}/gettask`);
+    await page.getByText("You're participating anonymously").waitFor();
+  },
+
   async arrive(page) {
     // Nothing of its own to ask: the callback signs the Person in and
     // redirects to the home page.
@@ -102,6 +111,37 @@ export const GEONITY: BrokeredApp = {
     email: setting("GEONITY_EXISTING_EMAIL", "ada@geonity.invalid"),
     password: setting("GEONITY_EXISTING_PASSWORD", "devpass12345"),
     shownAs: setting("GEONITY_EXISTING_SHOWN_AS", "Ada Monegros"),
+  },
+
+  async useAnonymously(page) {
+    // A project's public map, which its stewards share as a link. Which
+    // projects have one is read from the public project list, the same
+    // anonymous request any visitor's browser could make.
+    const url = `${configured("GEONITY_API_BASE_URL")}/api/project/`;
+    const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });
+    if (!response.ok) {
+      throw new Error(
+        `The project list at ${url} answered ${response.status}.`,
+      );
+    }
+    const body: unknown = await response.json();
+    if (!Array.isArray(body)) {
+      throw new Error(`The project list at ${url} is not a list.`);
+    }
+    const shared = body.find(
+      (project: unknown): project is { id: number; name: string } =>
+        typeof project === "object" &&
+        project !== null &&
+        "public_map" in project &&
+        project.public_map === true &&
+        "id" in project &&
+        typeof project.id === "number" &&
+        "name" in project &&
+        typeof project.name === "string",
+    );
+    if (!shared) throw new Error(`No project at ${url} has a public map.`);
+    await page.goto(`${this.base}/map/${shared.id}`);
+    await page.getByText(shared.name).first().waitFor();
   },
 
   async arrive(page) {
