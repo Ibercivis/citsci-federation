@@ -1,7 +1,9 @@
 # Research Notes
 
 Each note opens with its verdict and a "read on only if" line. Take the verdict from here; open a
-note only when one of its branches is yours.
+note only when one of its branches is yours. A hook refuses a reader aimed at a note, so
+opening one is deliberate: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` needs no
+marker, because it returns lines rather than the file.
 
 - **AUTHENIX** (`authenix-research.md`) — rejected as our Broker: it mints the subject identifier
   per identity, has no Person, no local credential, no SLA, and its funding ends 31 Dec 2026. Open it
@@ -138,3 +140,12 @@ note only when one of its branches is yours.
   `config --format json` has two renderers that disagree. Open it before reconsidering `include:`
   for `compose.apps.yaml`, before building the drift check, or before moving the Compose pin in
   `.github/workflows/ci.yaml`, whose own floor is higher than this note's.
+- **What a Brokered App receives about an address**
+  (`2026-11-30-what-a-brokered-app-receives-about-an-address.md`) — no authentication flow emits
+  `email_verified: false`: nine paths driven, every one that reached an application carried `true` in
+  all four places, and every path at an address nobody affirmed stopped before a code was issued. The
+  **refresh grant** does emit `false`, because no required action stands in front of it — so an
+  application-side check at sign-in covers a case no flow can produce and misses the one path that
+  can. The Person's own `UPDATE_EMAIL` does not flip the flag; an administrator's write does, and
+  `issue #148`'s own fix would. Open it before deciding what a Brokered App checks about an arriving
+  address (`issue #119`), or before costing that fix.
