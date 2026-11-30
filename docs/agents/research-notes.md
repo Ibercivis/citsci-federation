@@ -130,4 +130,4 @@ note only when one of its branches is yours.
   file's `include:` nor its `.env`. Compose ships no diff, `config --hash` is blind to `build`, and
   `config --format json` has two renderers that disagree. Open it before reconsidering `include:`
   for `compose.apps.yaml`, before building the drift check, or before moving the Compose pin in
-  `.github/workflows/ci.yaml` below v5.0.0.
+  `.github/workflows/ci.yaml`, whose own floor is higher than this note's.

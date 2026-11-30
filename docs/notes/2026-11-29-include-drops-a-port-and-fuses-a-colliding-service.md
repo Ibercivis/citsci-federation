@@ -16,7 +16,7 @@ is blind to `build`.
 
 **Read on only if** you are reconsidering `include:` for `compose.apps.yaml`, building the drift
 check `issue #98` lists, choosing what `docker compose config` flags a check should run, or moving
-the Compose pin in `.github/workflows/ci.yaml` below v5.0.0.
+the Compose pin in `.github/workflows/ci.yaml`.
 
 ## Removing a field from an included file
 
@@ -142,18 +142,21 @@ built — `config` never builds, and an unreachable context is not its business.
 variable, not only the first. `--resolve-image-digests` is the only flag that needs the network,
 and it rewrites the reference to `docker.io/library/<name>:<tag>@sha256:…`.
 
-`include:` is always expanded and the key deleted from the model; no CLI flag skips it, only
-`publish` does internally. A check could not read our declarations and an included file's apart.
+`include:` is always expanded and the key deleted from the model; no CLI flag skips it, and the
+loader option that does is set only by `publish` and by the `extends` base loader. A check could
+not read our declarations and an included file's apart.
 
 ## Versions
 
 Measured on Compose v5.5.0 (compose-go v2.14.0) against Docker Engine 29.8.2.
-`.github/workflows/ci.yaml` pins v5.5.0 in both jobs, for a reason of its own.
+`.github/workflows/ci.yaml` pins v5.5.0 in both jobs, and its floor is higher than this note's:
+below 5.5.0 `config --hash` does not resolve a service's `env_file` while container creation does
+(docker/compose#14001), which is what `issue #29` reads.
 
 Everything above holds from **Compose v5.0.0** (2 December 2025, compose-go v2.10.0). Below it an
 include whose service name the including file also declares fails outright with `services.<name>
-conflicts with imported resource`, and no `!reset` reaches it. The runner's own 5.1.3 is above
-that line.
+conflicts with imported resource`, and no `!reset` reaches it. The runner's own 5.1.3 clears that
+line, and not the pin's.
 
 The newest release read was v5.8.1 (27 November 2026, compose-go v2.17.0). `importResource` is
 unchanged there but for a `reflect.DeepEqual` short-circuit when one resource arrives twice through
