@@ -29,6 +29,10 @@ won.
 - **What it verifies**, and what it does not. A server-rendered application that takes the identity
   from `userinfo` over the back channel verifies no signature; say so rather than citing the
   criterion.
+- **What it does with the address the Broker sends**: takes it, and name the setting that makes the
+  library take it. The address was affirmed by the arriving Identity's source or confirmed by the
+  Broker (ADR-0004), so an application that checks it again, or confirms it a second time, is
+  writing code for a case no flow produces.
 - **What the integration did not change**: the sign-in that already existed, and what anonymous use
   allows. Both measured, not assumed (ADR-0006, ADR-0007).
 - **Who checks by hand the part the Broker cannot see** — registration being closed, above all.

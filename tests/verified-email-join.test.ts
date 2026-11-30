@@ -7,6 +7,7 @@ import {
   Browser,
   attempt,
   authenticate,
+  everyPlace,
   follow,
   userinfo,
 } from "./brokered-app.ts";
@@ -679,5 +680,60 @@ describe("a Person is never created at an address nobody affirmed", () => {
     });
 
     expect(claims.sub).toMatch(PERSON_IDENTIFIER);
+  });
+});
+
+/**
+ * ADR-0004's guarantee, asserted where a Brokered App actually reads it rather
+ * than where the Broker decides it: the address on a token was affirmed by the
+ * arriving source or confirmed by the Broker. Every case above holds the
+ * negative — an arrival nobody affirmed is stopped before a code exists — and
+ * none of them reads what a flow that does finish hands over. `issue #119`
+ * decided that no application checks this for itself, which leaves these cases
+ * as the whole of what holds the promise it is told to rely on.
+ *
+ * **The title is the half this covers.** No required action is evaluated on a
+ * refresh, so a refresh carries whatever the Person's stored flag says, `false`
+ * included (`issue #255`). Nothing here asserts anything about one, and a case
+ * named for the Broker never sending `false` would be claiming it did.
+ */
+describe("no authentication flow hands a Brokered App an address nobody affirmed", () => {
+  it("affirms an address its own source affirmed, in every place", async () => {
+    const newcomer = aNewcomerWhoseAddressIsAffirmed();
+
+    const { places } = await everyPlace(
+      CONFIDENTIAL_CLIENT,
+      newcomer.through(AFFIRMING_SOURCE_A),
+    );
+
+    for (const [place, body] of places) {
+      expect(body.email, `email in ${place}`).toBe(newcomer.address);
+      expect(body.email_verified, `email_verified in ${place}`).toBe(true);
+    }
+  });
+
+  it("affirms an address the Broker confirmed itself, in every place", async () => {
+    // The other way an address becomes affirmed, and the one `issue #119` was
+    // opened about: nobody affirmed what arrived, so the Person holds no
+    // address at all until they answer the Broker's own mail.
+    const address = `${randomUUID()}@affirmed-by-the-broker.test`;
+    const browser = new Browser();
+    const newcomer = aNewcomerArriving(SOURCE_AFFIRMING_NOTHING, address);
+    const held = await attempt(CONFIDENTIAL_CLIENT, { browser, ...newcomer });
+    expect(held.outcome).toBe("refused-in-the-browser");
+    await follow(
+      browser,
+      await browser.get(await linkMailedTo(address)),
+      CONFIDENTIAL_CLIENT,
+    );
+
+    const { places } = await everyPlace(CONFIDENTIAL_CLIENT, {
+      as: newcomer.as,
+    });
+
+    for (const [place, body] of places) {
+      expect(body.email, `email in ${place}`).toBe(address);
+      expect(body.email_verified, `email_verified in ${place}`).toBe(true);
+    }
   });
 });
