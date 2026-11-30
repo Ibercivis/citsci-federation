@@ -113,6 +113,7 @@ passes "a script written out with the string inside" "$(command_payload \
   "cat > p.py <<'PY'" \
   'if "docs/notes" in arg: pass' \
   'PY')"
+# shellcheck disable=SC2016  # the body must reach the hook unexpanded
 passes "a script whose body opens a note in a subshell" "$(command_payload \
   'cat > report.sh <<SH' \
   'body=$(cat docs/notes/x.md)' \

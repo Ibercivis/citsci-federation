@@ -2,10 +2,10 @@
 # Research notes are opened on purpose, never in passing.
 #
 # `docs/agents/research-notes.md` keeps a verdict per note and says to take it
-# from there, opening a note "only when one of its branches is yours"; the
-# `deferred/` rule in `AGENTS.md` says not to read those at all unless the task
-# at hand is that topic. Both are prose, and prose did not hold: one session
-# read all four notes with those two lines in its context.
+# from there rather than from the note; the `deferred/` rule in `AGENTS.md` says
+# not to read those at all unless the task at hand is that topic. Both are
+# prose, and prose did not hold: one session read all four notes with those two
+# lines in its context.
 #
 # What it guards is context, not safety.
 #
