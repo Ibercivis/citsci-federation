@@ -150,3 +150,32 @@ before the mail is answered, so a registration nobody confirmed still absorbs a 
 arrival at it. That is not a takeover — the Person it makes holds no credential and no way to set one
 without the mailbox — and `issue #148` owns it. Until it is closed, nothing may assume that the
 address a Person holds was affirmed by anybody.
+
+## What a Brokered App does with the address it receives
+
+**Nothing.** An address on a token the Broker issues was affirmed by the arriving Identity's own
+source or confirmed by the Broker itself, and an application that checks it again buys nothing: an
+arrival the Broker cannot affirm is stopped before an authorization code exists, so no
+authentication flow hands one over to be checked.
+`docs/notes/2026-11-30-what-a-brokered-app-receives-about-an-address.md` drove nine paths and read
+all four places an application can read a Person from.
+
+The rule is written here rather than left to be inferred, because the opposite spelling has a cost
+and nothing to show for it. A check in each application's social-login path is hand-written code in
+every one of them, which ADR-0016 reads as evidence against a rule, guarding a case no flow
+produces (`issue #119`). So an application configures its library to take the Broker's word —
+`django-allauth`'s `SOCIALACCOUNT_EMAIL_VERIFICATION`, where that is the shape — and sends no
+confirmation of its own. The setting is global in that library rather than per provider, so an
+application that has it off for one source has it off for ours.
+
+**This is not ADR-0018's local guard, which stays.** That guard reads the application's own account
+rows before an existing account is linked, and the Broker can neither see them nor hold them. What
+is refused here is an application re-checking the Broker's own claim; what ADR-0018 requires is the
+half only the application has.
+
+**Two halves of the guarantee are open.** The paragraph above has the first, the Broker's own
+registration (`issue #148`). The second is `issue #255`: no required action is evaluated on a
+refresh, so a refresh carries whatever the Person's stored flag says, `false` included, on a path no
+authentication flow passes through. Until that is closed, nothing may read `email_verified` per
+request — which is a condition on reading the claim, not a reason for an application to check
+anything at sign-in.

@@ -49,12 +49,20 @@ describe("a GitHub Identity whose primary address GitHub verified", () => {
   });
 
   it("is a Person straight away at an address nobody holds", async () => {
+    const newcomer = aGitHubNewcomer("verified");
+
     const { claims } = await authenticate(
       CONFIDENTIAL_CLIENT,
-      aGitHubNewcomer("verified").arriving(),
+      newcomer.arriving(),
     );
 
     expect(claims.sub).toMatch(PERSON_IDENTIFIER);
+    // GitHub sends no `email_verified` of its own, so the `true` a Brokered App
+    // reads here is the verdict our provider took off the email list.
+    expect(claims).toMatchObject({
+      email: newcomer.address,
+      email_verified: true,
+    });
   });
 });
 

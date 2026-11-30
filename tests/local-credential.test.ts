@@ -249,6 +249,10 @@ describe("registering a Local Credential", () => {
     const claims = await confirm(await register(address), address);
 
     expect(claims.sub).toMatch(PERSON_IDENTIFIER);
+    // The address a Brokered App is told about is the one the mail proved, and
+    // it arrives affirmed: a registration nobody answered reaches no
+    // application at all, which is what `issue #148` leaves standing.
+    expect(claims).toMatchObject({ email: address, email_verified: true });
   });
 });
 

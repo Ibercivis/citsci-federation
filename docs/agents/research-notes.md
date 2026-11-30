@@ -147,5 +147,7 @@ marker, because it returns lines rather than the file.
   **refresh grant** does emit `false`, because no required action stands in front of it — so an
   application-side check at sign-in covers a case no flow can produce and misses the one path that
   can. The Person's own `UPDATE_EMAIL` does not flip the flag; an administrator's write does, and
-  `issue #148`'s own fix would. Open it before deciding what a Brokered App checks about an arriving
-  address (`issue #119`), or before costing that fix.
+  `issue #148`'s own fix would. It also measured where answering #148's mail leaves the genuine
+  holder: on an `UPDATE_PASSWORD` inherited from the abandoned registration. `issue #119` is decided
+  on this and ADR-0004 carries the rule; open the note before costing `issue #255`, before costing
+  #148's fix, or before anything reads `email_verified` per request.
