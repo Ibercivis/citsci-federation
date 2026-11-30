@@ -107,12 +107,11 @@ export async function navigating(
   page: Page,
   action: () => Promise<void>,
 ): Promise<void> {
-  const navigated = page.waitForEvent("framenavigated", {
-    predicate: (frame) => frame === page.mainFrame(),
-  });
+  // The address rather than a navigation event: a single-page app changes its
+  // own address without leaving, and that is not the page being left.
+  const before = page.url();
   await action();
-  await navigated;
-  await page.waitForLoadState();
+  await page.waitForURL((url) => url.href !== before);
 }
 
 /** What the Broker asked for between an application sending a Person off and

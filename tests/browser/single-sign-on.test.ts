@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Browser } from "playwright";
 import { PERSON_IDENTIFIER } from "../broker.ts";
-import { SINGLE_SIGN_ON } from "./apps.ts";
+import { SINGLE_SIGN_ON, sendToTheBroker } from "./apps.ts";
 import {
   PERSON,
   claim,
@@ -41,7 +41,7 @@ describe("One sign-in, two applications", () => {
       const first = await claim(
         `story 14: a Person signs in at ${FIRST.name} through the Broker`,
         async () => {
-          await FIRST.sendToTheBroker(page);
+          await sendToTheBroker(page, FIRST);
           const broker = await throughTheBroker(page, PERSON);
           // A fresh browser holds no Broker session, so this sign-in is a
           // real one. Without it the second arrival below would prove nothing.
@@ -54,7 +54,7 @@ describe("One sign-in, two applications", () => {
       const second = await claim(
         `story 14: the Person arrives at ${SECOND.name} without signing in again`,
         async () => {
-          await SECOND.sendToTheBroker(page);
+          await sendToTheBroker(page, SECOND);
           // No Person given: a sign-in form on the way fails right there.
           await throughTheBroker(page);
           await SECOND.arrive(page);
