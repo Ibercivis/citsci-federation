@@ -544,7 +544,9 @@ second Identity arrives. One source cannot stage either half of it.
   `${MOCK_IDENTITY_SOURCE_ISSUER}/github`, through the same provider with
   `trustEmail` on, as `github` is in the base. The same one on purpose: it is
   what carries what those cases prove onto the launch button, which no test can
-  sign in through. It is not an OpenID source:
+  sign in through. `derive.ts` refuses a realm that splits the two, because
+  nothing further on would: two working sources import, and the cases stay
+  green while the button serves stock Keycloak again. It is not an OpenID source:
   what it says about an address is the `verified` field of its `/user/emails`
   list (`mock-identity-source/README.md`).
 - **Userinfo is on**, because the reported advisory this source exists to

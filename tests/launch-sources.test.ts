@@ -26,16 +26,23 @@ import { declaredSource } from "./realm.ts";
  */
 
 /**
+ * `mark` is the file the button is expected to draw, written here rather than
+ * read off the realm. The theme picks the file by the provider id, so a case
+ * reading that id asks only that the theme did what the realm told it: a realm
+ * naming some other source Keycloak ships a mark for would draw that source's
+ * mark on this button and pass. Stated here, the case says what a Person is
+ * supposed to see.
+ *
  * `darkMark` is the theme's list, not ours: `keycloak.v2` ships a second mark
  * for a dark page for GitHub, Instagram and Twitter, and one file for every
- * other source it knows. It picks both by provider id, never by the alias,
- * which is why these cases read the id from the realm.
+ * other source it knows.
  */
 const LAUNCH_SOURCES = [
   {
     alias: "google",
     authorize: "https://accounts.google.com/o/oauth2/v2/auth",
     scope: "openid email",
+    mark: "google",
     /** The challenge method the Broker sends this source, or `null` for one
      *  that takes none. GitHub's OAuth has no PKCE, so what is worth holding
      *  there is the parameter's absence: it is what would notice a challenge
@@ -47,6 +54,7 @@ const LAUNCH_SOURCES = [
     alias: "github",
     authorize: "https://github.com/login/oauth/authorize",
     scope: "user:email",
+    mark: "github",
     pkceMethod: null,
     darkMark: true,
   },
@@ -93,8 +101,8 @@ async function requestSentTo(name: string): Promise<URL> {
 
 describe.each(LAUNCH_SOURCES)(
   "the $alias button",
-  ({ alias, authorize, scope, pkceMethod, darkMark }) => {
-    const { name, providerId } = declaredSource(alias);
+  ({ alias, authorize, scope, pkceMethod, mark, darkMark }) => {
+    const { name } = declaredSource(alias);
 
     it("sends the Person to the source's own authorization page", async () => {
       const request = await requestSentTo(name);
@@ -129,23 +137,23 @@ describe.each(LAUNCH_SOURCES)(
       const { page } = await signInPage();
       const { drawn } = marksOn(page, alias);
 
-      expect(drawn).toContain(`img/social/${providerId}.svg`);
+      expect(drawn).toContain(`img/social/${mark}.svg`);
       expect(drawn).not.toContain("img/social/default");
     });
 
-    it("offers a dark page the mark made for one, where there is one", async () => {
+    it("offers a dark page a mark of its own, where the theme has one", async () => {
       const { page } = await signInPage();
       const { drawn, offered } = marksOn(page, alias);
+      const dark = offered["(prefers-color-scheme: dark)"];
 
-      // Which mark goes with which scheme, and not merely that both are
-      // named: the pair wired the other way round would satisfy their
-      // presence alone. A source the theme ships one mark for is held here
-      // too, at the nothing it offers a dark page, because a case that did
-      // not run would report that green whichever way the theme moved.
-      expect(drawn).toContain(`img/social/${providerId}.svg`);
-      expect(offered["(prefers-color-scheme: dark)"]).toBe(
-        darkMark ? drawn.replace(".svg", "-light.svg") : undefined,
-      );
+      // A mark of its own exactly where the theme has one. A source the theme
+      // ships a single mark for is held here too, at the nothing it offers a
+      // dark page, because a case that did not run would report that green
+      // whichever way the theme moved. Which file the theme names a dark mark
+      // is its own business and moves with the pin (ADR-0017); what is ours is
+      // that this source reaches that list at all.
+      expect(Boolean(dark)).toBe(darkMark);
+      expect(dark).not.toBe(drawn);
     });
 
     it("names a client id, never the placeholder's literal text", async () => {
