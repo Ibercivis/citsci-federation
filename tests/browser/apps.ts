@@ -12,7 +12,17 @@
 
 import type { Locator, Page } from "playwright";
 import { configured } from "../broker.ts";
-import { navigating } from "./composition.ts";
+import { navigating, setting } from "./composition.ts";
+
+/** An account an application held before the Broker, from its own seed
+ *  command: an invented person on a `.invalid` address. */
+export interface ExistingAccount {
+  email: string;
+  password: string;
+  /** What the application's profile page shows that names this account and
+   *  no other. */
+  shownAs: string;
+}
 
 export interface BrokeredApp {
   /** The name a Person knows it by. */
@@ -27,6 +37,11 @@ export interface BrokeredApp {
   /** What a Person presses on either of those two pages to go on with an
    *  Ibercivis account. */
   ibercivisOffer(page: Page): Locator;
+  /** The page where a signed-in Person sees their own account. */
+  profilePath: string;
+  /** Signs in the way it did before the Broker, with an address and a
+   *  password at the application's own form (ADR-0007). */
+  existingAccount: ExistingAccount;
   /** Back from the Broker: finishes whatever the application asks of a
    *  Person on arrival that is not a sign-in, and returns once they are in. */
   arrive(page: Page): Promise<void>;
@@ -45,6 +60,18 @@ export const LOSTATNIGHT: BrokeredApp = {
   // "Ibercivis" on the sign-in page, "Sign in with your Ibercivis account"
   // on the page that replaced the sign-up form. Neither page has another.
   ibercivisOffer: (page) => page.getByRole("link", { name: /Ibercivis/ }),
+  profilePath: "/user-profile/",
+  existingAccount: {
+    email: setting(
+      "LOSTATNIGHT_EXISTING_EMAIL",
+      "volunteer1@lostatnight.invalid",
+    ),
+    password: setting("LOSTATNIGHT_EXISTING_PASSWORD", "devpass12345"),
+    shownAs: setting(
+      "LOSTATNIGHT_EXISTING_SHOWN_AS",
+      "volunteer1@lostatnight.invalid",
+    ),
+  },
 
   async arrive(page) {
     // Nothing of its own to ask: the callback signs the Person in and
@@ -53,7 +80,7 @@ export const LOSTATNIGHT: BrokeredApp = {
   },
 
   async personIdentifier(page) {
-    await page.goto(`${this.base}/user-profile/`);
+    await page.goto(`${this.base}${this.profilePath}`);
     return (await page.locator(".ibercivis-account-id").innerText()).trim();
   },
 };
@@ -68,6 +95,14 @@ export const GEONITY: BrokeredApp = {
   signUpPath: "/register",
   ibercivisOffer: (page) =>
     page.getByRole("button", { name: "Sign in with your Ibercivis account" }),
+  profilePath: "/profile",
+  // The profile shows a name and not the address, so the name is what tells
+  // this account from another.
+  existingAccount: {
+    email: setting("GEONITY_EXISTING_EMAIL", "ada@geonity.invalid"),
+    password: setting("GEONITY_EXISTING_PASSWORD", "devpass12345"),
+    shownAs: setting("GEONITY_EXISTING_SHOWN_AS", "Ada Monegros"),
+  },
 
   async arrive(page) {
     // The callback page redeems the code through the API, then either goes
@@ -88,7 +123,7 @@ export const GEONITY: BrokeredApp = {
   },
 
   async personIdentifier(page) {
-    await page.goto(`${this.base}/profile`);
+    await page.goto(`${this.base}${this.profilePath}`);
     return (await page.getByLabel("Ibercivis account").innerText()).trim();
   },
 };
