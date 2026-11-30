@@ -73,6 +73,40 @@ asks "git show at a revision" "$(command_payload 'git show origin/issue-91:docs/
 asks "git show piped into grep" \
   "$(command_payload 'git show origin/issue-91:docs/notes/x.md | grep -n "foo"')"
 
+# --- A note this branch writes -----------------------------------------------
+#
+# Not a class from that measurement but what it left standing: of the 84 that
+# survived, the ones for a note under edit on the branch asking. The hook puts
+# the question to git, so a case answers for git — a shim earlier in `PATH`
+# says one path is written here and no other is. The alternative is a case that
+# commits, and a suite that commits is one nobody runs twice.
+
+fake_git=$(mktemp -d)
+cat > "$fake_git/git" <<'SH'
+#!/bin/sh
+for arg in "$@"; do
+  [ "$arg" = "docs/notes/2026-11-30-under-edit.md" ] &&
+    { echo " M docs/notes/2026-11-30-under-edit.md"; exit 0; }
+done
+case "$*" in *rev-parse*) echo 0000000000000000000000000000000000000000 ;; esac
+exit 0
+SH
+chmod +x "$fake_git/git"
+trap 'rm -rf "$fake_git"' EXIT
+real_path=$PATH
+PATH="$fake_git:$PATH"
+
+passes "sed over a note this branch writes" \
+  "$(command_payload "sed -n '15,18p' docs/notes/2026-11-30-under-edit.md")"
+passes "the Read tool on a note this branch writes" \
+  "$(file_payload 'docs/notes/2026-11-30-under-edit.md')"
+
+# The conservative direction, and the reason the rule is "every note it names".
+asks "one note of each kind in one call" \
+  "$(command_payload 'cat docs/notes/2026-11-30-under-edit.md docs/notes/2026-11-26-x.md')"
+
+PATH=$real_path
+
 # --- A heredoc body is data, not an argument ---------------------------------
 #
 # The largest class by far: a script that mentions the path. The hook reads the
