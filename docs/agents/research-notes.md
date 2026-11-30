@@ -120,3 +120,14 @@ note only when one of its branches is yours.
   `ask` outranks the rules. `user_permanent` in a transcript is not a stop.
   Open it before widening `permissions.allow` to cut prompts, before loosening or tightening either
   hook, or to repeat the count: the method is in the note, and a transcript is kept 30 days.
+- **`include:` and a drift check**
+  (`2026-11-29-include-drops-a-port-and-fuses-a-colliding-service.md`) — `issue #98`'s port
+  objection is false from Compose v5.0.0: `ports: !reset []` in the including file removes an
+  included service's published ports, per attribute though, never per resource. Its collision
+  objection is true and worse — two included files declaring `db` neither fail nor warn, they fuse,
+  and the real collisions are `db`, `redis` and `mailpit`. No rename or prefix exists under
+  `include:`; `extends:` is the only mechanism that renames, and it reads neither the referenced
+  file's `include:` nor its `.env`. Compose ships no diff, `config --hash` is blind to `build`, and
+  `config --format json` has two renderers that disagree. Open it before reconsidering `include:`
+  for `compose.apps.yaml`, before building the drift check, or before moving the Compose pin in
+  `.github/workflows/ci.yaml`, whose own floor is higher than this note's.
