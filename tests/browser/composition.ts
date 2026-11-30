@@ -4,12 +4,8 @@
  *
  * Nothing here knows an application. Each one is an entry in `apps.ts`, which
  * is where a new Brokered App is added. ADR-0019 holds what these tests may
- * rest on: a composition that has been used before, a named Person, and
- * consent that may or may not be asked for.
- *
- * Every address and every credential is read from the environment, with the
- * composition's own values as defaults, so the same tests can be pointed at a
- * public address by configuration alone.
+ * rest on, and why every address and credential can come from the
+ * environment.
  */
 
 import { type Browser, type Page, chromium } from "playwright";
@@ -127,12 +123,7 @@ export interface BrokerVisit {
  *
  * Given a Person, a sign-in form is filled in as them. Given none, a sign-in
  * form is a failure: that is the second sign-in story 14 says a Person is not
- * asked for. A consent screen is accepted either way, because the Broker asks
- * once per Person and application and a used composition may already hold the
- * answer (ADR-0019).
- *
- * What counts as a sign-in form is a password field on the Broker's host,
- * which is what a Person would call being asked to sign in.
+ * asked for. A consent screen is accepted either way (ADR-0019).
  */
 export async function throughTheBroker(
   page: Page,

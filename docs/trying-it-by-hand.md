@@ -24,6 +24,16 @@ pnpm apps:up         # checkout → build → wait → migrate → seed → read
 for the composition: they publish ports on `localhost`, the composition publishes none, and
 `localhost:8000` answering while `lostatnight.localhost:8080` does not is a confusing half-hour.
 
+The machine clicks through part of this first:
+
+```sh
+pnpm test:browser    # a real Chromium across LostAtNight and Geonity; ADR-0019
+```
+
+It holds steps 2, 5 and 6 for those two applications, plus anonymous use, and it runs on a
+composition that has been signed into before, by hand or otherwise. What it leaves out is still
+walked here.
+
 The first `apps:up` on a cold machine is slow — OpenRed's database compiles an extension, and the
 three front ends install their dependencies. Every `apps:up` after a `clean-slate` pays the second of
 those again: those `node_modules` live in volumes. It ends by reading every address back through the proxy
@@ -187,10 +197,9 @@ pins would otherwise read the identity from an unsigned `userinfo` response, and
 creates is named `user`, because the service sends no first name and that application's username
 generator reads nothing else.
 
-**The registration closure is walked by name**: `agorer` walks OpenRed's, `agualis` walks
-LostAtNight's and Geonity's. A name rather than a test on purpose — the Broker cannot see whether an
-application still has a sign-up form, and no test in this repository runs the JavaScript that would
-render one. `issue #34` is what turns it into an assertion; until then it is this walk.
+**The registration closure** of LostAtNight and Geonity is asserted by `pnpm test:browser`.
+OpenRed's is walked by name, by `agorer`: the browser tests walk two applications on purpose, and an
+application they leave out keeps its walk here.
 
 ### 6. An account that existed before the Broker
 
@@ -270,9 +279,9 @@ Broker, and is the one-line fix. `PR #164` weighed the three.
 
 - **Single sign-out is not settled.** Signing out of one application leaves the Broker's session
   standing, and the next application does not ask again.
-- **No test asserts single sign-on across two applications.** All three have a button now
-  (step 5), so it can be tried by hand — sign in at one, then open another and press its button,
-  and the Broker should not ask again. The browser test that asserts it is `issue #34`.
+- **Single sign-on is asserted in a browser, not in CI.** `pnpm test:browser` walks LostAtNight
+  into Geonity on a laptop. CI starts the Broker alone, and running the whole composition there is
+  `issue #252`.
 - **Maps are blank.** They need a Mapbox token nobody has locally, and that is settled:
   [`local-development.md`](local-development.md) says not to spend a minute on it.
 - **"Sign in with Google" fails on OpenRed's front end**, and could not do otherwise: it would

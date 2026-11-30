@@ -271,8 +271,8 @@ What is asserted at this seam:
   goes to a second one and is **not** asked to sign in again (story 14), and both applications
   report the **same Person Identifier** where each already exposes it. This is the project's central
   claim, and this test is the only place it is demonstrated rather than inferred.
-- **The registration link is gone** from each integrated web front end, and newcomers are sent to
-  the Broker (ADR-0007). The Broker cannot see this; a browser can.
+- **The registration link is gone** from each web front end this seam walks, and newcomers are sent
+  to the Broker (ADR-0007). The Broker cannot see this; a browser can.
 - **An account that existed before the Broker still signs in the old way**, unchanged (ADR-0007).
 - **Anonymous use still works without touching the Broker**, where the application allows it
   (ADR-0006).
@@ -297,10 +297,10 @@ One thing, and it is the consequence of a decision rather than an oversight:
   roles, so nothing outside the application can see whether it did.
 
 The second item used to be that each Brokered App actually closed its own registration path
-(ADR-0007). It is now asserted at seam 3 for every application in the Brokered Composition: the Broker
-still cannot verify it, but a browser can (ADR-0010). For an application that is integrated and not in
-the composition it stays a check by hand, and it stays the part on which the project's claim to reduce
-exposure rests.
+(ADR-0007). The Broker still cannot verify it, but a browser can (ADR-0010), and seam 3 asserts it for
+the applications it walks: one entry each in `tests/browser/apps.ts`, which is deliberately not every
+application in the Brokered Composition. For every other integrated application it stays a check by
+hand, and it stays the part on which the project's claim to reduce exposure rests.
 
 ## Out of Scope
 

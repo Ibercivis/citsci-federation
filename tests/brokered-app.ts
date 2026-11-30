@@ -46,6 +46,9 @@ export function createPkce(method: ChallengeMethod = "S256"): Pkce {
  * Cookies are kept per host, as a browser keeps them. A sign-in through
  * another Identity Source visits two servers, and sending one's cookies to the
  * other is something no browser does and no server should be tested against.
+ *
+ * It runs no JavaScript. The real browser, for pages that need it, is under
+ * `tests/browser/`.
  */
 export class Browser {
   private readonly jars = new Map<string, Map<string, string>>();
