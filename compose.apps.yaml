@@ -53,8 +53,8 @@ name: citsci-apps
 # Where the Broker is reaches every application as configuration, read from
 # `.env`, never compiled in (ADR-0001) — under the name each one's integration
 # settled, in that application's own words, on its `federation` branch. All
-# three chose `IBERCIVIS_ACCOUNT_*`: LostAtNight (`issue #94`), Geonity
-# (`issue #31`) and OpenRed (`issue #30`). An Ibercivis account is what they
+# four chose `IBERCIVIS_ACCOUNT_*`: LostAtNight (`issue #94`), Geonity
+# (`issue #31`), OpenRed (`issue #30`) and CitSciSort (`issue #242`). An Ibercivis account is what they
 # call signing in through the Broker, and `Broker` names nothing in a Django
 # site that already has a task queue.
 #
@@ -70,7 +70,7 @@ x-ibercivis-account: &ibercivis-account
   IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?declare it in .env}
 
 # The catcher every application here sends to; the service itself is declared
-# in compose.yaml, where the Broker's own stack is. All three applications keep
+# in compose.yaml, where the Broker's own stack is. Every application here keeps
 # email verification mandatory, as production does, so a sign-up cannot be
 # finished without reading the message — and nothing in the composition can
 # deliver one to a real address.
@@ -305,11 +305,12 @@ services:
   # The web app: a Vite dev server, so the application is the checkout and the
   # image is a plain Node.
   #
-  # So the three front ends in this composition — this one, the admin panel
-  # below and OpenRed's React app — are where a service's recipe is here rather
-  # than on the application's `federation` branch, which is what ADR-0009 asks
-  # for. It is not an omission to correct: none of them needs a recipe, because
-  # a stock Node image and the checkout is all any of them is, and no dev
+  # So the front ends in this composition — this one, the admin panel below,
+  # OpenRed's React app and CitSciSort's — are where a service's recipe is here
+  # rather than on the application's `federation` branch, which is what
+  # ADR-0009 asks for. It is not an omission to correct: none of them needs a
+  # recipe, because a stock Node image and the checkout is all any of them is,
+  # and no dev
   # server among them has to be configured to answer to a `.localhost`
   # hostname. `docs/local-development.md` records why, per application.
   #
@@ -581,6 +582,139 @@ services:
       retries: 90
       start_period: 60s
 
+  # -------------------------------------------------------- CitSciSort
+  #
+  # Ibercivis/citscisort holds both halves: the Django REST API in `api/` and
+  # the React front end in `react-code/`, a Vite dev server at
+  # `citscisort.localhost`. Two addresses, one client: the API is the part that
+  # holds the secret.
+  #
+  # No worker and no scheduler, although its own local stack runs both. The one
+  # queue this application has carries engagement mail that a timer enqueues,
+  # and every message a sign-in produces — the confirmation, the password reset
+  # — is sent inline by allauth. A scheduler is scenery, as the header says.
+
+  citscisort-db:
+    # Mirrors apps/citscisort/docker-compose.local.yml, tag included; that file
+    # says it matches the major the application's own server runs.
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: citscisort
+      POSTGRES_USER: citscisort
+      POSTGRES_PASSWORD: citscisort
+    volumes:
+      - citscisort-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U citscisort -d citscisort"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  citscisort-redis:
+    # Mirrors apps/citscisort/docker-compose.local.yml.
+    image: redis:7-alpine
+    healthcheck: *redis-check
+
+  citscisort-api:
+    build:
+      context: ./apps/citscisort/api
+      dockerfile: Dockerfile.local
+    command: python manage.py runserver 0.0.0.0:8000
+    environment:
+      <<: *mail
+      # No default in that settings file, so it has to be given.
+      SECRET_KEY: local-development-only-not-a-secret
+      DEBUG: "True"
+      ALLOWED_HOSTS: "*"
+      SITE_NAME: CitSciSort (composition)
+      # Where its mail links send a Person, and the address it names in the
+      # messages it sends: the front end's own, and its own.
+      FRONTEND_URL: ${CITSCISORT_WEB_BASE_URL:?declare it in .env}
+      API_PUBLIC_URL: ${CITSCISORT_API_BASE_URL:?declare it in .env}
+      # The front end's origin, which this settings file also makes the CSRF
+      # trusted origin. Nothing in the composition calls this API
+      # cross-origin — the dev server forwards instead — so this is the
+      # production shape rather than something a request here depends on.
+      CORS_ALLOWED_ORIGINS: ${CITSCISORT_WEB_BASE_URL:?declare it in .env}
+      DB_NAME: citscisort
+      DB_USER: citscisort
+      DB_PASSWORD: citscisort
+      DB_HOST: citscisort-db
+      DB_PORT: "5432"
+      REDIS_URL: redis://citscisort-redis:6379/5
+      EMAIL_BACKEND: django.core.mail.backends.smtp.EmailBackend
+      DEFAULT_FROM_EMAIL: noreply@citscisort.invalid
+      # The Broker, under the names this integration gives it (`issue #242`),
+      # the same three Geonity and OpenRed read. Only the API holds the
+      # secret: the front end brings the code back to its own callback page
+      # and this side redeems it, naming that same page.
+      IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?declare it in .env}
+      IBERCIVIS_ACCOUNT_CLIENT_ID: ${CITSCISORT_CLIENT_ID:?declare it in .env}
+      IBERCIVIS_ACCOUNT_CLIENT_SECRET: ${CITSCISORT_CLIENT_SECRET:?declare it in .env}
+      IBERCIVIS_ACCOUNT_REDIRECT_URI: ${CITSCISORT_WEB_BASE_URL:?declare it in .env}/auth/ibercivis/callback
+    depends_on:
+      citscisort-db:
+        condition: service_healthy
+      citscisort-redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: *django-port-check
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
+  # The React front end: a Vite dev server, the fourth of the front ends whose
+  # recipe is here rather than on the application's branch, for the reason the
+  # Geonity block gives. `npm ci` with the stamp, as OpenRed's: this
+  # repository's lock file is in step with its package.json, and `npm ci`
+  # writes to neither — so the install is reproducible and the checkout stays
+  # clean, which scripts/checkout-apps.sh needs in order to keep updating it.
+  citscisort-web:
+    image: node:26-bookworm-slim
+    working_dir: /app
+    volumes:
+      - ./apps/citscisort/react-code:/app
+      - citscisort-web-node-modules:/app/node_modules
+    command: sh -ec "cmp -s package-lock.json node_modules/.installed || { npm ci --no-audit --no-fund; cp package-lock.json node_modules/.installed; }; exec npm run dev -- --host 0.0.0.0 --port 5173"
+    environment:
+      # The API through this dev server's own proxy, not from the browser, as
+      # in production behind nginx. That config file warns once at start-up
+      # that the target "is not this machine", because its guard tests for
+      # `localhost` and the composition reaches the API by its service name.
+      # The address it names is this composition's, and the warning in
+      # `pnpm apps:logs citscisort-web` means nothing else.
+      VITE_API_PROXY: http://citscisort-api:8000
+      # Empty on purpose: the front end's axios baseURL is this value, and
+      # empty makes every call relative, which is what the proxy above
+      # answers. An address here would send the browser straight at the API,
+      # cross-origin.
+      VITE_API_URL: ""
+      # The Broker's issuer and the client the API is registered as: this app
+      # reads discovery from the issuer, in the browser, and asks for a code
+      # for that client. The secret is not here, and nothing a browser loads
+      # could keep it. VITE_IBERCIVIS_ACCOUNT_REDIRECT_URI is deliberately
+      # absent: unset, the app uses its own origin, which is the address the
+      # realm has registered.
+      VITE_IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?declare it in .env}
+      VITE_IBERCIVIS_ACCOUNT_CLIENT_ID: ${CITSCISORT_CLIENT_ID:?declare it in .env}
+      # Correctly shaped and not a real client id, as OpenRed's is and for the
+      # same reason: `GoogleOAuthProvider` is mounted unconditionally, so an
+      # empty value throws from Google's own script before the page renders.
+      # Pressing the Google button fails, and locally it could not work.
+      VITE_GOOGLE_CLIENT_ID: 000000000000-localdevplaceholder.apps.googleusercontent.com
+    depends_on:
+      citscisort-api:
+        condition: service_healthy
+    healthcheck:
+      test: *vite-port-check
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+
 volumes:
   lostatnight-pgdata:
   geonity-pgdata:
@@ -589,3 +723,5 @@ volumes:
   openred-pgdata:
   openred-media:
   openred-web-node-modules:
+  citscisort-pgdata:
+  citscisort-web-node-modules:

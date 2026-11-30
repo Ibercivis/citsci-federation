@@ -65,6 +65,7 @@ publishes a port of its own. The addresses are declared in [`.env`](.env):
 | `lostatnight.localhost:8080` | LostAtNight |
 | `geonity.localhost:8080` | Geonity's web app, `geonity-admin` its admin panel, `geonity-api` its API |
 | `openred.localhost:8080` | OpenRed's React front end, `openred-api` its API |
+| `citscisort.localhost:8080` | CitSciSort's React front end, `citscisort-api` its API |
 | `mail.localhost:8080` | every message any of them sends |
 
 `.localhost` resolves to the loopback in every browser without an

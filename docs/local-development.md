@@ -203,9 +203,11 @@ Public source: real citizen-science literature from **OpenAlex** (metadata CC0)
 published, from a snapshot committed in `local_dev/`. Accounts, profiles,
 classifications and debates invented. Sixty abstracts, five accounts.
 
-**Not in the Brokered Composition** (ADR-0019), so this is the first entry here
-that is the only way to start its application: no `pnpm apps:up`, and no stack
-in `compose.apps.yaml`.
+In the composition as well, as every application of ours is (ADR-0019) — the
+stack above is for working on this application alone, and `pnpm apps:up` is for
+signing in across applications. The composition reaches the Broker over its own
+network and serves this application at a hostname, so neither the `extra_hosts`
+line below nor these ports are part of it.
 
 Four things this one taught that the first three did not:
 

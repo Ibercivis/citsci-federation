@@ -74,9 +74,21 @@
 	reverse_proxy openred-web:3010
 }
 
+# CitSciSort: an API and the React front end in front of it, from one
+# repository. As with Geonity and OpenRed, the front end calls the API through
+# its own origin and lets its dev server forward it, as in production behind
+# nginx.
+{$CITSCISORT_API_BASE_URL} {
+	reverse_proxy citscisort-api:8000
+}
+
+{$CITSCISORT_WEB_BASE_URL} {
+	reverse_proxy citscisort-web:5173
+}
+
 # The mail catcher's inbox: every message any of them sends. It is the only way
-# to finish a sign-up, because email verification is mandatory in all three
-# applications as it is in production.
+# to finish a sign-up, because email verification is mandatory in every one of
+# these applications as it is in production.
 {$MAIL_BASE_URL} {
 	reverse_proxy mailpit:8025
 }

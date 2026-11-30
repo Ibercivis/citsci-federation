@@ -31,6 +31,7 @@ citsci-api|https://github.com/Ibercivis/citsci-api.git
 geonity|https://github.com/Ibercivis/Geonity.git
 openred|https://github.com/Ibercivis/OpenRed.git
 openred-react|https://github.com/Ibercivis/openred-react.git
+citscisort|https://github.com/Ibercivis/citscisort.git
 "
 
 BRANCH=federation

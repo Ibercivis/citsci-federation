@@ -25,12 +25,12 @@ for the composition: they publish ports on `localhost`, the composition publishe
 `localhost:8000` answering while `lostatnight.localhost:8080` does not is a confusing half-hour.
 
 The first `apps:up` on a cold machine is slow — OpenRed's database compiles an extension, and the
-three front ends install their dependencies. Every `apps:up` after a `clean-slate` pays the second of
+four front ends install their dependencies. Every `apps:up` after a `clean-slate` pays the second of
 those again: those `node_modules` live in volumes. It ends by reading every address back through the proxy
 and exits non-zero if any answered 000, 400, 502 or 503, so "it came up" is not something to read
 by eye.
 
-For a checkout from nothing as well, `rm -rf apps/` first: the five repositories are cloned again.
+For a checkout from nothing as well, `rm -rf apps/` first: the six repositories are cloned again.
 
 ## In front of people
 
@@ -94,6 +94,8 @@ What a room asks, and where each answer is decided:
 | `geonity-api.localhost:8080` | Geonity's API |
 | `openred.localhost:8080` | OpenRed's React front end |
 | `openred-api.localhost:8080` | OpenRed's API |
+| `citscisort.localhost:8080` | CitSciSort's React front end |
+| `citscisort-api.localhost:8080` | CitSciSort's API |
 | `mail.localhost:8080` | every message any of them sends, the Broker's included |
 
 Everything is reached **by hostname**. `.localhost` resolves to the loopback in every browser with
@@ -187,8 +189,16 @@ pins would otherwise read the identity from an unsigned `userinfo` response, and
 creates is named `user`, because the service sends no first name and that application's username
 generator reads nothing else.
 
-**The registration closure is walked by name**: `agorer` walks OpenRed's, `agualis` walks
-LostAtNight's and Geonity's. A name rather than a test on purpose — the Broker cannot see whether an
+CitSciSort, from http://citscisort.localhost:8080/login (`issue #242`), is that shape a third
+time, from one repository holding both halves. `/register` no longer takes a sign-up and sends
+newcomers to the Broker; the sentence beside the button says the account it creates is separate,
+without the earlier contributions; an address the application already holds is refused rather than
+connected; and a first arrival meets the application's Terms and Privacy step before classifying
+anything. Google sign-in stays on its page and still creates an account at an address it does not
+hold — that is its own provider and ADR-0007 keeps it, so this integration left it alone.
+
+**The registration closure is walked by name**: `agorer` walks OpenRed's and CitSciSort's, `agualis`
+walks LostAtNight's and Geonity's. A name rather than a test on purpose — the Broker cannot see whether an
 application still has a sign-up form, and no test in this repository runs the JavaScript that would
 render one. `issue #34` is what turns it into an assertion; until then it is this walk.
 
@@ -205,9 +215,11 @@ password is whatever the seed command printed — `devpass12345` unless somebody
 | http://geonity-api.localhost:8080/admin/login/ | `admin` — Django's admin takes the **username** |
 | http://openred.localhost:8080/login | `rosa@openred.invalid`, or `admin@`, or a volunteer |
 | http://openred-api.localhost:8080/admin/login/ | `admin` |
+| http://citscisort.localhost:8080/login | `ada@example.invalid`, or `bruno@`, or `elena@` — password `local-development-password` |
+| http://citscisort-api.localhost:8080/admin/login/ | `elena` — the staff account, by **username** |
 
-Everything but Django's own admin signs in by **email address**: all three applications set
-`ACCOUNT_AUTHENTICATION_METHOD = 'email'`.
+Everything but Django's own admin signs in by **email address**: every one of these applications
+sets `ACCOUNT_AUTHENTICATION_METHOD = 'email'`.
 
 This is the half of the project's claim that is not about the Broker at all: an account that existed
 before it still signs in, unchanged.
@@ -227,12 +239,12 @@ goes no further than `/accounts/confirm-email/` until the message is read.
 
 Nothing in the composition can deliver to a real address.
 
-### 8. The three applications, as the Broker knows them
+### 8. The four applications, as the Broker knows them
 
 http://broker.localhost:8080/admin/, `admin` / `admin`, realm `citsci` → Clients: **lostatnight**,
-**geonity** and **openred**. LostAtNight's redirect URI is under `/accounts/oidc/*`, because its
-own library serves that path. Geonity's and OpenRed's are the one page of each web app that receives
-a code, `/auth/ibercivis/callback`.
+**geonity**, **openred** and **citscisort**. LostAtNight's redirect URI is under
+`/accounts/oidc/*`, because its own library serves that path. The other three are the one page of
+each web app that receives a code, `/auth/ibercivis/callback`.
 
 ### 9. Google and GitHub, with real credentials
 
@@ -270,16 +282,16 @@ Broker, and is the one-line fix. `PR #164` weighed the three.
 
 - **Single sign-out is not settled.** Signing out of one application leaves the Broker's session
   standing, and the next application does not ask again.
-- **No test asserts single sign-on across two applications.** All three have a button now
+- **No test asserts single sign-on across two applications.** All four have a button now
   (step 5), so it can be tried by hand — sign in at one, then open another and press its button,
   and the Broker should not ask again. The browser test that asserts it is `issue #34`.
 - **Maps are blank.** They need a Mapbox token nobody has locally, and that is settled:
   [`local-development.md`](local-development.md) says not to spend a minute on it.
-- **"Sign in with Google" fails on OpenRed's front end**, and could not do otherwise: it would
-  need an OAuth client with this composition's address registered as an authorised origin, which
-  nobody has. The composition hands it a correctly shaped placeholder instead, because an empty one
-  throws from Google's own script as `/login` mounts and takes email sign-in down with it. Sign in
-  with an address and a password.
+- **"Sign in with Google" fails on OpenRed's and CitSciSort's front ends**, and could not do
+  otherwise: it would need an OAuth client with this composition's address registered as an
+  authorised origin, which nobody has. The composition hands each a correctly shaped placeholder
+  instead, because an empty one throws from Google's own script as `/login` mounts and takes email
+  sign-in down with it. Sign in with an address and a password.
 
 ## While you are in there
 
