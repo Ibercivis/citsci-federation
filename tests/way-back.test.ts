@@ -62,17 +62,17 @@ async function strandedBy(
   // The mail opened elsewhere: a browser of this Person's that was never part
   // of the dialogue, and holds none of its cookies.
   const elsewhere = new Browser();
-  const password = await openConfirmation(elsewhere, client, address);
+  const form = await openConfirmation(elsewhere, client, address);
   const confirmed = await pageOf(
     elsewhere,
-    await choosePassword(elsewhere, password, A_PASSWORD),
+    await choosePassword(elsewhere, form, A_PASSWORD),
     client,
   );
+  // Read like every other page here, through `follow`: a reload answered with
+  // a redirect is then reported as where it led, rather than arriving as a
+  // page with nothing on it.
   const reloaded = await elsewhere.get(confirmed.url);
-  return {
-    confirmed,
-    refreshed: { url: confirmed.url, html: await reloaded.text() },
-  };
+  return { confirmed, refreshed: await pageOf(elsewhere, reloaded, client) };
 }
 
 describe.each(EVERY_DECLARED_CLIENT)(

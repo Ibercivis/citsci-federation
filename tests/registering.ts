@@ -57,7 +57,7 @@ export async function pageOf(
 
 /** The form on this page carrying that field. `what` names it in the failure,
  *  which quotes whatever the Broker asked for instead. */
-export function formAsking(page: Page, field: string, what: string): HtmlForm {
+function formAsking(page: Page, field: string, what: string): HtmlForm {
   const form = formsOn(page).find((candidate) => field in candidate.fields);
   if (!form) {
     throw new Error(

@@ -32,6 +32,7 @@ import {
   offeredOnSignIn,
   openConfirmation,
   register as registerAt,
+  registrationForm as formToRegisterAt,
 } from "./registering.ts";
 import {
   AFFIRMING_SOURCE_A,
@@ -54,8 +55,7 @@ import {
 
 /** The Broker's registration form, reached from the sign-in page this suite's
  *  client sent the Person to. */
-const registrationForm = () =>
-  offeredOnSignIn(CONFIDENTIAL_CLIENT, /register/i, "email", "registration");
+const registrationForm = () => formToRegisterAt(CONFIDENTIAL_CLIENT);
 
 /** Registers at the address, and says where that left the Person. */
 async function register(
