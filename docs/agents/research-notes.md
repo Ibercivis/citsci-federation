@@ -82,14 +82,15 @@ marker, because it returns lines rather than the file.
   or to cost a testing-only cooldown — which needs `broker/README.md`'s "A layer only adds" changed
   first.
 - **Signing out across the Brokered Apps**
-  (`2026-11-24-signing-out-across-the-brokered-apps.md`) — `django-allauth` 65.15.0 has neither half
-  of logout as a relying party, so every path is hand-written; the ID token is unstorable by any
-  setting, because `SocialToken` has no field for one; and the logout token's `sub` is the bare
-  Keycloak id, not the Person Identifier, so `sid` is what an application can match. Open it before
+  (`2026-11-24-signing-out-across-the-brokered-apps.md`) — `django-allauth` has neither half of
+  logout as a relying party at any version the applications pin, 65.15.0 or OpenRed's older 65.0.2,
+  so every path is hand-written; the ID token is unstorable by any setting, because `SocialToken`
+  has no field for one; and the logout token's `sub` is the bare Keycloak id, not the Person
+  Identifier, so `sid` is what an application can match. Open it before
   the ADR for story 17 or its build tickets, before costing a Brokered App's sign-out, before
   setting the realm's session lifetimes — the longest-lived credential is an application's, not the
-  Broker's — or before landing silent sign-in (`issue #157`) where sign-out leaves the Broker
-  session alive.
+  Broker's — or before reopening silent sign-in (`issue #157`, rejected 30 November 2026 partly on
+  this note's measurement).
 - **What would turn off adding a Local Credential**
   (`2026-11-24-what-would-turn-off-adding-a-local-credential.md`) — CONDITIONAL on the
   `reset-password` execution is declarable, because neither the importer nor the Admin API checks
