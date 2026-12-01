@@ -37,3 +37,8 @@ apps/
 # fails for a reason that has nothing to do with the branch being pushed.
 # A worktree commits on its own branch, never through this checkout.
 .claude/worktrees/
+
+# The proxy's own state, its local certificate authority among it. Each machine
+# makes its own and trusts it once; the private key in here must never be
+# shared, so it never leaves the machine that made it.
+proxy/data/

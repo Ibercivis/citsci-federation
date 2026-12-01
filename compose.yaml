@@ -33,6 +33,11 @@ services:
       - "8080:8080"
     volumes:
       - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Caddy's state, its local certificate authority included. A folder on
+      # the host rather than a volume: browsers, host scripts and the test
+      # suite all read its root certificate, and `down -v` leaves it alone, so
+      # a browser that trusts it once keeps trusting it across resets.
+      - ./proxy/data:/data
     # Every address the proxy serves, read from the one file that declares it
     # (ADR-0001). The Caddyfile substitutes `{$NAME}` from this environment
     # when it loads, so a hostname is written once in `.env` and nowhere else.
