@@ -25,6 +25,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      # TEMPORARY, for issue #252's measurement: what the runner has, and what
+      # the composition takes of it every ten seconds until the job ends.
+      - name: Sample the runner's memory and disk
+        run: |
+          nproc; free -m; df -h /
+          # shellcheck disable=SC2016 # expanded by the inner shell, each round
+          nohup sh -c 'while true; do
+            echo "== $(date -u +%T)"
+            free -m | sed -n 2p
+            df -m / | sed -n 2p
+            docker stats --no-stream --format "{{.Name}} {{.MemUsage}}" 2>/dev/null
+            sleep 10
+          done' > "$RUNNER_TEMP/resources.log" 2>&1 &
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -96,3 +110,12 @@ jobs:
             test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+      # TEMPORARY, for issue #252's measurement.
+      - name: Keep the resource samples
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resources
+          path: ${{ runner.temp }}/resources.log
+          retention-days: 7
