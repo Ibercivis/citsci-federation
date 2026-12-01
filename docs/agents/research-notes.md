@@ -151,3 +151,16 @@ marker, because it returns lines rather than the file.
   holder: on an `UPDATE_PASSWORD` inherited from the abandoned registration. `issue #119` is decided
   on this and ADR-0004 carries the rule; open the note before costing `issue #255`, before costing
   #148's fix, or before anything reads `email_verified` per request.
+- **What `issue #243` was blocked on**
+  (`2026-12-01-the-observatorio-runs-spanish-platform-and-commits-no-migrations.md`) — both open
+  checkboxes are answered without asking anybody. The deployed branch is **`spanish-platform`**, on
+  five independent sources. It **is** an OpenID provider twice over, `/openid/` is public, and its
+  **JWKS is empty**, so no public-key relying party has ever worked; the last word is two read-only
+  counts nobody has run. Two things cost more than either checkbox: the branch **commits no
+  migration files** — an empty migrations package is treated as migrated-with-zero-migrations, so a
+  clean checkout builds no table and the suite errors, measured on Django 5.2.16 — and the pinned
+  `social-auth-core==4.5.4` has **no PKCE** on its generic OIDC backend, which arrives at 5.0.0,
+  against a realm that enforces S256 on every client. Three things need a human: the migrations, the
+  pin if the five-line mixin is rejected, and who hand-checks the registration closure. Open it
+  before starting that integration, before cutting its `federation` branch, or before costing any
+  `python-social-auth` application against this Broker.
