@@ -9,7 +9,15 @@ That is qualified here: every one whose evidence the composition is the only pla
 applications are in it, and they already show one Person crossing several applications without a
 second sign-in — the claim ADR-0009 put them there to make visible. A fourth adds a Dockerfile, a
 proxy block, a database, a seeded dataset and a build to keep green, and adds no evidence that the
-claim holds, because the claim is about crossing and three applications cross.
+claim holds, because the claim is about crossing and three applications cross. A second reason
+arrived while this was being written: `issue #252` has to start the composition on a hosted runner,
+and every stack added to it is paid for there as well, by a machine nobody has measured.
+
+**How many applications the composition holds is not settled here.** This record covers one
+application and the terms it is integrated on. Whether a fifth joins, and where a Brokered App's
+own integration is tested at all, is `issue #262`, which reopens ADR-0010's split rather than
+qualifying ADR-0009. It is wider than any one integration can decide, and deciding it inside one is
+how this record came to be written twice.
 
 It is also the split ADR-0010 rejected, taken up on the terms that record left: *each application
 testing its own sign-in, this repository testing the crossing*. That was rejected on cost with a
@@ -58,7 +66,7 @@ the pull request.
 **What would close the gap** is a scheduled job here that runs each outside application's suite
 against the composition's Broker, or a second application outside the composition drifting
 unnoticed in a way a person had to find. Either is a reason to reopen this; the first is also the
-cheaper half of what ADR-0009 would have cost.
+cheaper half of what ADR-0009 would have cost. `issue #262` owns both.
 
 ## Considered Options
 
@@ -67,7 +75,9 @@ cheaper half of what ADR-0009 would have cost.
   stack in the compose file and a build that has to stay green — and the assertion they would
   enable is one three applications already make. ADR-0009's reason was that single sign-on cannot
   be tested with one application; it can be tested with three, and a fourth tests the same thing
-  again.
+  again. This record was replaced by that version on `issue #242`'s branch and restored before the
+  merge, on the objection of the reviewer who maintains the composition. `issue #262` is where the
+  argument belongs.
 - **Integrate it and test it nowhere.** Rejected, and it is the option this record exists to
   refuse. Everything the integration is held to — what it stores, what it verifies, the four
   refusals, the closed registration, the unchanged sign-in — would be asserted by nobody and
@@ -85,11 +95,11 @@ cheaper half of what ADR-0009 would have cost.
 ## Consequences
 
 **The Brokered Composition stops being the list of integrated applications.** It is the applications
-whose crossing is demonstrated, and `GLOSSARY.md` keeps its definition because that is what the
-composition is. The list of integrated applications is wider, and `docs/local-development.md` is
-where it can be read: an application outside the composition still gets a local environment, because
-the environment is what makes the application startable and the composition is what makes two of
-them crossable.
+whose crossing is demonstrated, and `GLOSSARY.md` is corrected here: it said "every Brokered App
+already integrated", which an application integrated and outside it makes false. The list of
+integrated applications is wider, and `docs/local-development.md` is where it can be read: an
+application outside the composition still gets a local environment, because the environment is what
+makes the application startable and the composition is what makes two of them crossable.
 
 **The promise made to the application repositories changes again.** ADR-0009 made it "the
 authentication hook, the registration link, and a container recipe on the `federation` branch". For
