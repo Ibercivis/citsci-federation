@@ -34,6 +34,11 @@ Leave out:
 - **A defence of something that works.** The day it breaks is the day that reasoning is worth
   writing down.
 - **Anything a config file already says.** A rule written in two places will disagree with itself.
+- **A flag that a passage is out of date.** Correct the passage. A session that can say a line is
+  stale can say what is true instead, and a flag outlives the fix. ADRs and pull request bodies too.
+- **The history of a document's own edits.** No "this used to say", no changelog in prose. Record a
+  past change only where a reader has to know it: one nobody can walk back, or one whose accidental
+  repeat is expensive.
 
 Say it plainly: short sentences, one point each, no preamble and no summing up. An agent copies the
 register of whatever it reads, which is why this file is written the way it is.
