@@ -89,8 +89,8 @@ marker, because it returns lines rather than the file.
   Identifier, so `sid` is what an application can match. Open it before
   the ADR for story 17 or its build tickets, before costing a Brokered App's sign-out, before
   setting the realm's session lifetimes — the longest-lived credential is an application's, not the
-  Broker's — or before landing silent sign-in (`issue #157`) where sign-out leaves the Broker
-  session alive.
+  Broker's — or before reopening silent sign-in (`issue #157`, rejected 30 November 2026 partly on
+  this note's measurement).
 - **What would turn off adding a Local Credential**
   (`2026-11-24-what-would-turn-off-adding-a-local-credential.md`) — CONDITIONAL on the
   `reset-password` execution is declarable, because neither the importer nor the Admin API checks

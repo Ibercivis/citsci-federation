@@ -51,8 +51,8 @@ scoped form. `sid` is the only claim in the token an application can already mat
 realm attribute per client.
 
 **Read on only if** you are writing the ADR for story 17, opening its build tickets, costing a
-Brokered App's sign-out, deciding the realm's session lifetimes, or landing silent sign-in
-(`issue #157`) at an application whose sign-out does not yet end the Broker session.
+Brokered App's sign-out, deciding the realm's session lifetimes, or reopening silent sign-in
+(`issue #157`, rejected 30 November 2026).
 
 ## What the realm permits today, and what it refuses
 
@@ -305,18 +305,16 @@ That is the interaction with story 18 worth recording: the Broker's expiry and a
 independent clocks, and the one a Person meets first is the application's. An ADR that shortens the
 Broker's session and says nothing about the applications' has changed nothing a Person can see.
 
-## Issue #157: one ordering constraint, per application
+## Issue #157: the ordering constraint is spent
 
-`prompt=none` returns a code whenever a Broker session exists. So an application that ends its own
-session while leaving the Broker's alive is signed straight back in by the next visit to its sign-in
-page — which is where `issue #157` recommends putting the silent request. The constraint is
-therefore per application and not global: **no application ships silent sign-in before its own
-sign-out ends the Broker session.** Half 1 at LostAtNight does not gate silent sign-in at Geonity.
+`prompt=none` returns a code whenever a Broker session exists, so an application that ended its own
+session while leaving the Broker's alive would be signed straight back in by the next visit to its
+sign-in page. That is one of the three reasons `issue #157` rejected silent sign-in and kept the
+explicit sign-in click. Nothing orders half 1 early, and nothing bounds where an RP-initiated logout
+may redirect either: a sign-in page that does not ask silently cannot loop on its own sign-out.
 
-One thing beyond ordering. After an RP-initiated logout the Broker redirects to
-`post_logout_redirect_uri`; if that address is the sign-in page and the sign-in page asks silently,
-the Person is signed back in by their own sign-out — or loops. `issue #157`'s mark in
-`sessionStorage` is what stops it, and the post-logout destination must be chosen knowing that.
+Reopening silent sign-in brings the constraint back per application rather than globally: **no
+application ships it before its own sign-out ends the Broker session.**
 
 ## What this leaves open
 
