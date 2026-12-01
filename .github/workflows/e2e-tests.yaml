@@ -1,0 +1,98 @@
+name: E2E tests
+
+# The end-to-end tests (ADR-0010, ADR-0020), against the whole Brokered
+# Composition started from nothing. Its own workflow rather than a job of
+# `ci.yaml`, because it costs the composition's start on top of the tests and
+# its trigger is chosen on that cost (`docs/notes/`).
+#
+# The pull request's default events: opened, a push to it, reopened.
+on:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # A red run here means one of two things: this repository is wrong, or a
+  # Brokered App's `federation` branch moved under it. ADR-0010 counts the
+  # second as most of the value. The commits it ran against are printed below,
+  # so the log says which.
+  e2e-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Compose raised past the runner's, for the reason `ci.yaml` gives.
+      - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
+        with:
+          version: v5.5.0
+
+      # Chromium and the system libraries it needs, which the runner image does
+      # not promise. `pnpm test:e2e` installs the browser again, and finds it.
+      - run: pnpm exec playwright install --with-deps chromium
+
+      # The one command a person runs. Twice, for the Maven Central rate limit
+      # `ci.yaml` describes: the Broker's image is built here too. A second run
+      # of `apps:up` is safe — it seeds only an empty database.
+      - name: Start the Brokered Composition
+        run: |
+          for attempt in 1 2; do
+            [ "$attempt" = 1 ] || sleep 60
+            echo "Starting the composition, attempt $attempt"
+            if pnpm apps:up; then exit 0; fi
+          done
+          exit 1
+
+      # Which commit of each application this run tested, for the day a red
+      # run has to be told apart from a `federation` branch that moved.
+      - name: The applications' commits
+        if: always()
+        run: |
+          for app in apps/*/; do
+            [ -d "$app/.git" ] || continue
+            printf '%-24s %s\n' "$app" "$(git -C "$app" log -1 --format='%h %cs %s')"
+          done
+
+      # Not retried, for the reason `ci.yaml` gives for the suite.
+      - run: pnpm test:e2e
+
+      # One file per service, because one interleaved log of the whole
+      # composition is not something anybody reads. Everything in it was seeded
+      # or invented (`docs/local-development.md`), so it can be published with
+      # the run.
+      - name: Every service's log, when something failed
+        if: failure()
+        run: |
+          mkdir -p logs
+          for service in $(docker compose -f compose.yaml -f compose.apps.yaml config --services); do
+            docker compose -f compose.yaml -f compose.apps.yaml logs --no-color --timestamps "$service" \
+              > "logs/$service.log" 2>&1 || true
+          done
+
+      # The logs, and the trace and screenshot of each failing case
+      # (`tests/e2e/composition.ts`). Kept a week: long enough to read, short
+      # enough that nobody mistakes it for a record.
+      - name: Keep what explains the failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-tests-failure
+          path: |
+            logs/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore
