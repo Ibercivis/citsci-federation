@@ -200,3 +200,9 @@ marker, because it returns lines rather than the file.
   drift check has nothing first-party to stand on. Open it before choosing between `include:`,
   `extends:` and the duplication for `compose.apps.yaml`, or before editing `issue #98`'s candidate
   list.
+- **What the end-to-end tests cost a CI run** (`2026-12-01-what-the-e2e-tests-cost-a-ci-run.md`) —
+  a hosted `ubuntu-latest` runner holds the whole composition from cold, with no cache: 6½ to 8
+  minutes a run, almost all of it `pnpm apps:up`, memory at about 8.5 of 16 GB, composition using
+  about 17 GB of 87 GB free disk. The cost of running it on every pull request is wall time only.
+  Open it before
+  changing when `e2e-tests` runs, caching its builds, making it required, or adding a Brokered App.

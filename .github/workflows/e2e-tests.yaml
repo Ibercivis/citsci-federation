@@ -2,10 +2,13 @@ name: E2E tests
 
 # The end-to-end tests (ADR-0010, ADR-0020), against the whole Brokered
 # Composition started from nothing. Its own workflow rather than a job of
-# `ci.yaml`, because it costs the composition's start on top of the tests and
-# its trigger is chosen on that cost (`docs/notes/`).
+# `ci.yaml`, so that its trigger can differ from that file's.
 #
-# The pull request's default events: opened, a push to it, reopened.
+# Every pull request, on its default events: opened, a push to it, reopened.
+# A run costs minutes of wall time and nothing else
+# (`docs/notes/2026-12-01-what-the-e2e-tests-cost-a-ci-run.md`). No schedule:
+# a `federation` branch that moves is caught by the next pull request here,
+# not the night it moves.
 on:
   pull_request:
 
