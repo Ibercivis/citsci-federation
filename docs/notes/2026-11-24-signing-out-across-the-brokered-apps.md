@@ -1,18 +1,22 @@
 <!-- Research note, not a decision. Read and measured 24 November 2026: `gdalface` at `a70f435`,
 `citsci-api` at `24de7ac` and `Geonity` at `aede9ae`, each on `federation`; `django-allauth` 65.15.0
 and `dj-rest-auth` 7.2.0 from PyPI; Keycloak at the tag of the pinned image
-(`broker/Dockerfile:129`); and the live Broker of `pnpm broker:up`. -->
+(`broker/Dockerfile:129`); and the live Broker of `pnpm broker:up`. OpenRed read and measured
+1 December 2026: `OpenRed` at `758c41c` and `openred-react` at `28d29e1`, both on `federation`, with
+`django-allauth` 65.0.2 and `dj-rest-auth` 7.2.0 as installed in the running `openred-api`
+container. -->
 
 # What signing out costs, application by application
 
 **Verdict.** Story 17 needs both halves — RP-initiated logout and back-channel logout — and neither
-is available to a relying party at the versions both applications pin. `django-allauth` 65.15.0
+is available to a relying party at any version the applications pin. `django-allauth` 65.15.0
 implements RP-initiated logout only as an **OpenID Provider**
 (`allauth/idp/oidc/internal/flows.py:7`); its relying-party OpenID Connect provider exposes two
 URLs, `login/` and `login/callback/`
-(`allauth/socialaccount/providers/openid_connect/urls.py`), and nothing else. `dj-rest-auth` 7.2.0's
-`LogoutView` deletes a DRF token and knows nothing of a provider. So every logout path is written by
-hand, per application.
+(`allauth/socialaccount/providers/openid_connect/urls.py`), and nothing else. OpenRed pins 65.0.2,
+which has no `allauth/idp/` at all and the same two URLs, so the older pin offers less and never
+more. `dj-rest-auth` 7.2.0's `LogoutView` deletes a DRF token and knows nothing of a provider. So
+every logout path is written by hand, per application.
 
 ADR-0016's test does not discharge story 17, and the difference is worth stating: that rule weighs a
 **rule of ours** against the bespoke code it would force, and story 17 is a story the spec commits
@@ -23,8 +27,9 @@ is cheapest, and one of them moves work out of the applications and into this re
 
 **The ID token cannot be kept by setting a flag.** `SOCIALACCOUNT_STORE_TOKENS` governs
 `SocialToken`, and `SocialToken` has no field for an ID token: `token` is the access token,
-`token_secret` the refresh token (`allauth/socialaccount/models.py:157`). Turning the setting on
-stores no `id_token_hint`. The raw compact JWT exists for the length of one function call, as
+`token_secret` the refresh token (`allauth/socialaccount/models.py:157`), and the model is those
+same three fields at OpenRed's 65.0.2 (`:156`). Turning the setting on stores no `id_token_hint`.
+The raw compact JWT exists for the length of one function call, as
 `kwargs["response"]["id_token"]` inside `complete_login`
 (`allauth/socialaccount/providers/oauth2/views.py:148`), and the OpenID Connect adapter keeps only
 its decoded claims (`.../openid_connect/views.py:52`). An application that wants it must intercept
@@ -70,7 +75,8 @@ Measured against the live Broker, with no browser session:
 
 That is the realm-side cost of half 1: not "add a post-logout redirect URI" in the abstract, but a
 declared one, because the only address each client already permits is a callback. Geonity's is
-exactly `${GEONITY_WEB_BASE_URL}/auth/ibercivis/callback`, a page that expects a `code`.
+exactly `${GEONITY_WEB_BASE_URL}/auth/ibercivis/callback`, a page that expects a `code`, and
+OpenRed's is that same address under `${OPENRED_WEB_BASE_URL}` (`broker/realm/base.json:231`).
 
 The spec allows Keycloak's reuse of the redirect URIs: §3 forbids post-logout redirection without
 `id_token_hint` *"unless the OP has other means of confirming the legitimacy"*, and a pre-registered
@@ -132,6 +138,17 @@ browser never holds a Broker token on purpose (`react/src/lib/ibercivis-account.
 comment), so either the API hands the ID token out, or it keeps it against the DRF token and answers
 a sign-out request with the URL to visit. The second keeps the comment true.
 
+**OpenRed does not need to intercept: it already intercepts.** Its own
+`IbercivisAccountAdapter.complete_login` does not call allauth's, and reads the raw compact JWT out
+of `kwargs["response"]["id_token"]` into a local before verifying it with that same
+`verify_and_decode` and keeping four claims
+(`users/ibercivis_account.py:86`). Keeping it is one
+assignment — less than at citsci-api, which takes the decoded claims back out of `extra_data`
+(`users/ibercivis_account.py:51`) and would have to reach into `kwargs` first. Handing it to the
+browser is the same hard part for the same stated reason: the web app never holds a token of the
+Broker's on purpose either (`src/services/ibercivisAccount.ts`, header comment). So the two ways out
+are Geonity's two.
+
 ## Session teardown, application by application
 
 **LostAtNight ends real sessions.** Measured in the running container: `SESSION_ENGINE` is
@@ -187,6 +204,22 @@ email and password, and Google, both against citsci-api's own endpoints
 `admin/src`. It is out of scope for half 1 and in scope for half 2 by accident: it holds the same
 per-Person token under `geonity.authKey`, so a token deleted for the web app signs the panel out too.
 
+**OpenRed has nothing per-session to end, and creates nothing to end.** `REST_AUTH` reads
+`USE_JWT: False`, `TOKEN_MODEL: rest_framework.authtoken.models.Token` and `SESSION_LOGIN: False`
+(`openred/settings.py:221-228`), and `SESSION_LOGIN` is the flag that gates `process_login`
+(`dj_rest_auth/views.py:74`) — so unlike citsci-api, no Django session is created at sign-in at all.
+The running database bears it out: no `django_session` row at all, against six tokens. The token is
+`rest_framework.authtoken`'s again — read from the live table, `key`, `created` and `user_id` under
+a UNIQUE constraint, no expiry column — so `LogoutView`'s `request.user.auth_token.delete()` is the
+whole of the teardown available without a `sid` record, and it reaches the phone as Geonity's does.
+`allauth.usersessions` is not installed here either.
+
+One thing OpenRed's web app does that Geonity's does not: **it ends the API credential.**
+`AuthContext.logout` calls `apiService.logout()`, which POSTs `/dj-rest-auth/logout/`
+(`src/services/api.ts:209`), and both the navbar and the profile page sign out through it
+(`src/components/Navbar.tsx:73`, `src/pages/ProfilePage.tsx:128`). So signing out of OpenRed already
+deletes the server-side token. What it does not do is end the Broker session.
+
 ## The hand-written code
 
 Grounded in the files above, in the register these repositories are written in — gdalface spent 334
@@ -202,6 +235,13 @@ lines of tests on the sign-in alone (`gdalface/tests_ibercivis_account.py`).
   files and a migration, 80–120 lines.
 - **Geonity web app** — call that endpoint and follow the URL instead of clearing `localStorage`.
   About 20 lines. Half 2 is none of its business: the API holds the credential.
+- **OpenRed, half 1** — citsci-api's shape, cheaper by the read it does not need: keep the JWT
+  `complete_login` already holds, and an endpoint answering with the end-session URL. One file,
+  40–60 lines, plus somewhere to keep the token.
+- **OpenRed, half 2** — citsci-api's shape exactly: a back-channel view and a `sid → token` record,
+  its token model being the same one. Two files and a migration, 80–120 lines.
+- **OpenRed web app** — follow that URL after the logout it already POSTs. Under Geonity's 20 lines,
+  because the call is there.
 
 One cost is avoidable. `allauth.socialaccount.internal.jwtkit.verify_and_decode` already checks a
 JWT's signature against a `keys_url`, its issuer, its audience and its expiry — the four of
@@ -242,7 +282,7 @@ retransmit a Back-Channel Logout Request."* RP-Initiated Logout §2 says the qui
 logout notification methods from the OP to the RP are unreliable and therefore the notification
 might not be received."*
 
-A short application session is therefore not a mitigation at either application, because neither
+A short application session is therefore not a mitigation at any of the applications, because none
 has one.
 
 ## Lifetimes, and which one actually binds
@@ -258,7 +298,8 @@ They are also not the binding constraint. Measured in the running LostAtNight co
 `SESSION_EXPIRE_AT_BROWSER_CLOSE` false and `SESSION_SAVE_EVERY_REQUEST` false, so it is 14 days
 absolute from sign-in. Geonity's DRF token has no expiry column at all. On a shared computer the
 Person's longest-lived credential is the application's: 14 days against the Broker's 10 hours at
-LostAtNight, and without limit at Geonity. Shortening the Broker's SSO max moves neither.
+LostAtNight, and without limit at Geonity and at OpenRed. Shortening the Broker's SSO max moves none
+of them.
 
 That is the interaction with story 18 worth recording: the Broker's expiry and an application's are
 independent clocks, and the one a Person meets first is the application's. An ADR that shortens the
@@ -289,6 +330,8 @@ the Person is signed back in by their own sign-out — or loops. `issue #157`'s 
   back-channel logout is in practice, and what fails silently.** This note answers the second half
   from the source: a non-2xx fails silently. It does not answer how often that happens in a real
   deployment, which is what the question was for.
-- **OpenRed is not integrated.** Its `federation` branch holds no Ibercivis sign-in, though the realm
-  declares its client and `docs/local-development.md` lists its environment. Two integrations are in
-  scope for story 17.
+- **`openred-flutter` was not read.** It has only a `main` branch, so no Ibercivis sign-in reaches
+  it; that deleting the token signs it out follows from the token model, not from its code.
+- **CitSciSort is unmeasured.** The realm declares a fourth client and `docs/local-development.md`
+  lists its environment, but its sign-in has not landed (`issue #242`) — the position OpenRed was in
+  when this note was written. Costing its sign-out is a fourth reading.
