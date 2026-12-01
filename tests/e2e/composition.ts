@@ -9,8 +9,11 @@
  */
 
 import { createHash } from "node:crypto";
+import { mkdir, rm } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { connect } from "node:tls";
 import { type Browser, type Page, chromium } from "playwright";
+import { expect, onTestFinished } from "vitest";
 import { ISSUER, configured } from "../broker.ts";
 import { DEMO_IDENTITY } from "../clients.ts";
 
@@ -90,14 +93,71 @@ export interface Visit {
   close: () => Promise<void>;
 }
 
+/** Where a failing case leaves what explains it. Git-ignored, because a trace
+ *  holds every page the case saw. */
+const RESULTS = join(import.meta.dirname, "../../test-results");
+
+/** A directory name for the case running now, readable and unique per case. */
+function caseDirectory(): string {
+  const { currentTestName, testPath } = expect.getState();
+  const name = `${basename(testPath ?? "unknown")} ${currentTestName ?? ""}`;
+  return join(RESULTS, name.replace(/[^\w.-]+/g, "-").slice(0, 150));
+}
+
+/**
+ * Opens a visit for the case running now. Every visit is traced, and the
+ * trace and a screenshot of the last page are kept only when the case fails:
+ * a step that times out on a runner that is thrown away explains nothing by
+ * its message alone. `npx playwright show-trace <trace.zip>` replays it.
+ *
+ * Recorded on every visit rather than on a failure, because by the time a
+ * case is known to have failed its pages are gone.
+ */
 export async function visit(browser: Browser): Promise<Visit> {
   // English, because the front ends pick their language from the browser and
   // the entries in `apps.ts` read the labels a Person reads.
   const context = await browser.newContext({ locale: "en-US" });
+  await context.tracing.start({ screenshots: true, snapshots: true });
   const page = await context.newPage();
   const requested = new Set<string>();
   page.on("request", (request) => requested.add(new URL(request.url()).host));
-  return { page, requested, close: () => context.close() };
+
+  const directory = caseDirectory();
+  let closing: Promise<void> | undefined;
+  const close = (): Promise<void> =>
+    (closing ??= (async () => {
+      try {
+        await mkdir(directory, { recursive: true });
+        // The page as the case left it, which is the one a failure points at. A
+        // page that has already crashed, closed or hung has nothing to show.
+        await page
+          .screenshot({
+            path: join(directory, "screenshot.png"),
+            fullPage: true,
+            timeout: 5_000,
+          })
+          .catch(() => undefined);
+        // Guarded too: throwing out of `finally` would mask the failure that
+        // sent the case there.
+        await context.tracing
+          .stop({ path: join(directory, "trace.zip") })
+          .catch(() => undefined);
+      } finally {
+        await context.close().catch(() => undefined);
+      }
+    })());
+
+  // Runs after the case's own `finally`, or straight away when Vitest times
+  // the case out before `finally` can run; calling `close()` here ensures the
+  // trace and screenshot are written before `afterAll` closes the browser.
+  onTestFinished(async ({ task }) => {
+    await close();
+    if (task.result?.state !== "fail") {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  return { page, requested, close };
 }
 
 /**
