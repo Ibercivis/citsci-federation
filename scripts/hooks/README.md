@@ -1,4 +1,4 @@
-# The Claude Code hooks
+# The agent hooks
 
 The harness is what runs these, on the events `.claude/settings.json` wires each one to. Nothing in
 `package.json` or `lefthook.yml` calls them; the only other thing that does is a `check-*` script
@@ -49,3 +49,25 @@ all — `claim-issue.sh` needs the second.
   `check-claim-issue.sh` are the two that do. A hook that reaches the network gets a stub on `PATH`
   rather than a mock inside it, which is the same rule: the seam is the process.
   `CODING_STANDARDS.md` says why those cases live in `scripts/` rather than here.
+
+## Codex runs them too
+
+From `.codex/hooks.json`, which `pnpm codex:hooks` rewrites out of the `hooks` block in
+`.claude/settings.json`. That file stays the one place a hook is wired, and `pnpm check` refuses a
+`.codex/hooks.json` that has drifted from it. The contract above holds unchanged: same payload on
+stdin, same exit statuses, same JSON on stdout.
+
+Three things do not carry over.
+
+- **Codex names its own tools.** A `matcher` of `Read`, `Grep` or `Glob` matches nothing there, so
+  `require-note-on-purpose.sh` sees commands under Codex and not reads. `Bash` and `apply_patch` do
+  match.
+- **Codex sets no project-directory variable**, and starts from whatever directory it was opened in.
+  That is why the generated commands resolve the git root themselves rather than reading one out of
+  the environment.
+- **A hook Codex has not seen is skipped until somebody trusts it** in `/hooks`, and editing a
+  script puts it back in that queue. Until then the call goes through and nothing says why — the
+  third row of the table above, reached by a different road.
+
+The permission allowlist in `.claude/settings.json` has no Codex counterpart: there, a project is
+trusted or it is not, and the sandbox decides the rest.
