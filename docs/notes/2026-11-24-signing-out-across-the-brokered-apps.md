@@ -331,5 +331,5 @@ application ships it before its own sign-out ends the Broker session.**
 - **`openred-flutter` was not read.** It has only a `main` branch, so no Ibercivis sign-in reaches
   it; that deleting the token signs it out follows from the token model, not from its code.
 - **CitSciSort is unmeasured.** The realm declares a fourth client and `docs/local-development.md`
-  lists its environment, but its sign-in has not landed (`issue #242`) — the position OpenRed was in
-  when this note was written. Costing its sign-out is a fourth reading.
+  lists its environment, but its sign-in has not landed (`issue #242`). Costing its sign-out is a
+  fourth reading.
