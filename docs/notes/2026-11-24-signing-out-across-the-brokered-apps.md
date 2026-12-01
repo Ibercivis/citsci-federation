@@ -330,6 +330,6 @@ application ships it before its own sign-out ends the Broker session.**
   deployment, which is what the question was for.
 - **`openred-flutter` was not read.** It has only a `main` branch, so no Ibercivis sign-in reaches
   it; that deleting the token signs it out follows from the token model, not from its code.
-- **CitSciSort is unmeasured.** The realm declares a fourth client and `docs/local-development.md`
-  lists its environment, but its sign-in has not landed (`issue #242`). Costing its sign-out is a
-  fourth reading.
+- **CitSciSort is unmeasured.** Its sign-in landed on `federation` on 1 December 2026, after the
+  readings above (`issue #242`). It is a fourth application to cost, and the first outside the
+  Brokered Composition (ADR-0019).
