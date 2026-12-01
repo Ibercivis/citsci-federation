@@ -2,8 +2,8 @@
  * Registering a Local Credential (ADR-0005), walked as a Person walks it:
  * from the sign-in page an application sent them to, through the address they
  * give and the mail that proves they hold it, to the password that finishes
- * it. Nothing but the Broker's own pages is visited, and every step is driven
- * by submitting what one of them carries.
+ * it. Every step is driven by submitting what one of the Broker's own pages
+ * carries, and no step leaves them: registering never reaches an application.
  *
  * Three suites drive this walk, so it lives here rather than in whichever of
  * them needed it first: `local-credential.test.ts`, about the credential it

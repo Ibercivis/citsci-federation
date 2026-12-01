@@ -15,19 +15,14 @@ import {
  * Seam 1: a Person the Broker has finished with is offered the way back to
  * the application that sent them.
  *
- * The dialogue the Broker conducts lives in one browser. A Person who
- * registers in one and opens the confirmation mail in another — which is what
- * a mail client does when it opens a link in whichever browser the machine
- * calls default — finishes at the Broker with nowhere to go: the Person is
- * complete, the application has no account for them at all, and the last page
- * they read says nothing about where to go next (`issue #257`).
+ * The dialogue the Broker conducts lives in one browser, and a mail client
+ * opens a link in whichever browser the machine calls default. So a Person
+ * registers in one, confirms the address in another, and is left at the Broker
+ * with nowhere to go (`issue #257`).
  *
  * Every client the realm registers is walked, so an application added to the
- * realm is covered without touching this file.
- *
- * No case here reaches an application, because no Person does: registering
- * happens on the Broker's own pages from beginning to end, and the way back is
- * the only thing on the last of them that leads anywhere.
+ * realm is covered without touching this file. What each page reads that link
+ * from is `broker/README.md`'s.
  */
 
 /** Each registered client, as an application driving the walk: one address to

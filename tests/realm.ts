@@ -168,6 +168,9 @@ export function declaredClients(layer: Layer): ReadonlyArray<DeclaredClient> {
  *
  * Which layers a mode is built from stays `derive.ts`'s to know, which is why
  * this reads the derived realm rather than composing the layers itself.
+ *
+ * The stand-ins come back beside the applications. What a client is a stand-in
+ * for is `tests/clients.ts`'s business, not this reader's.
  */
 export function registeredClients(): ReadonlyArray<DeclaredClient> {
   return (realm.clients ?? []).map((client) => {

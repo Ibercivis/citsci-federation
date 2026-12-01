@@ -32,7 +32,7 @@ import {
   offeredOnSignIn,
   openConfirmation,
   register as registerAt,
-  registrationForm as formToRegisterAt,
+  registrationForm,
 } from "./registering.ts";
 import {
   AFFIRMING_SOURCE_A,
@@ -52,10 +52,6 @@ import {
  * Each case registers at an address of its own: the suite shares one Broker,
  * and a Person outlives the case that created them.
  */
-
-/** The Broker's registration form, reached from the sign-in page this suite's
- *  client sent the Person to. */
-const registrationForm = () => formToRegisterAt(CONFIDENTIAL_CLIENT);
 
 /** Registers at the address, and says where that left the Person. */
 async function register(

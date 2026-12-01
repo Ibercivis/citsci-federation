@@ -261,14 +261,16 @@ start if `.env` declares none of them.
 
 `baseUrl` is the only place Keycloak's pages find the way back to an
 application. `error.ftl` has no other source at all, and `info.ftl` falls
-through to it whenever the page was opened from a mail rather than in the
-browser the dialogue is in. A client without one strands whoever registers in
-one browser and confirms the address in another: the Person is complete at the
-Broker, the application has no account for them, and the page they are left on
-tells them to click a link it has not rendered (`issue #257`).
+through to it whenever the page is reached in a browser the dialogue was never
+in: the mailed token is bound to the authentication session by cookie, and
+without it there is no client session for `actionUri` to come from. A client
+without one strands whoever registers in one browser and confirms the address
+in another — complete at the Broker, unknown to the application that sent them
+(`issue #257`).
 
 So every client declares one, the stand-ins and `misconfigured-client`
-included — what that one is careless about is the flows it enables.
+included. What that last one is careless about is the flows it enables, and the
+way back is owed to every client the Broker registers.
 `tests/way-back.test.ts` walks them all.
 
 ### Code flow only, for every client
