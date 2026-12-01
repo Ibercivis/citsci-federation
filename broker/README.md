@@ -505,7 +505,10 @@ later decides its own `trustEmail` (ADR-0004).
   them commented out.
 - **Each source's callback is `${BROKER_ISSUER}/broker/<alias>/endpoint`.** That
   is the redirect URI registered with Google and GitHub, so renaming an alias
-  breaks every sign-in through it until the registration follows.
+  breaks every sign-in through it until the registration follows. Locally,
+  Google's is `https://broker.localtest.me:8443/realms/citsci/broker/google/endpoint`:
+  Google refuses `.localhost` and plain HTTP for any other host, which is why
+  the Broker is served where it is (`issue #239`).
 - **Only the address is asked for**: `openid email` from Google, and
   `user:email` from GitHub. Keycloak's default for Google adds `profile`, and
   names are optional here.

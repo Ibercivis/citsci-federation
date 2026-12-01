@@ -62,14 +62,37 @@ publishes a port of its own. The addresses are declared in [`.env`](.env):
 
 | | |
 |---|---|
-| `broker.localhost:8080` | the Broker, at the issuer, realm path included |
+| `https://broker.localtest.me:8443` | the Broker, at the issuer, realm path included |
 | `lostatnight.localhost:8080` | LostAtNight |
 | `geonity.localhost:8080` | Geonity's web app, `geonity-admin` its admin panel, `geonity-api` its API |
 | `openred.localhost:8080` | OpenRed's React front end, `openred-api` its API |
 | `mail.localhost:8080` | every message any of them sends |
 
-`.localhost` resolves to the loopback in every browser without an
-`/etc/hosts` line, and to the proxy from inside the composition.
+Each of them resolves to the loopback in a browser without an `/etc/hosts`
+line, and to the proxy from inside the composition: `.localhost` by rule,
+`localtest.me` through public DNS. On a network whose router drops public
+names that resolve to 127.0.0.1, or with no network at all, add
+`127.0.0.1 broker.localtest.me` to `/etc/hosts`.
+
+The Broker alone is served over HTTPS, not under `.localhost`, for the
+reasons ADR-0012 gives. Its certificate is signed by the proxy's own certificate
+authority, which each machine makes for itself on the first `up` and keeps in
+`proxy/data/`. Nothing is shared between machines. Trust it once, after the
+first `up`:
+
+```sh
+# macOS: Safari and Chrome read this; Firefox has its own store
+sudo security add-trusted-cert -d -r trustRoot \
+  -k /Library/Keychains/System.keychain proxy/data/ca/root.crt
+# Linux: Chrome and Chromium read this NSS database
+certutil -d "sql:$HOME/.pki/nssdb" -A -t C,, \
+  -n "citsci-federation local CA" -i proxy/data/ca/root.crt
+```
+
+Firefox: Settings → Privacy & Security → Certificates → View Certificates →
+Authorities → Import, and tick "trust this CA to identify websites". Deleting
+`proxy/data/` makes a new authority, which has to be trusted again; a reset
+leaves it alone. The containers and the test suite trust it on their own.
 
 Every map is blank, and OpenRed's Google button cannot work.
 [`docs/trying-it-by-hand.md`](docs/trying-it-by-hand.md) says why, and what
@@ -119,7 +142,7 @@ affirmed, so an upgrade is something `pnpm test` has to clear first.
 
 ## How this is tested
 
-Over HTTP, exactly as a Brokered App would: a stand-in app in
+Over HTTPS, exactly as a Brokered App would: a stand-in app in
 [`tests/brokered-app.ts`](tests/brokered-app.ts) generates a PKCE pair,
 builds the authorization request, carries cookies through the Broker's own
 pages, signs in, grants consent, redeems the code and verifies the ID token

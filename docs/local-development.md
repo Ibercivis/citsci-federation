@@ -216,12 +216,16 @@ Four things this one taught that the first three did not:
   gains a `requirements-core.txt` of what the application actually imports, at
   the versions `requirements.txt` already pins, plus a script that refuses a
   divergence. Both CI and the image run that script before installing.
-- **A container cannot resolve the Broker's `.localhost` name when the Broker
-  is another compose project.** glibc answers for `*.localhost` with the
-  loopback, which inside a container is the container. `extra_hosts:
-  ["broker.localhost:host-gateway"]` on the application's services fixes it,
-  and this is the first environment that needed it: the other three reach the
-  Broker over the composition's own network.
+- **A container cannot resolve the Broker's name when the Broker is another
+  compose project.** The name answers with the loopback, which inside a
+  container is the container: glibc does so for `*.localhost`, which the
+  Broker was under then, and public DNS does for `broker.localtest.me`, where
+  it is now. `extra_hosts: ["broker.localtest.me:host-gateway"]` on the
+  application's services fixes it, and this is the first environment that
+  needed it: the other three reach the Broker over the composition's own
+  network. Since `issue #239` the Broker is also HTTPS, so such a container
+  needs the proxy's `proxy/data/ca/bundle.crt` as well, the way
+  `compose.apps.yaml` gives it to the other three.
 - **The bibliography is the personal-data question here, not the observations.**
   The domain data is published literature, so the usual seam does not apply as
   cleanly: the records are public, but the author and affiliation lines name

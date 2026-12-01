@@ -7,10 +7,11 @@ feature by feature. What the composition *is* and how it is wired is in the
 ## Before you start
 
 Docker, `git`, `curl`. No token, no `/etc/hosts` line, no credential to obtain: everything the
-composition needs is declared in [`.env`](../.env). Step 9 is the exception, and it is optional. Node and pnpm are for the shortcuts below and
+composition needs is declared in [`.env`](../.env). Your browser has to trust the proxy's
+certificate authority once, after the first `pnpm apps:up`; the [README](../README.md) says how. Step 9 is the exception, and it is optional. Node and pnpm are for the shortcuts below and
 the test suite; both scripts are POSIX shell and run without them.
 
-Nineteen containers. Docker with less than 8 GB will thrash.
+Docker with less than 8 GB will thrash.
 
 ## From nothing
 
@@ -97,7 +98,7 @@ What a room asks, and where each answer is decided:
 
 | | |
 |---|---|
-| `broker.localhost:8080` | the Broker |
+| `https://broker.localtest.me:8443` | the Broker |
 | `lostatnight.localhost:8080` | LostAtNight |
 | `geonity.localhost:8080` | Geonity's web app |
 | `geonity-admin.localhost:8080` | Geonity's admin panel |
@@ -107,7 +108,8 @@ What a room asks, and where each answer is decided:
 | `mail.localhost:8080` | every message any of them sends, the Broker's included |
 
 Everything is reached **by hostname**. `.localhost` resolves to the loopback in every browser with
-nothing configured.
+nothing configured, and `localtest.me` does through public DNS. The README has the `/etc/hosts` line
+for a network where it does not.
 
 ## The walkthrough
 
@@ -155,7 +157,7 @@ start only in `testing`: in `demo` the sign-in page offers no **Mock Identity So
 
 ### 4. The Person, as the Broker holds them
 
-http://broker.localhost:8080/realms/citsci/account, in either window: each shows whoever step 2 or 3
+https://broker.localtest.me:8443/realms/citsci/account, in either window: each shows whoever step 2 or 3
 left signed in there.
 
 The only screen in the composition that shows the **Person** rather than one application's account:
@@ -238,7 +240,7 @@ Nothing in the composition can deliver to a real address.
 
 ### 8. The three applications, as the Broker knows them
 
-http://broker.localhost:8080/admin/, `admin` / `admin`, realm `citsci` → Clients: **lostatnight**,
+https://broker.localtest.me:8443/admin/, `admin` / `admin`, realm `citsci` → Clients: **lostatnight**,
 **geonity** and **openred**. LostAtNight's redirect URI is under `/accounts/oidc/*`, because its
 own library serves that path. Geonity's and OpenRed's are the one page of each web app that receives
 a code, `/auth/ibercivis/callback`.
@@ -247,7 +249,9 @@ a code, `/auth/ibercivis/callback`.
 
 The one step that needs something `.env` cannot hold. Copy [`.env.example`](../.env.example) to
 `.env.local`, uncomment and fill in the client ids and secrets the two applications were
-registered with, and `pnpm broker:reset`. A line left empty breaks that button; leave it commented. Without them, both buttons send you to Google or GitHub with
+registered with, and `pnpm broker:reset`. Google's client has to list
+`https://broker.localtest.me:8443/realms/citsci/broker/google/endpoint` as an authorized redirect
+URI. A line left empty breaks that button; leave it commented. Without them, both buttons send you to Google or GitHub with
 `client_id=not-configured`, and the source refuses you there.
 
 Each bullet is a fresh arrival at the Broker: a private window each, as in step 3.
