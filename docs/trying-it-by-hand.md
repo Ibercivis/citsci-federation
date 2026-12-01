@@ -283,9 +283,6 @@ Broker, and is the one-line fix. `PR #164` weighed the three.
 
 - **Single sign-out is not settled.** Signing out of one application leaves the Broker's session
   standing, and the next application does not ask again.
-- **Single sign-on is asserted in a browser, not in CI.** `pnpm test:e2e` walks LostAtNight
-  into Geonity on a laptop. CI starts the Broker alone, and running the whole composition there is
-  `issue #252`.
 - **Maps are blank.** They need a Mapbox token nobody has locally, and that is settled:
   [`local-development.md`](local-development.md) says not to spend a minute on it.
 - **"Sign in with Google" fails on OpenRed's front end**, and could not do otherwise: it would

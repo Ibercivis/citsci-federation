@@ -1,13 +1,18 @@
-# The browser tests drive Chromium from Vitest and tolerate a used composition
+# The end-to-end tests run from Vitest and tolerate a used composition
 
-The browser tests of ADR-0010 (seam 3 in the spec) drive a real Chromium through the `playwright`
-library, from Vitest, against a running Brokered Composition. They run on the host, from `pnpm
-test:e2e`, under `tests/e2e/` and their own Vitest config. `pnpm test` never reaches them.
+The end-to-end tests (ADR-0010, seam 3 in the spec) run on the host, from Vitest via `pnpm
+test:e2e`, under `tests/e2e/` and their own Vitest config, against a running Brokered Composition.
+`pnpm test` never reaches them.
+
+`tests/e2e/` holds every test that needs the Brokered Apps up, not only the ones that need a
+browser: a file that needs a browser drives a real Chromium through the `playwright` library, and a
+file whose pages need no JavaScript drives them with `fetch` instead. What decides the folder is the
+stack a test needs, not the tool.
 
 They never reset the composition and never need it fresh. Every assertion holds on a composition
 somebody has already signed into, by hand or by a previous run.
 
-## How they drive a browser
+## How they run
 
 - **The `playwright` library, not `@playwright/test`.** One runner and one assertion style for the
   whole repository. The runner's fixtures, retries and parallel workers buy nothing here: the cases
@@ -15,9 +20,12 @@ somebody has already signed into, by hand or by a previous run.
 - **On the host, not in a container.** Every address is a `*.localhost` hostname, which a browser
   resolves to its own loopback. Inside a container that loopback is not the proxy's.
 - **Chromium only.** The claim is about the composition, not about browsers.
-- **Apart from `pnpm test`.** The suite needs a Broker and nothing else, and CI starts only that. The
-  browser tests need every application up. Mixing them would turn every Broker-only run into a run
-  that skips or fails for an absent application.
+- **Apart from `pnpm test`.** The suite needs a Broker and nothing else, and CI's `tests` job starts
+  only that. The end-to-end tests need every application up, and the `e2e-tests` workflow starts the
+  whole composition for them. Mixing them would turn every Broker-only run into a run that skips or
+  fails for an absent application.
+- **Failing, never skipping, when an application is silent.** A skip is a green run that checked
+  nothing, and in CI nobody reads the count.
 
 ## What they may rest on
 

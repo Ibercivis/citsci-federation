@@ -17,7 +17,7 @@ with itself. `CODING_STANDARDS.md` holds the two rules no tool enforces.
 | Does the `gh pr create` hook refuse what it is for, and nothing else? | its own cases | `pnpm require-issue-link:check` | `scripts/hooks/require-issue-link.sh` |
 | Is every file's licence declared? | `reuse lint`, from a container | `pnpm reuse:lint` | `REUSE.toml`, ADR-0013 |
 | Does a sign-in actually work? | Vitest against a real Broker | `pnpm broker:up && pnpm test` | `compose.yaml`, ADR-0010 |
-| Does a Person cross applications signed in? | Vitest driving Chromium through Playwright, against the composition | `pnpm apps:up && pnpm test:e2e` | `vitest.e2e.config.ts`, ADR-0020 |
+| Does a Person cross applications signed in? | Vitest driving Chromium through Playwright, or `fetch` where a page needs no JavaScript, against the composition | `pnpm apps:up && pnpm test:e2e` | `vitest.e2e.config.ts`, `.github/workflows/e2e-tests.yaml`, ADR-0020 |
 
 `pnpm check` is the first five, and is the only definition of "checked". The licence check is the
 one that needs Docker running, which makes `pnpm check` need it too; ADR-0013 says why it is worth
@@ -36,7 +36,7 @@ independently — which is why its own `7.0.x` is not a claim about ours.
 | the editor | oxlint as you type, if you took the extension `.vscode/extensions.json` recommends | not a gate, and not trying to be |
 | `pre-commit` | format + lint, staged files only, **checks and never fixes** | `--no-verify` |
 | `pre-push` | `pnpm check`; the suite too, when a Broker is up | `--no-verify` |
-| CI | `pnpm check`, `actionlint` and `shellcheck`; then its own Broker and the suite | none for the developer |
+| CI | `pnpm check`, `actionlint` and `shellcheck`; its own Broker and the suite; and `e2e-tests` against the whole Brokered Composition | none for the developer |
 | the merge button | the ruleset on `main`: a pull request, one approving review, `check`, `tests`, `base` and `pr` green | three named people, on a pull request only |
 
 CI cannot be skipped the way a hook can, and since 13 November 2026 **a red CI stops the merge**: a
@@ -73,7 +73,7 @@ They are steps of the `check` job rather than a job of their own, because the ru
 contexts it requires and only an administrator can add one. `ci.yaml` carries the rest.
 
 Which row a new check joins is not a free choice, and the rule is not here: `CODING_STANDARDS.md`
-holds it, along with the reason the suite and `pr` are the two that stay out of `pnpm check`.
+holds it, along with the reason the suite, the end-to-end tests and `pr` stay out of `pnpm check`.
 
 ## Layer 2 — what we do not have, and what would buy it
 
