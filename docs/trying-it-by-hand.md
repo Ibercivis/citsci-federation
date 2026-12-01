@@ -27,7 +27,7 @@ for the composition: they publish ports on `localhost`, the composition publishe
 The machine clicks through part of this first:
 
 ```sh
-pnpm test:browser    # a real Chromium across LostAtNight and Geonity; ADR-0019
+pnpm test:browser    # a real Chromium across LostAtNight and Geonity; ADR-0020
 ```
 
 It holds steps 2, 5 and 6 for those two applications, plus anonymous use, and it runs on a
