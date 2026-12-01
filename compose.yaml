@@ -48,8 +48,6 @@ services:
       GEONITY_ADMIN_BASE_URL: ${GEONITY_ADMIN_BASE_URL:?declare it in .env}
       OPENRED_API_BASE_URL: ${OPENRED_API_BASE_URL:?declare it in .env}
       OPENRED_WEB_BASE_URL: ${OPENRED_WEB_BASE_URL:?declare it in .env}
-      CITSCISORT_API_BASE_URL: ${CITSCISORT_API_BASE_URL:?declare it in .env}
-      CITSCISORT_WEB_BASE_URL: ${CITSCISORT_WEB_BASE_URL:?declare it in .env}
       MAIL_BASE_URL: ${MAIL_BASE_URL:?declare it in .env}
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
     # BROKER_SITE is the issuer with its realm path dropped, which is the
@@ -121,8 +119,8 @@ services:
       # and read from there by the application's own container too
       # (compose.apps.yaml), so an id or a secret is written once.
       #
-      # The Broker-only stack reads them too, and has to: the clients are all
-      # in the base layer, so the Broker knows its applications in either
+      # The Broker-only stack reads them too, and has to: the three clients
+      # are in the base layer, so the Broker knows its applications in either
       # mode, and an unset name survives the import as the literal `${NAME}`
       # — a client whose secret is that string, which is worse than one that
       # is absent. broker/README.md says what the registration asserts and
@@ -136,6 +134,8 @@ services:
       OPENRED_WEB_BASE_URL: ${OPENRED_WEB_BASE_URL:?declare it in .env}
       OPENRED_CLIENT_ID: ${OPENRED_CLIENT_ID:?declare it in .env}
       OPENRED_CLIENT_SECRET: ${OPENRED_CLIENT_SECRET:?declare it in .env}
+      # Registered here and running nowhere in this composition (ADR-0019), so
+      # the import needs these three and the proxy needs nothing.
       CITSCISORT_WEB_BASE_URL: ${CITSCISORT_WEB_BASE_URL:?declare it in .env}
       CITSCISORT_CLIENT_ID: ${CITSCISORT_CLIENT_ID:?declare it in .env}
       CITSCISORT_CLIENT_SECRET: ${CITSCISORT_CLIENT_SECRET:?declare it in .env}

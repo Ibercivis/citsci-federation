@@ -139,7 +139,7 @@ failed=0
 
 echo
 echo "== the data each application existed with before the Broker"
-for service in lostatnight geonity-api openred-api citscisort-api; do
+for service in lostatnight geonity-api openred-api; do
   if migrate "$service"; then
     seed "$service" || failed=1
   else
@@ -162,10 +162,9 @@ done
 # Nothing was wrong with those codes. They were just not the applications'.
 #
 # So each address carries a string only its own application could have put in
-# the answer. Every one was read off the running composition — the first eight
-# in `issue #201`, CitSciSort's two in `issue #242` — not off a template: a
-# marker nobody has seen in a response is the same bet this check exists to
-# stop taking.
+# the answer. All eight were read off the running composition (`issue #201`),
+# not off a template: a marker nobody has seen in a response is the same bet
+# this check exists to stop taking.
 echo
 echo "== every address, read back through the proxy"
 check() {
@@ -219,11 +218,6 @@ check "$GEONITY_WEB_BASE_URL/" 'href="/favicon.webp"'
 check "$GEONITY_ADMIN_BASE_URL/" 'href="/favicon.png"'
 
 check "$OPENRED_WEB_BASE_URL/" '<title>Open-red</title>'
-
-# CitSciSort: the schema for the API, as for the two above, and the front
-# end's own title.
-check "$CITSCISORT_API_BASE_URL/api/schema/" 'title: CitSciSort API'
-check "$CITSCISORT_WEB_BASE_URL/" '<title>CitSci Sort'
 check "$MAIL_BASE_URL/" '<title>Mailpit</title>'
 
 echo
