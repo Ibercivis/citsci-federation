@@ -19,8 +19,8 @@ import { DEMO_IDENTITY } from "./clients.ts";
  * `pnpm apps:up` is what makes it run.
  *
  * One application is not single sign-on. Arriving at a *second* application
- * already signed in is what the project exists to demonstrate, and it waits on
- * the case that crosses two of them (`issue #34`).
+ * already signed in is what the project exists to demonstrate, and a real
+ * browser holds it: `tests/browser/single-sign-on.test.ts`.
  */
 
 const APP = configured("LOSTATNIGHT_BASE_URL");

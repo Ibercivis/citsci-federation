@@ -7,8 +7,9 @@ import { configured } from "./broker.ts";
  *
  * It asserts the sign-in this application has always had, and **not** the one
  * through the Broker, which `issue #30` added: that one is a browser's, since
- * the code is obtained and the callback page is rendered by JavaScript, and a
- * browser is what the test that crosses two applications drives (`issue #34`).
+ * the code is obtained and the callback page is rendered by JavaScript. The
+ * browser tests under `tests/browser/` could drive it, and walk LostAtNight
+ * and Geonity instead, so OpenRed's is walked by hand.
  * This front end joined the composition before the integration (`issue #96`),
  * which is why this file predates it.
  *
@@ -121,8 +122,8 @@ describe.skipIf(!composition)("OpenRed's React front end", () => {
     expect(me.status).toBe(200);
 
     // The endpoint that application's own profile screen calls, which is where
-    // the browser test across two applications reads the identifier
-    // (`issue #34`). This Person existed before the Broker, so hers is null —
+    // a browser reads the identifier — by hand today, or by an OpenRed entry in
+    // `tests/browser/apps.ts`. This Person existed before the Broker, so hers is null —
     // the value belongs to an arrival through the Broker, and that one is a
     // browser's to drive. What a Person arriving here cannot show, the field
     // being served at all can: drop it from the serializer and that test has

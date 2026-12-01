@@ -29,6 +29,7 @@
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm require-issue-link:check && pnpm claim-issue:check && pnpm require-note-on-purpose:check && pnpm codex:hooks:check && pnpm reuse:lint && pnpm demo-services:check",
     "check:fix": "pnpm format && pnpm lint:fix",
     "test": "vitest run",
+    "test:browser": "playwright install chromium && vitest run --config vitest.browser.config.ts",
     "prepare": "lefthook install"
   },
   "dependencies": {
@@ -43,6 +44,7 @@
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2009",
+    "playwright": "1.65.1",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },

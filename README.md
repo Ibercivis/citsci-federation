@@ -38,6 +38,7 @@ This is where single sign-on is tried by hand.
 pnpm clean-slate  # every stack down first, and this repository's data with them
 pnpm apps:up      # checks the applications out, builds, seeds, and says
                   # what answered
+pnpm test:browser # single sign-on and the rest, in a real Chromium
 pnpm apps:logs    # add a service name for one of them
 pnpm apps:down    # keeps the data; `pnpm apps:reset` throws it away
 ```

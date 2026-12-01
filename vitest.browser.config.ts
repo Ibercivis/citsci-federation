@@ -1,0 +1,21 @@
+import { defineConfig } from "vitest/config";
+
+/**
+ * The browser tests (seam 3 in the spec, ADR-0010): a real Chromium driven
+ * across the Brokered Composition. `pnpm test:browser` runs them, and they
+ * need `pnpm apps:up` rather than `pnpm broker:up`. ADR-0019 says how they are
+ * driven and what they may rest on.
+ */
+export default defineConfig({
+  test: {
+    include: ["tests/browser/**/*.test.ts"],
+    // One Broker session per browser context, but the applications are shared:
+    // two files signing the same Person in at once would race on the accounts
+    // the first arrival creates.
+    fileParallelism: false,
+    // A front end that boots, a sign-in through the Broker and a return through
+    // a callback page is several page loads, each waiting on JavaScript.
+    testTimeout: 90_000,
+    hookTimeout: 120_000,
+  },
+});
