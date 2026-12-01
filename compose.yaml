@@ -29,8 +29,11 @@ services:
   # Broker here that bypasses the shape production will have.
   proxy:
     image: caddy:2.11-alpine
+    # 8443 is the Broker, over HTTPS; 8080 is everything else, over HTTP.
+    # proxy/Caddyfile says why the two differ.
     ports:
       - "8080:8080"
+      - "8443:8443"
     volumes:
       - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
       # Caddy's state, its local certificate authority included. A folder on
@@ -66,12 +69,17 @@ services:
     networks:
       default:
         aliases:
-          # The other half of one issuer. `broker.localhost` is the loopback
-          # address for a browser and this proxy for anything on this network,
-          # so the name a Brokered App is told to trust resolves on both
-          # sides of the port mapping. Remove this and a containerised app
-          # loses its issuer, with an error that names nothing.
-          - broker.localhost
+          # The other half of one issuer. `broker.localtest.me` is the loopback
+          # address for a browser, through public DNS, and this proxy for
+          # anything on this network, so the name a Brokered App is told to
+          # trust resolves on both sides of the port mapping. Remove this and
+          # a containerised app resolves the issuer to itself, with an error
+          # that names nothing.
+          #
+          # Written out rather than derived from BROKER_ISSUER: compose
+          # cannot cut a hostname out of a URL. Change one, change both;
+          # tests/discovery.test.ts fails while they disagree.
+          - broker.localtest.me
     depends_on:
       keycloak:
         condition: service_healthy
@@ -80,6 +88,50 @@ services:
       # already waited for above.
       test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:8080/healthz"]
       interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # The public half of the proxy's certificate authority, put where everything
+  # that talks to the Broker can read it: `proxy/data/ca/`. Caddy writes its
+  # own copy readable by its owner alone, which is root on Linux, so neither a
+  # host script nor the test suite could open it there. Only the certificate
+  # is copied — the key stays behind — and beside it a bundle of the system's
+  # public authorities with this one appended, for clients that read one file
+  # in place of the system store rather than in addition to it.
+  #
+  # It copies once the proxy has made the authority, then idles. Not a
+  # one-shot that exits: `up --wait` fails on a container that has exited
+  # unless another service waits for it to complete, and in the Broker-only
+  # stack none does. `init` is what lets it stop at once rather than after
+  # compose's ten-second grace: a process running as PID 1 ignores SIGTERM
+  # unless it handles it, and `sleep` does not.
+  proxy-ca:
+    image: caddy:2.11-alpine
+    init: true
+    volumes:
+      - ./proxy/data:/data
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - >-
+        mkdir -p /data/ca && chmod 755 /data/ca &&
+        cp /data/caddy/pki/authorities/local/root.crt /data/ca/.root.crt.tmp &&
+        cat /etc/ssl/certs/ca-certificates.crt /data/ca/.root.crt.tmp > /data/ca/.bundle.crt.tmp &&
+        chmod 644 /data/ca/.root.crt.tmp /data/ca/.bundle.crt.tmp &&
+        mv /data/ca/.bundle.crt.tmp /data/ca/bundle.crt &&
+        mv /data/ca/.root.crt.tmp /data/ca/root.crt &&
+        exec sleep 2147483647
+    depends_on:
+      proxy:
+        condition: service_healthy
+    healthcheck:
+      # Healthy once both exported files match what the proxy holds, which is
+      # what a service that mounts /data/ca waits for.
+      test:
+        [
+          "CMD-SHELL",
+          "cmp -s /data/ca/root.crt /data/caddy/pki/authorities/local/root.crt && cat /etc/ssl/certs/ca-certificates.crt /data/caddy/pki/authorities/local/root.crt | cmp -s - /data/ca/bundle.crt",
+        ]
+      interval: 2s
       timeout: 5s
       retries: 20
 
@@ -267,6 +319,17 @@ services:
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
     ports:
       - "8090:8090"
+    # The proxy's certificate authority, read-only, so that the suite can
+    # fetch the Broker from inside the network over verified HTTPS
+    # (tests/discovery.test.ts). The server itself never calls the Broker.
+    #
+    # Deliberately no `depends_on: proxy-ca`: Keycloak's `--import-realm`
+    # resolves `mock-identity-source.localhost` to check `SslRequired.EXTERNAL`,
+    # and `proxy-ca` waits on `proxy` → `keycloak`. Waiting on `proxy-ca` here
+    # leaves the hostname absent from Docker DNS while Keycloak imports, failing
+    # startup with "The url [authorization_url] requires secure connections".
+    volumes:
+      - ./proxy/data/ca:/proxy-ca:ro
     networks:
       default:
         aliases:

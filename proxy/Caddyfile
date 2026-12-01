@@ -1,8 +1,8 @@
 # The reverse proxy in front of everything, in every environment including
-# local (ADR-0001, ADR-0012). It holds no policy and terminates no TLS here:
-# its whole job here is to make the deployment shape the same
-# everywhere, so that the failures which depend on that shape show up on a
-# laptop rather than for the first time in production.
+# local (ADR-0001, ADR-0012). It holds no policy: its whole job here is to make
+# the deployment shape the same everywhere, so that the failures which depend
+# on that shape show up on a laptop rather than for the first time in
+# production.
 #
 # One site block per hostname, and a hostname is the only way in. Nothing in
 # the composition publishes a port of its own, so there is no route to the
@@ -18,13 +18,26 @@
 # compose.apps.yaml is where they are declared.
 
 {
-	# Nothing to obtain a certificate for: locally this serves plain HTTP, and
-	# the configured issuer says so out loud. In production TLS is terminated
-	# here, and the issuer changes with it — one coordinated configuration
-	# change, which is the whole point of ADR-0001.
-	auto_https off
+	# Two ports: the Broker over HTTPS on 8443, every other address over plain
+	# HTTP on 8080. ADR-0012 says why the Broker alone.
+	http_port 8080
+	https_port 8443
+	# Nothing on 8080 is redirected to 8443. Each address is declared with its
+	# scheme, and one that answered on both would be two addresses.
+	auto_https disable_redirects
+	# The certificate authority is Caddy's own, made in /data on first start
+	# and kept there (compose.yaml). Installing it into this container's trust
+	# store would trust it nowhere that matters: each browser, script and
+	# container that talks to the Broker is told about it on its own.
+	skip_install_trust
 	# No admin API: this proxy is configured by this file and by nothing else.
 	admin off
+	servers {
+		# A request whose Host is not the name its TLS handshake asked for is
+		# refused rather than routed: the certificate vouched for the one, and
+		# the other is not a hostname this composition serves over TLS.
+		strict_sni_host on
+	}
 }
 
 # The Broker. BROKER_SITE is the issuer with the realm path dropped off the
@@ -37,7 +50,14 @@
 # stylesheet from — is not under it. Nothing is stripped or rewritten here
 # either, so what a Brokered App is told by discovery is what it can call.
 # Caddy adds the X-Forwarded-* headers Keycloak is configured to trust.
+#
+# Over HTTPS, terminated here with a certificate the proxy's local authority
+# signs (`tls internal`). Google never connects to this address — it sends the
+# browser here — so a certificate no public authority vouches for is enough. A
+# name this block does not serve gets no certificate, and so no answer, on
+# this port.
 {$BROKER_SITE} {
+	tls internal
 	reverse_proxy keycloak:8080
 }
 
@@ -81,8 +101,8 @@
 	reverse_proxy mailpit:8025
 }
 
-# Anything addressed by something other than one of the names above — by
-# `localhost`, by an IP address, or by a name nobody configured.
+# Anything addressed on 8080 by something other than one of the names above —
+# by `localhost`, by an IP address, or by a name nobody configured.
 #
 # It answers the proxy's own readiness, so that `docker compose up --wait` can
 # tell the difference between the proxy not listening and what is behind it not
@@ -95,6 +115,6 @@
 	}
 
 	handle {
-		respond `Not a hostname this composition serves. The Broker answers at the issuer and each Brokered App at its own name under .localhost; .env declares all of them.` 404
+		respond `Not a hostname this composition serves. The Broker answers at the issuer, over HTTPS, and each Brokered App at its own name under .localhost; .env declares all of them.` 404
 	}
 }
