@@ -8,8 +8,10 @@
  * environment.
  */
 
+import { createHash } from "node:crypto";
+import { connect } from "node:tls";
 import { type Browser, type Page, chromium } from "playwright";
-import { configured } from "../broker.ts";
+import { ISSUER, configured } from "../broker.ts";
 import { DEMO_IDENTITY } from "../clients.ts";
 
 /** A value the environment may override, and the composition's own otherwise. */
@@ -32,7 +34,51 @@ export const PERSON: Person = {
   password: setting("BROWSER_TESTS_PASSWORD", DEMO_IDENTITY.password),
 };
 
-export const launch = (): Promise<Browser> => chromium.launch();
+/**
+ * The SHA-256 of the public key the Broker's certificate carries, read over a
+ * TLS connection Node has verified against the proxy's own certificate
+ * authority (vitest.browser.config.ts adds it).
+ *
+ * Chromium has no flag that trusts an authority, only one that accepts a
+ * named key, and its own trust store is the machine's, which nothing here
+ * may change. So Node does the verifying and Chromium is told the one key it
+ * vouched for: a certificate anything else presents still fails, and none
+ * is accepted that the authority did not sign. Read on every launch, because
+ * the proxy renews that certificate on its own.
+ */
+function brokerKeyPin(): Promise<string> {
+  const { hostname, port } = new URL(ISSUER);
+  const targetPort = port ? Number(port) : 443;
+  return new Promise((resolve, reject) => {
+    const socket = connect(
+      { host: hostname, port: targetPort, servername: hostname },
+      () => {
+        const key = socket
+          .getPeerX509Certificate()
+          ?.publicKey.export({ type: "spki", format: "der" });
+        socket.end();
+        if (key) resolve(createHash("sha256").update(key).digest("base64"));
+        else
+          reject(new Error(`The Broker at ${hostname} sent no certificate.`));
+      },
+    );
+    socket.on("error", (cause) =>
+      reject(
+        new Error(
+          `Could not verify the Broker's certificate at ${hostname}:${targetPort}. ` +
+            "Is the Broker reachable, and is its certificate authority " +
+            "trusted (proxy/data/ca/root.crt locally)?",
+          { cause },
+        ),
+      ),
+    );
+  });
+}
+
+export const launch = async (): Promise<Browser> =>
+  chromium.launch({
+    args: [`--ignore-certificate-errors-spki-list=${await brokerKeyPin()}`],
+  });
 
 /** One visit: a browser context of its own, so no session survives from a
  *  previous case, and a record of every host it sent a request to. */

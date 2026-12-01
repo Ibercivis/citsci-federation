@@ -1,4 +1,10 @@
 import { defineConfig } from "vitest/config";
+import { PROXY_CA } from "./tests/proxy-ca.ts";
+
+// The proxy's certificate authority, trusted by Node in each worker for the
+// reason vitest.config.ts gives. Chromium is told separately
+// (tests/browser/composition.ts).
+process.env.NODE_EXTRA_CA_CERTS ??= PROXY_CA;
 
 /**
  * The browser tests (seam 3 in the spec, ADR-0010): a real Chromium driven
@@ -9,6 +15,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["tests/browser/**/*.test.ts"],
+    pool: "forks",
     // One Broker session per browser context, but the applications are shared:
     // two files signing the same Person in at once would race on the accounts
     // the first arrival creates.
