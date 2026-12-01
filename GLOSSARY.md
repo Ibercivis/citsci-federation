@@ -21,10 +21,11 @@ _Avoid_: Federated App (federation is kept for its OpenID Federation sense), cli
 relying party, RP, app federada
 
 **Brokered Composition**:
-The Broker and every Brokered App already integrated, declared in this repository as one set of
-containers and brought up with a single command. It is where single sign-on is tried by hand and where
-the end-to-end tests run. Built from each application's `federation` branch, and **grown rather than
-replaced**: each phase hardens the same composition instead of throwing it away.
+The Broker and the Brokered Apps containerised beside it, declared in this repository as one set of
+containers and brought up with a single command. Not every integrated application is in it
+(ADR-0019), and how many it holds is `issue #262`. It is where single sign-on is tried by hand and
+where the end-to-end tests run. Built from each application's `federation` branch, and **grown
+rather than replaced**: each phase hardens the same composition instead of throwing it away.
 _Avoid_: Pilot Composition (a name from before this was delivered in phases; the composition
 outlives any one of them, which is why no command is named after a phase), staging, the
 environment, dev environment, deployment, entorno de pruebas, disposable, throwaway, desechable
