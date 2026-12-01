@@ -28,7 +28,7 @@ for the composition: they publish ports on `localhost`, the composition publishe
 The machine clicks through part of this first:
 
 ```sh
-pnpm test:browser    # a real Chromium across LostAtNight and Geonity; ADR-0020
+pnpm test:e2e        # a real Chromium across LostAtNight and Geonity; ADR-0020
 ```
 
 It holds steps 2, 5 and 6 for those two applications, plus anonymous use, and it runs on a
@@ -199,7 +199,7 @@ pins would otherwise read the identity from an unsigned `userinfo` response, and
 creates is named `user`, because the service sends no first name and that application's username
 generator reads nothing else.
 
-**The registration closure** of LostAtNight and Geonity is asserted by `pnpm test:browser`.
+**The registration closure** of LostAtNight and Geonity is asserted by `pnpm test:e2e`.
 OpenRed's is walked by name, by `agorer`: the browser tests walk two applications on purpose, and an
 application they leave out keeps its walk here.
 
@@ -283,7 +283,7 @@ Broker, and is the one-line fix. `PR #164` weighed the three.
 
 - **Single sign-out is not settled.** Signing out of one application leaves the Broker's session
   standing, and the next application does not ask again.
-- **Single sign-on is asserted in a browser, not in CI.** `pnpm test:browser` walks LostAtNight
+- **Single sign-on is asserted in a browser, not in CI.** `pnpm test:e2e` walks LostAtNight
   into Geonity on a laptop. CI starts the Broker alone, and running the whole composition there is
   `issue #252`.
 - **Maps are blank.** They need a Mapbox token nobody has locally, and that is settled:

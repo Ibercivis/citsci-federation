@@ -48,7 +48,7 @@ export function createPkce(method: ChallengeMethod = "S256"): Pkce {
  * other is something no browser does and no server should be tested against.
  *
  * It runs no JavaScript. The real browser, for pages that need it, is under
- * `tests/browser/`.
+ * `tests/e2e/`.
  */
 export class Browser {
   private readonly jars = new Map<string, Map<string, string>>();

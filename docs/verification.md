@@ -17,7 +17,7 @@ with itself. `CODING_STANDARDS.md` holds the two rules no tool enforces.
 | Does the `gh pr create` hook refuse what it is for, and nothing else? | its own cases | `pnpm require-issue-link:check` | `scripts/hooks/require-issue-link.sh` |
 | Is every file's licence declared? | `reuse lint`, from a container | `pnpm reuse:lint` | `REUSE.toml`, ADR-0013 |
 | Does a sign-in actually work? | Vitest against a real Broker | `pnpm broker:up && pnpm test` | `compose.yaml`, ADR-0010 |
-| Does a Person cross applications signed in? | Vitest driving Chromium through Playwright, against the composition | `pnpm apps:up && pnpm test:browser` | `vitest.browser.config.ts`, ADR-0020 |
+| Does a Person cross applications signed in? | Vitest driving Chromium through Playwright, against the composition | `pnpm apps:up && pnpm test:e2e` | `vitest.e2e.config.ts`, ADR-0020 |
 
 `pnpm check` is the first five, and is the only definition of "checked". The licence check is the
 one that needs Docker running, which makes `pnpm check` need it too; ADR-0013 says why it is worth

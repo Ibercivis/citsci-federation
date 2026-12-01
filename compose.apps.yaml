@@ -537,7 +537,7 @@ services:
   # The React front end: a `react-scripts` dev server, the third of the three
   # above. webpack's host check never comes into it, for a reason that is this
   # application's rather than ours — `docs/local-development.md` carries it,
-  # and `tests/openred-web.test.ts` is what notices if it stops holding.
+  # and `tests/e2e/openred-web.test.ts` is what notices if it stops holding.
   #
   # `npm ci` rather than Geonity's `npm install --no-package-lock`: this
   # repository's lock file *is* in step with its package.json, and `npm ci`

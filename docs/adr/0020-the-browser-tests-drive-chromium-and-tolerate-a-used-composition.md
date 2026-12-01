@@ -2,7 +2,7 @@
 
 The browser tests of ADR-0010 (seam 3 in the spec) drive a real Chromium through the `playwright`
 library, from Vitest, against a running Brokered Composition. They run on the host, from `pnpm
-test:browser`, under `tests/browser/` and their own Vitest config. `pnpm test` never reaches them.
+test:e2e`, under `tests/e2e/` and their own Vitest config. `pnpm test` never reaches them.
 
 They never reset the composition and never need it fresh. Every assertion holds on a composition
 somebody has already signed into, by hand or by a previous run.
@@ -54,4 +54,4 @@ seeded account are read from the environment, with the composition's values as d
 ## What would change this
 
 A claim that holds only on an empty composition. That claim needs a reset made part of `pnpm
-test:browser`, not a reset assumed by one case.
+test:e2e`, not a reset assumed by one case.

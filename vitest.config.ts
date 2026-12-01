@@ -15,9 +15,9 @@ export default defineConfig({
     // started without it.
     pool: "forks",
     include: ["tests/**/*.test.ts"],
-    // The browser tests need the whole composition and a Chromium, and have
-    // their own config and command: `vitest.browser.config.ts`.
-    exclude: [...configDefaults.exclude, "tests/browser/**"],
+    // The end-to-end tests need the whole composition and a Chromium, and
+    // have their own config and command: `vitest.e2e.config.ts`.
+    exclude: [...configDefaults.exclude, "tests/e2e/**"],
     // Every case here drives a real authorization code flow against a real
     // Broker: slower than a unit test, and not safe to interleave, because
     // several of them sign the same Identity in and out.

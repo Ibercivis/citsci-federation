@@ -37,7 +37,7 @@ export const PERSON: Person = {
 /**
  * The SHA-256 of the public key the Broker's certificate carries, read over a
  * TLS connection Node has verified against the proxy's own certificate
- * authority (vitest.browser.config.ts adds it).
+ * authority (vitest.e2e.config.ts adds it).
  *
  * Chromium has no flag that trusts an authority, only one that accepts a
  * named key, and its own trust store is the machine's, which nothing here
@@ -135,7 +135,7 @@ export async function requireAnswering(bases: string[]): Promise<void> {
   }
   if (silent.length > 0) {
     throw new Error(
-      `Not answering: ${silent.join(", ")}. The browser tests need the whole ` +
+      `Not answering: ${silent.join(", ")}. The end-to-end tests need the whole ` +
         "composition: `pnpm apps:up` first.",
     );
   }
