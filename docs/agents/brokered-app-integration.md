@@ -20,6 +20,12 @@ either — when a rule of ours can only be satisfied by hand-written protocol co
 application, that is evidence against the rule, and ADR-0016 is where that argument was made and
 won.
 
+**Do not propose a shared library for the sign-in.** ADR-0021 answers it: the server half is written
+per application, because the three applications pin three generations of `django-allauth` and the
+pin is not ours to raise (ADR-0017); the browser half uses `oauth4webapi`, which is what the
+existing front ends do, so reach for it rather than hand-writing PKCE. That ADR also names where
+each application's module lives, which is what to read before writing the next one.
+
 ## The questions an integration answers, in its pull request
 
 - **Every line of code we added to their repository, and why configuration could not do it.** A
