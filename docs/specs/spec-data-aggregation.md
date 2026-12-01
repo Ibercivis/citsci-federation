@@ -189,6 +189,7 @@ criterion the design was chosen against.
 - **Each Data Contributor serves the document from one live endpoint.** Whether it computes on demand or serves a precomputed answer is the application's own choice, and the contract says nothing about it.
 - **The document is complete, never incremental.** Absence of a datum means **deleted**, not "unchanged". A full reload is therefore idempotent, which is what makes an erasure propagate by construction rather than by anyone remembering to emit it.
 - **`generated_at` is load-bearing**: it is when the data was computed, not when the response was sent. Without it a cached answer presents itself as fresh. A document that omits it is malformed.
+- **The document declares the language of its free text**, once at the top level, as a BCP 47 tag. `definition` is the application's own words and will usually be Spanish; ADR-0008 governs our documents, not a contributor's field. This is the only field in the contract added for a standard nobody has asked us for, and the reason is that it is the only one that cannot be recovered later: text ingested untagged cannot be tagged afterwards without asking every contributor again.
 - **A Measure carries six things**, and never fewer:
 
   | Field | Why it is mandatory |
@@ -224,6 +225,7 @@ criterion the design was chosen against.
 - **Every Measure carries a mandatory Sensitivity Label, applied at ingest.** Anything a Person could object to under the GDPR enters as personal. **An unlabelled Measure is rejected and never assumed public.**
 - **Role to readable labels is a small policy table, not an engine.** Adding a role, or a team-level distinction later, changes the table and not the data already ingested. A policy engine, a permission ontology and an entitlements API are refused by name, for the reason ADR-0011 gives.
 - **One role-aware read API, filtered server-side.** The response never contains what the caller may not see, rather than returning it flagged for the client to hide. Frontends implement no permission logic: the moment two of them filter independently, one is wrong and the leak appears in no test.
+- **The `public` case is reachable without a credential.** An anonymous caller gets the public projection and nothing else. This is what the visitor stories already assume, and it is also what any later external harvester needs, because a crawler presents no token.
 - **No public exposure of a Person's Measures by default.** A control that publishes them is a later decision, and **its consent text is written before its code**. The reasoning rests on an entry in the private findings register; the rule it motivates is stated here without it.
 - **No `Achievement` entity.** A badge or a level is a **reading** of the Measures, not a stored row; two sources of truth for "your level" is a recalculation every time the rule changes. The Catalogue also never restates an application's own badge or tier — it links to it. One application already has a full tier, medal and diploma system, and a second scale for the same thing would contradict a diploma somebody already holds.
 
@@ -313,7 +315,8 @@ a red build we cannot fix teaches nothing.
 - **PPSR Core conformance**, and validation against its JSON Schema. The names are borrowed; nothing is claimed.
 - **Reading any application's database**, and adding an index or a column to one. Under ADR-0017 a schema change in somebody else's table is theirs. The right trigger for an index is their query crossing about a second, and it is their call.
 - **Activity Streams 2.0, ActivityPub and LDN.** Nothing in this design needs them, and they contribute nothing to the permission half of the original request.
-- **Deciding the Catalogue's final name.** `Catalogue` is provisional. It cannot be `Project`: three of the applications already have an unrelated entity by that name (ADR-0011).
+- **A DCAT-AP projection** of the public Catalogue (ETSI EN 304 199). Deferred rather than rejected, and unlike Activity Streams 2.0 there is somebody at the other end. What keeps it possible is in Further Notes; it costs this phase one field.
+- **Deciding the Catalogue's final name.** `Catalogue` is provisional. It cannot be `Project`: three of the applications already have an unrelated entity by that name (ADR-0011). EN 304 199 raises the price of postponing it: after that standard, *data catalogue* in European and Spanish-administration usage means a DCAT-AP dataset catalogue, which this service is not, and every ADR, glossary entry and path written under the provisional name is added to the rename.
 
 ## Further Notes
 
@@ -374,6 +377,43 @@ The STAplus identification is corrected in issue #234; the abbreviation collisio
 control, and that the one production precedent discards its audience layer and reinvents what the
 Broker already provides — is in the dated note of 2026-11-26.
 
+### DCAT-AP is deferred, not rejected
+
+ETSI published **EN 304 199**, *Data catalogue implementation framework*, on 9 November 2026,
+answering standardisation request M/614 (Commission Implementing Decision C(2025) 4135) in support of
+Article 33 of the Data Act. It writes no metadata model of its own: it establishes the Commission's
+**DCAT-AP**, maintained by SEMIC, as the reference data model for catalogue metadata among European
+data spaces, and sets requirements for reusing it, extending it, mapping onto it and claiming
+conformance with it. An ETSI EN is a recommendation and binds nobody automatically, so the pressure,
+when it arrives, comes from funders and portals rather than from law.
+
+It describes nothing this Catalogue holds. DCAT-AP models datasets, distributions and data services
+so that they can be found; it has no Measure, no Person-keyed value, no deduplication and no access
+control. The two do not compete and nothing here conflicts with it. The question it raises is the
+reverse one: what it would cost, later, to say in DCAT-AP that this data exists.
+
+**The asymmetry with PPSR Core is the thing to keep.** PPSR Core is dead, so we borrow its names and
+claim no conformance. DCAT-AP has real traffic, like Darwin Core — so when it arrives it is conformed
+to, as a read-only projection the Catalogue generates from its own public data. It is never a
+requirement placed on a Data Contributor: asking citizen-science applications to emit RDF is the
+ontology burden this design exists to refuse, and under ADR-0016 a rule only hand-written protocol
+code in each application could satisfy is evidence against the rule. The projection needs nothing
+from them.
+
+Four things keep it open, and three of them were already decided for their own reasons:
+
+- **The declared language of free text.** The one field added for this, and the only unrecoverable one.
+- **The slug's permanence.** A projection mints each application's URI from it, and a URI a harvester has recorded cannot be changed afterwards. This raises the price of changing a slug; it adds no field.
+- **The `public` case needing no credential.** A harvester presents no token.
+- **The two schema levels in the deferred table.** DCAT-AP would attach a dataset to the scientific unit rather than to the Application, which is a second reason that row stays open.
+
+Two traps. Our cession field — nothing / anonymous aggregate / named attribution — is **not**
+`dct:license`: it says what we may do with a figure, not under what licence a distribution is
+offered, and emitting one as the other would misstate the legal position. And no field of ours is
+named `dataset`, `distribution` or `catalog` unless DCAT's sense is meant. That is the PPSR Core trap
+run backwards: there a borrowed name implies a conformance nobody implements, here it would imply one
+somebody will try to harvest.
+
 ### Volume is not a constraint
 
 Measured on 2026-11-26 from the applications' own public endpoints; no database was touched. The
@@ -397,8 +437,10 @@ path logging continuously, and one application has just opened one.
 | Pull versus push, in firm | us | after all five are integrated and the friction is known |
 | What these roles are actually called at Ibercivis | us | a research ticket, before the policy table is written |
 | Per-observation data, export and attribution | us | the phase after this one; STAplus and Darwin Core are the vocabularies then |
+| A DCAT-AP projection of the public Catalogue (EN 304 199) | us | when a partner portal, a harvester or a funder asks for one, or when the Catalogue starts offering public datasets and services rather than figures |
 
 ### Where this came from
 
 A design session on 2026-11-26. The decisions were settled with the user in that session; this spec
-is the authority, and the session's own record is superseded by it.
+is the authority, and the session's own record is superseded by it. The DCAT-AP passage was added on
+2026-12-01, after the ETSI announcement was raised in the team.
