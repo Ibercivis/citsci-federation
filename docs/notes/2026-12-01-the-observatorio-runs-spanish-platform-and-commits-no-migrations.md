@@ -3,18 +3,26 @@
      2026), cloned to a scratch directory; social-core at the tags 4.5.4, 4.6.0, 4.6.1, 4.7.0,
      4.8.0, 5.0.0, 6.0.0, 7.0.0, 7.3.0; social-app-django at 5.6.0; keycloak/keycloak at main;
      Django 5.2.16 in a throwaway virtualenv; and the public site over HTTPS. It answers the two
-     checkboxes of `issue #243` and the third question they imply. No production database was
-     queried and nothing was written anywhere. -->
+     checkboxes of `issue #243` and the third question they imply. Amended the same day with two
+     read-only readings taken on the host: the deployed checkout's git state, and the two client
+     counts section 2 had left open. Nothing was written anywhere, and no row was changed. -->
 
 # The Observatorio runs `spanish-platform`, which commits no migrations and pins a `social-core` that sends no PKCE
 
 **Verdict.** Both of `issue #243`'s open checkboxes are **answered from readable evidence**, and
-neither needs a human. The deployed branch is **`spanish-platform`**: the live site serves an
+neither needed a human. The deployed branch is **`spanish-platform`**: the live site serves an
 OpenAPI 3 document whose title exists nowhere on `main`, and five independent sources agree. The
 application **is** an OpenID provider — two of them, `django-oidc-provider` at `/openid/` and
-`django-oauth-toolkit` at `/o/` — and its discovery document is public, but **its JWKS is empty**,
-so no relying party using the one signing algorithm the library advertises for public keys has ever
-worked. Nothing in the `Ibercivis` org names it as an issuer.
+`django-oauth-toolkit` at `/o/` — its discovery document is public, and **nothing has ever signed in
+through either**: every client table is empty and no signing key was ever generated, which is why
+the JWKS is an empty set. Measured, not inferred. Nothing in the `Ibercivis` org names it as an
+issuer, and there is no question left for anybody here.
+
+**But the branch is not what production runs.** The deployed checkout is **one commit ahead of the
+branch tip on GitHub, and that commit is not on GitHub at all**, alongside uncommitted edits to six
+tracked files. So a `federation` cut from `spanish-platform` does not reproduce the running service,
+and the first acceptance criterion needs an answer from a person after all. This is the one thing
+the research pass could not have found by reading GitHub.
 
 Walking the acceptance criteria against the source turned up two facts that cost more than either
 checkbox. **The branch commits no migration files** — `.gitignore` has excluded them since April
@@ -64,12 +72,34 @@ trunk — which is what makes this different from OpenRed, where `main` could si
 `docs/private/` records the same branch for this service in its inventory, independently, and that
 record is where the host details stay.
 
-**Confidence.** High for the branch. One thing is not established and is readable rather than
-askable: whether the deployed working tree sits at the branch tip or behind it. A `federation` cut
-from the tip would carry commits not yet deployed. `git -C <checkout> rev-parse HEAD` on the host,
-read-only, settles it, and the answer belongs in the pull request that creates the branch.
+### The deployed tree has diverged from the branch — measured on the host
 
-## 2. Is it a provider, and does anything sign in through it? — ANSWERED FROM EVIDENCE, with one row nobody has read
+Read-only, 1 December 2026, in the service's checkout:
+
+| Reading | Result |
+| --- | --- |
+| checked-out branch | `spanish-platform` |
+| deployed `HEAD` | `2f9f9aa6`, 30 November 2026 10:45 +01:00 |
+| `origin/spanish-platform` as the host has it | `938e4a80` — the same tip GitHub serves |
+| `HEAD...@{u}` | **1 ahead, 0 behind**; merge base is the tip |
+| `2f9f9aa6` on GitHub | **absent** — the REST API answers `422 No commit found` |
+| tracked files modified | 6 (+28 / −9) |
+| untracked paths | 4 |
+
+So production runs one commit that exists on no remote, plus edits that are in no commit anywhere.
+The host's last `fetch` was 3 October, while its remote-tracking ref holds a 30 November commit —
+the ref moved on a push, so the branch is written from the server, which is how a commit comes to
+live there and nowhere else.
+
+**This changes the first acceptance criterion.** Cutting `federation` from `spanish-platform` on
+GitHub builds something the Observatorio does not run, which is the exact failure that criterion
+exists to prevent. Either the commit and the working tree are pushed first, or `federation` is cut
+and the difference is recorded. Both are the maintainer's to decide, and neither is ours to do: the
+unpushed work is theirs, and pushing it would be a write.
+
+The host-side detail — paths, the file names, the last-fetch date — stays in `docs/private/`.
+
+## 2. Is it a provider, and does anything sign in through it? — ANSWERED, AND NOW MEASURED
 
 **It is a provider twice over, and one of the two is public.** `base.py:98` and `base.py:102` install
 `oidc_provider` (`django-oidc-provider==0.8.3`) and `oauth2_provider`
@@ -103,18 +133,26 @@ exists anywhere in the settings. Its OAuth2 endpoints are live.
 nothing in the organisation that names this issuer, and none of the five locally checked-out
 Brokered Apps points at it.
 
-**What is left is a database row, and it is not a human's question.** `SELECT count(*) FROM
-oidc_provider_client` and `SELECT count(*) FROM oauth2_provider_application`, against the
-Observatorio's production database, are the only things that close this checkbox. Two read-only
-counts; read-only diagnosis needs nobody's permission, and the host is in `docs/private/`. It was
-deliberately not run while writing this note. Whoever has shell access to the service can run it in
-a minute — the application's maintainer, or anyone holding that host. If either count is non-zero,
-*then* there is a question for a person: who operates that client, and does it still sign anyone
-in.
+**The counts were read, and all three are zero.** Against the production database, read-only, under
+`core_code.settings.production`, 1 December 2026:
 
-**If a client does exist**, the consequence `issue #243` was worried about is real: the Observatorio
-would sit on both sides of the Broker, and its relying parties would be authenticating against an
-application that itself delegates. Nothing read here suggests that is the case.
+```
+oidc_provider_client:         0
+oidc_provider_rsakey:         0
+oauth2_provider_application:  0
+```
+
+`oidc_provider_rsakey` is the table `/openid/jwks` is served from, so the empty key set seen from
+outside is explained from inside: `creatersakey` was never run. **No relying party has ever been
+registered with either provider, and no ID token has ever been signed.**
+
+So the consequence `issue #243` was worried about does not arise: the Observatorio does not sit on
+both sides of the Broker. Two mounted providers with no clients and no keys are scenery. Whether
+they should be unmounted as part of the integration is a question the integration may raise; it is
+not a blocker, and it is not a `needs-info`.
+
+The counts are a point in time. Nothing stops a client being registered later, which is the usual
+reason a measurement goes in a dated note rather than into an ADR.
 
 ## 3. What the acceptance criteria need, and where the repository answers
 
@@ -282,9 +320,13 @@ Three items, and only three.
 3. **Who hand-checks the registration closure**, per ADR-0007 and
    `docs/agents/brokered-app-integration.md`. Nothing in any repository names that person.
 
-Two more that are *not* `needs-info`, recorded so they are not mistaken for it: whether a provider
-client exists (section 2 — a read-only count), and whether the deployed tree is at the branch tip
-(section 1 — a read-only `rev-parse`).
+Both of the read-only readings this note once left open have been taken, and they did not land the
+same way. The client counts closed section 2 with nothing left to ask. The `rev-parse` opened a
+fourth item, which belongs with the three above:
+
+4. **The unpushed commit and the dirty working tree on the deployed host.** Production runs code
+   that is on no remote. Before `federation` is cut, that work is pushed — or the integration
+   records what it leaves behind. The maintainer's call, and the push is theirs to make, not ours.
 
 `docs/migration/observatorio.md` can be written from this note: the populations are legible from
 the code — a local password, a Google account, a verified address on the profile — and the
@@ -308,6 +350,10 @@ can answer it.
 3. **Who checks by hand that registration is closed** once the integration lands — the `/signup/`
    form and `POST /api/auth/users/` both? *Whoever is accountable for the service.*
 
-One more, conditional: **if the read-only count finds a registered OIDC or OAuth2 client**, who
-operates it, and does anything still sign in through it? Nobody needs to answer that until the
-count comes back non-zero.
+4. **The deployed checkout is one commit ahead of `spanish-platform`, and that commit is not on
+   GitHub**, with six tracked files modified on top of it. Can that work be pushed before
+   `federation` is cut? *The Observatorio's maintainer — it is their commit, and pushing it is a
+   write to their branch.*
+
+The question this section used to hold as conditional — who operates a registered provider client —
+is **withdrawn**: the counts are zero, so there is nobody to ask about.
