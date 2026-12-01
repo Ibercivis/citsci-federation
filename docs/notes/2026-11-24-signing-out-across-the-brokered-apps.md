@@ -4,7 +4,9 @@ and `dj-rest-auth` 7.2.0 from PyPI; Keycloak at the tag of the pinned image
 (`broker/Dockerfile:129`); and the live Broker of `pnpm broker:up`. OpenRed read and measured
 1 December 2026: `OpenRed` at `758c41c` and `openred-react` at `28d29e1`, both on `federation`, with
 `django-allauth` 65.0.2 and `dj-rest-auth` 7.2.0 as installed in the running `openred-api`
-container. -->
+container. CitSciSort read and measured 1 December 2026: `citscisort` at `0e4a3e8` on `federation`,
+with Django 4.2.7, `django-allauth` 0.57.0, `dj-rest-auth` 5.0.2 and PyJWT 2.9.0 as installed in the
+running `citscisort-local-api` container. -->
 
 # What signing out costs, application by application
 
@@ -15,8 +17,10 @@ implements RP-initiated logout only as an **OpenID Provider**
 URLs, `login/` and `login/callback/`
 (`allauth/socialaccount/providers/openid_connect/urls.py`), and nothing else. OpenRed pins 65.0.2,
 which has no `allauth/idp/` at all and the same two URLs, so the older pin offers less and never
-more. `dj-rest-auth` 7.2.0's `LogoutView` deletes a DRF token and knows nothing of a provider. So
-every logout path is written by hand, per application.
+more. CitSciSort pins 0.57.0, older again: no `allauth/idp/`, the same two URLs, and no
+`socialaccount/internal/` at all. `dj-rest-auth` 7.2.0's `LogoutView` deletes a DRF token and knows
+nothing of a provider; 5.0.2's does the same in the same lines. So every logout path is written by
+hand, per application, at all four pins.
 
 ADR-0016's test does not discharge story 17, and the difference is worth stating: that rule weighs a
 **rule of ours** against the bespoke code it would force, and story 17 is a story the spec commits
@@ -28,12 +32,14 @@ is cheapest, and one of them moves work out of the applications and into this re
 **The ID token cannot be kept by setting a flag.** `SOCIALACCOUNT_STORE_TOKENS` governs
 `SocialToken`, and `SocialToken` has no field for an ID token: `token` is the access token,
 `token_secret` the refresh token (`allauth/socialaccount/models.py:157`), and the model is those
-same three fields at OpenRed's 65.0.2 (`:156`). Turning the setting on stores no `id_token_hint`.
+same three fields at OpenRed's 65.0.2 (`:156`) and at CitSciSort's 0.57.0 (`:155`). Turning the
+setting on stores no `id_token_hint`.
 The raw compact JWT exists for the length of one function call, as
 `kwargs["response"]["id_token"]` inside `complete_login`
 (`allauth/socialaccount/providers/oauth2/views.py:148`), and the OpenID Connect adapter keeps only
-its decoded claims (`.../openid_connect/views.py:52`). An application that wants it must intercept
-that call.
+its decoded claims (`.../openid_connect/views.py:52`). 0.57.0 hands the same dict to the same call
+(`oauth2/views.py:153`) and its adapter does not read the token at all: it asks `userinfo`
+(`.../openid_connect/views.py:50`). An application that wants the token must intercept that call.
 
 **`client_id` instead of `id_token_hint` cannot buy its way out of the confirmation page.**
 RP-Initiated Logout 1.0 §2: *"the OP MUST ask the End-User this question if an `id_token_hint` was
@@ -76,7 +82,11 @@ Measured against the live Broker, with no browser session:
 That is the realm-side cost of half 1: not "add a post-logout redirect URI" in the abstract, but a
 declared one, because the only address each client already permits is a callback. Geonity's is
 exactly `${GEONITY_WEB_BASE_URL}/auth/ibercivis/callback`, a page that expects a `code`, and
-OpenRed's is that same address under `${OPENRED_WEB_BASE_URL}` (`broker/realm/base.json:231`).
+OpenRed's is that same address under `${OPENRED_WEB_BASE_URL}` (`broker/realm/base.json:231`), and
+CitSciSort's the same again under `${CITSCISORT_WEB_BASE_URL}` (`:292`). What CitSciSort's page does
+on arrival without a code is read: it finds the `sessionStorage` entry its sign-in removed, and says
+*This sign-in did not start in this browser*
+(`react-code/src/pages/IbercivisCallback.jsx:25`, `services/ibercivisAccountService.js:128`).
 
 The spec allows Keycloak's reuse of the redirect URIs: §3 forbids post-logout redirection without
 `id_token_hint` *"unless the OP has other means of confirming the legitimacy"*, and a pre-registered
@@ -149,6 +159,19 @@ browser is the same hard part for the same stated reason: the web app never hold
 Broker's on purpose either (`src/services/ibercivisAccount.ts`, header comment). So the two ways out
 are Geonity's two.
 
+**CitSciSort intercepts, and verifies the token itself.** Its `IbercivisAccountAdapter.complete_login`
+reads the raw compact JWT out of `response['id_token']` into a local
+(`api/apps/authentication/ibercivis_account.py:176`) and gives it to its own `verify_id_token`, which
+checks the signature against `jwks_uri` with `PyJWKClient`, then the issuer, the audience, the expiry
+and the nonce (`:107-129`) — allauth 0.57.0 having nothing that does this. Keeping the JWT is one
+assignment, as at OpenRed. Two things it does not have to acquire: `self.openid_config` is the
+discovery document the adapter has already fetched and cached
+(`.../openid_connect/views.py:21`), so `end_session_endpoint` costs no new setting and no new
+request; and the browser half fetched and validated that same document itself with `oauth4webapi`
+(`react-code/src/services/ibercivisAccountService.js:72`), as OpenRed's web app does
+(`src/services/ibercivisAccount.ts:48`). The URL is in both halves' hands already. What is missing is
+`id_token_hint` alone, so the two ways out are Geonity's two.
+
 ## Session teardown, application by application
 
 **LostAtNight ends real sessions.** Measured in the running container: `SESSION_ENGINE` is
@@ -220,10 +243,37 @@ One thing OpenRed's web app does that Geonity's does not: **it ends the API cred
 (`src/components/Navbar.tsx:73`, `src/pages/ProfilePage.tsx:128`). So signing out of OpenRed already
 deletes the server-side token. What it does not do is end the Broker session.
 
+**CitSciSort has nothing per-session to end, and no session to end either.** `REST_AUTH` reads
+`USE_JWT: False` and `SESSION_LOGIN: False` and overrides no `TOKEN_MODEL`
+(`api/config/settings.py:327-330`), so dj-rest-auth 5.0.2's default applies and the credential is
+`rest_framework.authtoken`'s a third time — read from the live model: `key`, `created`, a
+`OneToOneField` user, no expiry column, five rows. Deleting it signs out every holder, and here that
+is one holder: the repository is an API and a React app and there is no phone client. The live
+database holds one `django_session` row, and it belongs to a user id that no longer exists: nothing in
+the project's code calls Django's `login`, and allauth's own views are not routed
+(`api/config/urls.py:27-29`). That matters here and nowhere else, because unlike citsci-api this
+project leaves `SessionAuthentication` in the DRF defaults (`api/config/settings.py:269-272`) — a
+session would authenticate the API if one were made.
+
+`allauth.usersessions` is not installed, and at 0.57.0 there is nothing to install: the package has no
+`usersessions/`. Raising the pin to get it is not ours (ADR-0017), and it buys nothing here anyway —
+there is no session to index. It is the reason LostAtNight's half 2 is not the shape this application
+can copy.
+
+**Its web app already ends the API credential, and does not wait for it.** `authService.logout` fires
+`POST /api/auth/logout/`, awaits nothing and swallows every failure, then clears `localStorage`
+(`react-code/src/services/authService.js:84-88`); the navbar awaits only that clearing
+(`src/components/Navbar.jsx:48`). `LogoutView` deletes `request.user.auth_token` as 7.2.0's does. So
+the token usually goes — and a redirect to the Broker fired in the same breath would race it, which is
+work half 1 needs here and at no other application. The 401 path is the other two's: an axios response
+interceptor clears `localStorage` and sends the browser to `/login`
+(`react-code/src/services/api.js:66-71`), so another tab finds out on its next request.
+
 ## The hand-written code
 
 Grounded in the files above, in the register these repositories are written in — gdalface spent 334
-lines of tests on the sign-in alone (`gdalface/tests_ibercivis_account.py`).
+lines of tests on the sign-in alone (`gdalface/tests_ibercivis_account.py`), and CitSciSort 845 in
+its API and 273 in its web app on theirs.
 
 - **LostAtNight, half 1** — a view shadowing the callback URL, an adapter subclass, a
   `get_logout_redirect_url` override. Three files, 60–80 lines.
@@ -242,12 +292,25 @@ lines of tests on the sign-in alone (`gdalface/tests_ibercivis_account.py`).
   its token model being the same one. Two files and a migration, 80–120 lines.
 - **OpenRed web app** — follow that URL after the logout it already POSTs. Under Geonity's 20 lines,
   because the call is there.
+- **CitSciSort, half 1** — OpenRed's shape: keep the JWT `complete_login` already holds, and an
+  endpoint answering with the end-session URL, in a view that already overrides `post`
+  (`ibercivis_account.py:281`). One file, 40–60 lines, plus somewhere to keep the token.
+- **CitSciSort, half 2** — citsci-api's shape: a back-channel view and a `sid → token` record. Two
+  files and a migration, 80–120 lines, and the cheapest verification of the four, for the reason
+  below.
+- **CitSciSort web app** — await the sign-out it already fires, then follow the URL. Geonity's 20
+  lines rather than OpenRed's fewer, and the await is the whole difference.
 
 One cost is avoidable. `allauth.socialaccount.internal.jwtkit.verify_and_decode` already checks a
 JWT's signature against a `keys_url`, its issuer, its audience and its expiry — the four of
-Back-Channel Logout 1.0 §2.6's eleven steps that are real cryptography. What stays bespoke is steps
-5 to 7: `sub` or `sid` present, the `events` member, and no `nonce` (*"PROHIBITED"*, §2.4), then the
-teardown, then 200 on success and 400 on failure (§2.8).
+Back-Channel Logout 1.0 §2.6's eleven steps that are real cryptography. CitSciSort's 0.57.0 ships no
+`socialaccount/internal/` to import it from, and does not need to: `verify_id_token` is those same
+four checks, written with PyJWT in the application
+(`api/apps/authentication/ibercivis_account.py:107-129`). A logout token needs them with two
+subtractions — `nonce` is *"PROHIBITED"* (§2.4) where that function requires one, and
+`email_verified` is no part of a logout token — so a sibling function, not a second verification.
+What stays bespoke is steps 5 to 7: `sub` or `sid` present, the `events` member, and no `nonce`
+(*"PROHIBITED"*, §2.4), then the teardown, then 200 on success and 400 on failure (§2.8).
 
 The other cost is not avoidable in any application, and is removable in **this** repository:
 `PersonIdentifierMapper` implementing `LogoutTokenMapper` would put the Person Identifier in the
@@ -298,8 +361,9 @@ They are also not the binding constraint. Measured in the running LostAtNight co
 `SESSION_EXPIRE_AT_BROWSER_CLOSE` false and `SESSION_SAVE_EVERY_REQUEST` false, so it is 14 days
 absolute from sign-in. Geonity's DRF token has no expiry column at all. On a shared computer the
 Person's longest-lived credential is the application's: 14 days against the Broker's 10 hours at
-LostAtNight, and without limit at Geonity and at OpenRed. Shortening the Broker's SSO max moves none
-of them.
+LostAtNight, and without limit at Geonity, at OpenRed and at CitSciSort — whose `SESSION_COOKIE_AGE`
+is Django's 14 days too and reaches nobody, because its sign-in creates no session. Shortening the
+Broker's SSO max moves none of them.
 
 That is the interaction with story 18 worth recording: the Broker's expiry and an application's are
 independent clocks, and the one a Person meets first is the application's. An ADR that shortens the
@@ -330,6 +394,6 @@ application ships it before its own sign-out ends the Broker session.**
   deployment, which is what the question was for.
 - **`openred-flutter` was not read.** It has only a `main` branch, so no Ibercivis sign-in reaches
   it; that deleting the token signs it out follows from the token model, not from its code.
-- **CitSciSort is unmeasured.** The realm declares a fourth client and `docs/local-development.md`
-  lists its environment, but its sign-in has not landed (`issue #242`). Costing its sign-out is a
-  fourth reading.
+- **No sign-in through the Broker has been run at CitSciSort.** Its local environment is standalone —
+  the application is not in the Composition — and its live database holds no `SocialAccount` and no
+  `SocialToken` row. Everything above about its sign-out is read, not run.
