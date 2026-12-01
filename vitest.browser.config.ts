@@ -3,7 +3,7 @@ import { defineConfig } from "vitest/config";
 /**
  * The browser tests (seam 3 in the spec, ADR-0010): a real Chromium driven
  * across the Brokered Composition. `pnpm test:browser` runs them, and they
- * need `pnpm apps:up` rather than `pnpm broker:up`. ADR-0019 says how they are
+ * need `pnpm apps:up` rather than `pnpm broker:up`. ADR-0020 says how they are
  * driven and what they may rest on.
  */
 export default defineConfig({

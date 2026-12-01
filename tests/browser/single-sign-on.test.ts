@@ -18,7 +18,7 @@ import {
  *
  * Each identifier is read where its application shows it to the Person, and
  * the two are compared with each other rather than with a stored value
- * (ADR-0019). Everything the Broker does over HTTP on the way is seam 1's.
+ * (ADR-0020). Everything the Broker does over HTTP on the way is seam 1's.
  */
 
 const [FIRST, SECOND] = SINGLE_SIGN_ON;

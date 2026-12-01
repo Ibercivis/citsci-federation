@@ -3,7 +3,7 @@
  * browser per case, and the Broker's pages read by what is on them.
  *
  * Nothing here knows an application. Each one is an entry in `apps.ts`, which
- * is where a new Brokered App is added. ADR-0019 holds what these tests may
+ * is where a new Brokered App is added. ADR-0020 holds what these tests may
  * rest on, and why every address and credential can come from the
  * environment.
  */
@@ -26,7 +26,7 @@ export interface Person {
 }
 
 /** The Person these tests sign in as: the testing realm's `demo` Identity,
- *  by name rather than as "the only one there" (ADR-0019). */
+ *  by name rather than as "the only one there" (ADR-0020). */
 export const PERSON: Person = {
   username: setting("BROWSER_TESTS_USERNAME", DEMO_IDENTITY.username),
   password: setting("BROWSER_TESTS_PASSWORD", DEMO_IDENTITY.password),
@@ -123,7 +123,7 @@ export interface BrokerVisit {
  *
  * Given a Person, a sign-in form is filled in as them. Given none, a sign-in
  * form is a failure: that is the second sign-in story 14 says a Person is not
- * asked for. A consent screen is accepted either way (ADR-0019).
+ * asked for. A consent screen is accepted either way (ADR-0020).
  */
 export async function throughTheBroker(
   page: Page,
