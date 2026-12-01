@@ -50,8 +50,14 @@ address the application does not hold gets a separate Person, with none of their
 applications have to say so at the point of choice, in the order it happens, because the alternative is
 somebody discovering it afterwards.
 
-Making the separate account anyway means storing it without its address or under a mangled one. Both
-break password reset and mail, and both are hand-written code in the application (ADR-0016).
+Making the separate account anyway costs one of two things, depending on where the application keeps
+that uniqueness, and neither is paid. Where its own address column is unique, the second account is
+stored without its address or under a mangled one: both break password reset and mail, and both are
+hand-written code in the application (ADR-0016). Where the column is not unique — Django's stock
+`auth.User`, which CitSciSort keeps — nothing in the database forbids a second row, and the guard is
+`django-allauth`'s `ACCOUNT_UNIQUE_EMAIL` at its default. That one is a setting rather than code, and
+**global**: it governs the application's own sign-up and its own social sign-in too, which this ADR
+requires to keep working exactly as before. Nothing scopes it to arrivals through the Broker.
 
 The cost: someone with an existing account cannot use the Broker at that application until migration
 links the two. ADR-0018 holds what that linking is, and no application has enabled it.
