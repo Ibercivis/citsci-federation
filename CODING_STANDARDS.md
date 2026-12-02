@@ -29,11 +29,16 @@ a check that lives only in the hook is one `--no-verify` deletes.
 `reuse lint` runs from a container, so `pnpm check` needs Docker running;
 ADR-0013 says why.
 
-The end-to-end suite stays out of it, because it has a precondition: it needs
+The suite (`pnpm test`) stays out of it, because it has a precondition: it needs
 a Broker answering. `pre-push` runs it when one is up
 and skips it when none is, CI starts its own and has no such escape, and
 locally it is `pnpm broker:up` then `pnpm test`. `lefthook.yml` holds the
 reasoning.
+
+The end-to-end tests stay out of it too, because their precondition is the whole
+Brokered Composition: `pnpm apps:up` then `pnpm test:e2e` locally, the
+`e2e-tests` workflow in CI, and no hook at all, because starting the composition
+is not what a hook is for.
 
 The pull request metadata check stays out for the same kind of reason: its input is a
 pull request's title and body, which do not exist until there is a pull

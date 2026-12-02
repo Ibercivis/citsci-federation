@@ -298,7 +298,7 @@ One thing, and it is the consequence of a decision rather than an oversight:
 
 The second item used to be that each Brokered App actually closed its own registration path
 (ADR-0007). The Broker still cannot verify it, but a browser can (ADR-0010), and seam 3 asserts it for
-the applications it walks: one entry each in `tests/browser/apps.ts`, which is deliberately not every
+the applications it walks: one entry each in `tests/e2e/apps.ts`, which is deliberately not every
 application in the Brokered Composition. For every other integrated application it stays a check by
 hand, and it stays the part on which the project's claim to reduce exposure rests.
 

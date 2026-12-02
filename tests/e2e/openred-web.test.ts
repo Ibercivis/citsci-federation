@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { configured } from "./broker.ts";
+import { beforeAll, describe, expect, it } from "vitest";
+import { configured } from "../broker.ts";
+import { requireAnswering } from "./composition.ts";
 
 /**
  * OpenRed's React front end, read the way a browser reads it: at its own
@@ -8,7 +9,7 @@ import { configured } from "./broker.ts";
  * It asserts the sign-in this application has always had, and **not** the one
  * through the Broker, which `issue #30` added: that one is a browser's, since
  * the code is obtained and the callback page is rendered by JavaScript. The
- * browser tests under `tests/browser/` could drive it, and walk LostAtNight
+ * browser tests beside this file could drive it, and walk LostAtNight
  * and Geonity instead, so OpenRed's is walked by hand.
  * This front end joined the composition before the integration (`issue #96`),
  * which is why this file predates it.
@@ -39,15 +40,6 @@ const SEEDED_PERSON = {
   password: "devpass12345",
 };
 
-/** Answering at all, as opposed to answering correctly: a 5xx is the
- *  composition being up and something inside it being wrong, which is this
- *  file's business rather than a reason to skip. */
-async function answering(url: string): Promise<boolean> {
-  return fetch(url, { redirect: "manual", signal: AbortSignal.timeout(5_000) })
-    .then((response) => response.status < 500)
-    .catch(() => false);
-}
-
 /** Signs the seeded Person in through the front end's own origin and hands
  *  back the credential that follows.
  *
@@ -67,9 +59,11 @@ async function signIn(): Promise<string> {
   return key;
 }
 
-const composition = await answering(`${API}/admin/login/`);
+// The API alone, so that a front end that is down fails the first case below
+// by name, rather than reading as the whole composition being down.
+beforeAll(() => requireAnswering([`${API}/admin/login/`]));
 
-describe.skipIf(!composition)("OpenRed's React front end", () => {
+describe("OpenRed's React front end", () => {
   it("is served at its own hostname, through the proxy", async () => {
     const response = await fetch(`${WEB}/`);
 
@@ -123,7 +117,7 @@ describe.skipIf(!composition)("OpenRed's React front end", () => {
 
     // The endpoint that application's own profile screen calls, which is where
     // a browser reads the identifier — by hand today, or by an OpenRed entry in
-    // `tests/browser/apps.ts`. This Person existed before the Broker, so hers is null —
+    // `tests/e2e/apps.ts`. This Person existed before the Broker, so hers is null —
     // the value belongs to an arrival through the Broker, and that one is a
     // browser's to drive. What a Person arriving here cannot show, the field
     // being served at all can: drop it from the serializer and that test has

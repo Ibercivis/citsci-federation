@@ -76,7 +76,8 @@ jobs:
             koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
             -f gcc
 
-  # The end-to-end suite (ADR-0010), against a Broker this job starts itself.
+  # The suite (`pnpm test`), against a Broker this job starts itself. The
+  # end-to-end tests, which need the applications too, are `e2e-tests.yaml`.
   # It is a separate job because it is minutes where `check` is seconds, and
   # because a failure here means something different: the stack, not the code.
   tests:

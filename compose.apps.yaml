@@ -60,8 +60,9 @@ name: citsci-apps
 #
 # Every process of every application is told, worker included, so one settings
 # file answers for all of them; only the service that runs the sign-in is given
-# the credentials. Each front end reads the same value under its own build
-# tool's prefix, which an anchor cannot carry.
+# the credentials. Geonity's worker is the exception, and is told no issuer.
+# Each front end reads the same value under its own build tool's prefix, which
+# an anchor cannot carry.
 #
 # The value is the issuer, which has to be reachable from inside this network as
 # well as from a browser: the proxy's network alias answers for its hostname
@@ -321,7 +322,11 @@ services:
   geonity-worker:
     build: ./apps/citsci-api
     command: python manage.py rqworker citisciapi
-    environment: *geonity-env
+    environment:
+      <<: *geonity-env
+      # No issuer, so no sign-in here: the settings file refuses an issuer
+      # without the credentials, and only the API is given those.
+      IBERCIVIS_ACCOUNT_ISSUER: ""
     volumes:
       - ./proxy/data/ca:/proxy-ca:ro
     depends_on:
@@ -537,7 +542,7 @@ services:
   # The React front end: a `react-scripts` dev server, the third of the three
   # above. webpack's host check never comes into it, for a reason that is this
   # application's rather than ours — `docs/local-development.md` carries it,
-  # and `tests/openred-web.test.ts` is what notices if it stops holding.
+  # and `tests/e2e/openred-web.test.ts` is what notices if it stops holding.
   #
   # `npm ci` rather than Geonity's `npm install --no-package-lock`: this
   # repository's lock file *is* in step with its package.json, and `npm ci`
