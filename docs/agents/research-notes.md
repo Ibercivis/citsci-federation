@@ -208,3 +208,19 @@ marker, because it returns lines rather than the file.
   about 8.5 of 16 GB, composition using about 17 GB of 87 GB free disk. The cost of running it on
   every pull request is wall time only. Open it before
   changing when `e2e-tests` runs, caching its builds, making it required, or adding a Brokered App.
+- **`resetFlow()` onto a freed address**
+  (`2026-12-02-resetflow-restarts-the-first-broker-login-flow-onto-a-freed-address.md`) — the shape
+  `issue #148` names is reachable. From the join path, `context.resetFlow()` restarts the **same**
+  first broker login flow in the same request and the same authentication session — no second visit
+  to the Identity Source, no page — and the address freed a moment earlier is already invisible to
+  the restarted run's `idp-create-user-if-unique`, which creates a Person rather than finding a
+  duplicate. The catch is that the reset clears **every auth note**, the brokered context included,
+  so the plain call dies on an error page reading "Invalid username or password." with the real cause
+  on no surface; `resetFlow(Runnable)` is the one hook whose timing works, and re-saving the
+  serialized context in that listener is all that has to be restored — writing it after the call is
+  too late. Driven end to end on #148's own scenario: a new Person Identifier holding the address
+  verified with no pending action, the abandoned registration left with none and `UPDATE_EMAIL`
+  added, **no mail to anybody**, and a failed restart rolling the freeing write back. Clearing the
+  Person's sessions from that point works; freeing the address does not clear `email_verified`.
+  Open it before building #148's fix, or before anything else inside a first broker login flow
+  restarts it.
