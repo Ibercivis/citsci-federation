@@ -1,6 +1,6 @@
 <!-- Research note, not a decision. The sources of truth about our design are `docs/specs/`,
-`GLOSSARY.md` and `docs/adr/`. Nothing here has been adopted. Checked 10 November 2026; every
-liveness claim carries that date. -->
+`GLOSSARY.md` and `docs/adr/`. Nothing here has been adopted. Checked 10 November 2026, §1 again on
+26 November 2026; a liveness claim carries the date of its own check. -->
 
 # Cos4Cloud — one specification worth reading, and nothing else for us
 
@@ -9,9 +9,9 @@ closed — https://cordis.europa.eu/project/id/863463) did build a shared citize
 **AUTHENIX**. We cannot adopt it and should not want to, for reasons recorded separately in
 [`authenix-research.md`](authenix-research.md). What survived the grant is not the project but one
 partner — **Secure Dimensions GmbH**, which kept two of its own products alive on later grants while
-the rest stopped. One asset is genuinely valuable: **OGC Best Practice 21-068 (STAplus)**. The
-aggregation services, mobile app builder, camera-trap platform and AI identification services are
-adjacent, EU-funded, and of no use to a Broker.
+the rest stopped. One asset is genuinely valuable, and it outlived the project by becoming an
+adopted OGC standard: **STAplus** (§1). The aggregation services, mobile app builder, camera-trap platform
+and AI identification services are adjacent, EU-funded, and of no use to a Broker.
 
 **Read on only if** you are giving the resource-discovery service a vocabulary (§1 — the main
 reason this note exists), costing the EOSC step (§3), or answering "why not just use the existing
@@ -22,20 +22,41 @@ out-of-scope bullet carries the finding that conformance is an operations commit
 resource-discovery bullet names STAplus as the candidate vocabulary; ADR-0002's rationale carries the
 GDPR argument from 21-068 §6.4. What remains below is the evidence, not the decision.
 
-## 1. OGC Best Practice 21-068 (STAplus) — read §6.4 before the discovery service gets a vocabulary
+## 1. STAplus — a Cos4Cloud Best Practice that became an OGC standard
 
-**What it is.** An extension to the OGC SensorThings API data model adding ownership of observations,
-projects/campaigns, per-observation licensing, and explicit relations between observations, authors
-and projects. Editor Andreas Matheus (Secure Dimensions); submitted 2022-05-06, approved 2022-08-20,
-published 2022-09-29 (https://docs.ogc.org/bp/21-068.pdf, 82 pages, free to read and implement under
-the OGC licence printed in it). The document warns it is a Best Practice, **not an OGC Standard**.
+**What it is.** An extension to the OGC SensorThings API data model adding ownership of
+observations, campaigns, per-observation licensing, and explicit relations between observations,
+authors and campaigns.
 
-**It is still alive**, unlike the rest of the legacy: branch `22-022` of
-https://github.com/opengeospatial/sensorthings had a commit on **2026-10-30**, eleven days before
-this check, and the repository was pushed 2026-11-05.
+**Two documents, one editor** (Andreas Matheus, Secure Dimensions), and only the second one binds:
 
-**Section 6.4, "Considerations on Class Party", is effectively a specification of what a Person
-Identifier is *for*, downstream** — and it reaches our conclusions from an independent direction:
+- **OGC Best Practice 21-068**, *Using SensorThings API with Citizen Science*, submitted 2022-05-06,
+  approved 2022-08-20, published 2022-09-29 (https://docs.ogc.org/bp/21-068.pdf, 82 pages, free to
+  read and implement under the OGC licence printed in it). **This is the Cos4Cloud output**, and the
+  document itself says it is a Best Practice and not a Standard. It carries the pre-standard class
+  names.
+- **OGC 22-022r1**, *SensorThings API Extension: STAplus 1.0*, an **adopted OGC Implementation
+  Standard** — approved 2023-08-29, published 2023-09-23
+  (https://docs.ogc.org/is/22-022r1/22-022r1.html). Submitters: Secure Dimensions GmbH and CREAF.
+
+So the model Cos4Cloud prototyped was standardised a year after the project's Best Practice, and six
+months after the project closed. Cite 22-022r1 for what STAplus *is*; read 21-068 for the §6.4
+reasoning below.
+
+**The class names changed at release 0.9 (2023-07-26)**, on an STA SWG motion of 19 July 2023,
+recorded in Annex C.1 of 22-022r1. A reader who takes names from the Best Practice will search the
+standard for words that are not in it:
+
+| 21-068 | 22-022r1 |
+|---|---|
+| `Project` | `Campaign` |
+| `Group` | `ObservationGroup` |
+| `Relation.externalObject` | `Relation.externalResource` |
+| `Group.runtime` | `creationTime` + `endTime` |
+
+**Section 6.4 of 21-068, "Considerations on Class Party", is effectively a specification of what a
+Person Identifier is *for*, downstream** — and it reaches our conclusions from an independent
+direction:
 
 - *"the user should be identifiable by a unique identifier. This user identifier should be stored in
   the `authId` property."*
@@ -45,8 +66,8 @@ Identifier is *for*, downstream** — and it reaches our conclusions from an ind
   **read-only**. … the business logic is responsible for setting the value"* — HTTP 400 if a client
   asserts another's, HTTP 403 on update.
 - On GDPR deletion: *"This would result in a party where the only remaining property is `authId`.
-  Assuming that the `authId` cannot be used to resolve personal information, it is acceptable to keep
-  this property."*
+  Assuming that the `authId` cannot be used to resolve personal information, it is acceptable to
+  keep this property."*
 
 That last quotation is **an independent legal argument for our opaque-UUID decision**: an identifier
 carrying no personal data is one you are allowed to keep when everything else must go, which is what
@@ -57,17 +78,37 @@ Its reasoning for *not* burying ownership in a generic `properties` bag also tra
 also makes GDPR compliance difficult … It decreases the interoperability tremendously, as one would
 need to know which attribute expresses ownership."*
 
-**Incidental and valuable: FROST-Server ships a first-class `FROST-Server.Auth.Keycloak` module**
-alongside the Secure Dimensions OAuth2 one (module list in
-https://github.com/securedimensions/FROST-Server-OAuth2). If we ever stand up a STAplus endpoint it
-already speaks Keycloak natively — we would need no broker but our own. Maintained plugin:
-`securedimensions/FROST-Server-PLUS`, LGPL-3.0, pushed 2026-07-28. The 52°North server died with the
-grant (`52North/sensorweb-server-sta`, last release `v4.0.2-STAPLUS` 2023-02-17, no SPDX licence
+**The two properties that would reach us** are `License.attributionText`, which carries creator
+attribution, and `Campaign.termsOfUse`, which is mandatory. The 22-022r2 draft adds a normative rule
+that lands on our side of ADR-0002: creator identification SHALL be the License instance's
+`attributionText`, and `Party/displayName` and `Party/authId` SHALL NOT be used for it.
+
+**There is nothing machine-readable to generate from** (checked 2026-11-26). No JSON Schema, no
+OpenAPI, no UML: the OGC catalogue page's encoding-schemas section is empty, and
+`schemas.opengis.net` has no STAplus directory. 22-022r2 puts a machine-readable Business Logic
+explicitly out of scope. An implementation of STAplus is hand-written from an HTML document.
+
+**The reference implementation tells you not to run it in production.**
+`securedimensions/FROST-Server-PLUS` (LGPL-3.0, pushed 2026-07-28) says so in bold in its README,
+and no production deployment was found. The 52°North server died with the grant
+(`52North/sensorweb-server-sta`, last release `v4.0.2-STAPLUS` 2023-02-17, no SPDX licence
 detected), and both advertised demo endpoints — `cos4cloud.demo.secure-dimensions.de`,
 `cos4cloud.sta.52north.org` — no longer resolve.
 
-**Verdict: not adoptable today** (we have no sensor data service and need none now) **but
-the one asset here that would save us inventing something.** Reading it costs an afternoon.
+**Incidental and valuable: FROST-Server ships a first-class `FROST-Server.Auth.Keycloak` module**
+alongside the Secure Dimensions OAuth2 one (module list in
+https://github.com/securedimensions/FROST-Server-OAuth2). If we ever stand up a STAplus endpoint it
+already speaks Keycloak natively — we would need no broker but our own.
+
+**Three successors are drafted and none is published**: 22-022r2 (corrigendum 1.0.1), 26-040 (Party
+Context) and 26-055 (**GDPR Profile** — the one to watch). Branch `22-022` of
+https://github.com/opengeospatial/sensorthings had a commit on 2026-10-30, so the work is live. But
+**SensorThings API 2.0, published 2026-11-04, does not mention STAplus at all**: the extension is
+not on the core standard's path.
+
+**Verdict: not adoptable today** (we have no sensor data service and need none now) **but still the
+one asset here that would save us inventing something.** Read 22-022r1 for the model and 21-068 §6.4
+for the argument; expect to hand-write everything below them.
 
 ## 2. The shared sign-in was AUTHENIX — three findings about the *project*
 
