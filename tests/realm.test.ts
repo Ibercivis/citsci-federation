@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { asImported, declaredCredentials, declaredSource } from "./realm.ts";
-import base from "../broker/realm/base.json" with { type: "json" };
-import testing from "../broker/realm/testing.json" with { type: "json" };
+import {
+  asImported,
+  declaredClients,
+  declaredCredentials,
+  declaredSource,
+} from "./realm.ts";
 
 /**
  * How the readers in `realm.ts` refuse an alias the realm declares nothing
@@ -33,20 +36,24 @@ describe("an alias the realm declares no Identity Source under", () => {
  * A client added with 335 characters of description is what wrote this.
  *
  * Read as imported, because a `${NAME}` is substituted before Keycloak sees it.
+ * And read from the derived realm rather than from the layer files, because a
+ * Brokered App's client is declared as four values and assembled by
+ * `derive.ts`: its description is one of the four, and the one that has
+ * already been too long once.
  */
 
 const KEYCLOAK_VARCHAR = 255;
 
-const declaredClients = [base, testing].flatMap((layer) =>
-  (layer.clients ?? []).map((client) => ({
+const clients = (["base", "testing"] as const).flatMap((layer) =>
+  declaredClients(layer).map((client) => ({
     clientId: asImported(client.clientId),
-    name: asImported(client.name ?? ""),
-    description: asImported(client.description ?? ""),
+    name: asImported(client.name),
+    description: asImported(client.description),
   })),
 );
 
 describe("every client the realm declares", () => {
-  it.each(declaredClients)(
+  it.each(clients)(
     "fits Keycloak's columns: $clientId",
     ({ clientId, name, description }) => {
       const tooLong = Object.entries({ clientId, name, description })

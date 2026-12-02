@@ -158,6 +158,125 @@ describe("deriving the realm Keycloak imports", () => {
   });
 });
 
+/** A base declaring one Brokered App, which is the one thing the cases below
+ *  vary. */
+const declaringBrokeredApp = (entry: unknown) => ({
+  base: { ...BASE, brokeredApps: [entry] },
+  testing: TESTING,
+  userProfile: PROFILE,
+});
+
+const LOSTATNIGHT = {
+  prefix: "LOSTATNIGHT",
+  name: "LostAtNight",
+  description: "An application of the Brokered Composition.",
+  redirectUris: ["${LOSTATNIGHT_BASE_URL}/accounts/oidc/*"],
+};
+
+/** What a Brokered App's entry is refused for, and what the refusal says. The
+ *  message names the field, because the client an accepted entry produces
+ *  imports cleanly and says nothing about this file. */
+const REFUSED: ReadonlyArray<[string, unknown, string]> = [
+  [
+    "declares no prefix",
+    { ...LOSTATNIGHT, prefix: undefined },
+    "has no prefix.",
+  ],
+  ["declares no name", { ...LOSTATNIGHT, name: "" }, "has no name."],
+  [
+    "declares no description",
+    { ...LOSTATNIGHT, description: undefined },
+    "has no description.",
+  ],
+  [
+    "declares no redirect URI",
+    { ...LOSTATNIGHT, redirectUris: [] },
+    "has no redirectUris.",
+  ],
+  [
+    "declares a prefix .env cannot value",
+    { ...LOSTATNIGHT, prefix: "lostatnight" },
+    'has a prefix, "lostatnight", that .env cannot declare a value under.',
+  ],
+];
+
+describe("a Brokered App's client, assembled from the four values that differ", () => {
+  it("registers it confidential, consenting, with its own audience and its secret referenced", () => {
+    const clients = derive("production", declaringBrokeredApp(LOSTATNIGHT))[
+      "clients"
+    ] as ReadonlyArray<Record<string, unknown>>;
+    const [client] = clients;
+
+    expect(client).toMatchObject({
+      clientId: "${LOSTATNIGHT_CLIENT_ID}",
+      name: "LostAtNight",
+      description: "An application of the Brokered Composition.",
+      secret: "${LOSTATNIGHT_CLIENT_SECRET}",
+      redirectUris: ["${LOSTATNIGHT_BASE_URL}/accounts/oidc/*"],
+      publicClient: false,
+      consentRequired: true,
+      standardFlowEnabled: true,
+      implicitFlowEnabled: false,
+      attributes: { "pkce.code.challenge.method": "S256" },
+    });
+    expect(client?.["protocolMappers"]).toContainEqual({
+      name: "audience",
+      protocol: "openid-connect",
+      protocolMapper: "oidc-audience-mapper",
+      config: {
+        "included.client.audience": "${LOSTATNIGHT_CLIENT_ID}",
+        "id.token.claim": "false",
+        "access.token.claim": "true",
+        "introspection.token.claim": "true",
+      },
+    });
+  });
+
+  it("puts it in front of the clients the base declares as blocks, so a layer still cannot re-declare one", () => {
+    expect(
+      derive("testing", declaringBrokeredApp(LOSTATNIGHT), ISSUER)["clients"],
+    ).toMatchObject([
+      { clientId: "${LOSTATNIGHT_CLIENT_ID}" },
+      { clientId: "brokered-app-public" },
+      { clientId: "misconfigured-client" },
+    ]);
+  });
+
+  it.each(REFUSED)("refuses one that %s", (_what, entry, says) => {
+    expect(() => derive("production", declaringBrokeredApp(entry))).toThrow(
+      `The Brokered App the base declares at brokeredApps[0] ${says}`,
+    );
+  });
+
+  it("refuses a field holding something other than a list of them", () => {
+    const base = { ...BASE, brokeredApps: { prefix: "LOSTATNIGHT" } };
+
+    expect(() =>
+      derive("production", { base, testing: TESTING, userProfile: PROFILE }),
+    ).toThrow(
+      '"brokeredApps" is not a list of Brokered Apps. Each entry declares one application\'s prefix, name, description and redirect URIs.',
+    );
+  });
+
+  it("refuses a layer whose clients are not a list, whichever layer it is", () => {
+    const base = { ...BASE, clients: { clientId: "brokered-app-public" } };
+
+    expect(() =>
+      derive("production", { base, testing: TESTING, userProfile: PROFILE }),
+    ).toThrow(
+      'A layer sets "clients" to something other than a list of clients.',
+    );
+  });
+
+  it("refuses a testing layer declaring one, where a stand-in client belongs", () => {
+    expect(() =>
+      derive("testing", declaration({ brokeredApps: [LOSTATNIGHT] }), ISSUER),
+    ).toThrow(
+      'The testing layer declares "brokeredApps", and only the base may: a stand-in client exists for the tests and is declared as a client there, where a Brokered App is one of the applications themselves. broker/README.md says which layer an addition belongs in.',
+    );
+  });
+});
+
 /** A declaration whose imitation of `github` runs through `providerId`, which
  *  is the one thing the cases below vary. */
 const imitatingGitHubThrough = (providerId: string) =>

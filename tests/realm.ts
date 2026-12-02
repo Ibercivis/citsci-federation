@@ -14,7 +14,11 @@
  * pass in silence precisely when the realm had moved under them.
  */
 
-import { derive, readDeclaration } from "../broker/realm/derive.ts";
+import {
+  derive,
+  expandBrokeredApps,
+  readDeclaration,
+} from "../broker/realm/derive.ts";
 import { configured } from "./broker.ts";
 
 /** The parts of the realm the readers below look at. */
@@ -31,9 +35,10 @@ interface RealmProvider {
 }
 
 const MODE = configured("BROKER_MODE");
+const declaration = readDeclaration();
 const realm = derive(
   MODE,
-  readDeclaration(),
+  declaration,
   MODE === "testing" ? configured("MOCK_IDENTITY_SOURCE_ISSUER") : "",
 ) as ImportedRealm;
 
@@ -108,6 +113,47 @@ export function declaredCredentials(alias: string): {
     );
   }
   return { clientId, clientSecret };
+}
+
+/** One client as its layer declares it, word for word. A field the layer
+ *  leaves out reads as empty here, the way Keycloak would import it. */
+export interface DeclaredClient {
+  clientId: string;
+  name: string;
+  description: string;
+  redirectUris: ReadonlyArray<string>;
+}
+
+/** The two layers a client can be declared in, by the names
+ *  `broker/README.md` calls them. */
+export type Layer = "base" | "testing";
+
+/**
+ * The clients one layer declares, with each Brokered App it declares expanded
+ * into the client it is registered as.
+ *
+ * Derived rather than read off the layer file, because the base declares a
+ * Brokered App as four values and `derive.ts` writes the client. A case that
+ * read the file would see no clients there at all, and the ones it is about
+ * would go unchecked in silence.
+ *
+ * Per layer rather than off the realm this stack derived, because a case about
+ * a layer is asking what that layer declares, whatever `BROKER_MODE` is.
+ * Deriving is what merges the two, so the derived realm can no longer say
+ * which of them a client came from, and in `production` it holds none of the
+ * testing layer's.
+ */
+export function declaredClients(layer: Layer): ReadonlyArray<DeclaredClient> {
+  const clients = expandBrokeredApps(
+    layer === "base" ? declaration.base : declaration.testing,
+  )["clients"] as ReadonlyArray<Partial<DeclaredClient>> | undefined;
+
+  return (clients ?? []).map((client) => ({
+    clientId: client.clientId ?? "",
+    name: client.name ?? "",
+    description: client.description ?? "",
+    redirectUris: client.redirectUris ?? [],
+  }));
 }
 
 /**
