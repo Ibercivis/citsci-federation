@@ -232,7 +232,7 @@ The message is at http://mail.localhost:8080. The link in it carries `lostatnigh
 the hostname the proxy serves, because django-allauth builds the link from the request rather than
 from the `Site` row, which still says `localhost:8000`.
 
-A sign-up used to be the way to show this, and LostAtNight no longer has one. The applications whose
+LostAtNight has no sign-up, which is why a password reset is what shows this. The applications whose
 registration is still open keep email verification mandatory as production does, so signing up there
 goes no further than `/accounts/confirm-email/` until the message is read.
 

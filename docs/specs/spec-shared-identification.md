@@ -147,7 +147,7 @@ discarded.
 
 - The Broker is **Keycloak**, at a **pinned version**, run behind a **reverse proxy in every environment, including local**. The reason for the proxy is parity of form: cookie, TLS, redirect-URI and CORS failures that depend on deployment shape otherwise appear for the first time in production. The reason for pinning is ADR-0004: a security property of the design rests on how Keycloak treats a verified email, so the version is not allowed to move on its own.
 - The `issuer` differs per environment and is **read from configuration**. It is never persisted in any database and never reconstructed by concatenating parts (ADR-0001). `/realms/<name>` stays in the path; stripping it fights Keycloak's multi-realm design and, with ADR-0001 and ADR-0002 in place, protects nothing still at risk.
-- The Broker's own `compose` stack — Keycloak, the PostgreSQL it needs and an **SMTP endpoint** — is declared **in this repository**. Locally the SMTP endpoint is a mail catcher. Mail is no longer optional: ADR-0004 and ADR-0005 both depend on the Broker being able to confirm an address.
+- The Broker's own `compose` stack — Keycloak, the PostgreSQL it needs and an **SMTP endpoint** — is declared **in this repository**. Locally the SMTP endpoint is a mail catcher. Mail is not optional: ADR-0004 and ADR-0005 both depend on the Broker being able to confirm an address.
 - **This repository declares the Brokered Composition, not any application's production infrastructure.** Alongside the Broker's own services, it declares how each integrated Brokered App is run **in the composition** — built from that application's `federation` branch (ADR-0009). How those applications are deployed on their own machines is still not declared here, and containerising them there is still not work taken on here.
 
 ### Identity
@@ -296,9 +296,8 @@ One thing, and it is the consequence of a decision rather than an oversight:
 - That each Brokered App actually attaches its roles to the Person (ADR-0003). The Broker emits no
   roles, so nothing outside the application can see whether it did.
 
-The second item used to be that each Brokered App actually closed its own registration path
-(ADR-0007). The Broker still cannot verify it, but a browser can (ADR-0010), and seam 3 asserts it for
-the applications it walks: one entry each in `tests/e2e/apps.ts`, which is deliberately not every
+The Broker cannot verify closed registration (ADR-0007), but a browser can (ADR-0010), and seam 3
+asserts it for the applications it walks: one entry each in `tests/e2e/apps.ts`, deliberately not every
 application in the Brokered Composition. For every other integrated application it stays a check by
 hand, and it stays the part on which the project's claim to reduce exposure rests.
 
@@ -348,10 +347,10 @@ The only open question is therefore one for the directors, and it is a product q
 acceptable that a researcher arriving through ORCID has to type and confirm an email address, a step
 nobody arriving through Google has?** That can be answered without waiting for anything.
 
-**A reported security advisory, checked.** The research reported a Keycloak advisory that would let
-an unverified arrival pass as a verified one. Real on earlier versions, gone on the one pinned here.
-So the pin has a floor, and `broker/Dockerfile` carries it beside the version it constrains. The
-seam 1 negative test holds the join against the advisory whether or not a later version reopens it.
+**A reported security advisory, checked.** A Keycloak advisory lets an unverified arrival pass as a
+verified one — real on earlier versions, gone on the one pinned here. So the pin has a floor, and
+`broker/Dockerfile` carries it beside the version it constrains. The seam 1 negative test holds the
+join against the advisory whether or not a later version reopens it.
 One rule follows, and holds whatever the version does: Keycloak's own record of whether an address
 was verified is not the authority here. Nothing may read it to decide anything. Our condition
 decides. `docs/notes/2026-11-23-trust-email-and-userinfo.md` has the shape that makes that record
@@ -379,9 +378,6 @@ reason it was rewritten before they could open it.
 **Timing.** The first phase closes at the end of January with a team of two. The optional and deferred items
 above are the first things to cut, in this order: the migration rehearsal against anonymised data,
 the EOSC sandbox enrolment, the outbound-direction experiment, and the EU-Citizen.Science audit.
-End-to-end tests used to head that list. They no longer do: they are committed (ADR-0010), and so is
-the composition they run against (ADR-0009), because what is built will be judged by somebody clicking
-through it.
 
 The one optional item worth defending against that list is the **Flutter reference integration**. It is
 the cheapest of them — a redirect URI and a worked example, with no change to the Broker — and the only
