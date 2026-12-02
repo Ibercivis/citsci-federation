@@ -552,6 +552,33 @@ services:
   # populated before such a branch the guard passes, nothing installs, and the
   # dev server starts without the package. The install survives a populated
   # mount, which is the question that shape raises.
+  #
+  # The `;` between the install and the stamp is load-bearing, and `&&` is the
+  # repair that breaks it: `set -e` aborts the whole command when `npm ci`
+  # fails, so the stamp is never written and the container exits saying why.
+  # Joined with `&&` the install's failure is a non-last member of an AND-OR
+  # list, which `set -e` ignores — the command carries on, `exec npm start`
+  # runs, and the dev server comes up over a third of a tree. Measured in this
+  # image's own shell.
+  #
+  # **Do not run `npm ci` in this container while it is up.** The dev server
+  # keeps 546 MB of its own caches in `node_modules/.cache`, inside the
+  # directory the install deletes first, and a compile writing there aborts the
+  # delete with `ENOTEMPTY` — leaving a third of a tree and a front end that
+  # cannot compile while the health check still reports `healthy`
+  # (`issue #284`). Restart the service instead: the old dev server is dead
+  # before the new container's install begins, so nothing is writing there when
+  # it starts, and it is also the way out of a tree a hand-run install broke.
+  #
+  # `CACHE_DIR` does move babel-loader's share of those caches out, measured,
+  # and it makes the abort rare rather than stopping it. It is not here because
+  # it does not remove the cause: react-scripts 5.0.1 pins webpack's pack
+  # directory, `.eslintcache` and `tsconfig.tsbuildinfo` to that same place
+  # with no override. And it holds only while the directory it names exists,
+  # which `find-cache-dir` does not create — without it babel-loader caches
+  # nothing, silently, which is a quiet coupling in place of a loud failure
+  # that repairs itself (`issue #267`). The rates are in
+  # `docs/notes/2026-12-02-the-cache-openred-webs-install-deletes.md`.
   openred-web:
     image: node:24-bookworm-slim
     working_dir: /app
