@@ -104,13 +104,11 @@ of it until somebody with a Flutter SDK says otherwise: the Dart code has never 
 emulator has been got to resolve a `.localhost` name. The Broker's half of that path and the API's
 both have tests.
 
-An earlier version of this entry said **both** front ends default to production. They do not, and
-the correction is the kind this index exists to carry. The web app's default was a host *and a
-port*, and nothing has ever listened on that port on the machine the host resolves to — so
-unconfigured it reached nothing at all, answering `502` with `ECONNREFUSED`, rather than reaching
-the live site. It now defaults to the local API. The lesson generalises: **a default that names a
-production host is not evidence that it reaches production**, and from outside a dead port and a
-filtered one look the same. Checking took access to the machine itself.
+**A default that names a production host is not evidence that it reaches production.** The web app's
+default was a host *and a port*, and nothing has ever listened on that port on the machine the host
+resolves to, so unconfigured it answered `502` with `ECONNREFUSED` rather than reaching the live
+site; it defaults to the local API. From outside a dead port and a filtered one look the same, and
+telling them apart took access to the machine itself.
 
 ## OpenRed
 
