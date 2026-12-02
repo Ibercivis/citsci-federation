@@ -1,0 +1,37 @@
+# The host's Apache 2.4, in front of the composition. Copy it to
+# /etc/apache2/sites-available/, replace example.org, and change 8088 if
+# STAGING_PROXY_PORT is another port. Then:
+#
+#     a2enmod proxy proxy_http proxy_wstunnel headers ssl
+#     a2ensite <this file> && systemctl reload apache2
+#     certbot --apache
+#
+# Certbot turns this into the HTTPS virtual host and adds the redirect from
+# HTTP. Check afterwards that the lines below are in the HTTPS one.
+
+<VirtualHost *:80>
+    ServerName broker.staging.example.org
+    ServerAlias lostatnight.staging.example.org
+    ServerAlias geonity.staging.example.org
+    ServerAlias geonity-api.staging.example.org
+    ServerAlias geonity-admin.staging.example.org
+    ServerAlias openred.staging.example.org
+    ServerAlias openred-api.staging.example.org
+    ServerAlias mail.staging.example.org
+
+    # The hostname is how Caddy picks the application.
+    ProxyPreserveHost On
+    RequestHeader set X-Forwarded-Proto "https"
+    RequestHeader set X-Forwarded-Port "443"
+
+    # Apache appends to X-Forwarded-For and X-Forwarded-Host, and Caddy trusts
+    # forwarded headers from Apache, so drop whatever the visitor sent first.
+    RequestHeader unset X-Forwarded-For early
+    RequestHeader unset X-Forwarded-Host early
+    RequestHeader unset Forwarded early
+
+    # Keep Let's Encrypt HTTP-01 challenges out of the reverse proxy.
+    ProxyPass        /.well-known/acme-challenge !
+    ProxyPass        / http://127.0.0.1:8088/ upgrade=websocket timeout=120
+    ProxyPassReverse / http://127.0.0.1:8088/
+</VirtualHost>
