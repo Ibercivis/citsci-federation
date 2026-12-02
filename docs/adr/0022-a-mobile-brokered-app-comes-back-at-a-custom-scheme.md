@@ -41,11 +41,11 @@ in `Info.plist` on iOS.
 
 ## Consequences
 
-**The local environment can exercise it.** The Broker in a local composition is at
-`http://broker.localhost:8080`, and a verified HTTPS redirect cannot be proved against a `.localhost`
-name at all — there is no domain to serve an association file from. A reference integration nobody
-can run on a laptop is not a reference, which is the second reason this decision goes the way it
-does rather than only the security one.
+**The local environment can exercise it.** A verified HTTPS redirect lands on the application's own
+domain, and in a local composition Geonity is at `http://geonity.localhost:8080` — a name with no
+TLS and no domain under it, so there is nowhere to serve an association file from and nothing for a
+platform to verify. A reference integration nobody can run on a laptop is not a reference, which is
+the second reason this decision goes the way it does rather than only the security one.
 
 **One client, two redirect URIs.** The mobile URI joins the web one on the existing client, so the
 Broker gains no client and no setting. `tests/declaration.test.ts` drives each declared URI
