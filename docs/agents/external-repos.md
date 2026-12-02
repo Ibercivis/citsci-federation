@@ -160,13 +160,14 @@ there is no lead-in pull request to spend. Measured on
 [OpenRed#7](https://github.com/Ibercivis/OpenRed/pull/7); it could as easily have been read from
 the base branch alone, which is why it was measured rather than assumed.
 
-**A workflow that has never run is a different job, and the filter alone makes that repository
-worse** — every pull request of ours turns red on a cause that is not ours. `gdalface`'s died in
-"Set up job" on an `actions/cache` version GitHub has closed down, and reaching its suite took five
-more repairs, each found by the run before it
-([gdalface#43](https://github.com/Ibercivis/gdalface/pull/43)). Do that in the same pull request, on
-`federation`, and record in that application's `LOCAL-DEV.md` what the run reports: a red check
-whose cause a reviewer recognises can be compared against, and *no checks reported* cannot.
+**A workflow that has never run is a bigger job than the filter**, and the filter on its own makes
+that repository worse: every pull request of ours turns red on a cause that is not ours.
+`gdalface`'s died in "Set up job" on an `actions/cache` version GitHub has closed down, and getting
+to green took six repairs to the workflow and one to the application, each found by the run before
+it ([gdalface#43](https://github.com/Ibercivis/gdalface/pull/43)) — so budget the iterations, not
+the fix. Finish it in the same pull request, and say in that application's `LOCAL-DEV.md` what the
+suite needs that a laptop was giving it for free. A check nobody expects to be green is a check
+nobody reads, which is worse than the silence it replaced.
 
 ## Commands
 
