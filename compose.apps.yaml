@@ -147,25 +147,42 @@ x-geonity: &geonity-env
 
 # The port answering, which is all a port check proves: a development server
 # binds it after its own system checks pass, and a 500 on a page is not this
-# check's business. They are here so that `up --wait` returns when the
+# check's business. It is here so that `up --wait` returns when the
 # composition is reachable rather than merely created — each service keeps its
 # own patience, which is what differs between them, and shares the command,
 # which does not.
 #
-# That reasoning holds for a server whose own checks run before it binds.
-# `react-scripts` compiles after binding, so `openred-web` below reads its
-# compile rather than its port (`issue #284`).
+# That reasoning holds for a server whose own checks run before it binds, which
+# is Django's and nobody else's here. `react-scripts` compiles after binding,
+# so `openred-web` below reads its compile (`issue #284`). A Vite dev server has
+# no compile at all — it transforms one module per request — so its port answers
+# over a front end that can resolve nothing, and the two front ends below read
+# the entry module it serves (`issue #294`). Both of those are a page answering,
+# and both are deliberate.
 x-django-port-check:
   &django-port-check [
     "CMD-SHELL",
     'python -c "import socket; socket.create_connection((''127.0.0.1'', 8000), 5)"',
   ]
 
-x-vite-port-check:
-  &vite-port-check [
-    "CMD-SHELL",
-    'node -e "require(''net'').connect(5173, ''127.0.0.1'').on(''connect'', () => process.exit(0)).on(''error'', () => process.exit(1))"',
-  ]
+# The two Vite front ends' check: whether the dev server can resolve and
+# transform the application's entry module, which the probe reads out of the
+# `index.html` it serves rather than being told. `scripts/vite-health.ts` says
+# how, and which states it waits through rather than failing on.
+#
+# Unlike the port check above, the patience is shared too — nothing
+# distinguishes these two services from each other.
+#
+# Three retries, because the only failure this check reports is one that waiting
+# cannot fix. `timeout` is its whole ceiling: the probe keeps no deadline of its
+# own, so there is one number to raise and one place to raise it. No
+# `start_period`, which would buy patience this check does not need by not
+# counting the one failure worth acting on.
+x-vite-health: &vite-health
+  test: ["CMD", "node", "/vite-health.ts"]
+  interval: 5s
+  timeout: 250s
+  retries: 3
 
 # Every queue in the composition is backed by its application's own Redis, and
 # nothing distinguishes one of them from another.
@@ -373,6 +390,9 @@ services:
     volumes:
       - ./apps/geonity/react:/app
       - geonity-web-node-modules:/app/node_modules
+      # The health check below, read-only and outside `/app` so it is no part
+      # of the tree Vite serves.
+      - ./scripts/vite-health.ts:/vite-health.ts:ro
     command: sh -c "npm install --no-package-lock --no-audit --no-fund && exec npm run dev -- --host 0.0.0.0 --port 5173"
     environment:
       # The API through this dev server's own proxy, not from the browser: the
@@ -397,12 +417,7 @@ services:
     depends_on:
       geonity-api:
         condition: service_healthy
-    healthcheck:
-      test: *vite-port-check
-      interval: 5s
-      timeout: 5s
-      retries: 60
-      start_period: 30s
+    healthcheck: *vite-health
 
   # The admin panel, the other Vite dev server. Its own default API is the live
   # site, which is why every target below is set: unconfigured, this panel
@@ -413,6 +428,7 @@ services:
     volumes:
       - ./apps/geonity/admin:/app
       - geonity-admin-node-modules:/app/node_modules
+      - ./scripts/vite-health.ts:/vite-health.ts:ro
     command: sh -c "npm install --no-package-lock --no-audit --no-fund && exec npm run dev -- --host 0.0.0.0 --port 5173"
     environment:
       VITE_API_BASE_URL: ""
@@ -424,12 +440,7 @@ services:
     depends_on:
       geonity-api:
         condition: service_healthy
-    healthcheck:
-      test: *vite-port-check
-      interval: 5s
-      timeout: 5s
-      retries: 60
-      start_period: 30s
+    healthcheck: *vite-health
 
   # ----------------------------------------------------------- OpenRed
   #
