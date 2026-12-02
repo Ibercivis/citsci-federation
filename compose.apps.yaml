@@ -290,12 +290,16 @@ services:
       - ./proxy/data/ca:/proxy-ca:ro
     environment:
       <<: *geonity-env
-      # Only the API holds the secret. The web app sends the browser to the
-      # Broker and brings the code back to its own callback; the API redeems
-      # it, naming that same callback.
+      # Only the API holds the secret. A client sends the person to the Broker
+      # and brings the code back to its own callback; the API redeems it,
+      # naming that same callback. Two clients do that — the web app at a page
+      # of its own, the mobile app at a custom scheme (ADR-0022) — so the API
+      # is given both and takes the callback from neither the request nor a
+      # guess.
       IBERCIVIS_ACCOUNT_CLIENT_ID: ${GEONITY_CLIENT_ID:?declare it in .env}
       IBERCIVIS_ACCOUNT_CLIENT_SECRET: ${GEONITY_CLIENT_SECRET:?declare it in .env}
       IBERCIVIS_ACCOUNT_REDIRECT_URI: ${GEONITY_WEB_BASE_URL:?declare it in .env}/auth/ibercivis/callback
+      IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI: es.ibercivis.geonity:/oauth2redirect
     depends_on:
       proxy-ca:
         condition: service_healthy

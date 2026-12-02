@@ -104,7 +104,10 @@
       "prefix": "GEONITY",
       "name": "Geonity",
       "description": "An application of the Brokered Composition: Ibercivis/citsci-api, on its federation branch. The consent screen names it.",
-      "redirectUris": ["${GEONITY_WEB_BASE_URL}/auth/ibercivis/callback"]
+      "redirectUris": [
+        "${GEONITY_WEB_BASE_URL}/auth/ibercivis/callback",
+        "es.ibercivis.geonity:/oauth2redirect"
+      ]
     },
     {
       "prefix": "OPENRED",

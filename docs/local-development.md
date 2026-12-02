@@ -95,7 +95,14 @@ messages were unreachable by the instructions given.
 Two things to know before starting the front ends: the API sends **no CORS headers**, so both must
 go through their dev server's proxy; and the **admin panel** defaults to production when its `.env`
 is missing, so write that file before starting it. Maps need a Mapbox token; everything else works
-without one. The Flutter client was not exercised.
+without one.
+
+The **Flutter client** now has an Ibercivis sign-in too (`issue #244`), and `LOCAL-DEV.md` in
+`Ibercivis/Geonity` says which `--dart-define`s turn it on and how a simulator or an emulator
+reaches the Broker at the issuer the API expects. It is **unexercised**, and that is what to expect
+of it until somebody with a Flutter SDK says otherwise: the Dart code has never been built, and no
+emulator has been got to resolve a `.localhost` name. The Broker's half of that path and the API's
+both have tests.
 
 An earlier version of this entry said **both** front ends default to production. They do not, and
 the correction is the kind this index exists to carry. The web app's default was a host *and a
