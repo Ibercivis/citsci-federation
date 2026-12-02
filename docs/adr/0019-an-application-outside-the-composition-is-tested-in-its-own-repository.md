@@ -35,9 +35,9 @@ repository can host them.
 | Seam 3, for the applications in the composition | — |
 
 The Broker's half is still tested here, and a client in the base layer is covered without anything
-being added: `declaration.test.ts` reads the clients out of the layer files and drives an
-authorization request for each, so the registration of an application nobody here can start is
-exercised exactly as the others are. What stops at the frontier is the application.
+being added: `declaration.test.ts` drives an authorization request for every client the layers
+declare, so the registration of an application nobody here can start is exercised exactly as the
+others are. What stops at the frontier is the application.
 
 The workflow runs **on that branch only** — pushes to `federation` and pull requests into it. It is
 our branch by convention (`docs/agents/external-repos.md`); a workflow that also ran on `main` would
