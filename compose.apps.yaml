@@ -151,6 +151,10 @@ x-geonity: &geonity-env
 # composition is reachable rather than merely created — each service keeps its
 # own patience, which is what differs between them, and shares the command,
 # which does not.
+#
+# That reasoning holds for a server whose own checks run before it binds.
+# `react-scripts` compiles after binding, so `openred-web` below reads its
+# compile rather than its port (`issue #284`).
 x-django-port-check:
   &django-port-check [
     "CMD-SHELL",
@@ -590,6 +594,9 @@ services:
     volumes:
       - ./apps/openred-react:/app
       - openred-web-node-modules:/app/node_modules
+      # The health check below, read-only and outside `/app` so it is no part of
+      # the tree react-scripts compiles.
+      - ./scripts/openred-web-health.ts:/openred-web-health.ts:ro
     command: sh -ec "cmp -s package-lock.json node_modules/.installed || { npm ci --no-audit --no-fund; cp package-lock.json node_modules/.installed; }; exec npm start"
     environment:
       # The API through this dev server's own proxy (`src/setupProxy.js`), not
@@ -638,16 +645,23 @@ services:
       openred-api:
         condition: service_healthy
     healthcheck:
-      # The Vite front ends' check, on the port this one serves.
-      test:
-        [
-          "CMD-SHELL",
-          'node -e "require(''net'').connect(3010, ''127.0.0.1'').on(''connect'', () => process.exit(0)).on(''error'', () => process.exit(1))"',
-        ]
+      # What the last compile did, read from webpack-dev-server's own `/ws`
+      # rather than from the port, which `react-scripts` binds before it
+      # compiles (`issue #284`). The script says how, and why it waits.
+      test: ["CMD", "node", "/openred-web-health.ts"]
+      # Three retries, because a failure here is a compile that reported
+      # `errors`, and waiting longer cannot change that. Every state that only
+      # needs more time — installing, not yet bound, first compile still
+      # running — the probe absorbs instead of failing on.
+      #
+      # `timeout` is this check's whole ceiling: the probe keeps no deadline of
+      # its own, so there is one number to raise and one place to raise it.
+      #
+      # No `start_period`: it would buy patience this check does not need, and
+      # buy it by not counting the one failure worth acting on.
       interval: 5s
-      timeout: 5s
-      retries: 90
-      start_period: 60s
+      timeout: 250s
+      retries: 3
 
 volumes:
   lostatnight-pgdata:
