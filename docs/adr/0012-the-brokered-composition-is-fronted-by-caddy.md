@@ -18,9 +18,11 @@ it routes one hostname to one container, answers `/healthz` so that `compose up 
 proxy apart from what is behind it, and adds the forwarded headers without being told to. The same
 thing in nginx is a longer file in which every header is set by hand — set one wrong and the
 Broker publishes an issuer nobody can use, with an error that names nothing. Caddy also obtains
-certificates on its own, which costs nothing today (the composition runs on HTTP locally and its
-configured issuer says so out loud) and is the cheapest answer available the day somebody wants to
-show the composition over HTTPS.
+certificates on its own, which is what the Broker is now served with: over HTTPS, with a certificate
+Caddy's own local authority signs (`tls internal`). Google accepts no other redirect URI for a name
+that is not bare `localhost`, and outside a secure context browsers withhold the Web Crypto API that
+the Broker's account and admin consoles need (`issue #239`). Every other address in the composition
+stays on plain HTTP: a `.localhost` name is a secure context already, and nothing else asks for more.
 
 ## Considered Options
 
@@ -46,7 +48,8 @@ it.
 **The day the proxy holds policy, this decision is wrong.** Rate limits, address allowlists,
 anything decided at the edge: policy living in a tool only the composition runs is a real cost rather than
 a notional one, and that is the trigger to revisit this. Today the file holds none of it, terminates
-no TLS, and has the admin API switched off so that nothing but the file can configure it.
+TLS for the Broker alone, and has the admin API switched off so that nothing but the file can
+configure it.
 
 **Reversing it costs one file.** This is recorded not because it is expensive to change but because
 a reader who knows the estate will ask why the one unfamiliar thing is here, and because "parity of

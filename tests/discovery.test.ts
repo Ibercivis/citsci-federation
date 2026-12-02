@@ -1,69 +1,108 @@
-import { request } from "node:http";
+import { request as overHttp } from "node:http";
+import { request as overHttps } from "node:https";
 import { beforeAll, describe, expect, it } from "vitest";
-import { type Discovery, ISSUER, fetchDiscovery } from "./broker.ts";
+import {
+  DISCOVERY_URL,
+  type Discovery,
+  ISSUER,
+  fetchDiscovery,
+} from "./broker.ts";
 import { inContainer, runningStack } from "./stack.ts";
 
-/** Asks the proxy for the discovery path while claiming to be a given host,
- *  and reports what came back without interpreting it: a hostname the
- *  composition does not serve is answered by the proxy itself, so there is no
- *  document to parse. */
-function throughTheProxyAsHost(
-  host: string,
-): Promise<{ status: number; body: string }> {
-  const issuer = new URL(ISSUER);
+interface Answer {
+  status: number;
+  body: string;
+}
+
+const ISSUER_URL = new URL(ISSUER);
+const DISCOVERY_PATH = new URL(DISCOVERY_URL).pathname;
+
+/** Collects a response without interpreting it: a hostname the composition
+ *  does not serve is answered by the proxy itself, so there is no document to
+ *  parse. */
+function answerOf(call: ReturnType<typeof overHttp>): Promise<Answer> {
   return new Promise((resolve, reject) => {
-    const call = request(
-      {
-        host: "127.0.0.1",
-        port: issuer.port,
-        path: `${issuer.pathname}/.well-known/openid-configuration`,
-        headers: { host },
-      },
-      (response) => {
-        let body = "";
-        response.on("data", (chunk) => (body += chunk));
-        response.on("end", () =>
-          resolve({ status: response.statusCode ?? 0, body }),
-        );
-      },
-    );
+    call.on("response", (response) => {
+      let body = "";
+      response.on("data", (chunk) => (body += chunk));
+      response.on("end", () =>
+        resolve({ status: response.statusCode ?? 0, body }),
+      );
+    });
     call.on("error", reject);
     call.end();
   });
 }
 
+/**
+ * Asks the proxy's plain-HTTP port for the discovery path while claiming to be
+ * a given host. That port serves the Brokered Apps and Mailpit, not the
+ * Broker, and 8080 is spelled out because it is the address somebody types:
+ * no configured value names it once the issuer moved to HTTPS.
+ */
+function overPlainHttpAsHost(host: string): Promise<Answer> {
+  return answerOf(
+    overHttp({
+      host: "127.0.0.1",
+      port: 8080,
+      path: DISCOVERY_PATH,
+      headers: { host },
+    }),
+  );
+}
+
+/**
+ * Asks the issuer's own port over TLS, naming one host in the handshake (SNI)
+ * and another, or the same, in the Host header. Verified against the
+ * authority vitest.config.ts adds to Node's trust; nothing here turns
+ * verification off.
+ */
+function overTlsAs(servername: string, host: string): Promise<Answer> {
+  return answerOf(
+    overHttps({
+      host: "127.0.0.1",
+      port: ISSUER_URL.port,
+      servername,
+      path: DISCOVERY_PATH,
+      headers: { host },
+    }),
+  );
+}
+
 const STACK = runningStack();
 
 /**
- * Reads the discovery document from inside the compose network, speaking to
- * the authority given — which is how a containerised Brokered App reaches the
- * Broker, and the only place some of these properties are observable at all.
+ * Fetches a URL from inside the compose network and prints the status line,
+ * the headers and the body — which is how a containerised Brokered App reaches
+ * the Broker, and the only place some of these properties are observable at
+ * all.
  *
  * It asks compose for a shell in a container the stack already has up, so no
- * image tag and no network name is spelled out twice, and speaks HTTP over
- * the shell's own TCP redirection, because that image ships no curl. A
- * throwaway container of the same service would read the same and used to:
- * `tests/stack.ts` says what it left behind.
+ * image tag and no network name is spelled out twice. A throwaway container
+ * would read the same and used to: `tests/stack.ts` says what it left behind.
  *
- * It runs in the Keycloak container rather than the proxy's on purpose: that
- * image is glibc, like the Brokered Apps' images, and musl resolves anything
- * under .localhost to the loopback itself without ever asking Docker's DNS.
- * Run from the Alpine-based proxy, a case using this would pass by accident
- * and say nothing.
+ * It runs in the Mock Identity Source's container because that one carries
+ * Node, and Node speaks TLS: the Broker is served over HTTPS, which the
+ * shell's own TCP redirection the Keycloak image offers cannot. The proxy's
+ * root certificate is mounted there (compose.yaml), and trusted the same way
+ * a Brokered App trusts it, by adding it rather than by not checking.
  *
  * This is the one thing here that names a service of the stack rather than
  * speaking only the protocol. What the cases below assert is still what a
  * Brokered App observes from where it will actually run: replacing the
  * provider would change the service named on this line and nothing else.
  */
-function fromInsideTheNetwork(hostname: string, port: string): string {
-  const probeScript = [
-    `exec 3<>/dev/tcp/${hostname}/${port}`,
-    `printf 'GET ${new URL(ISSUER).pathname}/.well-known/openid-configuration ` +
-      `HTTP/1.1\r\nHost: ${hostname}:${port}\r\nConnection: close\r\n\r\n' >&3`,
-    "cat <&3",
-  ].join(" && ");
-  return inContainer(STACK, "keycloak", probeScript);
+function fromInsideTheNetwork(url: string): string {
+  const fetchAndPrint =
+    "fetch(process.argv[1]).then(async (r) => {" +
+    ' console.log("HTTP " + r.status);' +
+    ' for (const [k, v] of r.headers) console.log(k + ": " + v);' +
+    " console.log(); console.log(await r.text()); })";
+  return inContainer(
+    STACK,
+    "mock-identity-source",
+    `NODE_EXTRA_CA_CERTS=/proxy-ca/root.crt node -e '${fetchAndPrint}' '${url}'`,
+  );
 }
 
 describe("the Broker announces itself as one issuer", () => {
@@ -123,9 +162,11 @@ describe("the Broker announces itself as one issuer", () => {
     // any hostname and this case faked a Host header through it; it now
     // serves only the names it is configured with (proxy/Caddyfile), so the
     // question has to be put to the provider directly or not at all.
-    const asAContainerWouldAppear = fromInsideTheNetwork("keycloak", "8080");
+    const asAContainerWouldAppear = fromInsideTheNetwork(
+      `http://keycloak:8080${DISCOVERY_PATH}`,
+    );
 
-    expect(asAContainerWouldAppear).toContain("HTTP/1.1 200");
+    expect(asAContainerWouldAppear).toContain("HTTP 200");
     expect(asAContainerWouldAppear).toContain(`"issuer":"${ISSUER}"`);
   });
 
@@ -139,9 +180,36 @@ describe("the Broker announces itself as one issuer", () => {
     // `localhost` rather than an invented name on purpose: it is the address
     // somebody actually types, and the one a published port would have made
     // work.
-    const refused = await throughTheProxyAsHost("localhost:8080");
+    const refused = await overPlainHttpAsHost("localhost:8080");
 
     expect(refused.status).toBe(404);
+    expect(refused.body).not.toContain('"issuer"');
+  });
+
+  it("serves no certificate for a hostname it does not serve", async () => {
+    // The HTTPS port's refusal comes before HTTP does: the proxy holds a
+    // certificate for the issuer's hostname and for nothing else, so the
+    // handshake for any other name fails. Asked once by the issuer's own name
+    // first, so that a port nothing listens on cannot pass for a refusal.
+    expect((await overTlsAs(ISSUER_URL.hostname, ISSUER_URL.host)).status).toBe(
+      200,
+    );
+
+    // The proxy ends the handshake with an alert of its own, which is what
+    // tells this refusal apart from a certificate the client rejected.
+    await expect(overTlsAs("localtest.me", "localtest.me")).rejects.toThrow(
+      /alert internal error/,
+    );
+  });
+
+  it("refuses a Host the handshake did not name", async () => {
+    // The other way round: the right name in the handshake and another in
+    // the request. Without strict SNI checking the proxy would route by the
+    // Host header alone, after a certificate check that vouched for a
+    // different name.
+    const refused = await overTlsAs(ISSUER_URL.hostname, "localhost:8443");
+
+    expect(refused.status).toBe(421);
     expect(refused.body).not.toContain('"issuer"');
   });
 
@@ -151,17 +219,15 @@ describe("the Broker announces itself as one issuer", () => {
     // to trust — a Person would sign in and the application would fail to
     // fetch a key. Nothing on the host can prove that, so this case runs
     // inside the compose network, where the applications will run.
-    const { hostname, port } = new URL(ISSUER);
-    const probe = fromInsideTheNetwork(hostname, port);
+    const probe = fromInsideTheNetwork(DISCOVERY_URL);
 
-    expect(probe).toContain("HTTP/1.1 200");
+    expect(probe).toContain("HTTP 200");
     expect(probe).toContain(`"issuer":"${ISSUER}"`);
-    // Through the proxy, and provably so. The probe runs in the Keycloak
-    // container, whose own 8080 announces the same issuer, so a resolver that
-    // sent `.localhost` to the loopback rather than to Docker's DNS would
-    // satisfy both assertions above without the alias existing at all. `Via`
-    // is what only the proxy adds (RFC 9110); glibc 2.34 asks Docker today,
-    // and this is what notices if a later one stops.
-    expect(probe).toContain("Via: 1.1 Caddy");
+    // Through the proxy, and provably so. Public DNS sends the issuer's
+    // hostname to 127.0.0.1, so without the proxy's network alias the name
+    // would resolve to the probing container itself. `Via` is what only the
+    // proxy adds (RFC 9110), and what tells the alias apart from anything
+    // else that might happen to answer.
+    expect(probe).toContain("via: 1.1 Caddy");
   });
 });

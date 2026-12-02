@@ -180,7 +180,11 @@ check() {
   # made this check necessary was a 302: following it would have fetched the
   # Broker's own page and failed on the marker anyway, one request later and
   # one step further from the cause.
-  answer=$(curl -sS --max-time 15 -w '%{http_code}' "$url" 2>/dev/null) || answer=${answer:-000}
+  #
+  # `--cacert` because verifying the Broker's certificate is part of what this
+  # reads back, and only the proxy's own authority (compose.yaml) vouches for
+  # it. Every other address is plain HTTP, which ignores it.
+  answer=$(curl -sS --max-time 15 --cacert proxy/data/ca/root.crt -w '%{http_code}' "$url" 2>/dev/null) || answer=${answer:-000}
   code=${answer#"${answer%???}"}
   body=${answer%???}
 
@@ -222,6 +226,7 @@ check "$MAIL_BASE_URL/" '<title>Mailpit</title>'
 
 echo
 echo "The Broker's admin console: ${BROKER_ISSUER%/realms/*}/admin/ (admin / admin)"
+echo "A browser reaches it once it trusts proxy/data/ca/root.crt, which README.md says how to do."
 echo "Every seeded account's password is printed by the seed above."
 echo "Mail: $MAIL_BASE_URL — nothing in the composition can reach a real address."
 echo

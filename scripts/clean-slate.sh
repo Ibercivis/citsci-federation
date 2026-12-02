@@ -56,3 +56,7 @@ docker compose ls
 echo
 echo "Up again, from nothing: pnpm apps:up — slower than usual, because the"
 echo "front ends' node_modules were volumes and went with the rest."
+echo
+echo "What stays: proxy/data/, the proxy's certificate authority. For a new one:"
+echo "rm -rf proxy/data (with sudo on Linux), then pnpm apps:up, then the trust"
+echo "step in README.md."

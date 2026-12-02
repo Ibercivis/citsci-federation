@@ -64,10 +64,22 @@ name: citsci-apps
 # tool's prefix, which an anchor cannot carry.
 #
 # The value is the issuer, which has to be reachable from inside this network as
-# well as from a browser: the proxy answers to `broker.localhost` on both sides
-# of the port mapping, and `.env` says why it has to.
+# well as from a browser: the proxy's network alias answers for its hostname
+# here (compose.yaml), and `.env` says why it has to.
+#
+# The issuer is HTTPS (proxy/Caddyfile), so every process that is told it is
+# also told to trust the proxy's authority. Both variables name the bundle the
+# `proxy-ca` service writes (compose.yaml): the public authorities of its own
+# Alpine image, not of the container reading it, with the proxy's appended, so
+# a call to any other public HTTPS host still verifies. `SSL_CERT_FILE` is what
+# Python's own `ssl` reads, urllib and PyJWT through it; `REQUESTS_CA_BUNDLE`
+# is what `requests` reads in place of its own copy. Every service given these
+# mounts the bundle at /proxy-ca, and one that did not would fail every HTTPS
+# call it makes, not only the Broker's.
 x-ibercivis-account: &ibercivis-account
   IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?declare it in .env}
+  SSL_CERT_FILE: /proxy-ca/bundle.crt
+  REQUESTS_CA_BUNDLE: /proxy-ca/bundle.crt
 
 # The catcher every application here sends to; the service itself is declared
 # in compose.yaml, where the Broker's own stack is. All three applications keep
@@ -194,6 +206,7 @@ services:
     # image from the checkout instead.
     volumes:
       - ./apps/gdalface:/app
+      - ./proxy/data/ca:/proxy-ca:ro
     command: python manage.py runserver 0.0.0.0:8000
     environment:
       <<: [*mail, *lostatnight]
@@ -203,6 +216,8 @@ services:
       IBERCIVIS_ACCOUNT_CLIENT_ID: ${LOSTATNIGHT_CLIENT_ID:?declare it in .env}
       IBERCIVIS_ACCOUNT_CLIENT_SECRET: ${LOSTATNIGHT_CLIENT_SECRET:?declare it in .env}
     depends_on:
+      proxy-ca:
+        condition: service_healthy
       lostatnight-db:
         condition: service_healthy
       lostatnight-redis:
@@ -223,6 +238,7 @@ services:
       dockerfile: Dockerfile.local
     volumes:
       - ./apps/gdalface:/app
+      - ./proxy/data/ca:/proxy-ca:ro
     # `lost_scheduler` is the only queue that application's settings declare,
     # and the one every `@job` of its own names. `rqworker default` exits 1 with
     # `KeyError: 'default'` before it listens, and nothing in here waits on the
@@ -231,6 +247,8 @@ services:
     environment:
       <<: [*mail, *lostatnight]
     depends_on:
+      proxy-ca:
+        condition: service_healthy
       lostatnight-db:
         condition: service_healthy
       lostatnight-redis:
@@ -268,6 +286,8 @@ services:
   geonity-api:
     build: ./apps/citsci-api
     command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - ./proxy/data/ca:/proxy-ca:ro
     environment:
       <<: *geonity-env
       # Only the API holds the secret. The web app sends the browser to the
@@ -277,6 +297,8 @@ services:
       IBERCIVIS_ACCOUNT_CLIENT_SECRET: ${GEONITY_CLIENT_SECRET:?declare it in .env}
       IBERCIVIS_ACCOUNT_REDIRECT_URI: ${GEONITY_WEB_BASE_URL:?declare it in .env}/auth/ibercivis/callback
     depends_on:
+      proxy-ca:
+        condition: service_healthy
       geonity-db:
         condition: service_healthy
       geonity-redis:
@@ -296,7 +318,11 @@ services:
     build: ./apps/citsci-api
     command: python manage.py rqworker citisciapi
     environment: *geonity-env
+    volumes:
+      - ./proxy/data/ca:/proxy-ca:ro
     depends_on:
+      proxy-ca:
+        condition: service_healthy
       geonity-db:
         condition: service_healthy
       geonity-redis:
@@ -470,7 +496,10 @@ services:
       DB_LOG_LEVEL: INFO
     volumes:
       - openred-media:/app/media
+      - ./proxy/data/ca:/proxy-ca:ro
     depends_on:
+      proxy-ca:
+        condition: service_healthy
       openred-db:
         condition: service_healthy
       openred-redis:
@@ -492,7 +521,10 @@ services:
     environment: *openred-env
     volumes:
       - openred-media:/app/media
+      - ./proxy/data/ca:/proxy-ca:ro
     depends_on:
+      proxy-ca:
+        condition: service_healthy
       openred-db:
         condition: service_healthy
       openred-redis:
