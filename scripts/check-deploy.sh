@@ -1,0 +1,255 @@
+#!/usr/bin/env bash
+#
+# What the staging deploy has to get right. `pnpm check` runs this. It renders
+# the staging configuration and starts nothing.
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+work=$(cd "$(mktemp -d)" && pwd -P)
+trap 'rm -rf "$work"' EXIT
+
+failed=0
+problem() {
+  echo "check-deploy: $1" >&2
+  failed=1
+}
+
+# A complete env file: the example with every empty value filled in.
+good=$work/good.env
+awk -F= '
+  /^MAILPIT_PASSWORD_HASH=/ { print $1 "='\''$2a$14$abcdefghijklmnopqrstuv'\''"; next }
+  /^STAGING_PROXY_PORT=/ { print $1 "=8099"; next }
+  /^[A-Z_]+=$/ { print $1 "=generated-for-the-check-" NR "-0123456789"; next }
+  { print }
+' deploy/env.staging.example >"$good"
+
+# ------------------------------------------------- the rendered configuration
+
+staging_config() {
+  # A clean environment, because Compose prefers the shell's values to the
+  # file's and this is about the file.
+  env -i PATH="$PATH" HOME="$HOME" docker compose --env-file "$1" \
+    -f compose.yaml -f compose.apps.yaml -f deploy/compose.staging.yaml \
+    config --format json
+}
+
+env -i PATH="$PATH" HOME="$HOME" BROKER_MODE=demo docker compose \
+  -f compose.yaml -f compose.apps.yaml config --format json >"$work/development.json"
+
+if staging_config "$good" >"$work/staging.json"; then
+  (
+    set -a
+    # shellcheck disable=SC1090
+    . "$good"
+    node scripts/check-deploy.mjs "$work/development.json" "$work/staging.json"
+  ) || failed=1
+else
+  problem "the staging configuration does not render from the example env file"
+fi
+
+# Every value the deploy needs is refused when it is missing. COMPOSE_PROFILES
+# is read by Compose itself, and the port has a default.
+while IFS='=' read -r name _; do
+  case "$name" in
+    COMPOSE_PROFILES | STAGING_PROXY_PORT | SEED_PASSWORD | MAILPIT_PASSWORD) continue ;;
+  esac
+  grep -v "^$name=" "$good" >"$work/missing.env"
+  if staging_config "$work/missing.env" >/dev/null 2>&1; then
+    problem "the configuration renders without $name"
+  fi
+done < <(grep -E '^[A-Z_]+=' "$good")
+
+# ----------------------------------------------------------- what is refused
+#
+# deploy.sh runs in a small repository of its own. `docker` is a stub that
+# writes down each call, so a case can see that nothing was started or wiped.
+
+# `pre-push` puts this checkout's own git variables in the environment.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR \
+  GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+export GIT_AUTHOR_NAME=check GIT_AUTHOR_EMAIL=check@example.invalid
+export GIT_COMMITTER_NAME=check GIT_COMMITTER_EMAIL=check@example.invalid
+
+mkdir -p "$work/bin"
+cat >"$work/bin/docker" <<'STUB'
+#!/bin/sh
+printf '%s\n' "$*" >>"$DOCKER_LOG"
+case "$*" in
+  *" build"*) [ "${FAIL_BUILD-0}" = 0 ] || exit 1 ;;
+  *seed_local*) cat >"$DOCKER_LOG.seed-stdin" ;;
+  *openid-configuration*) [ "${FAIL_BROKER_EXEC-0}" = 0 ] || exit 1 ;;
+  *"manage.py shell"*) echo "${ACCOUNTS-3}" ;;
+esac
+STUB
+# Stands in for the host's proxy: every address gives every marker back.
+cat >"$work/bin/curl" <<'STUB'
+#!/bin/sh
+if [ "${FAIL_CURL-0}" != 0 ]; then
+  printf 'curl: (60) SSL certificate problem for %s\n' "$*" >&2
+  printf 000
+  exit 60
+fi
+case "$*" in
+  *"-o /dev/null"*) printf 401 ;;
+  *) printf '%s200' "$CURL_BODY" ;;
+esac
+STUB
+chmod +x "$work/bin/docker" "$work/bin/curl"
+export DOCKER_LOG=$work/docker-calls
+
+git init -q --bare -b main "$work/origin.git"
+git clone -q "$work/origin.git" "$work/host" 2>/dev/null
+(
+  cd "$work/host"
+  git checkout -q -b main
+  mkdir -p deploy scripts
+  cp "$OLDPWD/deploy/deploy.sh" deploy/
+  cp "$OLDPWD/scripts/app-steps.sh" scripts/
+  # No application to check out: the stub's list is empty.
+  printf '#!/bin/sh\necho "stub"\n' >scripts/checkout-apps.sh
+  chmod +x scripts/checkout-apps.sh deploy/deploy.sh
+  printf 'SOME_CLIENT_SECRET=a-development-secret-0123456789\n' >.env
+  printf 'services: {}\n' >compose.yaml
+  cp compose.yaml compose.apps.yaml
+  printf '.env.staging\ndeploy/logs/\napps/\n' >.gitignore
+  git add -A && git commit -q -m main && git push -q origin main
+  git checkout -q -b side
+  echo side >side.txt && git add -A && git commit -q -m side
+  git push -q origin side
+  git checkout -q main
+)
+
+# Runs deploy.sh and says what came back. Standard output is what a public
+# workflow log would show.
+deploy() {
+  : >"$DOCKER_LOG"
+  status=0
+  PATH="$work/bin:$PATH" "$work/host/deploy/deploy.sh" "$@" \
+    >"$work/out" 2>&1 || status=$?
+}
+
+# refused WHAT MESSAGE ARGS...: fails, says so, and touches nothing.
+refused() {
+  what=$1 message=$2
+  shift 2
+  deploy "$@"
+  [ "$status" != 0 ] || problem "deploy.sh accepts $what"
+  grep -q "$message" "$work/out" || problem "$what: the refusal does not say '$message'"
+  [ ! -s "$DOCKER_LOG" ] || problem "$what: docker ran before the refusal"
+}
+
+# bad WHAT MESSAGE NAME VALUE: the good file with one value changed. --reset is
+# there because that is when a late refusal would cost the data.
+bad() {
+  grep -v "^$3=" "$good" >"$work/bad.env"
+  printf '%s=%s\n' "$3" "$4" >>"$work/bad.env"
+  refused "$1" "$2" --env-file "$work/bad.env" --reset
+}
+
+refused "a missing env file" "no env file" --env-file "$work/none.env"
+refused "an unknown option" "usage" --wat
+bad "production" BROKER_MODE BROKER_MODE production
+bad "another profile" COMPOSE_PROFILES COMPOSE_PROFILES testing
+bad "an http address" OPENRED_WEB_BASE_URL OPENRED_WEB_BASE_URL http://openred.example.org
+bad "two Broker hosts" BROKER_HOST BROKER_HOST other.example.org
+bad "a development secret" GEONITY_CLIENT_SECRET GEONITY_CLIENT_SECRET a-development-secret-0123456789
+bad "a development key" OPENRED_SECRET_KEY OPENRED_SECRET_KEY local-development-only-not-a-secret
+bad "the default admin password" KEYCLOAK_ADMIN_PASSWORD KEYCLOAK_ADMIN_PASSWORD admin
+bad "a short admin password" KEYCLOAK_ADMIN_PASSWORD KEYCLOAK_ADMIN_PASSWORD only-20-characters-x
+bad "a short secret" SEED_PASSWORD SEED_PASSWORD short
+bad "a hash that is not one" MAILPIT_PASSWORD_HASH MAILPIT_PASSWORD_HASH plain-text-password-0123
+while IFS='=' read -r name _; do
+  case "$name" in STAGING_PROXY_PORT) continue ;; esac
+  bad "an empty $name" "$name" "$name" ""
+done < <(grep -E '^[A-Z_]+=' "$good")
+
+refused "a branch off main" "not on main" --env-file "$good" --ref side --reset
+refused "its commit" "not on main" --env-file "$good" --reset \
+  --ref "$(git -C "$work/host" rev-parse side)"
+refused "an unknown ref" "no such commit" --env-file "$good" --ref nowhere
+
+echo "left behind" >"$work/host/edited.txt"
+refused "a changed checkout" "local changes" --env-file "$good"
+rm "$work/host/edited.txt"
+
+# ---------------------------------------------------------- what is accepted
+
+# shellcheck disable=SC1090,SC2089
+CURL_BODY=$(. "$good" && printf '%s' "\"issuer\":\"$BROKER_ISSUER\"")
+CURL_BODY+='<title>Lost At Night</title>title: citsci-apititle: OpenRed API'
+# shellcheck disable=SC2089
+CURL_BODY+='href="/favicon.webp"href="/favicon.png"<title>Open-red</title><title>Mailpit</title>'
+# shellcheck disable=SC2090
+export CURL_BODY
+
+deploy --env-file "$good"
+[ "$status" = 0 ] || problem "deploy.sh refuses the good env file: $(cat "$work/out")"
+grep -q ' build$' "$DOCKER_LOG" || problem "a deploy builds nothing"
+grep -q ' up -d --no-build --wait$' "$DOCKER_LOG" || problem "a deploy starts nothing"
+grep -q 'openid-configuration' "$DOCKER_LOG" ||
+  problem "deploy.sh does not check the Broker from inside a backend container"
+! grep -q ' down ' "$DOCKER_LOG" || problem "a deploy without --reset wipes the data"
+! grep -q 'seed_local' "$DOCKER_LOG" || problem "an application with accounts is seeded"
+build_line=$(grep -n ' build$' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
+rm_line=$(grep -n ' rm --stop --force ' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
+[ -n "$build_line" ] && [ -n "$rm_line" ] && [ "$build_line" -lt "$rm_line" ] ||
+  problem "deploy.sh stops containers before building"
+for svc in proxy lostatnight lostatnight-worker geonity-api geonity-worker \
+  geonity-web geonity-admin openred-api openred-worker openred-web; do
+  grep -qE " rm --stop --force (.* )?${svc}( |$)" "$DOCKER_LOG" ||
+    problem "deploy.sh does not recreate $svc"
+done
+
+# The output is public: no address and no value from the env file in it.
+while IFS='=' read -r name value; do
+  case "$name" in *_CLIENT_ID | BROKER_MODE | COMPOSE_PROFILES | SMTP_* | MAILPIT_USER) continue ;; esac
+  ! grep -qF -- "$value" "$work/out" || problem "the output shows $name"
+done < <(grep -E '^[A-Z_]+=' "$good")
+! grep -q "$work" "$work/out" || problem "the output shows a path on the server"
+
+ACCOUNTS=0 deploy --env-file "$good" --reset
+[ "$status" = 0 ] || problem "deploy.sh --reset fails: $(cat "$work/out")"
+grep -q -- "--profile \* down -v" "$DOCKER_LOG" || problem "--reset wipes nothing"
+build_line=$(grep -n ' build$' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
+down_line=$(grep -n -- '--profile \* down -v' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
+[ -n "$build_line" ] && [ -n "$down_line" ] && [ "$build_line" -lt "$down_line" ] ||
+  problem "--reset wipes databases before building"
+grep -q 'call_command("seed_local"' "$DOCKER_LOG" || problem "an empty application is not seeded"
+# shellcheck disable=SC1090
+seed_pw=$(. "$good" && printf '%s' "$SEED_PASSWORD")
+! grep -qF -- "$seed_pw" "$DOCKER_LOG" || problem "SEED_PASSWORD appears on docker's command line"
+[ "$(cat "$DOCKER_LOG.seed-stdin")" = "$seed_pw" ] ||
+  problem "SEED_PASSWORD did not arrive on stdin"
+
+FAIL_BUILD=1 deploy --env-file "$good" --reset
+[ "$status" != 0 ] || problem "deploy.sh accepts a failed build"
+! grep -qE ' (down|rm|up) ' "$DOCKER_LOG" ||
+  problem "a failed build still stops or wipes containers"
+
+FAIL_CURL=1 deploy --env-file "$good"
+[ "$status" != 0 ] || problem "deploy.sh accepts a failed curl check"
+! grep -q 'SSL certificate problem' "$work/out" ||
+  problem "curl stderr leaks to public stdout"
+grep -q 'SSL certificate problem' "$work/host/deploy/logs"/*.log ||
+  problem "curl stderr is missing from the private deploy log"
+
+FAIL_BROKER_EXEC=1 deploy --env-file "$good"
+[ "$status" != 0 ] || problem "deploy.sh accepts an unreachable Broker from inside a container"
+grep -q 'FAILED.*broker, from inside a backend container' "$work/out" ||
+  problem "an unreachable Broker from inside a container is not reported"
+
+# An application that is not at its branch stops the deploy.
+git clone -q "$work/origin.git" "$work/host/apps/openred" 2>/dev/null
+git -C "$work/host/apps/openred" push -q origin main:federation
+git -C "$work/host/apps/openred" fetch -q
+echo edited >"$work/host/apps/openred/.env"
+printf '#!/bin/sh\nAPPS="\nopenred|https://example.invalid/openred.git\n"\n' \
+  >"$work/host/scripts/checkout-apps.sh"
+git -C "$work/host" checkout -q main
+git -C "$work/host" commit -qam "one application" && git -C "$work/host" push -q origin main
+refused "an application with local changes" "openred is not at" --env-file "$good" --reset
+
+[ "$failed" = 0 ] || exit 1
+echo "check-deploy: the staging configuration and the deploy are right"
