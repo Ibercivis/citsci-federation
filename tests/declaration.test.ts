@@ -133,24 +133,28 @@ describe(`the running Broker is the ${MODE} declaration`, () => {
   });
 
   describe.each(LOOKED_FOR_IN)("the %s layer", (_layer, layer, expected) => {
+    // One case per redirect URI rather than per client, because a client is
+    // reachable at each of them separately: Keycloak refuses an authorization
+    // request naming an address the client is not registered at, so a URI
+    // added to the declaration and not to the Broker shows up here and in no
+    // other case. Geonity is registered at two, its web app's callback page
+    // and its mobile app's (ADR-0022).
+    //
     // Read as Keycloak imported them, so a client the layer references by
     // `${NAME}` is looked for under the id and the address `.env` declares.
-    const clients = (layer.clients ?? []).map((declared) => ({
-      ...declared,
-      clientId: asImported(declared.clientId),
-      redirectUris: declared.redirectUris?.map(asImported),
-    }));
+    const clients = (layer.clients ?? []).flatMap((declared) =>
+      (declared.redirectUris ?? [""]).map((redirectUri) => ({
+        id: asImported(declared.clientId),
+        name: declared.name ?? declared.clientId,
+        redirectUri: asImported(redirectUri),
+      })),
+    );
     const sources = layer.identityProviders ?? [];
     const users = layer.users ?? [];
 
     it.runIf(clients.length > 0).each(clients)(
-      `has client $clientId ${presence(expected)}`,
-      async (declared) => {
-        const client: Client = {
-          id: declared.clientId,
-          name: declared.name ?? declared.clientId,
-          redirectUri: declared.redirectUris?.[0] ?? "",
-        };
+      `has client $id at $redirectUri ${presence(expected)}`,
+      async (client: Client) => {
         expect(await offersSignIn(client), NOT_THE_CLAIMED_MODE).toBe(expected);
       },
     );

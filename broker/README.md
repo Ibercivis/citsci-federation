@@ -233,6 +233,14 @@ CitSciSort's address is a **port on the machine**, not a hostname under
 `.localhost` like every other one here. Nothing in this composition serves it,
 so there is no proxy block to put it behind; `.env` says what it is instead.
 
+Geonity has a **second** one, `es.ibercivis.geonity:/oauth2redirect`, for its
+mobile app (`issue #244`). It is a literal rather than a `${NAME}`, because a
+custom scheme is the same string in every environment: what varies between
+deployments is an address, and this is not one. The scheme is the application's
+reversed domain and the flow is the web app's — the app receives the code, the
+API redeems it — so the client is the one above, unchanged. ADR-0022 is why a
+custom scheme rather than a verified HTTPS link.
+
 **Three places name that page**: here, the compose file that passes the
 application its configuration, and the front end that serves it. Deriving it
 inside the API instead would move the copy rather than remove it — the path

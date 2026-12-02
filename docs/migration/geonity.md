@@ -43,7 +43,9 @@ Described by what each kind of account **has**:
 - **A Google provider account and a password.** Either signed up with a password and later used
   Google, which connects by address, or the reverse.
 - **Accounts created on the mobile app.** The same kinds as above. They differ in where they keep
-  being created: the mobile app registers through the API for as long as it has no Broker sign-in.
+  being created: the mobile app registers through the API, and keeps doing so. It now has a Broker
+  sign-in as well (`issue #244`), which is what R7 waited for, but its own sign-up screen and
+  Google button are untouched and still create accounts of their own.
 - **Staff and superuser accounts.** Keep local sign-in regardless, as for LostAtNight.
 
 ## 3. Requirements
@@ -101,8 +103,12 @@ Described by what each kind of account **has**:
   database: accounts with no usable password and a Google `SocialAccount`, addresses without a
   verified `EmailAddress`, and `auth_user.email` values held by more than one row. The counts go to
   `docs/private/`, not here.
-- **Does the mobile app have its own Google sign-in, and against which client?** Settled by reading
-  `flutter/`, which nobody has done for this purpose.
+- **Does the mobile app have its own Google sign-in, and against which client?** **Yes**, read in
+  `flutter/` while adding its Broker sign-in (`issue #244`): the app's own Google client, posting a
+  Google access token to `POST /api/users/auth/google/` — and at the production host specifically,
+  which `app_config.dart` says in a comment. So it is a third route into the same accounts, beside
+  the web app's Google button, and step 3 above has to close two places rather than one. The button
+  is shown on Android only; the iOS build offers a password and the Broker.
 - **Which mobile app versions still call the registration endpoint?** Settled by the release history
   and the store's version distribution, before step 4.
 - **Is the app's own Google client retired or kept dormant?** Settled by deciding how long the
