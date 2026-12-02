@@ -1,0 +1,217 @@
+# The Brokered Composition on a shared host, as a demo for the team (ADR-0023).
+# deploy.sh runs it, on top of the other two files:
+#
+#     docker compose --env-file .env.staging -f compose.yaml \
+#       -f compose.apps.yaml -f deploy/compose.staging.yaml ...
+#
+# Compose adds a list here to the same list in the other files. `!override`
+# replaces it instead, and `!reset` removes it. `pnpm deploy:check` reads the
+# result.
+
+name: citsci-staging
+
+# The host's certificate is a public one, so nothing here needs the local
+# certificate authority. Containers reach the Broker through the host's proxy.
+x-backend: &backend
+  restart: unless-stopped
+  extra_hosts:
+    - "${BROKER_HOST:?fill it in .env.staging}:host-gateway"
+
+services:
+  proxy:
+    restart: unless-stopped
+    ports: !override
+      - "127.0.0.1:${STAGING_PROXY_PORT:-8088}:8080"
+    volumes: !override
+      - ./deploy/Caddyfile.staging:/etc/caddy/Caddyfile:ro
+    environment:
+      MAILPIT_USER: ${MAILPIT_USER:?fill it in .env.staging}
+      MAILPIT_PASSWORD_HASH: ${MAILPIT_PASSWORD_HASH:?fill it in .env.staging}
+    # Caddy would serve HTTPS at an `https://` address, and TLS ends at the
+    # host's proxy. So each address is handed over as `http://<host>:8080`.
+    command: !override
+      - |
+        for name in LOSTATNIGHT GEONITY_API GEONITY_WEB GEONITY_ADMIN OPENRED_API OPENRED_WEB MAIL; do
+          eval "address=\$${name}_BASE_URL"
+          export "$${name}_SITE=http://$${address#https://}:8080"
+        done
+        origin="$${BROKER_ISSUER%/realms/*}"
+        export BROKER_SITE="http://$${origin#https://}:8080"
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    # Without the local name: the public one belongs to the host's proxy.
+    networks: !override
+      default: {}
+
+  proxy-ca: !reset null
+
+  keycloak:
+    restart: unless-stopped
+    mem_limit: 2g
+    env_file: !reset []
+    environment:
+      KC_DB_PASSWORD: ${BROKER_DB_PASSWORD:?fill it in .env.staging}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?fill it in .env.staging}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?fill it in .env.staging}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?fill it in .env.staging}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?fill it in .env.staging}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?fill it in .env.staging}
+
+  broker-db:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${BROKER_DB_PASSWORD:?fill it in .env.staging}
+
+  mailpit:
+    restart: unless-stopped
+
+  lostatnight-db:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${LOSTATNIGHT_DB_PASSWORD:?fill it in .env.staging}
+
+  lostatnight-redis:
+    restart: unless-stopped
+
+  lostatnight:
+    <<: *backend
+    environment:
+      SSL_CERT_FILE: !reset null
+      REQUESTS_CA_BUNDLE: !reset null
+      DJANGO_SETTINGS_MODULE: staging_lostatnight
+      PYTHONPATH: /staging-settings
+      DB_PASSWORD: ${LOSTATNIGHT_DB_PASSWORD:?fill it in .env.staging}
+      SECRET_KEY: ${LOSTATNIGHT_SECRET_KEY:?fill it in .env.staging}
+    volumes: !override
+      - ./apps/gdalface:/app
+      - ./deploy/settings:/staging-settings:ro
+    depends_on: !override
+      lostatnight-db:
+        condition: service_healthy
+      lostatnight-redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  lostatnight-worker:
+    <<: *backend
+    environment:
+      SSL_CERT_FILE: !reset null
+      REQUESTS_CA_BUNDLE: !reset null
+      DJANGO_SETTINGS_MODULE: staging_lostatnight
+      PYTHONPATH: /staging-settings
+      DB_PASSWORD: ${LOSTATNIGHT_DB_PASSWORD:?fill it in .env.staging}
+      SECRET_KEY: ${LOSTATNIGHT_SECRET_KEY:?fill it in .env.staging}
+    volumes: !override
+      - ./apps/gdalface:/app
+      - ./deploy/settings:/staging-settings:ro
+    depends_on: !override
+      lostatnight-db:
+        condition: service_healthy
+      lostatnight-redis:
+        condition: service_healthy
+
+  geonity-db:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${GEONITY_DB_PASSWORD:?fill it in .env.staging}
+
+  geonity-redis:
+    restart: unless-stopped
+
+  geonity-api:
+    <<: *backend
+    environment:
+      SSL_CERT_FILE: !reset null
+      REQUESTS_CA_BUNDLE: !reset null
+      DJANGO_SETTINGS_MODULE: staging_geonity
+      PYTHONPATH: /staging-settings
+      DB_PASSWORD: ${GEONITY_DB_PASSWORD:?fill it in .env.staging}
+      SECRET_KEY: ${GEONITY_SECRET_KEY:?fill it in .env.staging}
+    volumes: !override
+      - ./deploy/settings:/staging-settings:ro
+    depends_on: !override
+      geonity-db:
+        condition: service_healthy
+      geonity-redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  geonity-worker:
+    <<: *backend
+    environment:
+      SSL_CERT_FILE: !reset null
+      REQUESTS_CA_BUNDLE: !reset null
+      DJANGO_SETTINGS_MODULE: staging_geonity
+      PYTHONPATH: /staging-settings
+      DB_PASSWORD: ${GEONITY_DB_PASSWORD:?fill it in .env.staging}
+      SECRET_KEY: ${GEONITY_SECRET_KEY:?fill it in .env.staging}
+    volumes: !override
+      - ./deploy/settings:/staging-settings:ro
+    depends_on: !override
+      geonity-db:
+        condition: service_healthy
+      geonity-redis:
+        condition: service_healthy
+
+  geonity-web:
+    restart: unless-stopped
+    mem_limit: 1536m
+
+  geonity-admin:
+    restart: unless-stopped
+    mem_limit: 1536m
+
+  openred-db:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${OPENRED_DB_PASSWORD:?fill it in .env.staging}
+
+  openred-redis:
+    restart: unless-stopped
+
+  openred-api:
+    <<: *backend
+    environment:
+      SSL_CERT_FILE: !reset null
+      REQUESTS_CA_BUNDLE: !reset null
+      DJANGO_SETTINGS_MODULE: staging_openred
+      PYTHONPATH: /staging-settings
+      DB_PASSWORD: ${OPENRED_DB_PASSWORD:?fill it in .env.staging}
+      SECRET_KEY: ${OPENRED_SECRET_KEY:?fill it in .env.staging}
+    volumes: !override
+      - openred-media:/app/media
+      - ./deploy/settings:/staging-settings:ro
+    depends_on: !override
+      openred-db:
+        condition: service_healthy
+      openred-redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  openred-worker:
+    <<: *backend
+    environment:
+      SSL_CERT_FILE: !reset null
+      REQUESTS_CA_BUNDLE: !reset null
+      DJANGO_SETTINGS_MODULE: staging_openred
+      PYTHONPATH: /staging-settings
+      DB_PASSWORD: ${OPENRED_DB_PASSWORD:?fill it in .env.staging}
+      SECRET_KEY: ${OPENRED_SECRET_KEY:?fill it in .env.staging}
+    volumes: !override
+      - openred-media:/app/media
+      - ./deploy/settings:/staging-settings:ro
+    depends_on: !override
+      openred-db:
+        condition: service_healthy
+      openred-redis:
+        condition: service_healthy
+
+  # Its live-reload connection goes to the public port, not to 3010.
+  # Capped so a webpack compile spike cannot OOM-kill other services on the host.
+  openred-web:
+    restart: unless-stopped
+    mem_limit: 3g
+    environment:
+      WDS_SOCKET_PORT: "443"
