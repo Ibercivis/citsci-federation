@@ -101,128 +101,29 @@ echo "== the composition"
 [ "$#" -gt 0 ] || set -- --build
 compose up -d --wait "$@"
 
-# The migration and the seed of one application. `migrate` runs every time and
-# does nothing when there is nothing to apply; the seed runs only when the
-# application holds no accounts at all.
-seed() {
-  app=$1
-  accounts=$(
-    compose exec -T "$app" python manage.py shell -c \
-      'from django.contrib.auth import get_user_model; print(get_user_model().objects.count())' |
-      tr -d '\r' | tail -n 1
-  )
-
-  case "$accounts" in
-    '' | *[!0-9]*)
-      echo "$app: could not read the account count ('$accounts'), not seeding"
-      return 1
-      ;;
-    0)
-      echo "$app: seeding"
-      compose exec -T "$app" python manage.py seed_local
-      ;;
-    *)
-      echo "$app: $accounts accounts already, not seeding"
-      ;;
-  esac
-}
-
-migrate() {
-  echo "$1: migrating"
-  compose exec -T "$1" python manage.py migrate --noinput >/dev/null
-}
-
 # What this run could not do, reported at the end rather than by stopping:
 # the addresses below are what somebody came for, and a seed that could not be
 # read is worth less than knowing whether the composition answers at all.
 failed=0
 
-echo
-echo "== the data each application existed with before the Broker"
-for service in lostatnight geonity-api openred-api; do
-  if migrate "$service"; then
-    seed "$service" || failed=1
-  else
-    # Seeding a database the migration could not finish would fail for a
-    # reason that says nothing, so it is skipped and this is what is reported.
-    echo "$service: migration failed, not seeding"
-    failed=1
-  fi
-done
-
-# What a browser would get, asked for the way a browser asks: by hostname,
-# through the proxy. A 502 means that application is not up; a 400 usually
-# means it refused the hostname, which is the one failure this composition's
-# shape exists to surface early.
+# Where the shared steps get an address: straight through the proxy.
 #
-# The verdict rests on the second argument rather than on the status code. A
-# proxy left serving a previous branch's Caddyfile routed every hostname to the
-# Broker, which answered each one with a 302 to its admin console — and a check
-# that read the code alone reported a composition where every address answered.
-# Nothing was wrong with those codes. They were just not the applications'.
-#
-# So each address carries a string only its own application could have put in
-# the answer. All eight were read off the running composition (`issue #201`),
-# not off a template: a marker nobody has seen in a response is the same bet
-# this check exists to stop taking.
-echo
-echo "== every address, read back through the proxy"
-check() {
-  url=$1
-  marker=$2
-
-  # curl appends `%{http_code}` to the body, and that code is three digits
-  # always, so the tail of this is the code and the rest is the answer. curl
-  # prints 000 of its own accord when the connection never happened, which is
-  # why the fallback only has to cover curl failing to run at all.
-  #
-  # No `-L`. A redirect is not the page that was asked for, and the case that
-  # made this check necessary was a 302: following it would have fetched the
-  # Broker's own page and failed on the marker anyway, one request later and
-  # one step further from the cause.
-  #
-  # `--cacert` because verifying the Broker's certificate is part of what this
-  # reads back, and only the proxy's own authority (compose.yaml) vouches for
-  # it. Every other address is plain HTTP, which ignores it.
-  answer=$(curl -sS --max-time 15 --cacert proxy/data/ca/root.crt -w '%{http_code}' "$url" 2>/dev/null) || answer=${answer:-000}
-  code=${answer#"${answer%???}"}
-  body=${answer%???}
-
-  case "$body" in
-    *"$marker"*) verdict="ok" ;;
-    *) failed=1; verdict="FAILED" ;;
-  esac
-
-  printf '%-7s %s  %s\n' "$verdict" "$code" "$url"
-  [ "$verdict" = ok ] || printf '             nothing in that answer said: %s\n' "$marker"
+# `--cacert` because only the proxy's own authority (compose.yaml) vouches for
+# the Broker's certificate. Every other address is plain HTTP, which ignores it.
+fetch() {
+  curl -sS --max-time 15 --cacert proxy/data/ca/root.crt -w '%{http_code}' "$1"
 }
 
-# The realm announces the issuer it was configured with (ADR-0001), so the
-# configured value is the marker. No other realm can claim it, and a Keycloak
-# answering from somewhere else would announce its own.
-check "$BROKER_ISSUER/.well-known/openid-configuration" "\"issuer\":\"$BROKER_ISSUER\""
+# shellcheck source=scripts/app-steps.sh
+. ./scripts/app-steps.sh
 
-check "$LOSTATNIGHT_BASE_URL/" '<title>Lost At Night</title>'
+echo
+echo "== the data each application existed with before the Broker"
+migrate_and_seed || failed=1
 
-# `/api/schema/` rather than `/admin/login/`, for both Django applications:
-# neither has customised the admin, so those two login pages are the same page
-# and a marker read off one would pass for the other. Each schema carries the
-# title that application set in its own settings, and generating one imports
-# every serializer and URLconf it has — a better answer to "is it up" than a
-# login form, which needs nothing but Django.
-check "$GEONITY_API_BASE_URL/api/schema/" 'title: citsci-api'
-check "$OPENRED_API_BASE_URL/api/schema/" 'title: OpenRed API'
-
-# The two Geonity front-ends are one template used twice: same title, same
-# `/src/main.tsx`, 610 and 632 bytes of difference-free HTML but for the icon.
-# That line is therefore the marker, and these two are the weakest of the
-# eight — a change of favicon fails this check rather than passing it, and the
-# fix is the line below.
-check "$GEONITY_WEB_BASE_URL/" 'href="/favicon.webp"'
-check "$GEONITY_ADMIN_BASE_URL/" 'href="/favicon.png"'
-
-check "$OPENRED_WEB_BASE_URL/" '<title>Open-red</title>'
-check "$MAIL_BASE_URL/" '<title>Mailpit</title>'
+echo
+echo "== every address, read back through the proxy"
+check_addresses || failed=1
 
 echo
 echo "The Broker's admin console: ${BROKER_ISSUER%/realms/*}/admin/ (admin / admin)"
