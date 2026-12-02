@@ -170,6 +170,7 @@ const LOSTATNIGHT = {
   prefix: "LOSTATNIGHT",
   name: "LostAtNight",
   description: "An application of the Brokered Composition.",
+  baseUrl: "${LOSTATNIGHT_BASE_URL}",
   redirectUris: ["${LOSTATNIGHT_BASE_URL}/accounts/oidc/*"],
 };
 
@@ -189,6 +190,11 @@ const REFUSED: ReadonlyArray<[string, unknown, string]> = [
     "has no description.",
   ],
   [
+    "declares no base URL",
+    { ...LOSTATNIGHT, baseUrl: undefined },
+    "has no baseUrl.",
+  ],
+  [
     "declares no redirect URI",
     { ...LOSTATNIGHT, redirectUris: [] },
     "has no redirectUris.",
@@ -200,7 +206,7 @@ const REFUSED: ReadonlyArray<[string, unknown, string]> = [
   ],
 ];
 
-describe("a Brokered App's client, assembled from the four values that differ", () => {
+describe("a Brokered App's client, assembled from the five values that differ", () => {
   it("registers it confidential, consenting, with its own audience and its secret referenced", () => {
     const clients = derive("production", declaringBrokeredApp(LOSTATNIGHT))[
       "clients"
@@ -212,6 +218,7 @@ describe("a Brokered App's client, assembled from the four values that differ", 
       name: "LostAtNight",
       description: "An application of the Brokered Composition.",
       secret: "${LOSTATNIGHT_CLIENT_SECRET}",
+      baseUrl: "${LOSTATNIGHT_BASE_URL}",
       redirectUris: ["${LOSTATNIGHT_BASE_URL}/accounts/oidc/*"],
       publicClient: false,
       consentRequired: true,
@@ -254,7 +261,7 @@ describe("a Brokered App's client, assembled from the four values that differ", 
     expect(() =>
       derive("production", { base, testing: TESTING, userProfile: PROFILE }),
     ).toThrow(
-      '"brokeredApps" is not a list of Brokered Apps. Each entry declares one application\'s prefix, name, description and redirect URIs.',
+      '"brokeredApps" is not a list of Brokered Apps. Each entry declares one application\'s prefix, name, description, base URL and redirect URIs.',
     );
   });
 

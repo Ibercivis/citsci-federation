@@ -67,10 +67,11 @@ should, and they are the testing layer:
 - **A client standing in for a Brokered App**, like `brokered-app-public` and
   `brokered-app-confidential`: its callback is a development guess. A real
   Brokered App is declared in the base instead, as an entry of `brokeredApps`
-  carrying its env-var prefix, its name, its description and its exact HTTPS
-  callback; `realm/derive.ts` writes the client from the four, and refuses an
-  entry missing one. A stand-in stays a client block, because the three of them
-  are three different shapes and share none of what that entry assumes.
+  carrying its env-var prefix, its name, its description, its base address and
+  its exact HTTPS callback; `realm/derive.ts` writes the client from the five,
+  and refuses an entry missing one. A stand-in stays a client block, because
+  the three of them are three different shapes and share none of what that
+  entry assumes.
 
 Everything else is base, including what was added *for* a case and that the
 Broker needs anyway. The first broker login flow arrived with the tests for
