@@ -13,6 +13,10 @@ node_modules/
 # a public repository.
 .env.local
 
+# The staging host's own values and the deploy's logs (deploy/README.md).
+.env.staging
+deploy/logs/
+
 # Browser-automation leftovers: screenshots and traces of running applications,
 # which may hold personal data and must not reach a public repository.
 .playwright-mcp/

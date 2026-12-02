@@ -1,0 +1,82 @@
+# The composition's router on a shared host (ADR-0023). HTTPS ends at the host's
+# own proxy, which sends everything to this port. compose.staging.yaml turns
+# each public address into the `http://<host>:8080` named here.
+
+{
+	http_port 8080
+	auto_https off
+	admin off
+	servers {
+		# The host's proxy reaches this container from a private address. What
+		# it says about HTTPS and the visitor's address is kept.
+		trusted_proxies static private_ranges
+	}
+}
+
+# A 500 page shows settings while DEBUG is on. This hides it.
+(app) {
+	reverse_proxy {args[0]} {
+		@error status 500
+		handle_response @error {
+			respond "Something went wrong in this application." 500
+		}
+	}
+}
+
+# Vite refuses a hostname it does not know, so it is told `localhost`.
+(vite) {
+	reverse_proxy {args[0]} {
+		header_up Host localhost
+		@error status 500
+		handle_response @error {
+			respond "Something went wrong in this application." 500
+		}
+	}
+}
+
+{$BROKER_SITE} {
+	import app keycloak:8080
+}
+
+{$LOSTATNIGHT_SITE} {
+	import app lostatnight:8000
+}
+
+{$GEONITY_API_SITE} {
+	import app geonity-api:8000
+}
+
+{$GEONITY_WEB_SITE} {
+	import vite geonity-web:5173
+}
+
+{$GEONITY_ADMIN_SITE} {
+	import vite geonity-admin:5173
+}
+
+{$OPENRED_API_SITE} {
+	import app openred-api:8000
+}
+
+{$OPENRED_WEB_SITE} {
+	import app openred-web:3010
+}
+
+# Whoever reads this inbox can take over any account, so it has a password.
+{$MAIL_SITE} {
+	basic_auth {
+		{$MAILPIT_USER} {$MAILPIT_PASSWORD_HASH}
+	}
+	import app mailpit:8025
+}
+
+# Any other hostname: the health check, and nothing else.
+:8080 {
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	handle {
+		respond "Not a hostname this composition serves." 404
+	}
+}

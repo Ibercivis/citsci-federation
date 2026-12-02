@@ -6,9 +6,7 @@ App that has been integrated**, each built from its own `federation` branch. One
 whole of it up.
 
 It runs wherever Docker runs. It starts on a laptop, which is what keeps the work free of any wait
-for a machine to be provisioned. **Where it is published, and whether it is published at all, is a
-later decision** — the current OVH infrastructure is not needed to make progress, and nothing here
-is built on it.
+for a machine to be provisioned. Publishing it as a demo for the team is ADR-0023.
 
 Each Brokered App gains, on its `federation` branch and nowhere else, whatever it takes to build and
 run as a container: a Dockerfile, an entrypoint, the environment it needs. `main` never sees it. None
@@ -28,9 +26,8 @@ HTTP surface shows it to a person who is not reading test output.
 - **Deploy on the current servers in production's own shape** — one more reverse-proxy virtual host
   per application, the process manager, a local PostgreSQL. Rejected for now: parity would be high,
   but it puts a development build — one that does not yet meet the standards production will
-  be held to — on machines that serve production, and every change becomes a deploy by hand. This is
-  the shape to reconsider *if and when* the composition needs a public address, and that is the later
-  decision this ADR defers rather than forecloses.
+  be held to — on machines that serve production, and every change becomes a deploy by hand. ADR-0023
+  publishes the composition itself instead.
 - **A managed platform** (Fly, Render, Railway). Rejected: it wants the same Dockerfile we are
   writing anyway, and adds an outside provider plus a fight over PostGIS and map tiles.
 - **A tunnel from a developer's laptop.** Rejected as the mechanism, because it is only up while
@@ -66,7 +63,7 @@ goes in — which is also what would make a public URL safe, the day we want one
 constants on purpose, because this is the first phase of code that will keep changing: it does not yet
 satisfy specifications and standards that a later phase needs — EOSC-node conformance among them,
 if this ever becomes the germ of a Spanish node, and that conformance is explicitly out of
-scope. What follows is that nothing here is deployed **in this state**, not that it is written
-to be discarded: the composition is meant to be hardened and grown rather than replaced. It stays
+scope. In this state it is published only as the team demo of ADR-0023, with invented data and
+generated secrets, and never as a production service. It is not written to be discarded: the composition is meant to be hardened and grown rather than replaced. It stays
 cheap to reverse all the same — withdrawing the integration costs deleting a branch in each
 application and a folder here.

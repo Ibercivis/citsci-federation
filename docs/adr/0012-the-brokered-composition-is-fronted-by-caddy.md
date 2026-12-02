@@ -2,9 +2,9 @@
 
 The reverse proxy ADR-0001 puts in front of the Broker in every environment is **Caddy**, in the
 Brokered Composition and nowhere else. The machines that serve the foundation's applications today are
-fronted by nginx, every virtual host of them, and this decision does not propose changing that. If
-the Brokered Composition is ever published at a public address — the decision ADR-0009 defers — the
-front door there is nginx, and the fifteen lines of `proxy/Caddyfile` become a virtual host.
+fronted by nginx, every virtual host of them, and this decision does not propose changing that. Where
+the composition is published, the host's own proxy handles HTTPS and Caddy stays behind it as the
+router (ADR-0023).
 
 **ADR-0001 asks for parity of form, not parity of software.** The form is the hostname a Brokered
 App is told to trust, the `X-Forwarded-*` headers the Broker is configured to read, the place TLS is
@@ -13,7 +13,7 @@ That shape is identical under either tool, and the failures the ADR exists to su
 cookies that do not travel, a `redirect_uri` that does not match, CORS, HTTP where HTTPS is assumed
 — are caused by the shape rather than by the proxy that imposes it.
 
-What decides it, then, is the cost of the file. The proxy in the Brokered Composition holds no policy:
+What decides it, then, is the cost of the file. The local proxy holds no policy:
 it routes one hostname to one container, answers `/healthz` so that `compose up --wait` can tell the
 proxy apart from what is behind it, and adds the forwarded headers without being told to. The same
 thing in nginx is a longer file in which every header is set by hand — set one wrong and the
@@ -41,15 +41,13 @@ stays on plain HTTP: a `.localhost` name is a secure context already, and nothin
 ## Consequences
 
 **One tool in the house that nothing in production uses.** Accepted, and bounded by what the
-Brokered Composition is today: the development build (ADR-0009), configured by a single file, and not
-what gets deployed. Nobody has to learn Caddy in order to deploy anything, and nobody is on call for
-it.
+Brokered Composition is: the development build (ADR-0009), configured by one file locally and one on
+staging. Nobody is on call for it.
 
-**The day the proxy holds policy, this decision is wrong.** Rate limits, address allowlists,
-anything decided at the edge: policy living in a tool only the composition runs is a real cost rather than
-a notional one, and that is the trigger to revisit this. Today the file holds none of it, terminates
-TLS for the Broker alone, and has the admin API switched off so that nothing but the file can
-configure it.
+**Policy in the proxy is the cost to watch.** Rate limits and address allowlists would live in a tool
+only the composition runs. Staging holds one access rule, the Mailpit password (ADR-0023); a second is
+the trigger to revisit this. The local file holds none, terminates TLS for the Broker alone, and has
+the admin API switched off so that nothing but the file can configure it.
 
 **Reversing it costs one file.** This is recorded not because it is expensive to change but because
 a reader who knows the estate will ask why the one unfamiliar thing is here, and because "parity of
