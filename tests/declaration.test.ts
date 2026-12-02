@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { configured } from "./broker.ts";
 import { ACCOUNT_CONSOLE, type Client, PUBLIC_CLIENT } from "./clients.ts";
-import { asImported } from "./realm.ts";
+import { asImported, declaredClients } from "./realm.ts";
 import { runningStack } from "./stack.ts";
 import {
   Browser,
@@ -30,6 +30,13 @@ import testing from "../broker/realm/testing.json" with { type: "json" };
  * covered without touching this file — for the kinds in LOOKED_FOR. The
  * testing layer may declare no other, so a new kind there fails until this
  * file learns how to look for it.
+ *
+ * Each layer's clients come from `tests/realm.ts` instead, which derives them:
+ * the base declares a Brokered App as four values and `derive.ts` writes the
+ * client. Read off the layer file, the base would hold no `clients` at all and
+ * `runIf` below would skip every one of these cases in silence — leaving the
+ * `production` run, the only one that shows a real deployment knows its
+ * applications, green while checking none of them.
  */
 
 const MODE = configured("BROKER_MODE");
@@ -56,8 +63,12 @@ const LOOKED_FOR: ReadonlyArray<keyof Layer> = [
 ];
 
 const LAYERS: ReadonlyArray<[string, Layer, boolean]> = [
-  ["base", base, true],
-  ["testing", testing, TESTING_CLAIMED],
+  ["base", { ...base, clients: declaredClients("base") }, true],
+  [
+    "testing",
+    { ...testing, clients: declaredClients("testing") },
+    TESTING_CLAIMED,
+  ],
 ];
 
 /** The layers holding something to look for. Vitest refuses a suite with no

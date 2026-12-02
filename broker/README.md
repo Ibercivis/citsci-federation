@@ -66,8 +66,11 @@ should, and they are the testing layer:
   `misconfigured-client`.
 - **A client standing in for a Brokered App**, like `brokered-app-public` and
   `brokered-app-confidential`: its callback is a development guess. A real
-  Brokered App declares its own client in the base, with its exact HTTPS
-  callback and its secret as a `${NAME}` placeholder.
+  Brokered App is declared in the base instead, as an entry of `brokeredApps`
+  carrying its env-var prefix, its name, its description and its exact HTTPS
+  callback; `realm/derive.ts` writes the client from the four, and refuses an
+  entry missing one. A stand-in stays a client block, because the three of them
+  are three different shapes and share none of what that entry assumes.
 
 Everything else is base, including what was added *for* a case and that the
 Broker needs anyway. The first broker login flow arrived with the tests for
@@ -183,6 +186,18 @@ business, not this one's. Each one's id, secret and address are read from `.env`
 and substituted into the realm by the import, so the Broker and the application
 are told the same three values from one declaration. The application reads them
 as configuration (ADR-0001) and holds none of them in its code.
+
+**Declared once, as the four values that differ.** These clients are identical
+but for the env-var prefix the three values above are read under, the `name` and
+the `description` the consent screen shows, and the `redirectUris`. So the base
+declares each application as an entry of `brokeredApps` carrying those four, and
+`realm/derive.ts` assembles the client: confidential, code flow with PKCE,
+consent required, the two Person Identifier mappers and an audience of its own.
+Integrating an application is one entry here and three names in `.env`.
+
+The description and the redirect URIs are **verbatim**, never composed from the
+prefix. What is below is why neither follows from it, and a template that
+assumed either would be wrong about an application already registered.
 
 **Not one per application `compose.apps.yaml` brings up.** Three of the four
 are in the Brokered Composition and CitSciSort is not (ADR-0019): it is

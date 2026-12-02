@@ -13,8 +13,10 @@
  * `user-profile.json` becomes the realm's user profile. In `testing`, the Mock
  * Identity Source's issuer is written into the layer here, so the build fails
  * without it rather than importing endpoints with nothing in front of them.
- * What comes out is never written into this repository, so there is nothing to
- * edit by hand. `broker/README.md` says which layer an addition belongs in.
+ * Each Brokered App the base declares becomes a client here, from the four
+ * values that differ between them. What comes out is never written into this
+ * repository, so there is nothing to edit by hand. `broker/README.md` says
+ * which layer an addition belongs in.
  *
  * It is also the last place a broken realm can be stopped cheaply, which is
  * what the refusals here and in `flows.ts` are for: afterwards the only reader
@@ -52,7 +54,12 @@ export function derive(
       'The base declares "components", which derive.ts builds from user-profile.json. Declare a component by changing derive.ts.',
     );
   }
-  const realm: Realm = { ...declaration.base };
+  if (BROKERED_APPS in declaration.testing) {
+    throw new Error(
+      `The testing layer declares "${BROKERED_APPS}", and only the base may: a stand-in client exists for the tests and is declared as a client there, where a Brokered App is one of the applications themselves. broker/README.md says which layer an addition belongs in.`,
+    );
+  }
+  const realm: Realm = expandBrokeredApps(declaration.base);
   if (mode === "testing") {
     if (mockIdentitySourceIssuer === "") {
       throw new Error(
@@ -71,6 +78,169 @@ export function derive(
   checkImitations(realm);
   realm["components"] = userProfileComponent(declaration.userProfile);
   return realm;
+}
+
+/** The field the base declares its Brokered Apps under. It is not part of the
+ *  realm format, so a layer holding it never reaches Keycloak. */
+const BROKERED_APPS = "brokeredApps";
+
+/**
+ * What one Brokered App's client does not share with the others.
+ *
+ * Everything else about those clients is identical, so it is written once
+ * below rather than once per application. `name` and `description` are the
+ * consent screen's, and `broker/README.md` says why a client exists per
+ * application at all.
+ */
+interface BrokeredApp {
+  /** The name `.env` declares this application's three values under. The
+   *  client's id, its secret and the audience of its tokens are all this
+   *  prefix, so the realm references each one rather than spelling it. */
+  prefix: string;
+  name: string;
+  /** Verbatim, never composed. CitSciSort's says it is outside the Brokered
+   *  Composition (ADR-0019), which is a different sentence and not this one
+   *  with another repository in it. */
+  description: string;
+  /** Verbatim, never composed. LostAtNight's is a wildcard namespace under
+   *  its own address where the other three are one callback page under a web
+   *  app's, so neither the path nor the name of the variable follows from the
+   *  prefix. */
+  redirectUris: ReadonlyArray<string>;
+}
+
+/** A Person Identifier mapper, which puts the same value in `sub` and in
+ *  `voperson_id`. On each client rather than in a shared scope, for the reason
+ *  `broker/README.md` gives. */
+const personIdentifier = (claim: string) => ({
+  name: claim,
+  protocol: "openid-connect",
+  protocolMapper: "oidc-person-identifier-mapper",
+  config: {
+    "person.identifier.scope": "ibercivis.es",
+    "claim.name": claim,
+    "id.token.claim": "true",
+    "access.token.claim": "true",
+    "userinfo.token.claim": "true",
+    "introspection.token.claim": "true",
+  },
+});
+
+/** The client one Brokered App is registered as: confidential, code flow with
+ *  PKCE, consent required, and the audience of its own tokens and no others. */
+function brokeredAppClient({
+  prefix,
+  name,
+  description,
+  redirectUris,
+}: BrokeredApp): Realm {
+  const clientId = `\${${prefix}_CLIENT_ID}`;
+  return {
+    clientId,
+    name,
+    description,
+    enabled: true,
+    protocol: "openid-connect",
+    publicClient: false,
+    standardFlowEnabled: true,
+    implicitFlowEnabled: false,
+    directAccessGrantsEnabled: false,
+    serviceAccountsEnabled: false,
+    consentRequired: true,
+    redirectUris: [...redirectUris],
+    webOrigins: [],
+    attributes: { "pkce.code.challenge.method": "S256" },
+    protocolMappers: [
+      personIdentifier("sub"),
+      personIdentifier("voperson_id"),
+      {
+        name: "audience",
+        protocol: "openid-connect",
+        protocolMapper: "oidc-audience-mapper",
+        config: {
+          "included.client.audience": clientId,
+          "id.token.claim": "false",
+          "access.token.claim": "true",
+          "introspection.token.claim": "true",
+        },
+      },
+    ],
+    defaultClientScopes: ["acr", "basic", "email", "web-origins"],
+    optionalClientScopes: [],
+    clientAuthenticatorType: "client-secret",
+    secret: `\${${prefix}_CLIENT_SECRET}`,
+  };
+}
+
+/** What `.env` can declare a value under, and what `asImported` in
+ *  `tests/realm.ts` can see. A prefix outside it would be substituted by
+ *  nobody. */
+const PREFIX = /^[A-Z][A-Z0-9_]*$/;
+
+/**
+ * One entry, read as a Brokered App or refused.
+ *
+ * Refused here because an incomplete entry imports cleanly. Keycloak takes
+ * `${undefined_CLIENT_ID}` as a client id and starts, and the application it
+ * was added for then meets `invalid_client` on a page of its own, which names
+ * neither this file nor the field that was left out. An unvalued `${NAME}`
+ * surviving the import is the signature of a missing variable in `.env`; this
+ * would be the same string with no variable behind it anywhere.
+ */
+function brokeredApp(entry: unknown, at: number): BrokeredApp {
+  const { prefix, name, description, redirectUris } = (entry ??
+    {}) as Partial<BrokeredApp>;
+  const wrong = Object.entries({ prefix, name, description })
+    .filter(([, value]) => typeof value !== "string" || value === "")
+    .map(([field]) => `no ${field}`);
+  if (
+    !Array.isArray(redirectUris) ||
+    redirectUris.length === 0 ||
+    redirectUris.some((uri) => typeof uri !== "string" || uri === "")
+  ) {
+    wrong.push("no redirectUris");
+  }
+  if (typeof prefix === "string" && prefix !== "" && !PREFIX.test(prefix)) {
+    wrong.push(`a prefix, "${prefix}", that .env cannot declare a value under`);
+  }
+  if (wrong.length > 0) {
+    throw new Error(
+      `The Brokered App the base declares at ${BROKERED_APPS}[${at}] has ${wrong.join(", ")}. ` +
+        "A Brokered App declares a prefix, a name, a description and at least one redirect URI, and derive.ts writes the rest of its client.",
+    );
+  }
+  return { prefix, name, description, redirectUris } as BrokeredApp;
+}
+
+/**
+ * A layer with each Brokered App it declares turned into a client, in front of
+ * any client it declares as a block, and without the field they came from.
+ *
+ * Applied to the base before the testing layer is appended, so the base's
+ * client ids are in `realm` by the time `appendLayer` builds the set it
+ * refuses a re-declaration against.
+ */
+export function expandBrokeredApps(layer: Realm): Realm {
+  const blocks = layer["clients"] ?? [];
+  if (!Array.isArray(blocks)) {
+    throw new Error(
+      'A layer sets "clients" to something other than a list of clients.',
+    );
+  }
+  const entries = layer[BROKERED_APPS];
+  if (entries === undefined) return { ...layer };
+  if (!Array.isArray(entries)) {
+    throw new Error(
+      `"${BROKERED_APPS}" is not a list of Brokered Apps. Each entry declares one application's prefix, name, description and redirect URIs.`,
+    );
+  }
+  const expanded = { ...layer };
+  delete expanded[BROKERED_APPS];
+  expanded["clients"] = [
+    ...entries.map((entry, at) => brokeredAppClient(brokeredApp(entry, at))),
+    ...blocks,
+  ];
+  return expanded;
 }
 
 /** The prefix every Mock Identity Source alias carries. What follows it names
