@@ -131,16 +131,14 @@ marker, because it returns lines rather than the file.
   Open it before widening `permissions.allow` to cut prompts, before loosening or tightening either
   hook, or to repeat the count: the method is in the note, and a transcript is kept 30 days.
 - **`include:` and a drift check**
-  (`2026-11-29-include-drops-a-port-and-fuses-a-colliding-service.md`) — `issue #98`'s port
-  objection is false from Compose v5.0.0: `ports: !reset []` in the including file removes an
-  included service's published ports, per attribute though, never per resource. Its collision
-  objection is true and worse — two included files declaring `db` neither fail nor warn, they fuse,
-  and the real collisions are `db`, `redis` and `mailpit`. No rename or prefix exists under
-  `include:`; `extends:` is the only mechanism that renames, and it reads neither the referenced
-  file's `include:` nor its `.env`. Compose ships no diff, `config --hash` is blind to `build`, and
-  `config --format json` has two renderers that disagree. Open it before reconsidering `include:`
-  for `compose.apps.yaml`, before building the drift check, or before moving the Compose pin in
-  `.github/workflows/ci.yaml`, whose own floor is higher than this note's.
+  (`2026-11-29-include-drops-a-port-and-fuses-a-colliding-service.md`) — from Compose v5.0.0
+  `ports: !reset []` in the including file removes an included service's published ports, per
+  attribute, never per resource. Two included files declaring `db` fuse without a warning; the real
+  collisions are `db`, `redis` and `mailpit`. Only `extends:` renames, and it reads neither the
+  referenced file's `include:` nor its `.env`. Compose ships no diff, `config --hash` is blind to
+  `build`, and `config --format json` has two renderers that disagree. Open it before reconsidering
+  `include:` for `compose.apps.yaml`, before building the drift check, or before moving the Compose
+  pin in `.github/workflows/ci.yaml`, whose own floor is higher than this note's.
 - **What a Brokered App receives about an address**
   (`2026-11-30-what-a-brokered-app-receives-about-an-address.md`) — no authentication flow emits
   `email_verified: false`: nine paths driven, every one that reached an application carried `true` in
@@ -183,3 +181,16 @@ marker, because it returns lines rather than the file.
   nothing, silently. Still open, and twice invalidated by a concurrent `docker compose up` dropping
   the variable: whether webpack's own cache aborts the delete on its own. Open it before changing
   that install guard or that health check, or before moving a create-react-app cache.
+- **What the alternatives to the duplicated compose file cost**
+  (`2026-12-02-neither-alternative-needs-an-upstream-pull-request.md`) — including the applications'
+  own compose files costs **no** pull request in a repository we do not own: `include[].path` takes
+  a list, the later files are overrides merged before the import, and `services.<name>: !reset null`
+  in one of them deletes a service — measured on all three application files at once. It still
+  cannot rename, so the namespace stays first-come, and the fusing is intended upstream: no
+  namespace is coming. `extends:` costs about six lines a service, re-declares every `configs` and
+  `secrets` here with the content becoming ours, copies `profiles` and `container_name`, and dies on
+  a required `${X:?}` anywhere in the referenced file — but its `depends_on` targets need not exist
+  under our names. `config --hash` is **not** name-keyed and no maintained differ exists, so the
+  drift check has nothing first-party to stand on. Open it before choosing between `include:`,
+  `extends:` and the duplication for `compose.apps.yaml`, or before editing `issue #98`'s candidate
+  list.
