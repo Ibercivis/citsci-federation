@@ -31,10 +31,13 @@ services:
     # host's proxy. So each address is handed over as `http://<host>:8080`.
     command: !override
       - |
-        for name in LOSTATNIGHT GEONITY_API GEONITY_WEB GEONITY_ADMIN OPENRED_API OPENRED_WEB MAIL; do
-          eval "address=\$${name}_BASE_URL"
-          export "$${name}_SITE=http://$${address#https://}:8080"
-        done
+        export LOSTATNIGHT_SITE="http://$${LOSTATNIGHT_BASE_URL#https://}:8080"
+        export GEONITY_API_SITE="http://$${GEONITY_API_BASE_URL#https://}:8080"
+        export GEONITY_WEB_SITE="http://$${GEONITY_WEB_BASE_URL#https://}:8080"
+        export GEONITY_ADMIN_SITE="http://$${GEONITY_ADMIN_BASE_URL#https://}:8080"
+        export OPENRED_API_SITE="http://$${OPENRED_API_BASE_URL#https://}:8080"
+        export OPENRED_WEB_SITE="http://$${OPENRED_WEB_BASE_URL#https://}:8080"
+        export MAIL_SITE="http://$${MAIL_BASE_URL#https://}:8080"
         origin="$${BROKER_ISSUER%/realms/*}"
         export BROKER_SITE="http://$${origin#https://}:8080"
         exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile

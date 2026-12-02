@@ -48,6 +48,33 @@ else
   problem "the staging configuration does not render from the example env file"
 fi
 
+# The proxy turns each address into the one Caddy serves. Run its command with
+# a `caddy` that prints what it was given.
+if [ -s "$work/staging.json" ]; then
+  mkdir -p "$work/caddy"
+  printf '#!/bin/sh\nenv | grep _SITE= | sort\n' >"$work/caddy/caddy"
+  chmod +x "$work/caddy/caddy"
+  node -e '
+    const { proxy } = JSON.parse(require("fs").readFileSync(process.argv[1])).services;
+    console.log(proxy.command[0].replaceAll("$$", "$"));
+  ' "$work/staging.json" >"$work/command"
+  sites=$(
+    set -a
+    # shellcheck disable=SC1090
+    . "$good"
+    PATH="$work/caddy:$PATH" sh "$work/command"
+  )
+  [ "$sites" = "BROKER_SITE=http://broker.staging.example.org:8080
+GEONITY_ADMIN_SITE=http://geonity-admin.staging.example.org:8080
+GEONITY_API_SITE=http://geonity-api.staging.example.org:8080
+GEONITY_WEB_SITE=http://geonity.staging.example.org:8080
+LOSTATNIGHT_SITE=http://lostatnight.staging.example.org:8080
+MAIL_SITE=http://mail.staging.example.org:8080
+OPENRED_API_SITE=http://openred-api.staging.example.org:8080
+OPENRED_WEB_SITE=http://openred.staging.example.org:8080" ] ||
+    problem "the proxy serves other addresses: $sites"
+fi
+
 # Every value the deploy needs is refused when it is missing. COMPOSE_PROFILES
 # is read by Compose itself, and the port has a default.
 while IFS='=' read -r name _; do
