@@ -108,10 +108,25 @@ has to exist** — `find-cache-dir` returns the path without creating it, and ba
 nothing at all, silently: `/cache` absent, `/tmp` empty, no fresh file under
 `node_modules/.cache/babel-loader`, compile still green and colder.
 
-**What is still open**: whether webpack's own cache aborts the delete on its own. Five consecutive
-installs ran clean with babel-loader not writing into `node_modules` — but with its caching off
-rather than relocated, so webpack may not have been writing at those moments. Two attempts to run
-the clean version of that test were invalidated when another session's `docker compose up` recreated
-the service and dropped `CACHE_DIR` without a word. Whoever runs it must assert the variable is
-still set on each attempt, and read `npm error path` on any failure: `default-development` makes
-relocation a mitigation, `babel-loader` means the relocation did not take.
+**So relocation is a mitigation, not a fix.** webpack's cache aborts the delete on its own.
+Measured in a container of its own — same image, same application, its own `node_modules` volume,
+nothing else in it — with both caches live at 103 MB relocated and 443 MB in `node_modules`, and a
+loop keeping compiles running throughout each install:
+
+```
+sample 1: exit=0    entries=1067  abort_path=NONE
+sample 2: exit=0    entries=1067  abort_path=NONE
+sample 3: exit=217  entries=337   abort_path=/app/node_modules/.cache
+sample 4: exit=0    entries=1067  abort_path=NONE
+sample 5: exit=0    entries=1067  abort_path=NONE
+```
+
+```
+npm error ENOTEMPTY: directory not empty, rmdir '/app/node_modules/.cache'
+```
+
+One in five rather than three in four, and the remaining cause is the one this repository cannot
+move. The isolated container is why this reading is trustworthy: three attempts inside the
+composition were destroyed by something recreating `openred-web` every few minutes and dropping
+`CACHE_DIR` without a word, which produced one run that looked like evidence against relocation and
+was not. Measure this outside the composition or not at all.
