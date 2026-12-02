@@ -5,9 +5,8 @@ repositories. They run against the composition of ADR-0009, and they exist for o
 single application repository can make: **one sign-in, two applications, the same Person
 Identifier**.
 
-They are a deliverable, not a welcome extra on top of the Broker's HTTP surface: what is built is
-going to be judged by somebody clicking through it, and what somebody clicks through is worth having a
-machine click through first.
+They are a deliverable, not an optional extra: what is built is going to be judged by somebody
+clicking through it, and what somebody clicks through is worth having a machine click through first.
 
 ## Considered Options
 

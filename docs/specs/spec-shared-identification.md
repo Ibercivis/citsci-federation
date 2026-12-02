@@ -296,10 +296,10 @@ One thing, and it is the consequence of a decision rather than an oversight:
 - That each Brokered App actually attaches its roles to the Person (ADR-0003). The Broker emits no
   roles, so nothing outside the application can see whether it did.
 
-Closed registration (ADR-0007) is not on that list. The Broker cannot verify it, but a browser can
-(ADR-0010), and seam 3 asserts it for the applications it walks: one entry each in `tests/e2e/apps.ts`,
-deliberately not every application in the Brokered Composition. For every other integrated application
-it stays a check by hand, and it stays the part on which the project's claim to reduce exposure rests.
+The Broker cannot verify closed registration (ADR-0007), but a browser can (ADR-0010), and seam 3
+asserts it for the applications it walks: one entry each in `tests/e2e/apps.ts`, deliberately not every
+application in the Brokered Composition. For every other integrated application it stays a check by
+hand, and it stays the part on which the project's claim to reduce exposure rests.
 
 ## Out of Scope
 
@@ -347,8 +347,8 @@ The only open question is therefore one for the directors, and it is a product q
 acceptable that a researcher arriving through ORCID has to type and confirm an email address, a step
 nobody arriving through Google has?** That can be answered without waiting for anything.
 
-**A reported security advisory, checked.** A Keycloak advisory would let an unverified arrival pass
-as a verified one, and is gone on the version pinned here. So the pin has a floor, and
+**A reported security advisory, checked.** A Keycloak advisory lets an unverified arrival pass as a
+verified one — real on earlier versions, gone on the one pinned here. So the pin has a floor, and
 `broker/Dockerfile` carries it beside the version it constrains. The seam 1 negative test holds the
 join against the advisory whether or not a later version reopens it.
 One rule follows, and holds whatever the version does: Keycloak's own record of whether an address
@@ -378,8 +378,6 @@ reason it was rewritten before they could open it.
 **Timing.** The first phase closes at the end of January with a team of two. The optional and deferred items
 above are the first things to cut, in this order: the migration rehearsal against anonymised data,
 the EOSC sandbox enrolment, the outbound-direction experiment, and the EU-Citizen.Science audit.
-End-to-end tests are not on that list, nor is the composition they run against: both are committed
-(ADR-0010, ADR-0009).
 
 The one optional item worth defending against that list is the **Flutter reference integration**. It is
 the cheapest of them — a redirect URI and a worked example, with no change to the Broker — and the only
