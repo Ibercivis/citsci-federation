@@ -10,8 +10,9 @@ marker, because it returns lines rather than the file.
   for eduGAIN reach without eduGAIN membership, for consent and data-subject design, or to defend
   ADR-0002 and ADR-0003.
 - **Cos4Cloud** (`cos4cloud-research.md`) — closed H2020 project; nothing adoptable, its sign-on was
-  AUTHENIX. Open it for OGC Best Practice 21-068 (STAplus) before the resource-discovery service
-  gets a vocabulary, or for what EOSC onboarding really costs.
+  AUTHENIX. Open it for STAplus — an adopted OGC standard (22-022r1) whose Best Practice ancestor
+  (21-068) was the project's output — before the resource-discovery service gets a vocabulary, or
+  for what EOSC onboarding really costs.
 - **Veridas** (`veridas-technical-questions.md`) — frozen; five questions sent 10 Nov 2026, awaiting
   a reply. It predates the current identity model and contradicts it in places, deliberately.
 - **OpenRed's live branch** (`openred-live-branch.md`) — **spent as advice.** Its `main` once
