@@ -171,6 +171,11 @@ export function declaredClients(layer: Layer): ReadonlyArray<DeclaredClient> {
  *
  * The stand-ins come back beside the applications. What a client is a stand-in
  * for is `tests/clients.ts`'s business, not this reader's.
+ *
+ * Substituted, because a Brokered App's client is declared as references and a
+ * case driving one asks the Broker for it by the id it was imported under, at
+ * the address it was imported with. Raw, the id names a client the Broker has
+ * never heard of and the address is not a URL at all.
  */
 export function registeredClients(): ReadonlyArray<DeclaredClient> {
   return (realm.clients ?? []).map((client) => {
@@ -183,10 +188,10 @@ export function registeredClients(): ReadonlyArray<DeclaredClient> {
       );
     }
     return {
-      clientId,
+      clientId: asImported(clientId),
       name: client.name ?? "",
       description: client.description ?? "",
-      redirectUris: client.redirectUris,
+      redirectUris: client.redirectUris.map(asImported),
     };
   });
 }
