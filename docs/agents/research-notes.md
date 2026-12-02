@@ -168,3 +168,18 @@ marker, because it returns lines rather than the file.
   the five-line mixin is rejected, and who hand-checks the registration closure. Open it before
   starting that integration, before cutting its `federation` branch, or before costing any
   `python-social-auth` application against this Broker.
+- **The cache `openred-web`'s install deletes**
+  (`2026-12-02-the-cache-openred-webs-install-deletes.md`) — `issue #267`'s `ENOTEMPTY` on
+  `node_modules/.cache/babel-loader` reproduces on demand, three failures in four attempts, and
+  leaves 310–332 of 1067 entries. Two of its claims do not hold: the container-start install does
+  **not** race the dev server, which is dead 280 ms before the new container begins and whose 546 MB
+  of cache npm then deletes without complaint, and the stamp was **gone** in all four failures, so
+  the guard reinstalls rather than passing in silence. What is silent is the health check, reporting
+  `healthy` with HTTP 200 while webpack says `Failed to compile` — independent of the guard and
+  untouched by any fix to it (`issue #284`). On the fix: `BABEL_CACHE_PATH` is read by nothing here,
+  and create-react-app 5.0.1 hard-codes webpack's 443 MB to `node_modules/.cache`, but `CACHE_DIR`
+  **was measured to relocate babel-loader's** 108 MB out — and that is the directory every captured
+  abort named. It only works if the target directory already exists; otherwise babel-loader caches
+  nothing, silently. Still open, and twice invalidated by a concurrent `docker compose up` dropping
+  the variable: whether webpack's own cache aborts the delete on its own. Open it before changing
+  that install guard or that health check, or before moving a create-react-app cache.
