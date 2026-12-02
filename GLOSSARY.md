@@ -106,3 +106,24 @@ Declarative attributes a Person states about themselves — display name, affili
 interests, external links. Mutable, and it grants no rights by itself. A Brokered App may define a
 local type it calls `Profile` which is not this Profile.
 _Avoid_: user data, account details, perfil
+
+## Names from outside
+
+**AS2**:
+Here, **Activity Streams 2.0**: the W3C Recommendation of 23 May 2017, in two documents — [Core
+Syntax](https://www.w3.org/TR/activitystreams-core/) and [Activity
+Vocabulary](https://www.w3.org/TR/activitystreams-vocabulary/) — with the context URL
+`https://www.w3.org/ns/activitystreams` and the media type `application/activity+json`. To a far
+larger audience the abbreviation means **Applicability Statement 2**, RFC 4130 of July 2005: MIME
+and S/MIME business data over HTTP, for EDI and e-invoicing, succeeded in the EU by AS4. The two
+have nothing in common, a web search for the abbreviation returns mostly the second, and a reader
+who knows that one reads our documents wrong without noticing — so a document writes Activity
+Streams 2.0 before it writes AS2.
+Two properties of it are counter-intuitive, and both are read straight off the spec. It requires no
+fields at all — "All properties are optional (including the `id` and `type`)" (Core §4.1) — so any
+required-field discipline has to come from a profile layered on top. And it carries no access
+control: `to`, `cc` and `audience` record the creator's intent, the only obligations it imposes
+fall on `bto`/`bcc`, where an intermediary "MUST remove those values prior to redistributing the
+object", and beyond those it "leaves it up to implementations to determine how the audience
+targeting information is used" (Vocabulary §5.1).
+_Avoid_: a bare AS2 on first use, Activity Streams without its version (1.0 is a different format)
