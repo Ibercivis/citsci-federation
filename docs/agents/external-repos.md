@@ -146,6 +146,28 @@ The measurements that argued for the move are in
 [`docs/notes/openred-live-branch.md`](../notes/openred-live-branch.md), which was written **before**
 it and whose verdict the move overtook. Read it for the evidence, not for the recommendation.
 
+## CI runs on `federation` only if somebody puts it there
+
+An application's workflow is filtered to its own default branch, so a pull request into
+`federation` reports **no checks at all** and the suite runs only where somebody runs it by hand.
+`federation` goes in both filters — `on.push.branches` and `on.pull_request.branches` — the first
+time we touch a repository that has one. `Ibercivis/OpenRed#6` merged without it: the branch added
+a dependency to the list the workflow installs from, and nothing but a laptop ever installed it.
+
+**The filter takes effect on the pull request that adds it.** For a `pull_request` event GitHub
+reads the workflow from the merge of head and base, and matches `branches:` against the base, so
+there is no lead-in pull request to spend. Measured on
+[OpenRed#7](https://github.com/Ibercivis/OpenRed/pull/7); it could as easily have been read from
+the base branch alone, which is why it was measured rather than assumed.
+
+**A workflow that has never run is a different job, and the filter alone makes that repository
+worse** — every pull request of ours turns red on a cause that is not ours. `gdalface`'s died in
+"Set up job" on an `actions/cache` version GitHub has closed down, and reaching its suite took five
+more repairs, each found by the run before it
+([gdalface#43](https://github.com/Ibercivis/gdalface/pull/43)). Do that in the same pull request, on
+`federation`, and record in that application's `LOCAL-DEV.md` what the run reports: a red check
+whose cause a reviewer recognises can be compared against, and *no checks reported* cannot.
+
 ## Commands
 
 ```bash
@@ -200,6 +222,8 @@ moves `HEAD` out from under anyone who is on `federation`.
   `docs/notes/2026-11-20-repeated-prose.md` says what it can and cannot see.
 - No hunk in the diff translates a comment that was already in the file. See **Comments keep the
   language they were written in**.
+- The application's CI workflow, where it has one, names `federation` in both branch filters. See
+  **CI runs on `federation` only if somebody puts it there**.
 - `git log --oneline origin/main..<topic>` shows only our work, so the branch is still a
   descendant of `main` and nothing unrelated rode in. This now holds in every repository, OpenRed
   included: before 12 November 2026 the base of that range there was
