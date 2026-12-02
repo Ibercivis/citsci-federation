@@ -5,6 +5,14 @@ accounts are invented and all mail goes to Mailpit.
 
 Real hostnames and addresses go in `docs/private/`, never here.
 
+## What the host needs
+
+- **Docker Compose 2.24.4 or newer.** Older ones do not know `!override`.
+- **Memory to spare.** OpenRed's front end alone takes over 2 GB while it compiles. When memory runs
+  out, containers of other services can be killed too.
+- **Port 443 reachable from containers.** The applications reach the Broker through the host's Apache,
+  so a firewall must let Docker's networks in. Otherwise sign-in fails.
+
 ## Before the first deploy
 
 1. **DNS.** Point eight names at the host: `broker`, `lostatnight`, `geonity`, `geonity-api`,
