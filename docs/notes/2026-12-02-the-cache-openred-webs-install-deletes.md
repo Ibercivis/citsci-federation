@@ -12,8 +12,9 @@ install begins, and the install deletes all 546 MB without complaint. And the st
 the failure, so the guard does not pass in silence: the next start reinstalls. What *is* silent is
 the health check, which reports `healthy` while webpack reports `Failed to compile`.
 
-**Read on only if** you are changing `openred-web`'s install guard or its health check, or you are
-about to move a `create-react-app` cache out of `node_modules`.
+**Read on only if** you are changing `openred-web`'s install guard or its health check, you are
+about to move a `create-react-app` cache out of `node_modules`, or you are measuring this race
+again — the last two sections name the traps that make a clean result meaningless.
 
 ## The mechanism
 
@@ -129,4 +130,48 @@ One in five rather than three in four, and the remaining cause is the one this r
 move. The isolated container is why this reading is trustworthy: three attempts inside the
 composition were destroyed by something recreating `openred-web` every few minutes and dropping
 `CACHE_DIR` without a word, which produced one run that looked like evidence against relocation and
-was not. Measure this outside the composition or not at all.
+was not. Measure this outside the composition, or inside it only with the guards the next
+section names.
+
+## Why the residual rate moves, and what it costs to measure
+
+A second run agrees, taken against `openred-web` in the composition rather than a container of its
+own — readable despite the warning above because every attempt carried the guards it asks for:
+**3 of 3** attempts abort with babel-loader in the tree, every path `…/.cache/babel-loader`, and
+**2 in 13** with `CACHE_DIR=/cache`, every path `/app/node_modules/.cache`. Each attempt asserted
+`CACHE_DIR` and refused a tree that was not a healthy 1067 entries, which is what makes it worth
+reading beside the isolated one.
+
+**The window is only the first instant of the delete**, which is what makes the remaining writer
+bursty rather than certain. Sampling webpack's pack directory twice a second through an install
+shows it emptied, then absent for ~34 s spanning the whole install, then written again only
+afterwards: once npm has gutted `node_modules` the compile resolves nothing, so webpack has
+nothing to flush. A bursty writer has to collide with that first moment or it never collides at
+all. babel-loader, writing a small file per module continuously, meets it nearly every time.
+
+So the rate depends entirely on where the install lands relative to a flush, and a protocol can
+pick its own answer without meaning to. **A run of 5 with no abort and a run of 5 with one abort
+are the same system**: the first started each install after webpack had flushed and was being kept
+busy, the second while its first pack store was still settling.
+
+The relocation itself is real, in the same runs: `/cache/babel-loader` holds 103 MB in ~14,250
+files and `node_modules/.cache` holds no babel-loader directory, so this is relocation and not
+caching switched off. A cold start from empty volumes reaches the same state. The composition does
+not carry it: the comment on `openred-web` says why not.
+
+Two things that are **not** the cause, each measured: a stale pre-relocation `babel-loader` tree
+planted back inside `node_modules/.cache` (14,252 files, 558 MB total) aborted nothing in 2 of 2,
+and the start-up install recovers a mutilated tree every time — `added 1841 packages` on each
+restart through all of this.
+
+Three of the four caches cannot be moved from outside, confirmed in the checkout's own
+`react-scripts/config`: `appWebpackCache: resolveApp('node_modules/.cache')`,
+`appTsBuildInfoFile` under it, and ESLint's `cacheLocation` resolved against `appNodeModules`.
+Only babel-loader's `cacheDirectory: true` goes through `find-cache-dir`.
+
+**Two more traps for whoever measures this again**, beside the recreation above. A continuous
+`touch` loop keeps webpack from ever going idle, and it flushes its pack only when idle — so a loop
+meant to provoke the race suppresses the writer under test. And `docker compose logs --since` reads
+a naive timestamp as **local** time, so a UTC string on a machine at UTC+1 filters out an hour of
+log and a readiness check waits for a compile that already happened; count the compile lines
+instead.
