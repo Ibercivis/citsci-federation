@@ -156,8 +156,10 @@ if [ -z "${DEPLOY_LOG-}" ]; then
     die "no such commit: the ref given"
   git merge-base --is-ancestor "$commit" refs/remotes/origin/main ||
     die "the ref given is not on main"
-  git cat-file -e "$commit:deploy/deploy.sh" 2>/dev/null ||
-    die "the ref given is from before deploy/ existed"
+  if ! git cat-file -e "$commit:deploy/deploy.sh" 2>/dev/null ||
+    ! git cat-file -e "$commit:deploy/ssh-command.sh" 2>/dev/null; then
+    die "the ref given is from before deploy/ was complete"
+  fi
   git checkout --quiet --detach "$commit" || die "git could not check it out"
 
   # The checkout may have replaced this very file, so it starts again.

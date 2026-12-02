@@ -114,6 +114,10 @@ git clone -q "$work/origin.git" "$work/host" 2>/dev/null
   printf 'services: {}\n' >compose.yaml
   cp compose.yaml compose.apps.yaml
   printf '.env.staging\ndeploy/logs/\napps/\n' >.gitignore
+  git add -A && git commit -q -m "before ssh-command"
+  git rev-parse HEAD >"$work/before-ssh"
+  cp "$OLDPWD/deploy/ssh-command.sh" deploy/
+  chmod +x deploy/ssh-command.sh
   git add -A && git commit -q -m main && git push -q origin main
   git checkout -q -b side
   echo side >side.txt && git add -A && git commit -q -m side
@@ -169,6 +173,8 @@ refused "a branch off main" "not on main" --env-file "$good" --ref side --reset
 refused "its commit" "not on main" --env-file "$good" --reset \
   --ref "$(git -C "$work/host" rev-parse side)"
 refused "an unknown ref" "no such commit" --env-file "$good" --ref nowhere
+refused "a commit without ssh-command.sh" "before deploy/" --env-file "$good" \
+  --ref "$(cat "$work/before-ssh")"
 
 echo "left behind" >"$work/host/edited.txt"
 refused "a changed checkout" "local changes" --env-file "$good"
@@ -250,6 +256,28 @@ printf '#!/bin/sh\nAPPS="\nopenred|https://example.invalid/openred.git\n"\n' \
 git -C "$work/host" checkout -q main
 git -C "$work/host" commit -qam "one application" && git -C "$work/host" push -q origin main
 refused "an application with local changes" "openred is not at" --env-file "$good" --reset
+
+# ------------------------------------------------- what CI's key may ask for
+
+# A stub deploy.sh that says what it was given.
+mkdir -p "$work/key/deploy"
+cp deploy/ssh-command.sh "$work/key/deploy/"
+printf '#!/bin/sh\necho "ran: $*"\n' >"$work/key/deploy/deploy.sh"
+chmod +x "$work/key/deploy/deploy.sh"
+
+asked() {
+  SSH_ORIGINAL_COMMAND=$1 "$work/key/deploy/ssh-command.sh" 2>/dev/null || true
+}
+
+[ "$(asked 'deploy main')" = "ran: --ref main" ] || problem "CI cannot deploy"
+[ "$(asked 'deploy main reset')" = "ran: --ref main --reset" ] ||
+  problem "CI cannot reset"
+# shellcheck disable=SC2016
+for command in '' 'sh' 'deploy' 'deploy main; id' 'deploy $(id)' 'deploy --reset' \
+  'deploy main reset more' 'deploy main wipe' 'deploy *' 'deploy ../x' \
+  'deploy main --env-file' $'deploy main\nid'; do
+  [ -z "$(asked "$command")" ] || problem "CI's key may run: $command"
+done
 
 [ "$failed" = 0 ] || exit 1
 echo "check-deploy: the staging configuration and the deploy are right"
