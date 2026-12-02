@@ -178,13 +178,15 @@ marker, because it returns lines rather than the file.
   and create-react-app 5.0.1 hard-codes webpack's 443 MB to `node_modules/.cache`, but `CACHE_DIR`
   **was measured to relocate babel-loader's** 108 MB out — and that is the directory every captured
   abort named — and it only works if the target directory already exists, or babel-loader caches
-  nothing, silently. But **relocation is a mitigation, not a fix**: measured in an isolated
-  container, webpack's own cache aborts the delete by itself, one install in five instead of three
-  in four. So the only path that fails is a hand-run `npm ci` against a live container, a restart
-  always repairs it, and the remaining cause cannot be moved from this repository. Open it before
-  changing that install guard or that health check, before moving a create-react-app cache, or
-  before trying to measure any of this inside the composition — three attempts there were destroyed
-  by something recreating the service every few minutes.
+  nothing, silently. But **relocation is a mitigation, not a fix**: webpack's own cache
+  aborts the delete by itself, and how often it does is a property of the protocol as much as of
+  the cache — 3 in 3 with babel-loader in the tree, 2 in 13 relocated, and two five-run samples
+  can disagree while measuring the same system. So the only path that fails is a hand-run
+  `npm ci` against a live container, a restart always repairs it, and the remaining cause cannot
+  be moved from this repository, which is why the composition does not carry `CACHE_DIR`
+  (`issue #267`, decided). Open it before changing that install guard or that health check,
+  before moving a create-react-app cache, or before measuring this race again — it names three
+  mistakes that each produced a clean wrong answer.
 - **What the alternatives to the duplicated compose file cost**
   (`2026-12-02-neither-alternative-needs-an-upstream-pull-request.md`) — including the applications'
   own compose files costs **no** pull request in a repository we do not own: `include[].path` takes
