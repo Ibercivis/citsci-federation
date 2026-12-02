@@ -86,9 +86,11 @@ extended, and reports `service "api" not found in …`. And the referenced file'
 application's own `.env`. The service's `env_file:` is still read.
 
 `extends:` is the one first-party mechanism that **renames** — the extending service chooses its own
-name — and `issue #98` does not list it. The price is per service: each one needs its own `extends`
-block, every top-level volume and network it touches re-declared locally, and its `depends_on`
-targets existing under our names.
+name. The price is per service: each one needs its own `extends` block, and every top-level
+`volumes`, `networks`, `configs` and `secrets` it touches re-declared locally, where the content is
+then ours rather than the application's. Its `depends_on` targets do **not** have to exist under our
+names — `!override` re-points them, measured in
+`2026-12-02-neither-alternative-needs-an-upstream-pull-request.md`.
 
 ## Path resolution
 
@@ -104,15 +106,18 @@ directory made the included `env_file: .env.app` resolve there and the parse fai
 also forces `ResolvePaths = true` on the included model, so an included file's relative paths are
 re-based even under `--no-path-resolution`. An included file's top-level `name:` is discarded.
 
-So paths are the one thing `include:` gets right for nothing: an application's compose file can be
-consumed where `scripts/checkout-apps.sh` puts it.
+So an application's compose file can be consumed where `scripts/checkout-apps.sh` puts it. This is
+not what separates the two mechanisms: `extends:` re-bases a referenced file's relative paths
+against that file's directory as well.
 
 ## What a drift check can stand on
 
 **No first-party diff.** There is no `compose diff`, and `config --hash` is not one: `ServiceHash`
 (`pkg/compose/hash.go`) zeroes `build`, `pull_policy`, `scale`, `deploy.replicas`, `depends_on` and
-`profiles` before hashing the typed service, name included — so it can never match across two files
-whose service names differ, and it cannot see the build at all. Its real job is the
+`profiles` before hashing the typed service, and it cannot see the build at all. The name is *not*
+in the hash either, measured in
+`2026-12-02-neither-alternative-needs-an-upstream-pull-request.md`. What makes it unusable here is
+that it is all-or-nothing. Its real job is the
 `com.docker.compose.config-hash` label `up` compares to decide recreation: declared against
 running, which is `issue #29`'s shape, not file against file.
 
