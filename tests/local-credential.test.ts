@@ -430,27 +430,44 @@ const WITHHOLDING_SENTENCE =
   /(\d+) seconds? before resending the verification email/i;
 
 /**
- * Starts one of the console's actions the way its own buttons do: by sending
- * the Person to the Broker's page for it, with `kc_action`. Fills in the form
- * that page shows, found by the field it carries, and sends it. The console
- * has no other way to change a password or an address: the account API takes
- * neither (`docs/notes/2026-11-18-account-rest-api-credential-operations.md`).
+ * The seconds a refusal says remain before the Broker will mail again, or null
+ * when the refusal is not the cooldown at all.
+ */
+const secondsWithheld = (said: string): number | null => {
+  const seconds = WITHHOLDING_SENTENCE.exec(said)?.[1];
+  return seconds === undefined ? null : Number(seconds);
+};
+
+/**
+ * Asks the Broker for one of the console's actions the way its own buttons do:
+ * by sending the Person to the Broker's page for it, with `kc_action`. Fills
+ * in the form that page shows, found by the field it carries, and sends it.
+ * The console has no other way to change a password or an address: the account
+ * API takes neither
+ * (`docs/notes/2026-11-18-account-rest-api-credential-operations.md`).
+ *
+ * Answers null when the Broker carried the action out, and the page's own
+ * words when it refused.
  *
  * The page the Broker answers with is read rather than dropped. An action it
  * carried out answers with something else; one it refused asks the same
  * question again, and the refusal is only ever written on that page. Dropped,
  * a withheld confirmation mail surfaced 10 seconds later as "No mail reached",
  * which reads like a broken Broker and sent issue #143 looking for one.
+ *
+ * Every call starts a fresh authorization request, which is what lets
+ * `consoleAction` ask a second time: the form a refusal arrives on carries
+ * one-shot state and cannot be posted twice.
  */
-async function consoleAction(
-  { browser }: InTheConsole,
+async function askTheConsoleOnce(
+  browser: Browser,
   action: string,
   answer: Record<string, string>,
-): Promise<void> {
+  field: string,
+): Promise<string | null> {
   const asked = await toTheConsole(browser, createPkce("S256"), {
     kc_action: action,
   });
-  const field = Object.keys(answer)[0] ?? "";
   const form =
     asked.at === "a page"
       ? formsOn(asked.page).find((each) => field in each.fields)
@@ -463,25 +480,79 @@ async function consoleAction(
   const page: Page = { url: response.url, html: await response.text() };
   // Asked for the same thing twice is the Broker refusing, whatever it then
   // says about why: the field it wanted is still on the page it sent back.
-  if (!formsOn(page).some((each) => field in each.fields)) return;
-  const said = readableTextOf(page.html);
-  const withheld = WITHHOLDING_SENTENCE.exec(said);
-  if (withheld) {
-    throw new Error(
-      [
-        `The Broker sent no confirmation mail for ${action}, and gives`,
-        `${withheld[1]} seconds to wait before it will send one.`,
-        "Nothing here is broken, and no mail is on its way: a Person who was",
-        "mailed recently is mailed again only once that has run down. Wait,",
-        "or `pnpm broker:reset`.",
-        "docs/notes/2026-11-24-keycloak-withholds-a-second-confirmation-mail.md",
-      ].join("\n"),
-    );
-  }
-  throw new Error(
+  if (!formsOn(page).some((each) => field in each.fields)) return null;
+  return readableTextOf(page.html);
+}
+
+/**
+ * Waits the seconds a withheld mail named, saying so as it starts: silence
+ * through a wait this long reads as a hang.
+ *
+ * One second more than the Broker counted, because it counts whole seconds
+ * from a moment this process never saw — asking again as the last of them
+ * elapses is refused again.
+ */
+async function waitOutWithholding(
+  action: string,
+  seconds: number,
+): Promise<void> {
+  process.stdout.write(
+    `\nThe Broker mailed this Person recently, so it is withholding ` +
+      `${action}'s confirmation mail for another ${seconds} seconds. ` +
+      `Waiting those out and a second more, then asking once more.\n`,
+  );
+  await new Promise((resolve) => setTimeout(resolve, (seconds + 1) * 1_000));
+}
+
+/** The Broker withholding still, after the wait it asked for. */
+const stillWithholding = (action: string, seconds: number) =>
+  new Error(
+    [
+      `The Broker sent no confirmation mail for ${action}, and gives`,
+      `${seconds} seconds to wait before it will send one.`,
+      "Nothing here is broken, and no mail is on its way: a Person who was",
+      "mailed recently is mailed again only once that has run down. Wait,",
+      "or `pnpm broker:reset`.",
+      "docs/notes/2026-11-24-keycloak-withholds-a-second-confirmation-mail.md",
+    ].join("\n"),
+  );
+
+/** A refusal that is not the cooldown, in the page's own words. */
+const refusedAgain = (action: string, field: string, said: string) =>
+  new Error(
     `The console's ${action} was refused and asked for a ${field} again.\n` +
       `Says: ${said}`,
   );
+
+/**
+ * Carries out one of the console's actions, waiting a withheld confirmation
+ * mail out rather than failing on it.
+ *
+ * The cooldown counts the Person, so a case that exists to be the same Person
+ * every run meets it whenever two runs fall within half a minute of each
+ * other — which `fileParallelism: false` makes the suite's own duration. That
+ * is `issue #224`, and waiting is what it decided.
+ *
+ * Asking twice is the whole of the patience. A cooldown outliving the seconds
+ * it named is not two runs falling too close together.
+ */
+async function consoleAction(
+  { browser }: InTheConsole,
+  action: string,
+  answer: Record<string, string>,
+): Promise<void> {
+  const field = Object.keys(answer)[0] ?? "";
+  const refusal = await askTheConsoleOnce(browser, action, answer, field);
+  if (refusal === null) return;
+  const seconds = secondsWithheld(refusal);
+  if (seconds === null) throw refusedAgain(action, field, refusal);
+
+  await waitOutWithholding(action, seconds);
+  const second = await askTheConsoleOnce(browser, action, answer, field);
+  if (second === null) return;
+  const stillHeld = secondsWithheld(second);
+  if (stillHeld !== null) throw stillWithholding(action, stillHeld);
+  throw refusedAgain(action, field, second);
 }
 
 /** Asks for a new address. The Broker takes it and mails it, which is not yet
@@ -568,49 +639,54 @@ describe("changing the address in the Account Console", () => {
     expect(withOld.outcome).toBe("refused-in-the-browser");
   });
 
-  it("keeps every Identity joined to the Person once the new address is confirmed", async () => {
-    // One Person holding two Identities, joined by their verified address. On
-    // a Broker that has run this before, both come back by their link instead,
-    // to the same Person, whatever address they hold by now.
-    //
-    // Being the same Person every run has a cost: the Broker will not mail
-    // one twice in quick succession, so a run starting soon after the last is
-    // refused at `askToChangeAddress`, which says so and says how long.
-    const first = await authenticate(
-      CONFIDENTIAL_CLIENT,
-      arriving(AFFIRMING_SOURCE_A, "renamed-verified"),
-    );
-    const second = await authenticate(
-      CONFIDENTIAL_CLIENT,
-      arriving(AFFIRMING_SOURCE_B, "renamed-verified"),
-    );
-    expect(second.claims.sub, "the two Identities were never joined").toBe(
-      first.claims.sub,
-    );
+  // The only case here that is the same Person every run, so the only one
+  // `askToChangeAddress` can find the confirmation mail withheld from. The
+  // global timeout is shorter than the cooldown this case now waits out, so
+  // this case alone carries one of its own, with room for the wait, the
+  // second ask, and the four authorizations around them.
+  it(
+    "keeps every Identity joined to the Person once the new address is confirmed",
+    { timeout: 90_000 },
+    async () => {
+      // One Person holding two Identities, joined by their verified address. On
+      // a Broker that has run this before, both come back by their link instead,
+      // to the same Person, whatever address they hold by now.
+      const first = await authenticate(
+        CONFIDENTIAL_CLIENT,
+        arriving(AFFIRMING_SOURCE_A, "renamed-verified"),
+      );
+      const second = await authenticate(
+        CONFIDENTIAL_CLIENT,
+        arriving(AFFIRMING_SOURCE_B, "renamed-verified"),
+      );
+      expect(second.claims.sub, "the two Identities were never joined").toBe(
+        first.claims.sub,
+      );
 
-    const browser = new Browser();
-    const { accessToken } = await authenticate(ACCOUNT_CONSOLE, {
-      ...arriving(AFFIRMING_SOURCE_A, "renamed-verified"),
-      browser,
-    });
-    const newAddress = freshAddress();
-    await askToChangeAddress({ browser, accessToken }, newAddress);
-    await new Browser().get(await linkMailedTo(newAddress));
+      const browser = new Browser();
+      const { accessToken } = await authenticate(ACCOUNT_CONSOLE, {
+        ...arriving(AFFIRMING_SOURCE_A, "renamed-verified"),
+        browser,
+      });
+      const newAddress = freshAddress();
+      await askToChangeAddress({ browser, accessToken }, newAddress);
+      await new Browser().get(await linkMailedTo(newAddress));
 
-    const throughA = await authenticate(
-      CONFIDENTIAL_CLIENT,
-      arriving(AFFIRMING_SOURCE_A, "renamed-verified"),
-    );
-    const throughB = await authenticate(
-      CONFIDENTIAL_CLIENT,
-      arriving(AFFIRMING_SOURCE_B, "renamed-verified"),
-    );
-    expect(throughA.claims.sub).toBe(first.claims.sub);
-    expect(throughB.claims.sub).toBe(first.claims.sub);
-    // Both arrivals said renamed@mock.test. A source that writes its address
-    // back on every sign-in, `syncMode: FORCE`, would have undone the change.
-    expect(await addressShownInTheConsole(accessToken)).toBe(newAddress);
-  });
+      const throughA = await authenticate(
+        CONFIDENTIAL_CLIENT,
+        arriving(AFFIRMING_SOURCE_A, "renamed-verified"),
+      );
+      const throughB = await authenticate(
+        CONFIDENTIAL_CLIENT,
+        arriving(AFFIRMING_SOURCE_B, "renamed-verified"),
+      );
+      expect(throughA.claims.sub).toBe(first.claims.sub);
+      expect(throughB.claims.sub).toBe(first.claims.sub);
+      // Both arrivals said renamed@mock.test. A source that writes its address
+      // back on every sign-in, `syncMode: FORCE`, would have undone the change.
+      expect(await addressShownInTheConsole(accessToken)).toBe(newAddress);
+    },
+  );
 });
 
 describe("changing the password in the Account Console", () => {
