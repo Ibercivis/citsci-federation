@@ -22,9 +22,10 @@ A **comment on GitHub** is a conversation: on an issue, on a pull request, a rep
 language is its author's, and this team talks in Spanish. Nothing there is translated into English,
 by a person or by an agent.
 
-A **comment in the code** is not one of those, and stays English. It is read with the code it sits
-in, by the same people, and a Spanish line in the middle of a file whose identifiers and prose are
-English is the translation seam this decision exists to avoid.
+A **comment in the code of this repository** is not one of those, and stays English. It is read
+with the code it sits in, by the same people, and a Spanish line in the middle of a file whose
+identifiers and prose are English is the translation seam this decision exists to avoid. A file in
+somebody else's repository is a different case, in Consequences below.
 
 The record is what holds. When a comment settles something, the conclusion moves into the body, the
 ADR or the spec that owns it, **in English**. That is where the accountability above is owed, and
@@ -50,6 +51,13 @@ readable by the people in it.
 
 The comment threads written before this are not wrong in retrospect, and nobody goes back over
 them. What was wrong was the wording, which never distinguished a body from the thread on it.
+
+The reasoning above does not reach a comment in the code of an **external application repository**.
+It holds where the rest of the file is English already; there the surrounding prose is the
+application's, so a Spanish comment sits in no seam of ours and translating it closes nothing. What
+it does create is work for a maintainer who did not ask for the diff — the cost to the application,
+which is the third criterion in `docs/agents/brokered-app-integration.md`. The rule that follows
+from this is in `docs/agents/external-repos.md`.
 
 The Veridas consultation (`docs/notes/veridas-technical-questions.md`) was sent in Spanish before
 this decision. It is kept as the English translation of what was sent, with a note saying so: the

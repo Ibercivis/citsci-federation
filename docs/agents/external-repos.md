@@ -77,6 +77,25 @@ still has to understand what the file does.
 
 This binds the pull request body and the replies to review comments exactly as it binds the code.
 
+## Comments keep the language they were written in
+
+**A comment already in the file stays as it is**, Spanish included, and so does a string the
+application prints. This repository translates the Spanish it finds in a file it is already editing
+(ADR-0008); that rule stops at this repository's edge. A comment **we** add is English, like the
+rest of an integration — but a string the application will show somebody is in the language the
+application speaks to them in, which is not a comment and not ours to choose.
+
+Translating costs the maintainer a review of a diff that changes nothing a reader of the code can
+act on, and that cost is the third criterion in
+[`brokered-app-integration.md`](brokered-app-integration.md). On
+[OpenRed#6](https://github.com/Ibercivis/OpenRed/pull/6) it reached the comments of four modules
+the branch had to touch anyway. The maintainer raised it twice — the churn, and separately the two
+`print()` strings it rewrote — and the translations were
+[reverted](https://github.com/Ibercivis/OpenRed/pull/6#issuecomment-7308861360).
+
+A maintainer asking for English in their own files lifts this. It is their call, in their
+repository.
+
 ## Our issues close by hand
 
 A pull request in an application repository says what becomes of the issue of ours it serves, in
@@ -179,6 +198,8 @@ moves `HEAD` out from under anyone who is on `federation`.
   goes once, and this prints the paragraphs that went twice. Same contract — nothing, or every pair
   read and kept. It reads the diff alone unless given more; `--help` says how.
   `docs/notes/2026-11-20-repeated-prose.md` says what it can and cannot see.
+- No hunk in the diff translates a comment that was already in the file. See **Comments keep the
+  language they were written in**.
 - `git log --oneline origin/main..<topic>` shows only our work, so the branch is still a
   descendant of `main` and nothing unrelated rode in. This now holds in every repository, OpenRed
   included: before 12 November 2026 the base of that range there was
