@@ -122,8 +122,9 @@ Streams 2.0 before it writes AS2.
 Two properties of it are counter-intuitive, and both are read straight off the spec. It requires no
 fields at all — "All properties are optional (including the `id` and `type`)" (Core §4.1) — so any
 required-field discipline has to come from a profile layered on top. And it carries no access
-control: `to`, `cc` and `audience` record the creator's intent, the only obligations it imposes
-fall on `bto`/`bcc`, where an intermediary "MUST remove those values prior to redistributing the
-object", and beyond those it "leaves it up to implementations to determine how the audience
-targeting information is used" (Vocabulary §5.1).
+control: `to`, `cc` and `audience` record the creator's intent, and every obligation it places on
+audience targeting falls on `bto`/`bcc` — an intermediary "MUST remove those values prior to
+redistributing the object", and systems "MUST NOT disclose that fact to any other party". Beyond
+those it "leaves it up to implementations to determine how the audience targeting information is
+used" (Vocabulary §5.1).
 _Avoid_: a bare AS2 on first use, Activity Streams without its version (1.0 is a different format)
