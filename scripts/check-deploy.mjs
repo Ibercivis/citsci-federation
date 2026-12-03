@@ -42,6 +42,16 @@ for (const [name, service] of services) {
   }
 }
 
+// While PostgreSQL creates its data it runs a temporary server that answers on
+// the socket only. A check made there passes too early, and Django's runserver
+// stays up, dead, after the refused connection.
+for (const [name, service] of services) {
+  const test = service.healthcheck?.test?.join(" ") ?? "";
+  if (test.includes("pg_isready") && !test.includes("-h 127.0.0.1")) {
+    problems.push(`${name} is checked on its socket, not over TCP`);
+  }
+}
+
 // Public on purpose, or filler that reaches nothing.
 const notSecret = /^(VITE_|CLIENT_API_KEY_|NASA_API_KEY$|AWS_)/;
 for (const [name, service] of services) {

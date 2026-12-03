@@ -208,7 +208,7 @@ services:
     volumes:
       - lostatnight-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U gdalface -d gdalface"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U gdalface -d gdalface"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -295,7 +295,7 @@ services:
     volumes:
       - geonity-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U citsci -d citsci"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U citsci -d citsci"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -464,7 +464,8 @@ services:
     volumes:
       - openred-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U openred_user -d openred_db"]
+      test:
+        ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U openred_user -d openred_db"]
       interval: 5s
       timeout: 5s
       retries: 20
