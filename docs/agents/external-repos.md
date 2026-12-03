@@ -123,8 +123,27 @@ merged. The second, if the volume ever argues for it.
 
 ## Where `federation` is cut from
 
-`main`'s latest commit, in **every** repository. There is no exception left; there was one until
-12 November 2026, and the paragraph below is why it went away rather than being granted.
+`main`'s latest commit, in every repository but one. OpenRed had the other exception until
+12 November 2026, and the paragraph below is why that one went away rather than being granted.
+
+### The Observatorio is cut from `spanish-platform`
+
+`Ibercivis/refactored_platform` serves ciencia-ciudadana.es from **`spanish-platform`**, and its
+`main` is not a stale trunk that could be re-pointed the way OpenRed's was: `main` is a **second
+live deployment** (EU/ECSA) with 409 commits of its own. Re-pointing it would relabel a running
+service as something it is not. So `federation` is cut from `spanish-platform`, and the two
+deployments stay on their own lines — including their migration histories, which differ, and their
+`.gitignore`, which differs because of it.
+
+The evidence is in
+[`docs/notes/2026-12-01-the-observatorio-runs-spanish-platform-and-commits-no-migrations.md`](../notes/2026-12-01-the-observatorio-runs-spanish-platform-and-commits-no-migrations.md):
+five independent sources for the branch, the cleanest being an OpenAPI document the live site serves
+whose title exists nowhere on `main`.
+
+Cutting from a branch written **on the server** needs one reading the other repositories do not.
+That checkout commits locally and pushes afterwards, so its tip can lag what runs: on 1 December
+2026 the deployed `HEAD` was a commit GitHub answered `422` for. Compare `HEAD` with the branch tip
+before cutting, and if they differ, the gap is the maintainer's to push — not ours to close.
 
 ### OpenRed's `main` was re-pointed, once
 
