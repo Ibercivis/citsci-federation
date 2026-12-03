@@ -18,22 +18,24 @@ through either**: every client table is empty and no signing key was ever genera
 the JWKS is an empty set. Measured, not inferred. Nothing in the `Ibercivis` org names it as an
 issuer, and there is no question left for anybody here.
 
-**But the branch is not what production runs.** The deployed checkout is **one commit ahead of the
-branch tip on GitHub, and that commit is not on GitHub at all**, alongside uncommitted edits to six
-tracked files. So a `federation` cut from `spanish-platform` does not reproduce the running service,
-and the first acceptance criterion needs an answer from a person after all. This is the one thing
-the research pass could not have found by reading GitHub.
+**On 1 December the branch was not what production ran.** The deployed checkout was **one commit
+ahead of the branch tip on GitHub, and that commit was not on GitHub at all**, alongside
+uncommitted edits to six tracked files — the one thing the research pass could not have found by
+reading GitHub. The maintainer pushed all of it on 3 December 2026, so `federation` is cut from the
+tip after all: `f530d688`. The measurement is kept because it says how this branch is written —
+committed on the server, pushed later or not at all — which will happen again.
 
 Walking the acceptance criteria against the source turned up two facts that cost more than either
 checkbox. **The branch commits no migration files** — `.gitignore` has excluded them since April
 2025 — so from a clean checkout `manage.py migrate` creates no application table and the whole test
 suite errors on the first query. And **the pinned `social-auth-core==4.5.4` has no PKCE on its
-generic OpenID Connect backend**, while every client in `broker/realm/base.json` enforces S256. Two
-of the integration's deliverables — a local environment, and the CI workflow — are blocked on the
-first; the second is why this integration is not "mostly configuration".
+generic OpenID Connect backend**, while every client in `broker/realm/base.json` enforces S256. A
+local environment and the CI workflow both wait on the first, which is why the maintainer's leave to
+commit the migration files was the answer that mattered; the second is why this integration is not
+"mostly configuration".
 
-**Read on only if** you are starting `issue #243`, cutting its `federation` branch, writing the
-`needs-info` reply on it, or costing a `python-social-auth` application against this Broker.
+**Read on only if** you are starting `issue #243`, cutting its `federation` branch, committing those
+migration files, or costing a `python-social-auth` application against this Broker.
 
 ## 1. Which branch the service runs — ANSWERED FROM EVIDENCE
 
@@ -72,7 +74,7 @@ trunk — which is what makes this different from OpenRed, where `main` could si
 `docs/private/` records the same branch for this service in its inventory, independently, and that
 record is where the host details stay.
 
-### The deployed tree has diverged from the branch — measured on the host
+### The deployed tree had diverged from the branch — measured on the host
 
 Read-only, 1 December 2026, in the service's checkout:
 
@@ -91,11 +93,14 @@ The host's last `fetch` was 3 October, while its remote-tracking ref holds a 30 
 the ref moved on a push, so the branch is written from the server, which is how a commit comes to
 live there and nowhere else.
 
-**This changes the first acceptance criterion.** Cutting `federation` from `spanish-platform` on
-GitHub builds something the Observatorio does not run, which is the exact failure that criterion
-exists to prevent. Either the commit and the working tree are pushed first, or `federation` is cut
-and the difference is recorded. Both are the maintainer's to decide, and neither is ours to do: the
-unpushed work is theirs, and pushing it would be a write.
+**Asked, and closed at the source.** Cutting `federation` from the GitHub tip would have built
+something the Observatorio does not run, which is the exact failure the first acceptance criterion
+exists to prevent. Pushing was the maintainer's to do and they did it on 3 December 2026:
+`f530d688` carries `2f9f9aa6`, the six modified files and three of the four untracked paths, and
+`docs/difusion/` is deliberately left out as mail sent by hand. What survives the fix is the
+mechanism — this branch is committed on the server and pushed afterwards, so its tip can lag what
+runs. Check `HEAD` against the tip before cutting from it, here and on any host written the same
+way.
 
 The host-side detail — paths, the file names, the last-fetch date — stays in `docs/private/`.
 
@@ -306,54 +311,27 @@ This blocks four of `issue #243`'s criteria: the local environment, the `LOCAL-D
 seed in `scripts/apps-up.sh`, and the GitHub Actions workflow. It is the only item on this list
 that cannot be settled by reading or by our own code.
 
-### NEEDS A HUMAN
+### WHAT NEEDED A HUMAN, AND WHAT CAME BACK
 
-Three items, and only three.
+Asked on 3 December 2026 and answered the same day. `issue #243` carries the answers; this note
+keeps the measurements behind them.
 
-1. **The migration files.** Getting them into the repository is a change to the application's own
-   history, on a branch that is theirs. Whether they land on `spanish-platform` or only on
-   `federation` is the maintainer's call, and the answer decides whether a local environment is
-   possible at all.
-2. **The pin, if the mixin route is rejected.** Raising `social-auth-core` past 5.0.0 is ADR-0017's
-   first kind of pin: the application's. We can write the five-line subclass instead without asking;
-   we cannot raise the pin without asking.
-3. **Who hand-checks the registration closure**, per ADR-0007 and
-   `docs/agents/brokered-app-integration.md`. Nothing in any repository names that person.
-
-Both of the read-only readings this note once left open have been taken, and they did not land the
-same way. The client counts closed section 2 with nothing left to ask. The `rev-parse` opened a
-fourth item, which belongs with the three above:
-
-4. **The unpushed commit and the dirty working tree on the deployed host.** Production runs code
-   that is on no remote. Before `federation` is cut, that work is pushed — or the integration
-   records what it leaves behind. The maintainer's call, and the push is theirs to make, not ours.
+1. **The migration files.** Granted, **on `spanish-platform` itself**, not only on `federation` —
+   the maintainer's words. They come from the deployed checkout, which holds the only copy of the
+   history `django_migrations` records in production; `makemigrations` would invent a different one.
+   The `.gitignore` rule is lifted on that branch alone, so `main`'s second live deployment keeps
+   its own.
+2. **The pin stays where it is.** The subclass over `BaseOAuth2PKCE`, which `4.5.4` already ships,
+   was never the maintainer's to approve and needed no asking — ADR-0017 only reserves raising the
+   pin, which nothing here needs.
+3. **Who hand-checks the registration closure** is still unnamed, and is due when the integration
+   lands rather than before it starts.
+4. **The unpushed commit was pushed.** The branch tip `f530d688` carries `2f9f9aa6`, the six
+   modified files and three of the four untracked paths; `docs/difusion/` stays off the branch by
+   the maintainer's decision, being mailing lists sent by hand. `federation` is therefore cut from
+   the branch tip, and section 1's measurement is what the deployed host held before that push.
 
 `docs/migration/observatorio.md` can be written from this note: the populations are legible from
 the code — a local password, a Google account, a verified address on the profile — and the
 `authtools` user model keys an account on its email. Any count behind that stays in `docs/private/`
 (`docs/agents/migration-requirements.md`).
-
-## The questions for the thread
-
-For the "Open before it starts" section of `issue #243`. The first two checkboxes do not need
-asking; replace them with the answers above. These three are what is left, each with the person who
-can answer it.
-
-1. **The migrations are not committed on `spanish-platform`**, by a `.gitignore` rule dating from
-   April 2025: a clean checkout builds no database and runs no test. May we commit the branch's
-   migration files? On `spanish-platform` itself, or only on `federation`? *The Observatorio's
-   maintainer — it is their branch and their production migration history.*
-2. **`social-auth-core==4.5.4` sends no PKCE**, and every Broker client requires S256. We can add a
-   five-line backend subclass that mixes in the library's own `BaseOAuth2PKCE`, or the pin can move
-   to 5.0.0 or later, where the generic backend does it natively. Which? *The Observatorio's
-   maintainer — ADR-0017 leaves an application's pin to the application.*
-3. **Who checks by hand that registration is closed** once the integration lands — the `/signup/`
-   form and `POST /api/auth/users/` both? *Whoever is accountable for the service.*
-
-4. **The deployed checkout is one commit ahead of `spanish-platform`, and that commit is not on
-   GitHub**, with six tracked files modified on top of it. Can that work be pushed before
-   `federation` is cut? *The Observatorio's maintainer — it is their commit, and pushing it is a
-   write to their branch.*
-
-The question this section used to hold as conditional — who operates a registered provider client —
-is **withdrawn**: the counts are zero, so there is nobody to ask about.
