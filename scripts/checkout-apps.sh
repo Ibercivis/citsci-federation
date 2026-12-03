@@ -35,6 +35,31 @@ openred-react|https://github.com/Ibercivis/openred-react.git
 
 BRANCH=federation
 
+# `--list` prints the folders and checks out nothing, for a caller that has to
+# say something about each one. deploy/deploy.sh reads it to assert every
+# application is at `origin/federation`.
+#
+# It lives here, and not as a `sed` over APPS above from the caller, because any
+# reformatting of that list — an indent, a comment between the lines, a remote
+# that is not `https:` — empties such a parse without failing, and the guard it
+# feeds then checks nothing. An argument this script does not know is refused
+# for the same reason: dropping `--list` has to break loudly rather than fall
+# through to cloning.
+case "${1-}" in
+  --list)
+    echo "$APPS" | while IFS='|' read -r folder _; do
+      [ -n "$folder" ] || continue
+      printf '%s\n' "$folder"
+    done
+    exit 0
+    ;;
+  '') ;;
+  *)
+    echo "usage: checkout-apps.sh [--list]" >&2
+    exit 2
+    ;;
+esac
+
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 mkdir -p "$root/apps"
 

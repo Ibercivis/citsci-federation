@@ -4,10 +4,17 @@
 #
 #     a2enmod proxy proxy_http proxy_wstunnel headers ssl
 #     a2ensite <this file> && systemctl reload apache2
-#     certbot --apache
+#     certbot --apache --redirect
 #
-# Certbot turns this into the HTTPS virtual host and adds the redirect from
-# HTTP. Check afterwards that the lines below are in the HTTPS one.
+# Certbot copies this into the HTTPS virtual host and turns this one into the
+# redirect. `--redirect` is not optional: certbot's own prompt offers no
+# redirect, and that leaves this virtual host proxying the composition over
+# plain HTTP while the X-Forwarded-Proto below tells every application the
+# request arrived over HTTPS. Secure cookies would then be set and sent in
+# clear.
+#
+# Check afterwards that the lines below are in the HTTPS virtual host, and that
+# this one proxies nothing.
 
 <VirtualHost *:80>
     ServerName broker.staging.example.org
