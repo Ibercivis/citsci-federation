@@ -54,6 +54,34 @@ merged with no reply, so all three stand as it proposed them. A pull request aga
 merged like any other. An answer that matters is obtained before the merge — the body is where it
 gets recorded, not where it gets asked.
 
+## Reversibility is the line
+
+These applications are in production and are not ours. Every change we make to one is held to a
+single standard: **it is one revert away from gone.** That is what the `federation` branch buys, and
+these are the acts that spend it.
+
+- **Never force-push, rebase or reset a branch of theirs.** `federation` included, once anybody else
+  has pulled it. Their history is not ours to rewrite, and a rewrite is the one thing a revert
+  cannot undo.
+- **Never let a write end the only copy of something.** Before committing something that exists in
+  one place, copy it out and verify the copy. `issue #243`'s 373 migration files were taken off the
+  server and checked by sha256, all 373, before one of them was committed — because a deploy pull
+  overwrites an *ignored* file silently, so a commit that differed by a byte would have destroyed
+  the only record of the history that production's `django_migrations` holds.
+- **A human merges**, there as here (ADR-0014). Green checks are the precondition, never the
+  verdict.
+- **A write to a production database stays under CLAUDE.md's rule**: the user authorises each one,
+  in the turn, in so many words. Nothing about working in an application's repository reaches its
+  data.
+- **A pull request against the branch production follows still argues that it fixes a defect**, per
+  the section above.
+
+The maintainer of these applications has given this project standing trust with their repositories.
+What that trust asks of us is not a smaller change set but a better record: the pull request body
+says what we did and why, in time for whoever merges to disagree with it. A question they have to
+answer before we can start is a worse way to use the same trust — `OpenRed#3` merged with three
+judgement calls unanswered, and recording them was what made that safe.
+
 ## Vocabulary: the application's words, never ours
 
 **Everything we add to an external repository is named and explained in that application's own
