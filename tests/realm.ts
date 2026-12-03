@@ -24,6 +24,7 @@ import { configured } from "./broker.ts";
 /** The parts of the realm the readers below look at. */
 interface ImportedRealm {
   identityProviders?: ReadonlyArray<RealmProvider>;
+  clients?: ReadonlyArray<Partial<DeclaredClient>>;
 }
 
 /** One `identityProviders` entry, as the realm holds it. */
@@ -121,6 +122,10 @@ export interface DeclaredClient {
   clientId: string;
   name: string;
   description: string;
+  /** Where Keycloak's own pages send a Person back to the application
+   *  (`issue #257`). Not a redirect target: it is read by those pages and by
+   *  nothing that decides where a code may be sent. */
+  baseUrl: string;
   redirectUris: ReadonlyArray<string>;
 }
 
@@ -133,7 +138,7 @@ export type Layer = "base" | "testing";
  * into the client it is registered as.
  *
  * Derived rather than read off the layer file, because the base declares a
- * Brokered App as four values and `derive.ts` writes the client. A case that
+ * Brokered App as five values and `derive.ts` writes the client. A case that
  * read the file would see no clients there at all, and the ones it is about
  * would go unchecked in silence.
  *
@@ -152,8 +157,56 @@ export function declaredClients(layer: Layer): ReadonlyArray<DeclaredClient> {
     clientId: client.clientId ?? "",
     name: client.name ?? "",
     description: client.description ?? "",
+    baseUrl: client.baseUrl ?? "",
     redirectUris: client.redirectUris ?? [],
   }));
+}
+
+/**
+ * Every client this Broker was built with, in declaration order.
+ *
+ * A different question from `declaredClients` above, which answers what one
+ * layer declares whatever the mode is. This one answers what the Broker a case
+ * is driving actually holds, so a case that walks it is asking for clients it
+ * can reach: a testing-layer stand-in is not in a `production` Broker, and
+ * walking one there would ask about a client it has never heard of.
+ *
+ * Which layers a mode is built from stays `derive.ts`'s to know, which is why
+ * this reads the derived realm rather than composing the layers itself.
+ *
+ * The stand-ins come back beside the applications. What a client is a stand-in
+ * for is `tests/clients.ts`'s business, not this reader's.
+ *
+ * Substituted, because a Brokered App's client is declared as references and a
+ * case driving one asks the Broker for it by the id it was imported under, at
+ * the address it was imported with. Raw, the id names a client the Broker has
+ * never heard of and the address is not a URL at all.
+ */
+export function registeredClients(): ReadonlyArray<DeclaredClient> {
+  return (realm.clients ?? []).map((client) => {
+    const clientId = client.clientId ?? "";
+    if (!client.redirectUris?.length) {
+      throw new Error(
+        `The realm gives ${clientId} no redirect URI, so nothing it asks for ` +
+          "can be granted. Either the client lost it, or Keycloak moved where " +
+          "it lives.",
+      );
+    }
+    if (!client.baseUrl) {
+      throw new Error(
+        `The realm gives ${clientId} no base address, so Keycloak's own pages ` +
+          "have nowhere to send a Person back to (`issue #257`). Either the " +
+          "client lost it, or Keycloak moved where it lives.",
+      );
+    }
+    return {
+      clientId: asImported(clientId),
+      name: client.name ?? "",
+      description: client.description ?? "",
+      baseUrl: asImported(client.baseUrl),
+      redirectUris: client.redirectUris.map(asImported),
+    };
+  });
 }
 
 /**

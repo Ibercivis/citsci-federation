@@ -66,8 +66,10 @@ export const MISCONFIGURED_CLIENT: Client = {
   redirectUri: "http://localhost:3001/auth/callback",
 };
 
-/** Every client the realm registers, for the refusals that must hold whatever
- *  a client's own settings say. */
+/** The three clients the testing layer registers, for the refusals that must
+ *  hold whatever a client's own settings say. Every client the realm
+ *  registers, the Brokered Apps' among them, is `registeredClients()` in
+ *  `realm.ts`. */
 export const EVERY_REGISTERED_CLIENT: ReadonlyArray<[string, Client]> = [
   ...CLIENT_TYPES,
   ["misconfigured", MISCONFIGURED_CLIENT],

@@ -37,8 +37,8 @@ describe("an alias the realm declares no Identity Source under", () => {
  *
  * Read as imported, because a `${NAME}` is substituted before Keycloak sees it.
  * And read from the derived realm rather than from the layer files, because a
- * Brokered App's client is declared as four values and assembled by
- * `derive.ts`: its description is one of the four, and the one that has
+ * Brokered App's client is declared as five values and assembled by
+ * `derive.ts`: its description is one of the five, and the one that has
  * already been too long once.
  */
 

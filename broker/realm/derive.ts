@@ -13,7 +13,7 @@
  * `user-profile.json` becomes the realm's user profile. In `testing`, the Mock
  * Identity Source's issuer is written into the layer here, so the build fails
  * without it rather than importing endpoints with nothing in front of them.
- * Each Brokered App the base declares becomes a client here, from the four
+ * Each Brokered App the base declares becomes a client here, from the five
  * values that differ between them. What comes out is never written into this
  * repository, so there is nothing to edit by hand. `broker/README.md` says
  * which layer an addition belongs in.
@@ -102,6 +102,12 @@ interface BrokeredApp {
    *  Composition (ADR-0019), which is a different sentence and not this one
    *  with another repository in it. */
   description: string;
+  /** Where Keycloak's own pages send a Person back to the application, and
+   *  the only place they look for it (`issue #257`). Verbatim for the same
+   *  reason as the URIs below: LostAtNight is served at its own address where
+   *  the other three have a web app in front of the API, so the name of the
+   *  variable does not follow from the prefix. */
+  baseUrl: string;
   /** Verbatim, never composed. LostAtNight's is a wildcard namespace under
    *  its own address where the other three are one callback page under a web
    *  app's, so neither the path nor the name of the variable follows from the
@@ -132,6 +138,7 @@ function brokeredAppClient({
   prefix,
   name,
   description,
+  baseUrl,
   redirectUris,
 }: BrokeredApp): Realm {
   const clientId = `\${${prefix}_CLIENT_ID}`;
@@ -147,6 +154,7 @@ function brokeredAppClient({
     directAccessGrantsEnabled: false,
     serviceAccountsEnabled: false,
     consentRequired: true,
+    baseUrl,
     redirectUris: [...redirectUris],
     webOrigins: [],
     attributes: { "pkce.code.challenge.method": "S256" },
@@ -188,9 +196,9 @@ const PREFIX = /^[A-Z][A-Z0-9_]*$/;
  * would be the same string with no variable behind it anywhere.
  */
 function brokeredApp(entry: unknown, at: number): BrokeredApp {
-  const { prefix, name, description, redirectUris } = (entry ??
+  const { prefix, name, description, baseUrl, redirectUris } = (entry ??
     {}) as Partial<BrokeredApp>;
-  const wrong = Object.entries({ prefix, name, description })
+  const wrong = Object.entries({ prefix, name, description, baseUrl })
     .filter(([, value]) => typeof value !== "string" || value === "")
     .map(([field]) => `no ${field}`);
   if (
@@ -206,10 +214,10 @@ function brokeredApp(entry: unknown, at: number): BrokeredApp {
   if (wrong.length > 0) {
     throw new Error(
       `The Brokered App the base declares at ${BROKERED_APPS}[${at}] has ${wrong.join(", ")}. ` +
-        "A Brokered App declares a prefix, a name, a description and at least one redirect URI, and derive.ts writes the rest of its client.",
+        "A Brokered App declares a prefix, a name, a description, a base URL and at least one redirect URI, and derive.ts writes the rest of its client.",
     );
   }
-  return { prefix, name, description, redirectUris } as BrokeredApp;
+  return { prefix, name, description, baseUrl, redirectUris } as BrokeredApp;
 }
 
 /**
@@ -231,7 +239,7 @@ export function expandBrokeredApps(layer: Realm): Realm {
   if (entries === undefined) return { ...layer };
   if (!Array.isArray(entries)) {
     throw new Error(
-      `"${BROKERED_APPS}" is not a list of Brokered Apps. Each entry declares one application's prefix, name, description and redirect URIs.`,
+      `"${BROKERED_APPS}" is not a list of Brokered Apps. Each entry declares one application's prefix, name, description, base URL and redirect URIs.`,
     );
   }
   const expanded = { ...layer };
