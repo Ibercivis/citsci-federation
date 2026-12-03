@@ -32,7 +32,7 @@ import testing from "../broker/realm/testing.json" with { type: "json" };
  * file learns how to look for it.
  *
  * Each layer's clients come from `tests/realm.ts` instead, which derives them:
- * the base declares a Brokered App as four values and `derive.ts` writes the
+ * the base declares a Brokered App as five values and `derive.ts` writes the
  * client. Read off the layer file, the base would hold no `clients` at all and
  * `runIf` below would skip every one of these cases in silence — leaving the
  * `production` run, the only one that shows a real deployment knows its

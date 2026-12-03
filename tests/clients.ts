@@ -68,7 +68,7 @@ export const MISCONFIGURED_CLIENT: Client = {
 
 /** The three clients the testing layer registers, for the refusals that must
  *  hold whatever a client's own settings say. Every client the realm
- *  registers, the Brokered Apps' among them, is `declaredClients()` in
+ *  registers, the Brokered Apps' among them, is `registeredClients()` in
  *  `realm.ts`. */
 export const EVERY_REGISTERED_CLIENT: ReadonlyArray<[string, Client]> = [
   ...CLIENT_TYPES,
