@@ -50,7 +50,8 @@ marker, because it returns lines rather than the file.
   address, because the realm reads the username off it, so the address is taken off the Person in the
   request that created them and removed from the brokered context as well. Open it before touching
   the create path of the first broker login flow, or before assuming a Person's address was affirmed
-  by somebody — `issue #148` is why that assumption is not available yet.
+  by somebody — what holds is the narrower sentence ADR-0004 states, about an address on a token,
+  because a registration nobody confirmed holds one until somebody who affirms it arrives.
 - **PostGIS 18 over an older cluster** (`2026-11-21-postgis-18-needs-a-wiped-volume.md`) — an 18
   image adopts nothing a 16 left behind, whichever way the volume is mounted, so promoting a major
   is paid for in the data. ADR-0017 settled Geonity's version by leaving it to Geonity. Open the
@@ -146,11 +147,13 @@ marker, because it returns lines rather than the file.
   all four places, and every path at an address nobody affirmed stopped before a code was issued. The
   **refresh grant** does emit `false`, because no required action stands in front of it — so an
   application-side check at sign-in covers a case no flow can produce and misses the one path that
-  can. The Person's own `UPDATE_EMAIL` does not flip the flag; an administrator's write does, and
-  `issue #148`'s own fix would. It also measured where answering #148's mail leaves the genuine
-  holder: on an `UPDATE_PASSWORD` inherited from the abandoned registration. `issue #119` is decided
-  on this and ADR-0004 carries the rule; open the note before costing `issue #255`, before costing
-  #148's fix, or before anything reads `email_verified` per request.
+  can. The Person's own `UPDATE_EMAIL` does not flip the flag; an administrator's write does, and so
+  does the join path freeing an address off the Person who held it. It also measured what an
+  abandoned registration's mail leaves the genuine holder holding: an `UPDATE_PASSWORD` for an
+  account somebody else started, which `issue #148` closed for an arrival its own source affirmed
+  and ADR-0004 records as open for one the Broker has to mail. `issue #119` is decided on this and
+  ADR-0004 carries the rule; open the note before costing `issue #255`, or before anything reads
+  `email_verified` per request.
 - **What `issue #243` was blocked on**
   (`2026-12-01-the-observatorio-runs-spanish-platform-and-commits-no-migrations.md`) — both open
   checkboxes are answered without asking anybody, and reading the host then opened a new blocker.
@@ -223,5 +226,5 @@ marker, because it returns lines rather than the file.
   verified with no pending action, the abandoned registration left with none and `UPDATE_EMAIL`
   added, **no mail to anybody**, and a failed restart rolling the freeing write back. Clearing the
   Person's sessions from that point works; freeing the address does not clear `email_verified`.
-  Open it before building #148's fix, or before anything else inside a first broker login flow
-  restarts it.
+  The fix it fed is `broker/verified-email/FreeAnUnaffirmedAddress.java`; open the note before
+  changing that one, or before anything else inside a first broker login flow restarts it.

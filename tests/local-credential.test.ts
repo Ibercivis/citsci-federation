@@ -17,13 +17,19 @@ import {
   everyPlace,
   follow,
   formsOn,
-  linksOn,
   readableTextOf,
   redeemCode,
   requestAuthorization,
   verifyIdToken,
 } from "./brokered-app.ts";
 import { ISSUER, PERSON_IDENTIFIER } from "./broker.ts";
+import {
+  type Registering,
+  offeredOnSignIn,
+  pageAfter,
+  register,
+  registrationForm,
+} from "./local-credential.ts";
 import { linkMailedTo, mailCountTo } from "./mailbox.ts";
 import {
   AFFIRMING_SOURCE_A,
@@ -35,6 +41,10 @@ import {
  * The Local Credential (ADR-0005): an email address and a password the Broker
  * holds itself, for whoever has no other Identity Source to arrive through.
  *
+ * Reaching the registration form and filling it in lives in
+ * `local-credential.ts`, because the cases about the join need a registration
+ * nobody answers. Everything from the mail onwards is here.
+ *
  * Each case registers at an address of its own: the suite shares one Broker,
  * and a Person outlives the case that created them.
  */
@@ -44,79 +54,6 @@ const freshAddress = (): string => `${randomUUID()}@local.test`;
 
 /** Long enough for the declared policy, and nothing else about it. */
 const A_PASSWORD = "correct horse battery";
-
-/** The page a Person is on, or a failure saying where they ended instead. */
-async function pageAfter(browser: Browser, response: Response): Promise<Page> {
-  const landing = await follow(browser, response, CONFIDENTIAL_CLIENT);
-  if (landing.at !== "a page") {
-    throw new Error(`Sent back to the application at ${landing.location}.`);
-  }
-  return landing.page;
-}
-
-/** A registration under way: the browser it happens in, and the PKCE pair the
- *  application that sent the Person there would redeem its code with. */
-interface Registering {
-  browser: Browser;
-  pkce: Pkce;
-  form: HtmlForm;
-}
-
-/**
- * A page the Broker's sign-in page links to, reached the way a Person reaches
- * it: from the sign-in page an application sent them to, by the link whose
- * text matches. Returns the form on it that carries `field`; `what` names the
- * page in the failure.
- */
-async function offeredOnSignIn(
-  link: RegExp,
-  field: string,
-  what: string,
-): Promise<Registering> {
-  const browser = new Browser();
-  const pkce = createPkce("S256");
-  const signIn = await pageAfter(
-    browser,
-    await requestAuthorization(browser, CONFIDENTIAL_CLIENT, {
-      nonce: randomUUID(),
-      code_challenge: pkce.challenge,
-      code_challenge_method: pkce.method,
-    }),
-  );
-  const offer = linksOn(signIn).find((each) => link.test(each.text));
-  if (!offer) throw new Error(`The sign-in page offers no ${what}.`);
-
-  const page = await pageAfter(browser, await browser.get(offer.href));
-  const form = formsOn(page).find((candidate) => field in candidate.fields);
-  if (!form) throw new Error(`The ${what} page carries no form.`);
-  return { browser, pkce, form };
-}
-
-/** The Broker's registration form. */
-const registrationForm = () =>
-  offeredOnSignIn(/register/i, "email", "registration");
-
-/**
- * Fills the registration form in and sends it, and says where that left the
- * Person.
- *
- * The form asks for the address alone. The password is set only once the
- * address is confirmed, so until then there is no credential to sign in with
- * at all — which is Keycloak's own behaviour once the realm confirms
- * addresses, and the stricter of the two it offers.
- */
-async function register(
-  address: string,
-): Promise<Registering & { landing: Landing }> {
-  const registering = await registrationForm();
-  const { browser, form } = registering;
-  const response = await browser.postForm(form.action, {
-    ...form.fields,
-    email: address,
-  });
-  const landing = await follow(browser, response, CONFIDENTIAL_CLIENT);
-  return { ...registering, landing };
-}
 
 /**
  * Presses Yes on the consent page if that is where the Person is, and says
@@ -250,8 +187,9 @@ describe("registering a Local Credential", () => {
 
     expect(claims.sub).toMatch(PERSON_IDENTIFIER);
     // The address a Brokered App is told about is the one the mail proved, and
-    // it arrives affirmed: a registration nobody answered reaches no
-    // application at all, which is what `issue #148` leaves standing.
+    // it arrives affirmed. A registration nobody answered reaches no
+    // application at all, and holds the address against nobody:
+    // `tests/verified-email-join.test.ts` is where that half is read.
     expect(claims).toMatchObject({ email: address, email_verified: true });
   });
 });

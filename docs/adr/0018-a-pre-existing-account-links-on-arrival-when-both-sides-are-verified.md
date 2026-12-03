@@ -50,15 +50,17 @@ from the application. Linking on a confirmed address therefore grants no access 
 not already grant — the same risk ADR-0004 accepted knowingly for the join, named there as whoever
 controls a mailbox can become that Person.
 
-### What the arriving half still depends on
+### What the arriving half rests on
 
-ADR-0004 closes by withdrawing the assumption this rule reads: the Broker's own registration creates
-a Person at a typed address before the mail is answered, so **nothing may assume that the address a
-Person holds was affirmed by anybody** until `issue #148` is closed. That is the one prerequisite
-this rule has in the Broker rather than in an application, and it is a condition on enabling the
-link rather than a reason to write the rule differently. An application that turns this on while the
-Broker's own registration still hands out unaffirmed addresses has rebuilt the squatter takeover on
-the other side of the frontier. **No application enables the link before `issue #148` closes.**
+The claim, and nothing weaker. ADR-0004 states it as: an address on a token the Broker issues was
+affirmed by the arriving Identity's own source or confirmed by the Broker itself. A Person can still
+hold an address nobody affirmed — an abandoned registration at the Broker is one — and cannot sign
+in to carry it onto a token: they hold no credential, and the mailbox that would give them one is
+the address's own. That is the whole of this rule's prerequisite in the Broker rather than in an
+application, and it no longer stands between an application and the link.
+
+**An application reads the claim and checks the address no further.** The risk this rule carries is
+the local half, which the Broker cannot see and no claim of the Broker's can stand in for.
 
 ### The accounts that cannot produce it
 

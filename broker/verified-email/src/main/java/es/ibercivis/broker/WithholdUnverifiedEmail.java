@@ -24,8 +24,10 @@ import org.keycloak.provider.ProviderConfigProperty;
  * <p>It runs on the create path of the first broker login flow, on the Person
  * that path has just made, in the same request and therefore the same
  * transaction: no committed Person ever holds an address nobody affirmed.
- * Never on a Person who already existed — their address is not an arrival's to
- * take away.
+ * Never on a Person who already existed — an arrival's own source affirming
+ * nothing is no reason to take their address away. Whether a Person who was
+ * already there keeps an address <em>they</em> never affirmed is a different
+ * question, and {@link FreeAnUnaffirmedAddress} is where it is asked.
  *
  * <p>Why the rule exists and what it leaves open: ADR-0004. What was measured
  * to arrive at this shape, and the first thing to read before changing any of
@@ -84,11 +86,7 @@ public class WithholdUnverifiedEmail
       return;
     }
 
-    // The username too: this realm signs in with the address as the username,
-    // so the next arrival is matched on that column as well.
-    person.setUsername(person.getId());
-    person.setEmail(null);
-    person.addRequiredAction(ASK_FOR_AN_ADDRESS);
+    takeTheAddressOff(person);
 
     // And out of the brokered context, because the request after this one
     // writes the Person again from it.
@@ -97,6 +95,27 @@ public class WithholdUnverifiedEmail
         context.getAuthenticationSession(), BROKERED_CONTEXT_NOTE);
 
     context.success();
+  }
+
+  /**
+   * Leaves a Person holding no address, asked for one the Broker will confirm.
+   *
+   * <p>Shared with {@link FreeAnUnaffirmedAddress}, which does this to a Person
+   * who was already there rather than to one just created: there is one way to
+   * take an address off a Person, and two would disagree about what is left
+   * behind.
+   *
+   * <p>The username goes too, because this realm signs in with the address as
+   * the username, so the next arrival is matched on that column as well. And
+   * the verdict, because a refresh grant reads the flag and the address
+   * separately: leaving it set hands an application an {@code email_verified}
+   * with no address under it (issue #255).
+   */
+  static void takeTheAddressOff(UserModel person) {
+    person.setUsername(person.getId());
+    person.setEmail(null);
+    person.setEmailVerified(false);
+    person.addRequiredAction(ASK_FOR_AN_ADDRESS);
   }
 
   /**

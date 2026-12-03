@@ -51,7 +51,9 @@ not happen: that is what makes moving between projects feel like one system.
 Two Identities are the same Person when they present the same **Verified Email**, read once, when
 that Identity first arrives, and never consulted again (ADR-0004). There is no linking flow to walk
 through. An unverified address joins nobody until the Broker has confirmed it by mail itself, and a
-source that affirms no address makes the Broker ask for one and confirm that.
+source that affirms no address makes the Broker ask for one and confirm that. Both sides are asked:
+a Person holding an address nobody affirmed — an abandoned registration — loses it to the first
+arrival whose own source did affirm it, rather than being joined to them.
 
 The price is stated rather than hidden: one human reachable at two unrelated addresses is **two
 Persons**, and the Broker offers no merge. A later merge must add an alias, never reassign.

@@ -9,9 +9,11 @@ import {
   authenticate,
   everyPlace,
   follow,
+  formsOn,
   userinfo,
 } from "./brokered-app.ts";
 import { PERSON_IDENTIFIER } from "./broker.ts";
+import { register } from "./local-credential.ts";
 import { linkMailedTo, mailCountTo } from "./mailbox.ts";
 import {
   AFFIRMING_SOURCE_A,
@@ -680,6 +682,107 @@ describe("a Person is never created at an address nobody affirmed", () => {
     });
 
     expect(claims.sub).toMatch(PERSON_IDENTIFIER);
+  });
+});
+
+/**
+ * Arriving first through the Broker's own front door, which is the one way in
+ * that the rule above cannot reach: register a Local Credential at somebody
+ * else's address and never answer the mail. Keycloak hangs the action token on
+ * a user, so there is no registration without a Person, and that Person holds
+ * the address with nobody having affirmed it
+ * (`docs/notes/2026-11-20-withholding-an-unaffirmed-address.md`). The join then
+ * reads the address as somebody's and hands the genuine holder's verified
+ * arrival to it (`issue #148`).
+ *
+ * **It was never a takeover**, and that is why it stayed open as long as it
+ * did: the registered Person holds no password and no way to set one without
+ * the mailbox, which is the victim's. What it costs is the victim's too — the
+ * address, a confirmation they should never be asked for, and a pending action
+ * belonging to an account somebody else abandoned — and those are what these
+ * cases read.
+ *
+ * The address moves to the arrival and the registration is asked for another
+ * one. ADR-0004 holds why it is the address that moves, and what is left open
+ * for an arrival the Broker has to mail instead.
+ */
+describe("a registration nobody confirmed keeps no address against a verified arrival", () => {
+  it("gives the address, and a Person of their own, to the arrival its source affirmed", async () => {
+    const newcomer = aNewcomerWhoseAddressIsAffirmed();
+    // Registered at the address this Identity is about to arrive at, and
+    // abandoned: the mail is waited for, because the next lines count mails,
+    // and never opened.
+    await register(newcomer.address);
+    await linkMailedTo(newcomer.address);
+
+    const arrival = await authenticate(
+      CONFIDENTIAL_CLIENT,
+      newcomer.through(AFFIRMING_SOURCE_A),
+    );
+
+    // Signed in holding the address, affirmed. The registration's Person is
+    // not this one: theirs carries `email_verified` false until somebody
+    // answers the mail, and nothing below asked anybody to.
+    expect(arrival.claims).toMatchObject({
+      sub: expect.stringMatching(PERSON_IDENTIFIER),
+      email: newcomer.address,
+      email_verified: true,
+    });
+    // Three pages: the source, its own sign-in form, and consent, because this
+    // Person is new to this application. A fourth would be the Broker asking
+    // them to confirm an address their own source affirmed, or to choose a
+    // password for an account they never opened — the two symptoms the issue
+    // reports, and the restart spends neither.
+    expect(arrival.asked.map((page) => page.kind)).toEqual([
+      "choose-source",
+      "sign-in",
+      "consent",
+    ]);
+    // And no second mail. Taking the address off a Person sends nothing: the
+    // address it asks them for is asked for the next time they authenticate.
+    // So the genuine holder pays nothing at all for the restart, and the
+    // count ADR-0004 holds itself to is not exceeded.
+    expect(await mailCountTo(newcomer.address)).toBe(1);
+
+    // The address is theirs rather than withheld from them: the same Identity
+    // through a second affirming source is joined to them by it. Without this
+    // the case would pass on a Person created at no address, which is the
+    // other thing the Broker does with an address nobody affirmed.
+    const byAddress = await authenticate(
+      CONFIDENTIAL_CLIENT,
+      newcomer.through(AFFIRMING_SOURCE_B),
+    );
+
+    expect(byAddress.claims.sub).toBe(arrival.claims.sub);
+  });
+
+  it("leaves that registration no way back to the address", async () => {
+    // The other side of the move, and what makes it something other than a
+    // write nobody reads: whoever registered still holds the link the Broker
+    // mailed, in the mailbox they chose. Answering it late must not hand them
+    // the Person who now holds the address — nor the address back.
+    const newcomer = aNewcomerWhoseAddressIsAffirmed();
+    const { browser } = await register(newcomer.address);
+    const link = await linkMailedTo(newcomer.address);
+
+    const person = await personFrom(newcomer.through(AFFIRMING_SOURCE_A));
+
+    const late = await follow(
+      browser,
+      await browser.get(link),
+      CONFIDENTIAL_CLIENT,
+    );
+
+    // Left on a page of the Broker's: no code, so no application ever hears of
+    // that Person, and no password form, so the registration cannot be
+    // finished at an address it no longer holds.
+    expect(late.at).toBe("a page");
+    expect(
+      late.at === "a page" &&
+        formsOn(late.page).some((form) => "password-new" in form.fields),
+    ).toBe(false);
+    // And the Person holding the address is still the one who arrived.
+    expect(await personFrom(newcomer.through(AFFIRMING_SOURCE_B))).toBe(person);
   });
 });
 

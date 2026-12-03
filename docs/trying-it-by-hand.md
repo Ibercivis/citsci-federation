@@ -86,9 +86,9 @@ What a room asks, and where each answer is decided:
   because an identifier is never reassigned (ADR-0002).
 - **"So whoever reads my mail becomes me?"** Yes, and it is written down as accepted rather than
   overlooked (ADR-0004). The same mailbox already recovers the password.
-- **"What if somebody registers at my address first?"** They get your Person made for them and one
-  extra confirmation in your way, not access: that Person holds no credential and no way to set one
-  without the mailbox. `issue #148` owns it and ADR-0004 names it.
+- **"What if somebody registers at my address first?"** You get the address and they do not. Arrive
+  through a source that verified it and the Broker takes it off them, asks them for one of their
+  own, and makes you a Person of your own — nothing asked of you, and no mail (ADR-0004).
 - **"What do the applications learn about me?"** The identifier, and whatever you tell them
   yourself. No name and no roles: the Broker issues neither (ADR-0003).
 - **"Where can I try it?"** Nowhere yet. The composition runs on a laptop, and a public address is
