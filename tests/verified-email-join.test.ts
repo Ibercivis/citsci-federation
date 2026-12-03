@@ -10,6 +10,7 @@ import {
   everyPlace,
   follow,
   formsOn,
+  readableTextOf,
   userinfo,
 } from "./brokered-app.ts";
 import { PERSON_IDENTIFIER } from "./broker.ts";
@@ -783,6 +784,144 @@ describe("a registration nobody confirmed keeps no address against a verified ar
     ).toBe(false);
     // And the Person holding the address is still the one who arrived.
     expect(await personFrom(newcomer.through(AFFIRMING_SOURCE_B))).toBe(person);
+  });
+});
+
+/**
+ * The other arrival at that same abandoned registration, and the one the rule
+ * above declines: its source affirms no address, so the Broker mails the one
+ * it typed and joins it on the click. The address stays where it is — ADR-0004
+ * holds why freeing it for this arrival is refused — so whoever answers the
+ * mail becomes that registration's Person (`issue #316`).
+ *
+ * **Which Person they become is not what these cases are about**, and neither
+ * case below asserts it. What the Broker owes them is a sign-in that asks for
+ * nothing the registration left behind, and an address it has just confirmed.
+ */
+describe("a registration nobody confirmed hands a mail-confirmed arrival nothing", () => {
+  it("asks whoever answers the mail for neither the address again nor a password", async () => {
+    // Registered and abandoned, with its own mail waited for: the counts
+    // below are relative to it, and the link in it is never followed.
+    const address = `${randomUUID()}@abandoned-registration.test`;
+    await register(CONFIDENTIAL_CLIENT, address);
+    await linkMailedTo(address);
+
+    // An arrival whose source sends no address at all, typing that one on the
+    // review page: nobody affirmed what was typed, so the mail subflow holds
+    // it back and mails the address itself.
+    const arrival = aNewcomerWhoseSourceSendsNoAddress();
+    const browser = new Browser();
+    const held = await attempt(CONFIDENTIAL_CLIENT, {
+      browser,
+      ...arrival({
+        through: AFFIRMING_SOURCE_SENDING_NO_ADDRESS,
+        typesOnReview: address,
+      }),
+    });
+
+    expect(held.outcome).toBe("refused-in-the-browser");
+
+    // Answered, in the browser the Broker asked from. The second mail to this
+    // address and the last one: the registration's own was the first.
+    const answered = await follow(
+      browser,
+      await browser.get(await linkMailedTo(address, 1)),
+      CONFIDENTIAL_CLIENT,
+    );
+
+    // Consent, and nothing between it and the application. Asserted on the
+    // page's text first, so that a run against a Broker without the clearing
+    // fails by quoting what the arrival was shown: "You need to verify your
+    // email address to activate your account" — the registration's own
+    // pending `VERIFY_EMAIL`, mailing the address a third time — with
+    // `UPDATE_PASSWORD` waiting behind it.
+    expect(answered.at).toBe("a page");
+    const afterTheClick = answered.at === "a page" ? answered.page : undefined;
+    expect(afterTheClick && readableTextOf(afterTheClick.html)).not.toContain(
+      "verify your email address",
+    );
+    // And read for what it *is* as well, because a page that broke for any
+    // other reason satisfies the line above while asking the arrival nothing.
+    const formsAfterTheClick = afterTheClick ? formsOn(afterTheClick) : [];
+    expect(formsAfterTheClick.some((form) => "accept" in form.controls)).toBe(
+      true,
+    );
+    expect(
+      formsAfterTheClick.some((form) => "password-new" in form.fields),
+    ).toBe(false);
+    expect(await mailCountTo(address)).toBe(2);
+
+    // And the flow finishes: three pages, the same three any arrival through
+    // an Identity Source is shown. A fourth would be one of the two the
+    // registration left.
+    const signedIn = await authenticate(
+      CONFIDENTIAL_CLIENT,
+      arrival({ through: AFFIRMING_SOURCE_SENDING_NO_ADDRESS }),
+    );
+
+    expect(signedIn.asked.map((page) => page.kind)).toEqual([
+      "choose-source",
+      "sign-in",
+      "consent",
+    ]);
+    // Holding the address, affirmed — by the Broker's own mail, which is the
+    // other half of ADR-0004's promise. Left unaffirmed the Person would meet
+    // `VERIFY_EMAIL` again on this very sign-in, so this line is what keeps
+    // the one above from being true only the first time.
+    expect(signedIn.claims).toMatchObject({
+      sub: expect.stringMatching(PERSON_IDENTIFIER),
+      email: address,
+      email_verified: true,
+    });
+    expect(await mailCountTo(address)).toBe(2);
+  });
+
+  it("writes nothing when that mail is answered after the address has moved", async () => {
+    // The one Person the clearing above would be wrong for, and the only way
+    // this realm makes one: `citsci-free-an-unaffirmed-address` empties the
+    // registration between the mail and the click, leaving them no address and
+    // the `UPDATE_EMAIL` that asks for one. Taking that off would leave them
+    // with no way to be asked again.
+    //
+    // `ConfirmAddressByMail` says what refuses the click, and it is not ours.
+    // So this case exists to go red on an upgrade that stopped refusing, which
+    // `broker/Dockerfile` asks be looked for.
+    const holder = aNewcomerWhoseAddressIsAffirmed();
+    await register(CONFIDENTIAL_CLIENT, holder.address);
+    await linkMailedTo(holder.address);
+
+    const arrival = aNewcomerWhoseSourceSendsNoAddress();
+    const browser = new Browser();
+    await attempt(CONFIDENTIAL_CLIENT, {
+      browser,
+      ...arrival({
+        through: AFFIRMING_SOURCE_SENDING_NO_ADDRESS,
+        typesOnReview: holder.address,
+      }),
+    });
+    const link = await linkMailedTo(holder.address, 1);
+
+    // The address moves before the click: this Identity's own source affirms
+    // it, which is the arrival `issue #148` gives it to.
+    const moved = await personFrom(holder.through(AFFIRMING_SOURCE_A));
+
+    const late = await follow(
+      browser,
+      await browser.get(link),
+      CONFIDENTIAL_CLIENT,
+    );
+
+    // Refused on a page of the Broker's, so no application hears of anybody.
+    expect(late.at).toBe("a page");
+    expect(late.at === "a page" && readableTextOf(late.page.html)).toContain(
+      "Invalid email address",
+    );
+    // And the Person who holds the address is the arrival that took it, not
+    // whoever clicked: without this the case would pass on the click simply
+    // having failed for some other reason.
+    expect(await personFrom(holder.through(AFFIRMING_SOURCE_B))).toBe(moved);
+    // No third mail: the refusal sends none either.
+    expect(await mailCountTo(holder.address)).toBe(2);
   });
 });
 

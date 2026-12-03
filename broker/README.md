@@ -450,7 +450,7 @@ Five things about that shape are decisions rather than taste:
   `attempted()`; the built-in flow has a re-authentication alternative to
   absorb that, and a subflow holding a condition and one authenticator has
   nothing. The sign-in died on "Invalid username or password" instead
-  (issue #182).
+  (issue #182). It also owns the click, which the section below is about.
 - **Bound on the realm, not on each source.** `firstBrokerLoginFlow` is what
   every Identity Source uses, and no source names a flow of its own, so one
   added later cannot miss this rule by nobody remembering to attach it.
@@ -485,6 +485,14 @@ address moves at all rather than the join being refused.
   of what keeps it off the arrivals that subflow owns, which reach it with the
   click already behind them — and the authenticator says what it would cost to
   act on one of those.
+
+**What that subflow's own arrivals need is done inside it, and the tree above
+cannot show it.** They join the same abandoned registration on the click, so
+`citsci-confirm-address-by-mail` affirms the address there and clears every
+action pending on the Person (`issue #316`; ADR-0004 has the rule). There is no
+execution to read it off — the authenticator that sends the mail is the one
+that sees it answered — so what holds it up is `tests/verified-email-join.test.ts`
+and nothing static.
 
 ### The rule on the create path: no Person keeps an address nobody affirmed
 
