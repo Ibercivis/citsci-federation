@@ -82,7 +82,10 @@ marker, because it returns lines rather than the file.
   Raising `PATIENCE_MS`, minting a fresh address per run, and lowering the limit in `testing.json`
   are each measured and each useless. Open it before touching `PATIENCE_MS` in `tests/mailbox.ts`,
   or to cost a testing-only cooldown — which needs `broker/README.md`'s "A layer only adds" changed
-  first.
+  first. **It is one of two reasons a case reports no mail, and the rarer one.** The other is the
+  catcher dropping its oldest once it is full, which `issue #319` closed by reading mail by
+  identifier instead of by count; `tests/mailbox.test.ts` holds that. A "no mail reached" on a
+  long-lived stack is that one, not this.
 - **Signing out across the Brokered Apps**
   (`2026-11-24-signing-out-across-the-brokered-apps.md`) — `django-allauth` has neither half of
   logout as a relying party at any version the four applications pin, 65.15.0, OpenRed's 65.0.2 or

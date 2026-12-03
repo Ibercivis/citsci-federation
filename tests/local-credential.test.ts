@@ -30,7 +30,7 @@ import {
   register,
   registrationForm,
 } from "./registering.ts";
-import { linkMailedTo, mailCountTo } from "./mailbox.ts";
+import { linkMailedTo, mailsTo } from "./mailbox.ts";
 import {
   AFFIRMING_SOURCE_A,
   AFFIRMING_SOURCE_B,
@@ -281,12 +281,12 @@ async function recover(address: string, password: string): Promise<void> {
     "recovery",
   );
 
-  const seen = await mailCountTo(address);
+  const mailsAlreadyThere = await mailsTo(address);
   await browser.postForm(ask.action, { ...ask.fields, username: address });
   const chosen = await pageAfter(
     CONFIDENTIAL_CLIENT,
     browser,
-    await browser.get(await linkMailedTo(address, seen)),
+    await browser.get(await linkMailedTo(address, mailsAlreadyThere)),
   );
   const form = formsOn(chosen).find((each) => "password-new" in each.fields);
   if (!form) throw new Error("The recovery link asked for no password.");
