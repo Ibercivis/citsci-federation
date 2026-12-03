@@ -311,6 +311,43 @@ This blocks four of `issue #243`'s criteria: the local environment, the `LOCAL-D
 seed in `scripts/apps-up.sh`, and the GitHub Actions workflow. It is the only item on this list
 that cannot be settled by reading or by our own code.
 
+### Committing them overwrites the host's copies, silently — measured 3 December 2026
+
+`git` refuses to clobber an untracked file, but an **ignored** one it treats as expendable and
+replaces without a word. Reproduced in a throwaway pair of repositories: a clone holds
+`app/migrations/0001_initial.py`, ignored by the same rule shape and invisible to `git status`;
+upstream commits a **different** file at that path and lifts the rule in the same commit; the clone
+pulls.
+
+```
+$ git pull
+Updating b4932c9..1e360bd
+Fast-forward
+ .gitignore                     | 2 +-
+ app/migrations/0001_initial.py | 1 +
+ create mode 100644 app/migrations/0001_initial.py
+$ cat app/migrations/0001_initial.py
+# migracion generada con makemigrations, DISTINTA
+```
+
+No conflict, no "would be overwritten by merge", no mention of the file it destroyed.
+
+So the deploy pull that follows this commit **replaces production's migration files with whatever we
+committed**. If those were generated rather than copied, the `django_migrations` rows in the
+production database then name migrations whose files no longer exist, and the next `migrate` runs
+against a history it cannot reconstruct. The constraint is therefore stronger than "do not
+regenerate": the committed files must be **byte-identical to the host's**, which is only achievable
+by taking them from the host. Copied, the pull writes the same bytes and nothing happens.
+
+Two rules follow, and neither is a preference:
+
+1. **Take the files from the deployed checkout. Never `makemigrations`.** `main`'s own
+   `ccb5b37` did rebuild them and tracks 68, which is precedent for the other deployment and not for
+   this one — `spanish-platform`'s 15 match a different database.
+2. **Never merge or cherry-pick that commit into `main`.** Two live deployments, two migration
+   histories, and the branch whose `.gitignore` still blocks them is the one that would be
+   corrupted.
+
 ### WHAT NEEDED A HUMAN, AND WHAT CAME BACK
 
 Asked on 3 December 2026 and answered the same day. `issue #243` carries the answers; this note
