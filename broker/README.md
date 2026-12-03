@@ -376,7 +376,7 @@ The base names its mail server as `${SMTP_HOST}` and `${SMTP_PORT}`. In
 `testing` and `demo` they point at the mail catcher `compose.yaml` runs, whose
 inbox is at `MAIL_BASE_URL` in `.env`.
 
-### The first broker login flow, and the two rules in it
+### The first broker login flow, and the three rules in it
 
 The first time somebody arrives from an Identity Source, the Broker either
 creates a Person for them or decides they are a Person it already knows. It
@@ -384,13 +384,16 @@ decides that by email address, and it asks them nothing (ADR-0004). The
 built-in flow asks them to confirm the link instead, which is why this realm
 declares a flow of its own.
 
-Both rules in it answer one question — did the source this Identity came from
-affirm the address now in the flow? — and both read the answer from the same
-condition in `verified-email/`. **Now in** carries the review page: an address
-typed over the one that arrived was affirmed by nobody, whatever the source
-said about the one it sent (issue #182). The first holds the join back until the address
-itself answers. The second withholds the **address**, on the path where there
-is nobody to join.
+All three read one question — did the source this Identity came from affirm the
+address now in the flow? — from the same place in `verified-email/`. **Now in**
+carries the review page: an address typed over the one that arrived was
+affirmed by nobody, whatever the source said about the one it sent
+(issue #182). The first holds the join back until the address itself answers.
+The second withholds the **address**, on the path where there is nobody to
+join. The third reads it beside a second question the condition cannot answer —
+did the Person **already holding** the address affirm it, which is the verdict
+the Broker stored on them — and where the two differ it moves the address
+rather than joining anybody to them.
 
 ```text
 citsci first broker login
@@ -401,6 +404,7 @@ citsci first broker login
       citsci confirm an unverified address by mail  CONDITIONAL
         citsci-condition-unverified-email           REQUIRED
         citsci-confirm-address-by-mail              REQUIRED
+      citsci-free-an-unaffirmed-address             REQUIRED
       idp-auto-link                                 REQUIRED
   citsci withhold an unverified address             CONDITIONAL
     citsci-condition-unverified-email               REQUIRED
@@ -456,6 +460,32 @@ the only step that decides differently is the join. Declaring these flows does
 not cost the realm its built-in ones — the note says what that was measured
 against.
 
+### The rule on the join path's other side: the Person holding the address
+
+The condition above asks what the **arrival's** source affirmed. The Person it
+would be joined to can hold an address nobody affirmed either, and the Broker's
+own registration is how: it creates the Person at the typed address before the
+mail is answered, so a registration nobody confirmed absorbs the genuine
+holder's verified arrival — stopped on "verify your email", carrying an
+abandoned `UPDATE_PASSWORD` they never asked for (`issue #148`).
+
+`citsci-free-an-unaffirmed-address` is what answers it: the address goes to the
+arrival whose source affirmed it, the Person who held it is asked for another
+one, and the flow restarts from its first execution so that Keycloak creates
+the arrival's Person itself.
+
+Two things about the **declaration** are decisions rather than taste. Why it
+decides as it does is the authenticator's own, and ADR-0004 holds why the
+address moves at all rather than the join being refused.
+
+- **An authenticator rather than a conditional subflow.** The decision needs
+  two facts read together, and a condition answers with one bit. No condition
+  of ours can be negated from the realm either: none of them is configurable.
+- **Behind the mail subflow rather than ahead of it.** The position is the whole
+  of what keeps it off the arrivals that subflow owns, which reach it with the
+  click already behind them — and the authenticator says what it would cost to
+  act on one of those.
+
 ### The rule on the create path: no Person keeps an address nobody affirmed
 
 The rule above guards the join, and the same takeover works by arriving
@@ -475,9 +505,8 @@ decision and reads which way it went — which is also why it only ever reaches
 a Person this flow has just made.
 
 Everything else about the shape is decided elsewhere: ADR-0004 for why the
-address is taken off rather than never written, what that costs a Person, and
-the half still open (`issue #148`); the authenticator for why `UPDATE_EMAIL`
-and not `VERIFY_EMAIL`; and
+address is taken off rather than never written and what that costs a Person;
+the authenticator for why `UPDATE_EMAIL` and not `VERIFY_EMAIL`; and
 `docs/notes/2026-11-20-withholding-an-unaffirmed-address.md` for the
 measurements.
 

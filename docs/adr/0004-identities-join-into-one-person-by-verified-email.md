@@ -145,11 +145,29 @@ the flow finished, so the next arrival through the same source reaches that same
 back on the page asking for an address. No second Person is made, so an abandoned arrival accumulates
 nothing. Until an address is confirmed that Person reaches no Brokered App.
 
-**The Broker's own registration is the half still open.** It creates the Person at the typed address
-before the mail is answered, so a registration nobody confirmed still absorbs a later verified
-arrival at it. That is not a takeover — the Person it makes holds no credential and no way to set one
-without the mailbox — and `issue #148` owns it. Until it is closed, nothing may assume that the
-address a Person holds was affirmed by anybody.
+**The Broker's own registration is the third place this rule is applied, and the address moves there
+rather than being withheld.** Registration creates the Person at the typed address before the mail
+is answered — Keycloak hangs the action token on a user, so there is no registration without one —
+so a Person can exist holding an address nobody affirmed. What they cannot do is keep it against an
+Identity whose own source affirmed it: the address comes off them, they are asked for another one,
+and the flow restarts so that the arrival becomes a Person of its own there. Withholding the
+arrival's address instead would need two Persons at one address, which signing in by email forbids;
+refusing the arrival is the lockout rejected above.
+
+So the sentence an application rests on holds in the only form it can: **an address on a token the
+Broker issues was affirmed by the arriving Identity's own source or confirmed by the Broker.** A
+Person holding an unaffirmed address still exists — an abandoned registration is one — and reaches
+no Brokered App themselves, because they hold no credential and cannot be given one without the
+mailbox.
+
+**What such a Person still absorbs is an arrival the Broker has to mail**, and that is open. An
+Identity whose own source affirmed nothing is joined to whoever holds the address once the Broker's
+mail to it is answered, which is this record's own rule — and the Person it joins is the abandoned
+registration, so whoever answered inherits an `UPDATE_PASSWORD` for an account they never opened.
+Only the mailbox's holder can reach it, so it is a nuisance rather than a takeover. Freeing the
+address for that arrival instead is refused: it takes the create path on the restart, where its own
+unaffirmed address is withheld, and the Person who just proved a mailbox is asked for another
+address.
 
 ## What a Brokered App does with the address it receives
 
@@ -173,9 +191,8 @@ rows before an existing account is linked, and the Broker can neither see them n
 is refused here is an application re-checking the Broker's own claim; what ADR-0018 requires is the
 half only the application has.
 
-**Two halves of the guarantee are open.** The paragraph above has the first, the Broker's own
-registration (`issue #148`). The second is `issue #255`: no required action is evaluated on a
-refresh, so a refresh carries whatever the Person's stored flag says, `false` included, on a path no
-authentication flow passes through. Until that is closed, nothing may read `email_verified` per
-request — which is a condition on reading the claim, not a reason for an application to check
-anything at sign-in.
+**One half of the guarantee is open**, and it is not an authentication flow. `issue #255`: no
+required action is evaluated on a refresh, so a refresh carries whatever the Person's stored flag
+says, `false` included, on a path no authentication flow passes through. Until that is closed,
+nothing may read `email_verified` per request — which is a condition on reading the claim, not a
+reason for an application to check anything at sign-in.

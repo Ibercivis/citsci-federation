@@ -65,6 +65,18 @@ public class UnverifiedEmailCondition
 
   @Override
   public boolean matchCondition(AuthenticationFlowContext context) {
+    return nobodyAffirmedTheAddress(context);
+  }
+
+  /**
+   * The condition itself, asked without a conditional subflow.
+   *
+   * <p>Shared with {@link FreeAnUnaffirmedAddress}, which needs this answer and
+   * the Person holding the address read together, and so takes the decision
+   * inside an authenticator instead. Two readings of "affirmed" would drift,
+   * and the one that drifted quietly is the one that keeps an address.
+   */
+  static boolean nobodyAffirmedTheAddress(AuthenticationFlowContext context) {
     SerializedBrokeredIdentityContext serialized =
         SerializedBrokeredIdentityContext.readFromAuthenticationSession(
             context.getAuthenticationSession(),

@@ -210,7 +210,7 @@
     },
     {
       "alias": "citsci join the Person holding this address",
-      "description": "The address already belongs to a Person. Whether its source affirmed it is asked before the join, so an Identity reaches idp-auto-link only once somebody has affirmed the address.",
+      "description": "The address already belongs to a Person. Both sides of the join are asked about before it happens, so an Identity reaches idp-auto-link only once the arrival's own source affirmed the address and the Person holding it affirmed it too.",
       "providerId": "basic-flow",
       "topLevel": false,
       "builtIn": false,
@@ -223,9 +223,16 @@
           "userSetupAllowed": false
         },
         {
-          "authenticator": "idp-auto-link",
+          "authenticator": "citsci-free-an-unaffirmed-address",
           "requirement": "REQUIRED",
           "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "idp-auto-link",
+          "requirement": "REQUIRED",
+          "priority": 30,
           "authenticatorFlow": false,
           "userSetupAllowed": false
         }
