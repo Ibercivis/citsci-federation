@@ -394,10 +394,13 @@ conformance buys nothing because there is nobody at the other end. The contrast 
 mind is Darwin Core and GBIF, which is a live standard with real traffic — that is the one worth
 conforming to when per-observation data arrives.
 
-The STAplus identification is corrected in issue #234; the abbreviation collision on "AS2" is issue
-#235. The reasoning on Activity Streams 2.0 — that it imposes no required fields, has no access
-control, and that the one production precedent discards its audience layer and reinvents what the
-Broker already provides — is in the dated note of 2026-11-26.
+**AS2** in `GLOSSARY.md` carries Activity Streams 2.0 — the collision with Applicability Statement 2,
+the rule that a document spells the name before the abbreviation, and the two properties read off the
+specification: it requires no fields at all, and it carries no access control. What is here and not
+there is the rest of the reason it was refused for this design: the one production precedent discards
+its audience layer and reinvents what the Broker already provides. That, and the STAplus
+identification — OGC 22-022r1, not the 21-068 Best Practice its ancestor was — are in the notes
+index and the dated note of 2026-11-26.
 
 ### DCAT-AP is deferred, not rejected
 
