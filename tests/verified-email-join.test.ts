@@ -802,11 +802,14 @@ describe("a registration nobody confirmed keeps no address against a verified ar
  */
 describe("a registration nobody confirmed hands a mail-confirmed arrival nothing", () => {
   it("asks whoever answers the mail for neither the address again nor a password", async () => {
-    // Registered and abandoned, with its own mail waited for: the counts
-    // below are relative to it, and the link in it is never followed.
+    // Registered and abandoned, with its own mail waited for and then marked:
+    // the counts below are relative to it, the link read after the click is
+    // the one that arrives past that mark, and the link in it is never
+    // followed.
     const address = `${randomUUID()}@abandoned-registration.test`;
     await register(CONFIDENTIAL_CLIENT, address);
     await linkMailedTo(address);
+    const registrationsOwnMail = await mailsTo(address);
 
     // An arrival whose source sends no address at all, typing that one on the
     // review page: nobody affirmed what was typed, so the mail subflow holds
@@ -827,7 +830,7 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
     // address and the last one: the registration's own was the first.
     const answered = await follow(
       browser,
-      await browser.get(await linkMailedTo(address, 1)),
+      await browser.get(await linkMailedTo(address, registrationsOwnMail)),
       CONFIDENTIAL_CLIENT,
     );
 
@@ -891,6 +894,7 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
     const holder = aNewcomerWhoseAddressIsAffirmed();
     await register(CONFIDENTIAL_CLIENT, holder.address);
     await linkMailedTo(holder.address);
+    const registrationsOwnMail = await mailsTo(holder.address);
 
     const arrival = aNewcomerWhoseSourceSendsNoAddress();
     const browser = new Browser();
@@ -901,7 +905,7 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
         typesOnReview: holder.address,
       }),
     });
-    const link = await linkMailedTo(holder.address, 1);
+    const link = await linkMailedTo(holder.address, registrationsOwnMail);
 
     // The address moves before the click: this Identity's own source affirms
     // it, which is the arrival `issue #148` gives it to.

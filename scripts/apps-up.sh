@@ -44,22 +44,25 @@ compose() {
 # Every address the composition serves is declared in `.env` and read from
 # there — by the proxy, by the realm, by each application, and here.
 #
-# Except BROKER_MODE when the shell sets it: compose lets the shell override
-# `.env`, and `BROKER_MODE=demo pnpm apps:reset` has to mean what it says.
-# Sourcing the file would put `testing` back, and COMPOSE_PROFILES with it.
+# The shell overrides any of them, as it does for compose itself. Sourcing a
+# file is unconditional assignment, so sourcing alone would put `.env` back
+# over what the shell said: `export -p` saves the shell's own exported values
+# first, quoted so they survive the eval, and the eval below restores them. A
+# name only `.env` declares is untouched by it.
 #
-# So the mode is restored and the profiles are dropped rather than restated:
+# BROKER_MODE carries one consequence the restore cannot see: `.env` derives
+# COMPOSE_PROFILES from it by interpolation, so a mode the shell overrode would
+# be read with the file's profiles. They are dropped rather than restated —
 # unset, COMPOSE_PROFILES is absent from compose's environment, and compose
-# interpolates the `COMPOSE_PROFILES=${BROKER_MODE}` in `.env` against the mode
+# interpolates `COMPOSE_PROFILES=${BROKER_MODE}` in `.env` against the mode
 # above. Which services a mode starts stays declared in one place.
+shell_env=$(export -p)
 shell_mode=${BROKER_MODE-}
 set -a
 # shellcheck disable=SC1091
 . ./.env
-if [ -n "$shell_mode" ]; then
-  BROKER_MODE=$shell_mode
-  unset COMPOSE_PROFILES
-fi
+eval "$shell_env"
+[ -z "$shell_mode" ] || unset COMPOSE_PROFILES
 set +a
 
 # The mode is left to `.env` and the shell rather than chosen here, so the
