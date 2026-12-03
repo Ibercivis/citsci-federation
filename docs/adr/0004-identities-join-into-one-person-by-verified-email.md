@@ -160,14 +160,25 @@ Person holding an unaffirmed address still exists — an abandoned registration 
 no Brokered App themselves, because they hold no credential and cannot be given one without the
 mailbox.
 
-**What such a Person still absorbs is an arrival the Broker has to mail**, and that is open. An
+**What such a Person absorbs is an arrival the Broker has to mail, and the join stands.** An
 Identity whose own source affirmed nothing is joined to whoever holds the address once the Broker's
-mail to it is answered, which is this record's own rule — and the Person it joins is the abandoned
-registration, so whoever answered inherits an `UPDATE_PASSWORD` for an account they never opened.
-Only the mailbox's holder can reach it, so it is a nuisance rather than a takeover. Freeing the
-address for that arrival instead is refused: it takes the create path on the restart, where its own
-unaffirmed address is withheld, and the Person who just proved a mailbox is asked for another
-address.
+mail to it is answered, which is this record's own rule. What that Person was already carrying is
+not the arrival's, and **the confirmation clears it**: answering the Broker's mail affirms the
+address and takes off the Person every action pending on them. In this realm a Person holding an
+address nobody affirmed never finished being made — registration confirms the address before it
+sets a password, and both of the Broker's other ways to a Person leave the verdict true — so
+nothing pending on one was asked for by anybody who could still arrive. Naming the two that
+registration leaves instead would be this rule agreeing with Keycloak's registration flow about what
+that flow adds. Without the clearing, whoever answered was asked to confirm the address the Broker
+had just confirmed and then to choose a password for a registration somebody else abandoned
+(`issue #316`). An administrator's write is the one way to make a Person this is wrong for, and it is
+the condition that would change the rule. The realm makes one other — a Person this rule freed in
+between — and what keeps the click away from them is the server's own check on the action token
+rather than anything here, so it is a case and not a line of ours.
+
+Freeing the address for that arrival instead stays refused: it takes the create path on the restart,
+where its own unaffirmed address is withheld, and the Person who just proved a mailbox is asked for
+another address.
 
 ## What a Brokered App does with the address it receives
 

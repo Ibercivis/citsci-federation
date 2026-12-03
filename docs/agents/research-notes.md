@@ -154,7 +154,7 @@ marker, because it returns lines rather than the file.
   does the join path freeing an address off the Person who held it. It also measured what an
   abandoned registration's mail leaves the genuine holder holding: an `UPDATE_PASSWORD` for an
   account somebody else started, which `issue #148` closed for an arrival its own source affirmed
-  and ADR-0004 records as open for one the Broker has to mail. `issue #119` is decided on this and
+  and `issue #316` closed for one the Broker has to mail. `issue #119` is decided on this and
   ADR-0004 carries the rule; open the note before costing `issue #255`, or before anything reads
   `email_verified` per request.
 - **What `issue #243` was blocked on**
