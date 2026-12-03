@@ -264,10 +264,13 @@ services:
       # lands in a version-named subdirectory and pg_upgrade can work.
       - broker-db-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U keycloak -d keycloak"]
       interval: 5s
       timeout: 5s
       retries: 20
+      # The first start creates the data, and the check fails over TCP until
+      # that finishes. Failures in this time spend no retry.
+      start_period: 60s
 
   # The Broker's SMTP endpoint, which the spec stops treating as optional:
   # ADR-0004 and ADR-0005 both rest on the Broker being able to confirm an

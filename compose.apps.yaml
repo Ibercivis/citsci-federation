@@ -199,7 +199,8 @@ services:
   # server-rendered site, so LOSTATNIGHT_BASE_URL is the whole application.
 
   lostatnight-db:
-    # Mirrors apps/gdalface/docker-compose.local.yml.
+    # Mirrors apps/gdalface/docker-compose.local.yml, except that the health
+    # check asks over TCP and has a start period.
     image: postgres:16
     environment:
       POSTGRES_DB: gdalface
@@ -208,10 +209,13 @@ services:
     volumes:
       - lostatnight-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U gdalface -d gdalface"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U gdalface -d gdalface"]
       interval: 5s
       timeout: 5s
       retries: 20
+      # The first start creates the data, and the check fails over TCP until
+      # that finishes. Failures in this time spend no retry.
+      start_period: 60s
 
   lostatnight-redis:
     # Mirrors apps/gdalface/docker-compose.local.yml.
@@ -286,7 +290,8 @@ services:
     # PostGIS, from the same maintainer's multi-arch build rather than
     # postgis/postgis, which is amd64 only — the application's own compose file
     # says so and this follows it. Mirrors apps/citsci-api/compose.yaml, tag
-    # included.
+    # included, except that the health check asks over TCP and has a start
+    # period.
     image: imresamu/postgis:16-3.5
     environment:
       POSTGRES_DB: citsci
@@ -295,10 +300,13 @@ services:
     volumes:
       - geonity-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U citsci -d citsci"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U citsci -d citsci"]
       interval: 5s
       timeout: 5s
       retries: 20
+      # The first start creates the data, and the check fails over TCP until
+      # that finishes. Failures in this time spend no retry.
+      start_period: 60s
 
   geonity-redis:
     # Mirrors apps/citsci-api/compose.yaml.
@@ -464,10 +472,14 @@ services:
     volumes:
       - openred-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U openred_user -d openred_db"]
+      test:
+        ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U openred_user -d openred_db"]
       interval: 5s
       timeout: 5s
       retries: 20
+      # The first start creates the data, and the check fails over TCP until
+      # that finishes. Failures in this time spend no retry.
+      start_period: 60s
 
   openred-redis:
     # Mirrors apps/openred/compose.yaml.
