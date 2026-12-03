@@ -7,6 +7,7 @@ import {
   choosePassword,
   freshAddress,
   openConfirmation,
+  pageIn,
   pageOf,
   register,
 } from "./registering.ts";
@@ -51,8 +52,10 @@ async function strandedBy(
   client: Client,
 ): Promise<{ confirmed: Page; refreshed: Page }> {
   const address = freshAddress();
-  const { browser, response } = await register(client, address);
-  await pageOf(browser, response, client);
+  const { landing } = await register(client, address);
+  // Registering leaves the Person on the Broker's own page asking them to
+  // open the mail, never back at the application.
+  pageIn(landing);
 
   // The mail opened elsewhere: a browser of this Person's that was never part
   // of the dialogue, and holds none of its cookies.

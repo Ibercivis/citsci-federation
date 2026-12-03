@@ -54,17 +54,7 @@ import {
  */
 
 /** Registers at the address, and says where that left the Person. */
-async function register(
-  address: string,
-): Promise<Registering & { landing: Landing }> {
-  const registering = await registerAt(CONFIDENTIAL_CLIENT, address);
-  const landing = await follow(
-    registering.browser,
-    registering.response,
-    CONFIDENTIAL_CLIENT,
-  );
-  return { ...registering, landing };
-}
+const register = (address: string) => registerAt(CONFIDENTIAL_CLIENT, address);
 
 /**
  * Presses Yes on the consent page if that is where the Person is, and says

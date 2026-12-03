@@ -22,6 +22,7 @@ import type { Client } from "./clients.ts";
 import {
   Browser,
   type HtmlForm,
+  type Landing,
   type Page,
   type Pkce,
   createPkce,
@@ -41,6 +42,15 @@ export const freshAddress = (): string => `${randomUUID()}@local.test`;
 /** Long enough for the declared policy, and nothing else about it. */
 export const A_PASSWORD = "correct horse battery";
 
+/** The page a landing left the Person on, or a failure saying where they
+ *  ended instead. */
+export function pageIn(landing: Landing): Page {
+  if (landing.at !== "a page") {
+    throw new Error(`Sent back to the application at ${landing.location}.`);
+  }
+  return landing.page;
+}
+
 /** Where following that response left this browser, as a page, or a failure
  *  saying where it ended instead. */
 export async function pageOf(
@@ -48,11 +58,7 @@ export async function pageOf(
   response: Response,
   client: Client,
 ): Promise<Page> {
-  const landing = await follow(browser, response, client);
-  if (landing.at !== "a page") {
-    throw new Error(`Sent back to the application at ${landing.location}.`);
-  }
-  return landing.page;
+  return pageIn(await follow(browser, response, client));
 }
 
 /** The form on this page carrying that field. `what` names it in the failure,
@@ -110,27 +116,34 @@ export const registrationForm = (client: Client) =>
   offeredOnSignIn(client, /register/i, "email", "registration");
 
 /**
- * Fills the registration form in and sends it, and hands back what the Broker
- * answered along with the registration it belongs to.
+ * Fills the registration form in and sends it, and says where that left the
+ * Person.
  *
  * The form asks for the address alone. The password is set only once the
  * address is confirmed, so until then there is no credential to sign in with
  * at all — which is Keycloak's own behaviour once the realm confirms
  * addresses, and the stricter of the two it offers.
+ *
+ * **The redirect is followed here, and must be.** Sending the form only
+ * creates the Person; the mail is sent by the step the redirect carries the
+ * flow into. A caller handed the raw response instead waits out
+ * `linkMailedTo` on a mail nobody ever asked the Broker to send.
  */
 export async function register(
   client: Client,
   address: string,
-): Promise<Registering & { response: Response }> {
+): Promise<Registering & { landing: Landing }> {
   const registering = await registrationForm(client);
   const { browser, form } = registering;
-  return {
-    ...registering,
-    response: await browser.postForm(form.action, {
+  const landing = await follow(
+    browser,
+    await browser.postForm(form.action, {
       ...form.fields,
       email: address,
     }),
-  };
+    client,
+  );
+  return { ...registering, landing };
 }
 
 /**
