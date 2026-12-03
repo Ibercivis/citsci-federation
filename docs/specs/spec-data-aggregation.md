@@ -21,8 +21,16 @@ The same gap blocks the things built on top of it. There is no way to show a per
 participation across projects, no way for a researcher to compare projects knowing what each number
 means, and no way to answer "may we name this contributor?" without re-reading four legal documents.
 
+One gap more, which this phase does not close and which the design must not rule out: **nothing
+makes the programme's projects findable from outside it.** Each is discoverable on its own site, by
+somebody who already knows it is there. A person looking for something to take part in near them, a
+researcher looking for data of a given kind, a European portal looking to list what we run — none of
+them has an address to ask. That is the catalogue this service becomes, and the participation figures
+are its first entries.
+
 The current spec lists this as out of scope under "Resource discovery and streaming". This spec is
-what replaces that bullet.
+what replaces that bullet — **narrowing its first increment and keeping its purpose**, which is
+discovery.
 
 ## Solution
 
@@ -56,11 +64,15 @@ caller may not see, so no frontend implements permission logic — the moment tw
 independently, one is wrong and the leak appears in no test. A **Steward** may read any Person's
 Measures, and every such read is recorded.
 
-The first increment is deliberately small: an application's name and how many participants it has,
-for the phase-one demo. The long-term target is a richer project-metadata schema. The point of the
-design is to make the small start without foreclosing the large one, which is why the contract is
-coarse, versioned, and keyed on each application's own slug rather than on anything the Broker
-issues.
+**The destination is a catalogue. This increment is not one yet.** What this phase holds is an
+application's name and how many participants it has, for the phase-one demo. Where it is going is
+the service the current spec parked under *Resource discovery and streaming*: the programme's
+projects, each described well enough to be found by somebody who was not looking for us, with its
+participation attached. That is a catalogue in the ordinary sense of the word and in the sense
+European portals use it, so the name is not standing in for something smaller — the richer
+project-metadata schema is how the destination is reached, not what it is for. The design's job is to
+make the small start without foreclosing it, which is why the contract is coarse, versioned, and
+keyed on each application's own slug rather than on anything the Broker issues.
 
 **What this costs the applications being integrated** is one endpoint and the mapping behind it. No
 migration, no index, no tombstone table, no change feed. That is the whole ask, and it is the
@@ -145,7 +157,7 @@ criterion the design was chosen against.
 55. As Ibercivis, I want that figure to carry its definitions, its clock and its treatment of anonymous contributions, so that it survives being questioned.
 56. As Ibercivis, I want to know per application whether we may attribute contributions by name, so that an export is a field lookup rather than a legal review.
 57. As Ibercivis, I want the demo to show an application's name and its participant count, so that phase one shows something real rather than a diagram.
-58. As Ibercivis, I want the small start not to foreclose the richer project-metadata schema, so that the second increment is a new contract version and not a migration.
+58. As Ibercivis, I want the small start not to foreclose the described, discoverable catalogue of projects this is going towards, so that the richer schema arrives as a new contract version and not a migration.
 59. As Ibercivis, I want no commitment to migrating existing accounts implied by any of this, so that recording a requirement is not agreeing to meet it.
 60. As Ibercivis, I want applications outside our control to be able to join, so that the Catalogue describes citizen science rather than describing us.
 
@@ -315,8 +327,8 @@ a red build we cannot fix teaches nothing.
 - **PPSR Core conformance**, and validation against its JSON Schema. The names are borrowed; nothing is claimed.
 - **Reading any application's database**, and adding an index or a column to one. Under ADR-0017 a schema change in somebody else's table is theirs. The right trigger for an index is their query crossing about a second, and it is their call.
 - **Activity Streams 2.0, ActivityPub and LDN.** Nothing in this design needs them, and they contribute nothing to the permission half of the original request.
-- **A DCAT-AP projection** of the public Catalogue (ETSI EN 304 199). Deferred rather than rejected, and unlike Activity Streams 2.0 there is somebody at the other end. What keeps it possible is in Further Notes; it costs this phase one field.
-- **Deciding the Catalogue's final name.** `Catalogue` is provisional. It cannot be `Project`: three of the applications already have an unrelated entity by that name (ADR-0011). EN 304 199 raises the price of postponing it: after that standard, *data catalogue* in European and Spanish-administration usage means a DCAT-AP dataset catalogue, which this service is not, and every ADR, glossary entry and path written under the provisional name is added to the rename.
+- **A DCAT-AP projection** of the public Catalogue (ETSI EN 304 199). Out of this phase rather than out of the plan: discovery is the destination, and unlike Activity Streams 2.0 there is somebody at the other end. What keeps it cheap is in Further Notes; it costs this phase one field.
+- **Deciding the Catalogue's final name.** `Catalogue` is provisional in its spelling, not in its meaning: a catalogue is what this becomes, so a name taken from the first increment — figures, counts, statistics, a tally — would have to be abandoned at the moment the service got interesting. It cannot be `Project`: three of the applications already have an unrelated entity by that name (ADR-0011). What EN 304 199 adds is precision rather than pressure. *Data catalogue* now means a DCAT-AP catalogue **of datasets**, while the subject here is **projects**, which is PPSR Core's subject and not DCAT-AP's; the two meet where a project publishes data. A name is wanted that survives both being true.
 
 ## Further Notes
 
@@ -387,10 +399,13 @@ data spaces, and sets requirements for reusing it, extending it, mapping onto it
 conformance with it. An ETSI EN is a recommendation and binds nobody automatically, so the pressure,
 when it arrives, comes from funders and portals rather than from law.
 
-It describes nothing this Catalogue holds. DCAT-AP models datasets, distributions and data services
-so that they can be found; it has no Measure, no Person-keyed value, no deduplication and no access
-control. The two do not compete and nothing here conflicts with it. The question it raises is the
-reverse one: what it would cost, later, to say in DCAT-AP that this data exists.
+It describes nothing **this increment** holds, which is a statement about the increment and not
+about the service. DCAT-AP models datasets, distributions and data services so that they can be
+found; it has no Measure, no Person-keyed value, no deduplication and no access control, so nothing
+decided here conflicts with it. But discovery is where this is going, so the overlap grows from here
+rather than staying at zero. At the destination the two share an intent and differ in subject:
+DCAT-AP catalogues datasets, PPSR Core describes projects. Expect to want both, with the DCAT-AP face
+covering whatever data and services the projects expose rather than the projects themselves.
 
 **The asymmetry with PPSR Core is the thing to keep.** PPSR Core is dead, so we borrow its names and
 claim no conformance. DCAT-AP has real traffic, like Darwin Core — so when it arrives it is conformed
@@ -400,7 +415,8 @@ ontology burden this design exists to refuse, and under ADR-0016 a rule only han
 code in each application could satisfy is evidence against the rule. The projection needs nothing
 from them.
 
-Four things keep it open, and three of them were already decided for their own reasons:
+Four things keep that projection cheap, and three of them were already decided for their own
+reasons:
 
 - **The declared language of free text.** The one field added for this, and the only unrecoverable one.
 - **The slug's permanence.** A projection mints each application's URI from it, and a URI a harvester has recorded cannot be changed afterwards. This raises the price of changing a slug; it adds no field.
@@ -431,13 +447,13 @@ path logging continuously, and one application has just opened one.
 
 | | Owner | Condition |
 |---|---|---|
-| Two levels in the schema — the Application, and the scientific unit PPSR Core would describe | us | when the schema goes fine-grained; a new contract version, not a migration |
+| Two levels in the schema — the Application, and the scientific unit PPSR Core would describe. That unit is the destination's central entity, and it has no name here: *project* is the one word ADR-0011 forbids | us | when the schema goes fine-grained; a new contract version, not a migration |
 | Where the Catalogue's source lives, and how it is released | us | its own ticket, before the first line is written |
 | Whether participants have ceded data to a central system, or need a consent step first | stakeholders | a conversation, not a design question |
 | Pull versus push, in firm | us | after all five are integrated and the friction is known |
 | What these roles are actually called at Ibercivis | us | a research ticket, before the policy table is written |
 | Per-observation data, export and attribution | us | the phase after this one; STAplus and Darwin Core are the vocabularies then |
-| A DCAT-AP projection of the public Catalogue (EN 304 199) | us | when a partner portal, a harvester or a funder asks for one, or when the Catalogue starts offering public datasets and services rather than figures |
+| A DCAT-AP projection of the public Catalogue (EN 304 199) | us | with the fine-grained schema, which is when there is something worth describing; sooner if a partner portal or a funder asks |
 
 ### Where this came from
 
