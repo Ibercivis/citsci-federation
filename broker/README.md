@@ -312,6 +312,15 @@ and says "Something went wrong" — which is a fixture that behaves unlike every
 Person the Broker makes. None of it crosses the frontier: no client is assigned
 the `roles` scope, which is what the paragraph above is about.
 
+The same literalness is why that Identity's `id` is declared rather than left
+to the import. Keycloak honours a declared one, so the Person Identifier the
+`demo` Identity carries is a value in the file instead of a fresh uuid every
+time the realm is applied — and an account at a Brokered App that stored it
+still resolves to the same Person after the realm is imported again. It
+generalises to nothing else: every Person the Broker creates from an Identity
+Source has its id minted, and the identifier of one of those survives only as
+long as the Broker's database does (`issue #332`).
+
 `email` stays. The email address belongs to the **Identity** — it is how a
 Person proves who they are, not something they declare about themselves — and
 it is the one key that decides whether a new Identity belongs to an existing
