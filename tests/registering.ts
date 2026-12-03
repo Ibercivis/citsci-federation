@@ -3,12 +3,18 @@
  * reaching the form the way a Person reaches it, from the sign-in page an
  * application sent them to, and filling it in.
  *
- * Shared because two suites need the half **before** the mail.
- * `local-credential.test.ts` drives it to the end, and
+ * Shared because three suites need it, and not all of them need the same half.
  * `verified-email-join.test.ts` needs a registration nobody ever answers: that
  * is what seeds an address nobody affirmed on a Person who then meets a
- * verified arrival at it (`issue #148`). Everything past the mail stays in
- * `local-credential.test.ts`, which is the only place that cares.
+ * verified arrival at it (`issue #148`), so it stops before the mail.
+ * `local-credential.test.ts` makes claims about every step and drives them
+ * one at a time. `e2e/geonity-mobile-sign-in.test.ts` wants none of the steps
+ * and only the Person at the end of them, which is what
+ * `aPersonWithACredential` is.
+ *
+ * What is **not** here is redeeming the code the Broker sends the Person back
+ * with, or reading the ID token: that is a claim rather than a fixture, and it
+ * stays in `local-credential.test.ts`.
  *
  * Every step takes the client that sent the Person, because the Broker
  * conducts the same dialogue for each one and a case may be about any of them.
@@ -28,6 +34,14 @@ import {
   linksOn,
   requestAuthorization,
 } from "./brokered-app.ts";
+import { linkMailedTo } from "./mailbox.ts";
+
+/** An address nobody has registered yet. Each caller gets its own, because a
+ *  Person outlives the case that created them and the suites share one Broker. */
+export const freshAddress = (): string => `${randomUUID()}@local.test`;
+
+/** Long enough for the declared policy, and nothing else about it. */
+export const A_PASSWORD = "correct horse battery";
 
 /** The page a Person is on, or a failure saying where they ended instead. */
 export async function pageAfter(
@@ -107,4 +121,96 @@ export async function register(
   });
   const landing = await follow(browser, response, client);
   return { ...registering, landing };
+}
+
+/**
+ * Presses Yes on the consent page if that is where the Person is, and says
+ * where they came to rest. A Person who reaches the application this way was
+ * granted a sign-in; one left on any other page was not.
+ */
+export async function pastConsent(
+  client: Client,
+  browser: Browser,
+  landing: Landing,
+): Promise<Landing> {
+  if (landing.at !== "a page") return landing;
+  const consent = formsOn(landing.page).find(
+    (form) => "accept" in form.controls,
+  );
+  if (!consent) return landing;
+  return follow(
+    browser,
+    await browser.postForm(consent.action, { ...consent.fields, accept: "" }),
+    client,
+  );
+}
+
+/**
+ * Follows the link the Broker mailed to the address, in the browser that
+ * registered, and returns the form that then asks for a password.
+ */
+export async function openConfirmation(
+  client: Client,
+  browser: Browser,
+  address: string,
+): Promise<HtmlForm> {
+  const confirmed = await pageAfter(
+    client,
+    browser,
+    await browser.get(await linkMailedTo(address)),
+  );
+  const form = formsOn(confirmed).find((each) => "password-new" in each.fields);
+  if (!form) throw new Error("Confirming asked for no password.");
+  return form;
+}
+
+/** Chooses a password on that form, and says where it left the Person. */
+export async function choosePassword(
+  client: Client,
+  browser: Browser,
+  form: HtmlForm,
+  password: string,
+): Promise<Landing> {
+  return pastConsent(
+    client,
+    browser,
+    await follow(
+      browser,
+      await browser.postForm(form.action, {
+        ...form.fields,
+        "password-new": password,
+        "password-confirm": password,
+      }),
+      client,
+    ),
+  );
+}
+
+/**
+ * A Person nobody has met before, with a Local Credential to sign in with:
+ * registered at an address of their own, address confirmed, password chosen.
+ *
+ * This is the fixture for a case whose claim is about what happens *after* a
+ * sign-in. Reaching for the realm's `demo` Identity instead makes the case
+ * depend on what every earlier run and every other suite left on that Person —
+ * which is what `issue #337` was: a Brokered App had already created an
+ * account for `demo@example.org`, so the arrival the case was about could not
+ * happen a second time.
+ *
+ * `client` is only the application the Broker thinks sent the Person. The
+ * Person it creates belongs to the realm and can sign in through any client.
+ */
+export async function aPersonWithACredential(
+  client: Client,
+  password = A_PASSWORD,
+): Promise<{ address: string; password: string }> {
+  const address = freshAddress();
+  const { browser } = await register(client, address);
+  await choosePassword(
+    client,
+    browser,
+    await openConfirmation(client, browser, address),
+    password,
+  );
+  return { address, password };
 }
