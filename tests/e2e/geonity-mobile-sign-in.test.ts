@@ -1,13 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import {
   Browser,
   attempt,
   createPkce,
   follow,
   formsOn,
-} from "./brokered-app.ts";
-import { PERSON_IDENTIFIER, configured, fetchDiscovery } from "./broker.ts";
-import { type Client, DEMO_IDENTITY } from "./clients.ts";
+} from "../brokered-app.ts";
+import { PERSON_IDENTIFIER, configured, fetchDiscovery } from "../broker.ts";
+import { CONFIDENTIAL_CLIENT, type Client } from "../clients.ts";
+import { aPersonWithACredential } from "../registering.ts";
+import { requireAnswering } from "./composition.ts";
 
 /**
  * A mobile Brokered App signing a Person in, in the split flow ADR-0007
@@ -23,6 +25,14 @@ import { type Client, DEMO_IDENTITY } from "./clients.ts";
  *
  * It never redeems the code. That is the claim: the secret is the API's, so an
  * app that held one would not need this shape at all.
+ *
+ * **Each run signs in as a Person nobody has met before** (ADR-0020: these
+ * tests hold on a composition somebody has already used). The first case
+ * asserts that the API turns the app's code into a token, and that only
+ * happens on a Person the API has no account for yet — so a case that reached
+ * for the realm's `demo` Identity passed once and then failed with the
+ * address already taken, which is `issue #337`. Registering a Person costs one
+ * mail and makes the case independent of every earlier run.
  */
 
 const API = configured("GEONITY_API_BASE_URL");
@@ -42,16 +52,33 @@ const MOBILE: Client = {
 /** Where the app posts the code, the verifier and the callback it used. */
 const SIGN_IN = `${API}/api/users/auth/ibercivis/`;
 
-const answering = await fetch(SIGN_IN, {
-  method: "POST",
-  headers: { "content-type": "application/json" },
-  body: "{}",
-  signal: AbortSignal.timeout(5_000),
-})
+/** The Person every case below signs in as, registered once for the file. */
+let person: { address: string; password: string };
+
+beforeAll(async () => {
+  // Fails rather than skips when the composition is not up, because a skip is
+  // a green run that checked nothing (ADR-0020).
+  await requireAnswering([API, WEB]);
+  const probe = await fetch(SIGN_IN, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}",
+    signal: AbortSignal.timeout(5_000),
+  });
   // A refusal of an empty body is the endpoint answering. A 404 is a
-  // deployment with no Ibercivis account configured, and nothing to drive.
-  .then((response) => response.status === 400)
-  .catch(() => false);
+  // deployment with no Ibercivis account configured, which is a composition
+  // these cases cannot be driven against.
+  if (probe.status !== 400) {
+    throw new Error(
+      `${SIGN_IN} answered ${probe.status} to an empty body, not 400: this ` +
+        "deployment has no Ibercivis account configured.",
+    );
+  }
+  // Registered through the web client, which is the one whose sign-in page
+  // offers registration. The Person belongs to the realm, so the mobile client
+  // signs the same one in.
+  person = await aPersonWithACredential(CONFIDENTIAL_CLIENT);
+});
 
 interface Authorized {
   code: string;
@@ -104,8 +131,8 @@ async function authorizeAsTheApp(): Promise<Authorized> {
     if (signIn) {
       response = await browser.postForm(signIn.action, {
         ...signIn.fields,
-        username: DEMO_IDENTITY.username,
-        password: DEMO_IDENTITY.password,
+        username: person.address,
+        password: person.password,
         login: signIn.controls.login ?? "",
       });
     } else if (consent) {
@@ -143,7 +170,7 @@ async function postToTheApi(
   };
 }
 
-describe.skipIf(!answering)("Geonity's mobile app, in the split flow", () => {
+describe("Geonity's mobile app, in the split flow", () => {
   it("turns the app's code into the token a password sign-in gives it", async () => {
     const { code, verifier } = await authorizeAsTheApp();
 
@@ -165,9 +192,11 @@ describe.skipIf(!answering)("Geonity's mobile app, in the split flow", () => {
       headers: { authorization: `Token ${signedIn.body.key as string}` },
     });
     expect(who.status, "the token the app stored authenticates").toBe(200);
-    const person = (await who.json()) as Record<string, unknown>;
+    // The account the API holds for them, which is Geonity's record of the
+    // Person rather than the Person.
+    const account = (await who.json()) as Record<string, unknown>;
     expect(
-      person.ibercivis_account_id,
+      account.ibercivis_account_id,
       "the Person Identifier the Broker minted, on the account",
     ).toMatch(PERSON_IDENTIFIER);
 
