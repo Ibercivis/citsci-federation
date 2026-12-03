@@ -22,11 +22,12 @@ tried in: `pnpm apps:up`, and [`trying-it-by-hand.md`](trying-it-by-hand.md) is 
 it is up. The two overlap on purpose — the composition builds from the same `federation` branch,
 and reuses the Dockerfile and the `seed_local` command the work below produced.
 
-**Mail is caught, never printed.** Every one of these applications keeps
-`ACCOUNT_EMAIL_VERIFICATION = 'mandatory'`, as production does, so a sign-up cannot be finished
-without reading the message; `mailpit` catches it and shows it in a web inbox. The inboxes hold
-8025, 8026, 8027 and 8028, one per stack, because the compose files are meant to come up
-together.
+**Mail is caught, never printed.** Every one of these applications requires the address to be
+confirmed before a sign-up is finished, as production does — four through allauth's
+`ACCOUNT_EMAIL_VERIFICATION = 'mandatory'`, the Observatorio through djoser's
+`SEND_ACTIVATION_EMAIL` — so the message has to be read; `mailpit` catches it and shows it in a web
+inbox. The inboxes hold 8025, 8026, 8027, 8028 and 8029, one per stack, because the compose files
+are meant to come up together.
 
 **An application missing from this list has no local environment**, not an undocumented one.
 
@@ -37,10 +38,12 @@ to work in a local environment is therefore signing in, and the profile that fol
 from one application to the next. Everything else is scenery: it exists so the screens are not
 empty while you click through a sign-in.
 
-So, concretely: **a blank map is not a defect and is not worth a minute.** These applications draw
-their maps with Mapbox, which needs an access token nobody has locally; every other screen works
-without one. Do not hunt for a token, do not take one from a production bundle, and do not swap the
-map library. The same goes for anything else that only affects how the domain data is displayed.
+So, concretely: **a blank map is not a defect and is not worth a minute.** Most of these
+applications draw their maps with Mapbox, which needs an access token nobody has locally; every
+other screen works without one. Do not hunt for a token, do not take one from a production bundle,
+and do not swap the map library. The same goes for anything else that only affects how the domain
+data is displayed. The Observatorio is the exception and needs no token, because it draws with
+Leaflet over OpenStreetMap.
 
 Build the environment up to the point where you can sign in as a seeded account and read a profile,
 say in `LOCAL-DEV.md` what is blank and why, and stop there.
@@ -242,9 +245,86 @@ Four things this one taught that the first three did not:
   row the same way. Written up in that application's `LOCAL-DEV.md`, which is
   where a defect we found but did not cause belongs.
 
+## Observatorio de la Ciencia Ciudadana
+
+- [`Ibercivis/refactored_platform`](https://github.com/Ibercivis/refactored_platform) · `federation` · `LOCAL-DEV.md` — the website, the API and the admin, one repository
+
+Django with templates + DRF, PostGIS, pgvector, Redis, an `rq` worker and a
+mail catcher. Nothing of it existed: `Dockerfile.local`,
+`docker-compose.local.yml`, a `local.py` settings module and the dataset are
+all new, as is the database image. There is no front end to start separately.
+
+```sh
+docker compose -f docker-compose.local.yml up -d --build
+docker compose -f docker-compose.local.yml exec web python manage.py migrate
+docker compose -f docker-compose.local.yml exec web python manage.py local_media_placeholders
+docker compose -f docker-compose.local.yml exec web python manage.py seed_local
+```
+
+Site on <http://localhost:8040/>, inbox on <http://localhost:8029/>, database on
+5437. The fifth stack, so the fifth set of ports.
+
+Public sources, two: **Wikidata** (CC0) for citizen science projects, for
+research institutes and universities in Spain with their real coordinates, and
+for six well known platforms; and **Zenodo** for open-access reports, guides
+and datasets, with their real titles, abstracts, dates, licences and DOIs.
+Accounts, profiles, contact details, community posts, events and news
+invented. Forty projects, twenty-four organisations, six platforms, thirty
+resources, five accounts.
+
+**The map is not blank here.** This is the first application in this list that
+draws with Leaflet over OpenStreetMap tiles instead of Mapbox, so it needs no
+access token. What is blank instead is the chat assistant, which answers 503
+without `DEEPSEEK_API_KEY` and without the embeddings microservice the server
+runs on port 8900 — and a seed therefore leaves a few hundred failed `rq` jobs,
+one per saved row.
+
+**The suite had never run anywhere**, and now does: 411 tests, **409 pass**.
+`issue #325` is where the result is recorded, and
+[`refactored_platform#107`](https://github.com/Ibercivis/refactored_platform/pull/107)
+is where the detail is. Five things this one taught that the first
+four did not:
+
+- **A `requirements.txt` can be short of packages the application imports**,
+  not just full of ones it does not. Five are missing here, two of them in
+  `INSTALLED_APPS`, so Django does not start from a clean clone. They are
+  installed on the server, which is why nothing there notices. CitSciSort's
+  lesson was the opposite shape — a `pip freeze` holding a library nothing
+  imports — so both failure modes are now real.
+- **A module-level constructor can make the URLconf unimportable.**
+  `projects/forms.py` builds a geopy `Nominatim` at import time, geopy refuses
+  an empty user agent, and the setting defaults to the empty string. Nothing to
+  do with containers: a clean clone that sets no environment behaves the same
+  way.
+- **An ignored `media/` directory can be load-bearing.** Three placeholder
+  images live only there, every template that renders a card without a picture
+  asks easy_thumbnails for one of them, and a missing source raises rather than
+  degrading — 23 of the 411 tests. Two of the three are in the repository under
+  the theme's static files; the third is in no branch at all and is drawn.
+- **Empty reCAPTCHA keys close the form rather than opening it.** With no keys
+  the widget renders with an empty site key and Google answers
+  `invalid-input-response`, so sign-up and contact cannot be submitted.
+  Google's published test pair fixes it, and django-recaptcha then raises a
+  *system check* about those keys — which stops `manage.py` outright, worker
+  included, until it is silenced.
+- **A red test can be a stale expectation rather than a defect.** The two that
+  fail assert that `/comunidad/` and `/chat/` redirect an anonymous visitor to
+  the sign-in page. Both were deliberately opened to anonymous visitors —
+  there are anonymous rate limits and an anonymous visit counter to prove it —
+  and nobody updated the tests. Which way round to fix it is the
+  application's call, so they are left failing and visible.
+
+Two deviations worth knowing about. The database image is **built**, from
+`pgvector`'s rather than PostGIS's: the application needs both extensions, no
+published image carries both, and the PostGIS images are still Debian bullseye,
+where `apt.postgresql.org` no longer serves the suite, so nothing can be
+installed into them — OpenRed hit the same wall from the other side. And
+PostgreSQL is 16 as on the server while PostGIS is 3.7 against the server's
+3.4, that being the only version the repository offers for bookworm.
+
 ## Building one for a new application
 
-The order that worked four times:
+The order that worked five times:
 
 1. **Find the seam.** Which tables hold personal data, and which hold domain data. The answer
    decides everything else. It is mostly accounts, emails and profile — but **check rather than
