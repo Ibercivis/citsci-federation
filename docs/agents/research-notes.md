@@ -225,6 +225,8 @@ marker, because it returns lines rather than the file.
   too late. Driven end to end on #148's own scenario: a new Person Identifier holding the address
   verified with no pending action, the abandoned registration left with none and `UPDATE_EMAIL`
   added, **no mail to anybody**, and a failed restart rolling the freeing write back. Clearing the
-  Person's sessions from that point works; freeing the address does not clear `email_verified`.
+  Person's sessions from that point works; freeing the address does not clear `email_verified`. The
+  probe stood in *as* `idp-auto-link` rather than declared ahead of it, so what it drove is the
+  position in the flow and not the declaration, which `broker/realm/` and a case of its own carry.
   The fix it fed is `broker/verified-email/FreeAnUnaffirmedAddress.java`; open the note before
   changing that one, or before anything else inside a first broker login flow restarts it.
