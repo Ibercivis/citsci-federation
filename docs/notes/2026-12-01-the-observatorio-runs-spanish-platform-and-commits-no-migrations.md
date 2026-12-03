@@ -102,6 +102,11 @@ mechanism — this branch is committed on the server and pushed afterwards, so i
 runs. Check `HEAD` against the tip before cutting from it, here and on any host written the same
 way.
 
+**Read again on 3 December 2026, after the push.** The deployed checkout is on `spanish-platform`
+at `f530d688`, `HEAD...@{u}` is **0 ahead, 0 behind**, and `git status --porcelain` holds one line:
+`?? docs/difusion/`. So the tip GitHub serves and the code the service runs are now the same thing,
+and the only untracked path left is the one the maintainer keeps out on purpose.
+
 The host-side detail — paths, the file names, the last-fetch date — stays in `docs/private/`.
 
 ## 2. Is it a provider, and does anything sign in through it? — ANSWERED, AND NOW MEASURED
@@ -301,11 +306,18 @@ FAILED (errors=1)
 ```
 
 So from a clean checkout of the branch the service runs: no local environment, no CI workflow, and
-no test run of any kind. `docs/convergence-review-2026-08-12.md:14` says the branch has "15 files
-(own history, matches production DB)" — those files exist on the production host and in working
-copies, not in the repository. `makemigrations` from the models would produce a fresh initial set
-that does not match the `django_migrations` table of the production database, which is the reason
-this cannot be fixed by generating them.
+no test run of any kind.
+
+**There are 373 of these files, not 15.** `docs/convergence-review-2026-08-12.md:14` says the branch
+has "15 files (own history, matches production DB)"; counted on the deployed host on 3 December
+2026, `find src -path "*/migrations/*.py" ! -name "__init__.py"` returns **373**, across 14 apps —
+126 in `src/projects`, 75 in `src/resources`, 37 in `src/profiles`, 34 in `src/events`, 31 in
+`src/organisations`, and a tail. `git check-ignore -v` confirms each is held out by `.gitignore:17`.
+The names carry dates from 2020 onwards (`0002_auto_20200124_0956`), so this is six years of
+incremental history, not a set anybody could regenerate: `makemigrations` from the models produces
+one initial migration per app, matching neither the file names nor the rows in the production
+`django_migrations`. **373 files that exist on that host and in the maintainer's working copies, and
+nowhere else.**
 
 This blocks four of `issue #243`'s criteria: the local environment, the `LOCAL-DEV.md`, migrate-and-
 seed in `scripts/apps-up.sh`, and the GitHub Actions workflow. It is the only item on this list
