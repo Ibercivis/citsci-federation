@@ -239,3 +239,10 @@ marker, because it returns lines rather than the file.
   every wrong SDK rewrites those six, which ADR-0017 reserves to the application. Open it before
   running `pub get` or building a Flutter Brokered App, or when a `pubspec.lock` diff is larger than
   what you changed.
+- **A phone reaching the composition** (`2026-12-03-the-composition-from-a-physical-phone.md`) —
+  three things, one of them ours: the application's API served at a `localtest.me` name, because
+  Android resolves nothing under `.localhost`; `adb reverse` for 8080 and 8443; and the proxy's
+  authority installed on the phone *and* opted into by the application, because the platform's
+  HTTP stack ignores a user-installed one where Chrome does not. No root anywhere, and Django and
+  Caddy needed no change. Open it before putting a mobile Brokered App on a device — `issue #245`
+  is OpenRed's — or when a shell override of a declared address appears not to take.
