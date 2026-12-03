@@ -244,8 +244,12 @@ marker, because it returns lines rather than the file.
   Android resolves nothing under `.localhost`; `adb reverse` for 8080 and 8443; and the proxy's
   authority installed on the phone *and* opted into by the application, because the platform's
   HTTP stack ignores a user-installed one where Chrome does not. No root anywhere, and Django and
-  Caddy needed no change. Open it before putting a mobile Brokered App on a device — `issue #245`
-  is OpenRed's — or when a shell override of a declared address appears not to take.
+  Caddy needed no change. **A fourth thing is what actually blocked the sign-in**, and it is the
+  application's: `android:taskAffinity=""` on `MainActivity`, Flutter's own template default, makes
+  AppAuth drop the authorization code. Cost a mobile integration accordingly — the reachable-address
+  work is ours and small, and the client's manifest is where the time goes. Open it before putting
+  a mobile Brokered App on a device — `issue #245` is OpenRed's — or when a shell override of a
+  declared address appears not to take.
 - **A semantic conflict past green checks**
   (`2026-12-03-a-semantic-conflict-past-green-checks.md`) — `main` went red at b1fccb6 with every
   required check green on every head that built it: `PR #321` changed `linkMailedTo`'s parameter to
