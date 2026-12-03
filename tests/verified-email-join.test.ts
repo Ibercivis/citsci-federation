@@ -14,7 +14,7 @@ import {
 } from "./brokered-app.ts";
 import { PERSON_IDENTIFIER } from "./broker.ts";
 import { register } from "./registering.ts";
-import { linkMailedTo, mailCountTo } from "./mailbox.ts";
+import { linkMailedTo, mailCountTo, mailsSince, mailsTo } from "./mailbox.ts";
 import {
   AFFIRMING_SOURCE_A,
   AFFIRMING_SOURCE_B,
@@ -124,7 +124,7 @@ describe("an unverified address joins no existing Person until its mail is answe
   it("mails an Identity whose own source does not affirm its address", async () => {
     const person = await personArrivingWithAVerifiedEmail("takeover-verified");
     const address = addressOf("takeover-unverified");
-    const sent = await mailCountTo(address);
+    const mailsAlreadyThere = await mailsTo(address);
 
     // The same address, from a source that verifies addresses in general and
     // did not verify this one.
@@ -137,8 +137,8 @@ describe("an unverified address joins no existing Person until its mail is answe
     // to the address itself. Waited for: the Broker sends it inside the
     // request that ended there, so counting straight away races the catcher.
     expect(takeover.outcome).toBe("refused-in-the-browser");
-    await linkMailedTo(address, sent);
-    expect(await mailCountTo(address)).toBe(sent + 1);
+    await linkMailedTo(address, mailsAlreadyThere);
+    expect(await mailsSince(address, mailsAlreadyThere)).toHaveLength(1);
     // And nothing of that Person came back: no identifier, no token, no data.
     expect(JSON.stringify(takeover)).not.toContain(person);
   });
@@ -149,7 +149,7 @@ describe("an unverified address joins no existing Person until its mail is answe
     // to trust verifies nothing, whatever its claims say.
     const person = await personArrivingWithAVerifiedEmail("untrusted-verified");
     const address = addressOf("untrusted-verified");
-    const sent = await mailCountTo(address);
+    const mailsAlreadyThere = await mailsTo(address);
 
     const throughUntrusted = await attempt(
       CONFIDENTIAL_CLIENT,
@@ -157,8 +157,8 @@ describe("an unverified address joins no existing Person until its mail is answe
     );
 
     expect(throughUntrusted.outcome).toBe("refused-in-the-browser");
-    await linkMailedTo(address, sent);
-    expect(await mailCountTo(address)).toBe(sent + 1);
+    await linkMailedTo(address, mailsAlreadyThere);
+    expect(await mailsSince(address, mailsAlreadyThere)).toHaveLength(1);
     expect(JSON.stringify(throughUntrusted)).not.toContain(person);
   });
 
@@ -175,7 +175,7 @@ describe("an unverified address joins no existing Person until its mail is answe
     // claim.
     const newcomer = aNewcomerWhoseAddressIsAffirmed();
     const person = await personFrom(newcomer.through(AFFIRMING_SOURCE_A));
-    const sent = await mailCountTo(newcomer.address);
+    const mailsAlreadyThere = await mailsTo(newcomer.address);
 
     const browser = new Browser();
     const waiting = await attempt(CONFIDENTIAL_CLIENT, {
@@ -188,7 +188,9 @@ describe("an unverified address joins no existing Person until its mail is answe
     // Answered, in the browser the Broker asked from.
     await follow(
       browser,
-      await browser.get(await linkMailedTo(newcomer.address, sent)),
+      await browser.get(
+        await linkMailedTo(newcomer.address, mailsAlreadyThere),
+      ),
       CONFIDENTIAL_CLIENT,
     );
 
@@ -275,7 +277,7 @@ describe("an unverified address joins no existing Person until its mail is answe
     const address = addressOf("advisory-verified");
     // Baseline rather than zero: all three cases arrive at this one address,
     // so each adds a mail to the ones before it.
-    const sent = await mailCountTo(address);
+    const mailsAlreadyThere = await mailsTo(address);
 
     const split = await attempt(
       CONFIDENTIAL_CLIENT,
@@ -284,8 +286,8 @@ describe("an unverified address joins no existing Person until its mail is answe
 
     expect(split.outcome).toBe("refused-in-the-browser");
     expect(JSON.stringify(split)).not.toContain(person);
-    await linkMailedTo(address, sent);
-    expect(await mailCountTo(address)).toBe(sent + 1);
+    await linkMailedTo(address, mailsAlreadyThere);
+    expect(await mailsSince(address, mailsAlreadyThere)).toHaveLength(1);
   });
 
   /**

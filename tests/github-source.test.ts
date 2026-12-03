@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CONFIDENTIAL_CLIENT } from "./clients.ts";
 import { PERSON_IDENTIFIER } from "./broker.ts";
 import { Browser, attempt, authenticate, follow } from "./brokered-app.ts";
-import { linkMailedTo, mailCountTo } from "./mailbox.ts";
+import { linkMailedTo, mailCountTo, mailsTo } from "./mailbox.ts";
 import {
   AFFIRMING_SOURCE_A,
   AFFIRMING_SOURCE_B,
@@ -73,7 +73,7 @@ describe("a GitHub Identity whose primary address GitHub did not verify", () => 
       arriving(AFFIRMING_SOURCE_A, "spoofed-verified"),
     );
     const address = primaryAddressOf("github-spoofer");
-    const sent = await mailCountTo(address);
+    const mailsAlreadyThere = await mailsTo(address);
 
     const spoofer = await attempt(
       CONFIDENTIAL_CLIENT,
@@ -85,7 +85,7 @@ describe("a GitHub Identity whose primary address GitHub did not verify", () => 
     // Waited for, because the Broker sends it inside the request that ended
     // there.
     expect(spoofer.outcome).toBe("refused-in-the-browser");
-    await linkMailedTo(address, sent);
+    await linkMailedTo(address, mailsAlreadyThere);
     expect(JSON.stringify(spoofer)).not.toContain(holder.claims.sub);
   });
 
@@ -99,7 +99,7 @@ describe("a GitHub Identity whose primary address GitHub did not verify", () => 
       holder.through(AFFIRMING_SOURCE_A),
     );
     const gitHub = aGitHubNewcomer("unverified", holder.address);
-    const sent = await mailCountTo(holder.address);
+    const mailsAlreadyThere = await mailsTo(holder.address);
 
     const browser = new Browser();
     const waiting = await attempt(CONFIDENTIAL_CLIENT, {
@@ -112,7 +112,7 @@ describe("a GitHub Identity whose primary address GitHub did not verify", () => 
     // Answered, in the browser the Broker asked from.
     await follow(
       browser,
-      await browser.get(await linkMailedTo(holder.address, sent)),
+      await browser.get(await linkMailedTo(holder.address, mailsAlreadyThere)),
       CONFIDENTIAL_CLIENT,
     );
 
