@@ -192,7 +192,7 @@ criterion the design was chosen against.
 ### Shape and ownership
 
 - **The Catalogue is its own service, with its own database, outside the Broker.** It need not resemble a Brokered App internally. The Broker stays identity-only: this is the shared **domain** service ADR-0011 named as the answer if a scope ever spanned applications, not an authorisation one.
-- **Where its source lives is deferred to its own ticket** — a new repository or a directory here. Nothing in this spec depends on the answer, and the question is about release and ownership rather than design. What is decided: it is declared as a service of the **Brokered Composition** (ADR-0009) wherever its source sits, because the one assertion no repository can host alone needs a real Broker and a real Catalogue running together.
+- **Where its source lives is deferred to its own ticket** — a new repository or a directory here. Nothing in this spec depends on the answer, and the question is about release and ownership rather than design. What is decided: it is declared as a service of the **Brokered Composition** (ADR-0009) wherever its source sits, because the one assertion no repository can host alone needs a real Broker and a real Catalogue running together. What the answer weighs: who may merge to it under ADR-0014, that ADR-0013 declares three licences per path here and a new repository starts that from nothing, and that this repository is public while the Catalogue holds Person-keyed Measures — the code may be public, its configuration is not. **It is also the first question any breakdown of this spec into tickets needs**, because a slice has to know which repository it lands in, and the work crosses three: this one for the crossing assertion, the Catalogue's own, and each Data Contributor's `federation` branch.
 - **Two capabilities, independently grantable: Brokered App and Data Contributor.** An application may hold either without the other. This is what keeps ADR-0007's promise intact for an application that only wants sign-on, and what lets an application with no Broker client at all contribute data.
 - **An application is keyed by its own stable slug, never by the Broker `client_id`.** A `client_id` moves, and a Data Contributor that is not a Brokered App has none. Same reasoning as ADR-0001: a configuration value that becomes load-bearing data is a value you can no longer change.
 - **One service now. Two later is kept possible and is not this phase's decision.** The halves could want to separate: a dataset catalogue is public and meant to be harvested, a participation store is role-filtered and audited. Nothing yet says which way is better, so the split is kept cheap instead of chosen — three things do that, and each is wanted for its own reason anyway. Both halves key on the same application slug, so separating re-keys nothing. The read API groups its paths by half, so separating is a routing change and not new URLs for every consumer. And neither half's ingest is a precondition of the other's, so either can be served by its own process against its own tables.
@@ -242,6 +242,7 @@ criterion the design was chosen against.
 ### Permissions
 
 - **Roles live in the Broker, coarse and slow-changing.** Foreseen: administrator, researcher, public. **This supersedes ADR-0003's consequence** that nothing about roles crosses the Broker. It is ADR-0011's reserved option being activated, not overturned: each of those roles can be stated without naming an object inside a Brokered App, which is ADR-0011's own discriminator. Anything that names a team, a project or a dataset stays in the data layer. Carry what changes slowly, query what changes fast.
+- **What those roles are actually called is a research ticket, and it answers three things**: what the foundation calls the person who answers a support question across the applications — the **Steward** here; what it calls somebody reading figures for research, and whether that is a membership the foundation grants or a claim anybody may make; and whether `public` means an anonymous caller, a signed-in Person holding no membership, or both. Every candidate passes ADR-0011's discriminator or it stays in the data layer. The applications' own role names are evidence and not the answer — this spec exists because they differ.
 - **The role claim is emitted to the Catalogue's client only.** A Brokered App's tokens carry no role and no entitlement, exactly as now. This keeps ADR-0003's promise to the applications as written, keeps ADR-0007's integration cost unchanged, and keeps the existing assertion at seam 1 true for every Brokered App client. The Catalogue is the one audience that asked for a role, so it is the only one that gets one.
 - **A Steward is a Person who may read the Measures of any other Person.** A membership, not a scoped grant: it says someone acts for the foundation, names nothing inside any Brokered App, and therefore grants nothing in one. **Every such read is recorded.** An access log is cheap now and impossible to reconstruct later.
 - **Every Measure carries a mandatory Sensitivity Label, applied at ingest.** Anything a Person could object to under the GDPR enters as personal. **An unlabelled Measure is rejected and never assumed public.**
@@ -358,6 +359,17 @@ Five ADR changes fall out of this spec, and the work is not complete until they 
 avoid-lists each needs — `Steward` especially, which must not be written as admin, administrator,
 staff, superuser, moderator or researcher, the last being a different membership.
 
+Two of the five carry a collision, and both were found by reading the checkouts rather than guessed
+(2026-12-01):
+
+- **`Measure` collides with an application's own vocabulary, in the opposite sense.** One application
+  has a module named `measures` holding its per-observation models — exactly what a Measure here
+  never is. The avoid-list has to name it, the way **Profile** already names the local type a
+  Brokered App may call `Profile`.
+- **`Catalogue` is provisional in its spelling and not in its meaning**, which is the opposite of
+  what the word *provisional* leads a reader to assume. The entry says so, or the next session
+  replaces the word with one that fits the first increment.
+
 ### Why change events were rejected — the evidence
 
 Established by reading the three Django applications on 2026-11-26, and recorded here so that it is
@@ -442,6 +454,34 @@ offered, and emitting one as the other would misstate the legal position. And no
 named `dataset`, `distribution` or `catalog` unless DCAT's sense is meant. That is the PPSR Core trap
 run backwards: there a borrowed name implies a conformance nobody implements, here it would imply one
 somebody will try to harvest.
+
+### The names already spent inside the programme
+
+Read across the five application checkouts on 2026-12-01, because the final name is deferred and the
+obvious candidates kept being proposed. Two of them are not available, and that is a fact about the
+programme rather than a preference.
+
+- **`Stats` is taken, and taken for this same job.** All five applications use the word for their own
+  figures. One has a module named `stats` and a documented stats API in production since September
+  2026, whose three endpoints are a platform-wide aggregate restricted to staff, a per-Person
+  aggregate, and a per-project one. That is this service in miniature, inside an application that
+  would be a Data Contributor to it — so "the stats API" would name two things, one feeding the
+  other, in a design whose whole purpose is that two figures stay distinguishable.
+- **The `Registry` / `Register` / `Directory` family collides with the identity half.** Registration
+  is what ADR-0007 is about, and a directory sits next to LDAP. In Spanish the collision is worse,
+  `registro` being both.
+- **`Observatory` is one of the applications.** It is also the first name anybody proposes for a
+  service that aggregates figures about projects.
+- **`Census` misleads**: it says we enumerated people ourselves, which is the one thing the Catalogue
+  does not do.
+- **`Ledger`, `Almanac` and `Tally` are clear** of all five checkouts, and all three name the first
+  increment rather than the destination. That is the argument against them: a name taken from the
+  counting phase is abandoned at the moment the service becomes a catalogue.
+
+A brand prefix is a separate question, and story 60 answers it: a service named for Ibercivis makes
+an outside contributor's data arrive into somebody else's name, and nothing else in this vocabulary
+is branded. In front of stakeholders a product label costs nothing; as the term in the glossary, the
+ADRs and the paths, it costs what every other name costs.
 
 ### Volume is not a constraint
 
