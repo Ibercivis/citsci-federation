@@ -222,6 +222,7 @@ marker, because it returns lines rather than the file.
   too late. Driven end to end on #148's own scenario: a new Person Identifier holding the address
   verified with no pending action, the abandoned registration left with none and `UPDATE_EMAIL`
   added, **no mail to anybody**, and a failed restart rolling the freeing write back. Clearing the
-  Person's sessions from that point works; freeing the address does not clear `email_verified`.
-  Open it before building #148's fix, or before anything else inside a first broker login flow
-  restarts it.
+  Person's sessions from that point works; freeing the address does not clear `email_verified`. The
+  probe stood in *as* `idp-auto-link` rather than declared ahead of it, so the position in the flow
+  is what was driven and the declaration in `broker/realm/` is #148's to make. Open it before
+  building #148's fix, or before anything else inside a first broker login flow restarts it.
