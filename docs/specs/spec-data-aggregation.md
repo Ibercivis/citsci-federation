@@ -35,8 +35,9 @@ discovery.
 ## Solution
 
 One **Catalogue**: a service that holds aggregated **Measures** about the **Applications** in the
-programme and about the **Persons** who take part in them. It never holds the observations
-themselves — only named, dated, defined values that an application asserts.
+programme and about the **Persons** who take part in them. **In this phase it holds no
+observations** — only named, dated, defined values that an application asserts. How far below a
+Measure it ever breaks down is deferred, not foreclosed.
 
 The Catalogue publishes a **contract**: a versioned document with a fixed shape. Each application
 that wants to contribute serves that document from one endpoint of its own, mapping its internals
@@ -66,13 +67,20 @@ Measures, and every such read is recorded.
 
 **The destination is a catalogue. This increment is not one yet.** What this phase holds is an
 application's name and how many participants it has, for the phase-one demo. Where it is going is
-the service the current spec parked under *Resource discovery and streaming*: the programme's
-projects, each described well enough to be found by somebody who was not looking for us, with its
-participation attached. That is a catalogue in the ordinary sense of the word and in the sense
-European portals use it, so the name is not standing in for something smaller — the richer
-project-metadata schema is how the destination is reached, not what it is for. The design's job is to
-make the small start without foreclosing it, which is why the contract is coarse, versioned, and
-keyed on each application's own slug rather than on anything the Broker issues.
+the service the current spec parked under *Resource discovery and streaming*. It has two halves,
+and both are wanted (settled 2026-12-03):
+
+- **Catalogue the datasets.** The data each integrated application and each of its projects holds,
+  described well enough to be found by somebody who was not looking for us. **DCAT-AP is the option
+  kept open for this half**, and it is not needed now.
+- **Catalogue the projects.** Publish what each project already has — usage and the rest —
+  aggregated, and in time broken down.
+
+That is a catalogue in both of the ordinary senses of the word, and in the sense European portals
+use it, so the name is not standing in for something smaller: the richer project-metadata schema is
+how the destination is reached rather than what it is for. The design's job is to make the small
+start without foreclosing either half, which is why the contract is coarse, versioned, and keyed on
+each application's own slug rather than on anything the Broker issues.
 
 **What this costs the applications being integrated** is one endpoint and the mapping behind it. No
 migration, no index, no tombstone table, no change feed. That is the whole ask, and it is the
@@ -187,6 +195,7 @@ criterion the design was chosen against.
 - **Where its source lives is deferred to its own ticket** — a new repository or a directory here. Nothing in this spec depends on the answer, and the question is about release and ownership rather than design. What is decided: it is declared as a service of the **Brokered Composition** (ADR-0009) wherever its source sits, because the one assertion no repository can host alone needs a real Broker and a real Catalogue running together.
 - **Two capabilities, independently grantable: Brokered App and Data Contributor.** An application may hold either without the other. This is what keeps ADR-0007's promise intact for an application that only wants sign-on, and what lets an application with no Broker client at all contribute data.
 - **An application is keyed by its own stable slug, never by the Broker `client_id`.** A `client_id` moves, and a Data Contributor that is not a Brokered App has none. Same reasoning as ADR-0001: a configuration value that becomes load-bearing data is a value you can no longer change.
+- **One service now. Two later is kept possible and is not this phase's decision.** The halves could want to separate: a dataset catalogue is public and meant to be harvested, a participation store is role-filtered and audited. Nothing yet says which way is better, so the split is kept cheap instead of chosen — three things do that, and each is wanted for its own reason anyway. Both halves key on the same application slug, so separating re-keys nothing. The read API groups its paths by half, so separating is a routing change and not new URLs for every consumer. And neither half's ingest is a precondition of the other's, so either can be served by its own process against its own tables.
 - **Adding an application requires no change to the Catalogue.** The scope it is sized for is the five Ibercivis applications, plus Observatorio and CitSciSort, plus applications we do not control. Anything that would need a code change per application is the wrong design here, and this is the test to apply to a proposal.
 
 ### Who adapts to whom
@@ -198,6 +207,7 @@ criterion the design was chosen against.
 ### The contract
 
 - **The contract is a document with a shape and a version.** The transport is specified separately, so that changing the transport is an operational decision and not a schema one.
+- **One endpoint and one document, whichever way the service later splits.** Dataset description and Measures travel together, in their own sections. If the Catalogue becomes two services, both read the same document and take their own section: separating costs us a deployment and costs a Data Contributor nothing, which is the criterion this design is held to.
 - **Each Data Contributor serves the document from one live endpoint.** Whether it computes on demand or serves a precomputed answer is the application's own choice, and the contract says nothing about it.
 - **The document is complete, never incremental.** Absence of a datum means **deleted**, not "unchanged". A full reload is therefore idempotent, which is what makes an erasure propagate by construction rather than by anyone remembering to emit it.
 - **`generated_at` is load-bearing**: it is when the data was computed, not when the response was sent. Without it a cached answer presents itself as fresh. A document that omits it is malformed.
@@ -317,7 +327,7 @@ a red build we cannot fix teaches nothing.
 ## Out of Scope
 
 - **Badges, medals, levels and any `Achievement` entity.** A later phase. The Catalogue links to an application's own.
-- **Per-observation data.** The Catalogue stores Measures, never observations. STAplus and Darwin Core are the vocabularies for that phase, and conforming to Darwin Core is worth doing when it arrives.
+- **Granularity below a Measure, per-observation data included.** Breaking the figures down is wanted at the destination and is deliberately not designed out: it arrives as a new contract version. What it has to do first is **answer story 66 rather than route around it** — the data-protection want that keeps the sensitive material in one place per application — because that story is what makes this phase's blast radius small. STAplus and Darwin Core are the vocabularies then, and conforming to Darwin Core is worth doing when it arrives.
 - **Export and named attribution.** Blocked on each application's terms of use, which is their work. The field that records what is permitted is in scope; using it to publish is not.
 - **Push, and change events.** Rejected for now with the evidence recorded. Pull versus push is revisited once all five applications are integrated.
 - **Real-time anything.** A live dashboard contradicts the assumption the architecture rests on; it reopens the design rather than extending it.
@@ -452,8 +462,10 @@ path logging continuously, and one application has just opened one.
 | Whether participants have ceded data to a central system, or need a consent step first | stakeholders | a conversation, not a design question |
 | Pull versus push, in firm | us | after all five are integrated and the friction is known |
 | What these roles are actually called at Ibercivis | us | a research ticket, before the policy table is written |
-| Per-observation data, export and attribution | us | the phase after this one; STAplus and Darwin Core are the vocabularies then |
-| A DCAT-AP projection of the public Catalogue (EN 304 199) | us | with the fine-grained schema, which is when there is something worth describing; sooner if a partner portal or a funder asks |
+| Export and named attribution | us | the phase after this one, and blocked on each application's terms of use |
+| A DCAT-AP projection, for the dataset half (EN 304 199) | us | with the fine-grained schema, which is when there is something worth describing; sooner if a partner portal or a funder asks |
+| One service or two | us | when one half is built enough to show which way it wants to split; the split is kept cheap rather than chosen now |
+| How far below a Measure the figures break down, per-observation data included | us | a new contract version, with story 66 answered first; STAplus and Darwin Core are the vocabularies then |
 
 ### Where this came from
 
