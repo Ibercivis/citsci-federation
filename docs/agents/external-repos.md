@@ -54,6 +54,34 @@ merged with no reply, so all three stand as it proposed them. A pull request aga
 merged like any other. An answer that matters is obtained before the merge — the body is where it
 gets recorded, not where it gets asked.
 
+## Reversibility is the line
+
+These applications are in production and are not ours. Every change we make to one is held to a
+single standard: **it is one revert away from gone.** That is what the `federation` branch buys, and
+these are the acts that spend it.
+
+- **Never force-push, rebase or reset a branch of theirs.** `federation` included, once anybody else
+  has pulled it. Their history is not ours to rewrite, and a rewrite is the one thing a revert
+  cannot undo.
+- **Never let a write end the only copy of something.** Before committing something that exists in
+  one place, copy it out and verify the copy. `issue #243`'s 373 migration files were taken off the
+  server and checked by sha256, all 373, before one of them was committed — because a deploy pull
+  overwrites an *ignored* file silently, so a commit that differed by a byte would have destroyed
+  the only record of the history that production's `django_migrations` holds.
+- **A human merges**, there as here (ADR-0014). Green checks are the precondition, never the
+  verdict.
+- **A write to a production database stays under CLAUDE.md's rule**: the user authorises each one,
+  in the turn, in so many words. Nothing about working in an application's repository reaches its
+  data.
+- **A pull request against the branch production follows still argues that it fixes a defect**, per
+  the section above.
+
+The maintainer of these applications has given this project standing trust with their repositories.
+What that trust asks of us is not a smaller change set but a better record: the pull request body
+says what we did and why, in time for whoever merges to disagree with it. A question they have to
+answer before we can start is a worse way to use the same trust — `OpenRed#3` merged with three
+judgement calls unanswered, and recording them was what made that safe.
+
 ## Vocabulary: the application's words, never ours
 
 **Everything we add to an external repository is named and explained in that application's own
@@ -123,8 +151,27 @@ merged. The second, if the volume ever argues for it.
 
 ## Where `federation` is cut from
 
-`main`'s latest commit, in **every** repository. There is no exception left; there was one until
-12 November 2026, and the paragraph below is why it went away rather than being granted.
+`main`'s latest commit, in every repository but one. OpenRed had the other exception until
+12 November 2026, and the paragraph below is why that one went away rather than being granted.
+
+### The Observatorio is cut from `spanish-platform`
+
+`Ibercivis/refactored_platform` serves ciencia-ciudadana.es from **`spanish-platform`**, and its
+`main` is not a stale trunk that could be re-pointed the way OpenRed's was: `main` is a **second
+live deployment** (EU/ECSA) with 409 commits of its own. Re-pointing it would relabel a running
+service as something it is not. So `federation` is cut from `spanish-platform`, and the two
+deployments stay on their own lines — including their migration histories, which differ, and their
+`.gitignore`, which differs because of it.
+
+The evidence is in
+[`docs/notes/2026-12-01-the-observatorio-runs-spanish-platform-and-commits-no-migrations.md`](../notes/2026-12-01-the-observatorio-runs-spanish-platform-and-commits-no-migrations.md):
+five independent sources for the branch, the cleanest being an OpenAPI document the live site serves
+whose title exists nowhere on `main`.
+
+Cutting from a branch written **on the server** needs one reading the other repositories do not.
+That checkout commits locally and pushes afterwards, so its tip can lag what runs: on 1 December
+2026 the deployed `HEAD` was a commit GitHub answered `422` for. Compare `HEAD` with the branch tip
+before cutting, and if they differ, the gap is the maintainer's to push — not ours to close.
 
 ### OpenRed's `main` was re-pointed, once
 
