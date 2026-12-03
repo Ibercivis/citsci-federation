@@ -17,8 +17,8 @@ problem() {
 
 # A complete env file: the example with every empty value filled in. Every env
 # file built here is `chmod 600`, because deploy.sh refuses one others can read
-# and otherwise each case below would be refused for that reason instead of its
-# own.
+# or write and otherwise each case below would be refused for that reason
+# instead of its own.
 good=$work/good.env
 awk -F= '
   /^MAILPIT_PASSWORD_HASH=/ { print $1 "='\''$2a$14$abcdefghijklmnopqrstuv'\''"; next }
@@ -205,8 +205,22 @@ bad() {
 refused "a missing env file" "no env file" --env-file "$work/none.env"
 cp "$good" "$work/readable.env"
 chmod 640 "$work/readable.env"
-refused "an env file others can read" "readable by others" \
+refused "an env file others can read" "not private" \
   --env-file "$work/readable.env"
+# Writable but not readable. The file is sourced, so this is a line of shell
+# anyone in the group can have the deploy user run.
+cp "$good" "$work/writable.env"
+chmod 620 "$work/writable.env"
+refused "an env file others can write" "not private" \
+  --env-file "$work/writable.env"
+# A symlink has to be judged by its target: its own mode is 0777, so a guard
+# that does not follow it refuses every deploy. This one is refused for the
+# value it carries, which is only reached once the mode has passed.
+grep -v '^BROKER_MODE=' "$good" >"$work/linked-target.env"
+printf 'BROKER_MODE=production\n' >>"$work/linked-target.env"
+chmod 600 "$work/linked-target.env"
+ln -sf "$work/linked-target.env" "$work/linked.env"
+refused "a symlinked env file" BROKER_MODE --env-file "$work/linked.env"
 refused "an unknown option" "usage" --wat
 bad "production" BROKER_MODE BROKER_MODE production
 bad "another profile" COMPOSE_PROFILES COMPOSE_PROFILES testing

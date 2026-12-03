@@ -6,15 +6,20 @@
 #     a2ensite <this file> && systemctl reload apache2
 #     certbot --apache --redirect
 #
-# Certbot copies this into the HTTPS virtual host and turns this one into the
-# redirect. `--redirect` is not optional: certbot's own prompt offers no
-# redirect, and that leaves this virtual host proxying the composition over
-# plain HTTP while the X-Forwarded-Proto below tells every application the
-# request arrived over HTTPS. Secure cookies would then be set and sent in
-# clear.
+# Certbot copies everything below into a new HTTPS virtual host and adds a
+# redirect to this one. What it does not do is take the proxy out of this one,
+# so finish that by hand: keep ServerName, the aliases and certbot's rewrite
+# lines here, and delete every Proxy and RequestHeader line. Left in place they
+# proxy the composition over plain HTTP while X-Forwarded-Proto tells every
+# application the request arrived over HTTPS, so secure cookies are set and
+# sent in clear to anyone who asks for http://.
 #
-# Check afterwards that the lines below are in the HTTPS virtual host, and that
-# this one proxies nothing.
+# Then check the HTTPS virtual host has all of them, the acme-challenge
+# exception included: a renewal challenge follows the redirect and arrives
+# there, and the proxy would answer it instead of Apache.
+#
+# `--redirect` is written out because certbot's default has not been the same
+# in every version.
 
 <VirtualHost *:80>
     ServerName broker.staging.example.org

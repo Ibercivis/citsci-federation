@@ -26,9 +26,9 @@ Real hostnames and addresses go in `docs/private/`, never here.
    installations (Snap) cannot read files outside it.
 5. **The env file.** Copy `deploy/env.staging.example` to `.env.staging`, run `chmod 600` on it, and
    fill it in.
-6. **HTTPS.** Follow `apache-staging.conf.example`, then run `certbot --apache --redirect`. Without
-   `--redirect` the addresses stay reachable over plain HTTP, and that virtual host tells every
-   application the request arrived over HTTPS.
+6. **HTTPS.** Follow `apache-staging.conf.example`, then run `certbot --apache --redirect`. Certbot
+   leaves the proxy in the plain-HTTP virtual host as well as the HTTPS one; the comment at the top
+   of that file says what to delete, and why leaving it there sends secure cookies in clear.
 
 ## Deploying by hand
 

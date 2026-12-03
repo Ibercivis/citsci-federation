@@ -78,9 +78,14 @@ trap 'exit 1' HUP INT TERM
 
 # Every secret the composition has is in there, on a host that has other
 # people's logins. Whoever can read it holds the Keycloak admin password and
-# Mailpit's, and Mailpit's is every account (ADR-0023).
-[ -z "$(find "$env_file" \( -perm -g+r -o -perm -o+r \))" ] ||
-  die "the env file is readable by others: chmod 600 it"
+# Mailpit's, and Mailpit's is every account (ADR-0023). Writing it is as good as
+# reading it: the file is sourced below, so a line somebody appends runs as the
+# deploy user, who is in the docker group. -L judges a symlinked env file by
+# what it points at. The link's own mode is 0777 and chmod cannot change it, so
+# without -L a symlink is refused however private its target is.
+[ -z "$(find -L "$env_file" \( -perm -g+r -o -perm -g+w -o -perm -g+x \
+  -o -perm -o+r -o -perm -o+w -o -perm -o+x \))" ] ||
+  die "the env file is not private: chmod 600 it"
 
 secrets="LOSTATNIGHT_CLIENT_SECRET GEONITY_CLIENT_SECRET OPENRED_CLIENT_SECRET
   CITSCISORT_CLIENT_SECRET KEYCLOAK_ADMIN_PASSWORD BROKER_DB_PASSWORD
