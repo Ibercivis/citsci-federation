@@ -44,10 +44,11 @@ import {
  * The Local Credential (ADR-0005): an email address and a password the Broker
  * holds itself, for whoever has no other Identity Source to arrive through.
  *
- * The walk itself lives in `registering.ts`, because two other suites need
- * it: the cases about the join need a registration nobody answers, and
- * `way-back.test.ts` needs one finished in a second browser. What is here is
- * what the credential is held to once the walk is done.
+ * The walk itself lives in `registering.ts`, because three other suites need
+ * it: the cases about the join need a registration nobody answers,
+ * `way-back.test.ts` needs one finished in a second browser, and
+ * `e2e/geonity-mobile-sign-in.test.ts` needs only the Person at the end of it.
+ * What is here is what the credential is held to once the walk is done.
  *
  * Each case registers at an address of its own: the suite shares one Broker,
  * and a Person outlives the case that created them.

@@ -5,12 +5,14 @@
  * it. Every step is driven by submitting what one of the Broker's own pages
  * carries, and no step leaves them: registering never reaches an application.
  *
- * Three suites drive this walk, so it lives here rather than in whichever of
+ * Four suites drive this walk, so it lives here rather than in whichever of
  * them needed it first: `local-credential.test.ts`, about the credential it
  * creates; `way-back.test.ts`, about where it leaves a Person who finished it
- * in another browser; and `verified-email-join.test.ts`, which stops at the
- * mail, because a registration nobody answers is what seeds an address nobody
- * affirmed on a Person who then meets a verified arrival at it (`issue #148`).
+ * in another browser; `verified-email-join.test.ts`, which stops at the mail,
+ * because a registration nobody answers is what seeds an address nobody
+ * affirmed on a Person who then meets a verified arrival at it (`issue #148`);
+ * and `e2e/geonity-mobile-sign-in.test.ts`, which wants none of the steps and
+ * only the Person at the end of them (`aPersonWithACredential`).
  *
  * Every step takes the client that sent the Person, because the Broker
  * conducts the same dialogue for each one and a case may be about any of them.
@@ -202,4 +204,32 @@ export async function choosePassword(
     "password-new": password,
     "password-confirm": password,
   });
+}
+
+/**
+ * A Person nobody has met before, with a Local Credential to sign in with:
+ * registered at an address of their own, address confirmed, password chosen.
+ *
+ * This is the fixture for a case whose claim is about what happens *after* a
+ * sign-in. Reaching for the realm's `demo` Identity instead makes the case
+ * depend on what every earlier run and every other suite left on that Person —
+ * which is what `issue #337` was: a Brokered App had already created an
+ * account for `demo@example.org`, so the arrival the case was about could not
+ * happen a second time.
+ *
+ * `client` is only the application the Broker thinks sent the Person. The
+ * Person it creates belongs to the realm and can sign in through any client.
+ * Where the walk leaves the browser is nobody's claim here: the credential is
+ * set by the form, and the case that asked for this Person signs in again in a
+ * browser of its own.
+ */
+export async function aPersonWithACredential(
+  client: Client,
+  password = A_PASSWORD,
+): Promise<{ address: string; password: string }> {
+  const address = freshAddress();
+  const { browser } = await register(client, address);
+  const form = await openConfirmation(browser, client, address);
+  await follow(browser, await choosePassword(browser, form, password), client);
+  return { address, password };
 }
