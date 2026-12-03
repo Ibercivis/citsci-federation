@@ -15,8 +15,8 @@ and the merge used it. So what let it through is a decision about who may merge,
 hook and not a missing check.
 
 **Read on only if** you are about to add a hook or a check to catch something CI already runs, you
-are deciding whether the bypass actors stay, or `main` is red while every pull request that built
-it was green.
+want what the gate recorded at the moment of the merge, or `main` is red while every pull request
+that built it was green. What follows from it is ADR-0014's, not this note's.
 
 ## The two halves, timed
 
@@ -47,9 +47,24 @@ Pull requests require one approving review and thread resolution. Bypass: three 
 `e2e-tests` is not a required context, and its trigger is `pull_request` only — which is why it
 appears on 4316297 and on no commit of `main`. It is not involved here: it was green on #318 too.
 
-With the strict policy enforced, #318 would have had to carry 28d283e before merging, `check` would
-have run `tsc --noEmit` over fc73e19 and its own two call sites together, and the merge button would
-have stayed shut.
+The policy was on, and the gate did speak. Rule suite 5539378231, for the push of b1fccb6, records
+`pull_request` **fail** — *"At least 1 approving review is required by reviewers with write
+access."* — and `required_status_checks` **fail**, *"4 of 4 required status checks are expected."*
+Expected, not red: `strict` had retired the merge ref whose run was green, so the four were waiting
+to be asked again. The suite's own result is `bypass`, and the merge landed on it. Nor is this
+suite unusual: at the reading above, 20 of the 21 suites GitHub kept for `main` were `bypass` and
+one was `pass`. The proportion is what matters — GitHub keeps a sliding window, so the count is a
+reading and not a property of the repository:
+
+```sh
+gh api "repos/Ibercivis/citsci-federation/rulesets/rule-suites?ref=refs/heads/main&per_page=100" \
+  --jq '.[].result' | sort | uniq -c
+```
+
+Had the gate been answered instead of bypassed, #318 would have carried 28d283e — which holds
+fc73e19 — `check` would have read `tsc --noEmit` over that signature and its own two call sites
+together, and the merge button would have stayed shut. ADR-0014 takes it from here: `strict` stays
+on, and the bypass is for the absent reviewer and not for the checks.
 
 ## Dead ends
 
