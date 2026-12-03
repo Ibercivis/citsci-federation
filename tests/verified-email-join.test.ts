@@ -13,7 +13,7 @@ import {
   userinfo,
 } from "./brokered-app.ts";
 import { PERSON_IDENTIFIER } from "./broker.ts";
-import { register } from "./local-credential.ts";
+import { register } from "./registering.ts";
 import { linkMailedTo, mailCountTo } from "./mailbox.ts";
 import {
   AFFIRMING_SOURCE_A,
@@ -712,7 +712,7 @@ describe("a registration nobody confirmed keeps no address against a verified ar
     // Registered at the address this Identity is about to arrive at, and
     // abandoned: the mail is waited for, because the next lines count mails,
     // and never opened.
-    await register(newcomer.address);
+    await register(CONFIDENTIAL_CLIENT, newcomer.address);
     await linkMailedTo(newcomer.address);
 
     const arrival = await authenticate(
@@ -762,7 +762,7 @@ describe("a registration nobody confirmed keeps no address against a verified ar
     // mailed, in the mailbox they chose. Answering it late must not hand them
     // the Person who now holds the address — nor the address back.
     const newcomer = aNewcomerWhoseAddressIsAffirmed();
-    const { browser } = await register(newcomer.address);
+    const { browser } = await register(CONFIDENTIAL_CLIENT, newcomer.address);
     const link = await linkMailedTo(newcomer.address);
 
     const person = await personFrom(newcomer.through(AFFIRMING_SOURCE_A));

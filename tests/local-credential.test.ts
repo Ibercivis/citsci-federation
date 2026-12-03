@@ -29,7 +29,7 @@ import {
   pageAfter,
   register,
   registrationForm,
-} from "./local-credential.ts";
+} from "./registering.ts";
 import { linkMailedTo, mailCountTo } from "./mailbox.ts";
 import {
   AFFIRMING_SOURCE_A,
@@ -42,7 +42,7 @@ import {
  * holds itself, for whoever has no other Identity Source to arrive through.
  *
  * Reaching the registration form and filling it in lives in
- * `local-credential.ts`, because the cases about the join need a registration
+ * `registering.ts`, because the cases about the join need a registration
  * nobody answers. Everything from the mail onwards is here.
  *
  * Each case registers at an address of its own: the suite shares one Broker,
@@ -92,6 +92,7 @@ async function openConfirmation(
   address: string,
 ): Promise<HtmlForm> {
   const confirmed = await pageAfter(
+    CONFIDENTIAL_CLIENT,
     browser,
     await browser.get(await linkMailedTo(address)),
   );
@@ -151,7 +152,7 @@ const signingIn = (address: string, password = A_PASSWORD) => ({
 
 describe("registering a Local Credential", () => {
   it("asks for an email address, and for no username", async () => {
-    const { form } = await registrationForm();
+    const { form } = await registrationForm(CONFIDENTIAL_CLIENT);
 
     expect(Object.keys(form.fields)).toContain("email");
     expect(Object.keys(form.fields)).not.toContain("username");
@@ -160,7 +161,7 @@ describe("registering a Local Credential", () => {
   it("grants nothing until the address is confirmed", async () => {
     const address = freshAddress();
 
-    const { browser, landing } = await register(address);
+    const { browser, landing } = await register(CONFIDENTIAL_CLIENT, address);
     // The Person goes back to the application that sent them, as if to try
     // again, without having opened the mail.
     const again = await pastConsent(
@@ -183,7 +184,10 @@ describe("registering a Local Credential", () => {
   it("signs the Person in once they confirm, as a Person Identifier", async () => {
     const address = freshAddress();
 
-    const claims = await confirm(await register(address), address);
+    const claims = await confirm(
+      await register(CONFIDENTIAL_CLIENT, address),
+      address,
+    );
 
     expect(claims.sub).toMatch(PERSON_IDENTIFIER);
     // The address a Brokered App is told about is the one the mail proved, and
@@ -203,7 +207,7 @@ describe.each(CLIENT_TYPES)(
   (_shape, client) => {
     it("finds the Person Identifier in the same places, among the same claims", async () => {
       const address = freshAddress();
-      await confirm(await register(address), address);
+      await confirm(await register(CONFIDENTIAL_CLIENT, address), address);
 
       const local = await everyPlace(client, signingIn(address));
       const delegated = await everyPlace(
@@ -226,7 +230,7 @@ describe.each(CLIENT_TYPES)(
 describe("the declared password policy", () => {
   it("refuses a password shorter than twelve characters", async () => {
     const address = freshAddress();
-    const { browser } = await register(address);
+    const { browser } = await register(CONFIDENTIAL_CLIENT, address);
     const form = await openConfirmation(browser, address);
 
     const landing = await choosePassword(browser, form, "elevenchars");
@@ -243,7 +247,7 @@ describe("the declared password policy", () => {
     const address = freshAddress();
 
     const claims = await confirm(
-      await register(address),
+      await register(CONFIDENTIAL_CLIENT, address),
       address,
       "aaaaaaaaaaaa",
     );
@@ -256,7 +260,11 @@ describe("the declared password policy", () => {
  *  password: somebody with a Local Credential to sign in with. */
 async function personWithALocalCredential(password = A_PASSWORD) {
   const address = freshAddress();
-  const claims = await confirm(await register(address), address, password);
+  const claims = await confirm(
+    await register(CONFIDENTIAL_CLIENT, address),
+    address,
+    password,
+  );
   return { address, sub: claims.sub };
 }
 
@@ -267,6 +275,7 @@ async function personWithALocalCredential(password = A_PASSWORD) {
  */
 async function recover(address: string, password: string): Promise<void> {
   const { browser, form: ask } = await offeredOnSignIn(
+    CONFIDENTIAL_CLIENT,
     /forgot/i,
     "username",
     "recovery",
@@ -275,6 +284,7 @@ async function recover(address: string, password: string): Promise<void> {
   const seen = await mailCountTo(address);
   await browser.postForm(ask.action, { ...ask.fields, username: address });
   const chosen = await pageAfter(
+    CONFIDENTIAL_CLIENT,
     browser,
     await browser.get(await linkMailedTo(address, seen)),
   );
