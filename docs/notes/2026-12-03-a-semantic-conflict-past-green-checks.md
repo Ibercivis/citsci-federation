@@ -51,8 +51,15 @@ The policy was on, and the gate did speak. Rule suite 5539378231, for the push o
 `pull_request` **fail** — *"At least 1 approving review is required by reviewers with write
 access."* — and `required_status_checks` **fail**, *"4 of 4 required status checks are expected."*
 Expected, not red: `strict` had retired the merge ref whose run was green, so the four were waiting
-to be asked again. The suite's own result is `bypass`, and the merge landed on it. Of the 21 suites
-GitHub keeps for `main`, 20 are `bypass` and one is `pass`.
+to be asked again. The suite's own result is `bypass`, and the merge landed on it. Nor is this
+suite unusual: at the reading above, 20 of the 21 suites GitHub kept for `main` were `bypass` and
+one was `pass`. The proportion is what matters — GitHub keeps a sliding window, so the count is a
+reading and not a property of the repository:
+
+```sh
+gh api "repos/Ibercivis/citsci-federation/rulesets/rule-suites?ref=refs/heads/main&per_page=100" \
+  --jq '.[].result' | sort | uniq -c
+```
 
 Had the gate been answered instead of bypassed, #318 would have carried 28d283e — which holds
 fc73e19 — `check` would have read `tsc --noEmit` over that signature and its own two call sites
