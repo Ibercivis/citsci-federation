@@ -233,3 +233,9 @@ marker, because it returns lines rather than the file.
   position in the flow and not the declaration, which `broker/realm/` and a case of its own carry.
   The fix it fed is `broker/verified-email/FreeAnUnaffirmedAddress.java`; open the note before
   changing that one, or before anything else inside a first broker login flow restarts it.
+- **A Flutter lock names its SDK** (`2026-12-02-a-flutter-lock-names-its-sdk.md`) — Geonity's mobile
+  client builds with **Flutter 3.38.x**, and only the lockfile says so: the six packages the Flutter
+  SDK pins exactly are its fingerprint. Homebrew's current cask (3.50.1) cannot build it at all, and
+  every wrong SDK rewrites those six, which ADR-0017 reserves to the application. Open it before
+  running `pub get` or building a Flutter Brokered App, or when a `pubspec.lock` diff is larger than
+  what you changed.
