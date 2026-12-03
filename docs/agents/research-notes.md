@@ -253,5 +253,6 @@ marker, because it returns lines rather than the file.
   commit, so the conflict exists only in the merge. `main`'s ruleset already declares the one gate
   that sees it, `strict_required_status_checks_policy: true`, and three users hold a `pull_request`
   bypass that the merge used. A local `typecheck` hook and a required `e2e-tests` are both dead ends
-  — green on both branches. Open it before adding a hook or a check to catch something CI already
-  runs, or when deciding whether the bypass actors stay.
+  — green on both branches. ADR-0014 took the decision it left open: `strict` stays on, and the
+  bypass is for the review and not for the checks. Open it before adding a hook or a check to catch
+  something CI already runs.
