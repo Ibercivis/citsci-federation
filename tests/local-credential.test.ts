@@ -23,7 +23,7 @@ import {
   verifyIdToken,
 } from "./brokered-app.ts";
 import { ISSUER, PERSON_IDENTIFIER } from "./broker.ts";
-import { linkMailedTo, mailCountTo } from "./mailbox.ts";
+import { linkMailedTo, mailsTo } from "./mailbox.ts";
 import {
   A_PASSWORD,
   type Registering,
@@ -85,10 +85,13 @@ const codeIn = (landing: Landing): string | null =>
     : null;
 
 /** Follows the link the Broker mailed, and returns the form asking for a
- *  password. `seen` is how many mails that address already held, for a case
- *  that asked for a second one. */
-const confirmationForm = (browser: Browser, address: string, seen?: number) =>
-  openConfirmation(browser, CONFIDENTIAL_CLIENT, address, seen);
+ *  password. `mailsAlreadyThere` is the mark a case asking for a second mail
+ *  reads before it asks (`issue #319`). */
+const confirmationForm = (
+  browser: Browser,
+  address: string,
+  mailsAlreadyThere?: readonly string[],
+) => openConfirmation(browser, CONFIDENTIAL_CLIENT, address, mailsAlreadyThere);
 
 /** Chooses a password on that form, and says where it left the Person. */
 async function choosePassword(
@@ -259,11 +262,11 @@ async function recover(address: string, password: string): Promise<void> {
     "recovery",
   );
 
-  const seen = await mailCountTo(address);
+  const mailsAlreadyThere = await mailsTo(address);
   await browser.postForm(ask.action, { ...ask.fields, username: address });
   await choosePassword(
     browser,
-    await confirmationForm(browser, address, seen),
+    await confirmationForm(browser, address, mailsAlreadyThere),
     password,
   );
 }

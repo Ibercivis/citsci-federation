@@ -148,8 +148,10 @@ export async function register(
 
 /**
  * Follows the link the Broker mailed to the address, in the browser given,
- * and returns the form that then asks for a password. `seen` is how many
- * mails that address already held, for a case that asks for a second one.
+ * and returns the form that then asks for a password. `mailsAlreadyThere` is
+ * the mark `mailsTo` read before the mail was asked for, for a case that asks
+ * for a second one: the wait is then for a mail that mark does not hold,
+ * which a count cannot tell from an eviction (`issue #319`).
  *
  * The browser need not be the one that registered. Where it is not, the
  * Broker first asks the Person to confirm the address is theirs — it cannot
@@ -160,11 +162,11 @@ export async function openConfirmation(
   browser: Browser,
   client: Client,
   address: string,
-  seen?: number,
+  mailsAlreadyThere: readonly string[] = [],
 ): Promise<HtmlForm> {
   let page = await pageOf(
     browser,
-    await browser.get(await linkMailedTo(address, seen)),
+    await browser.get(await linkMailedTo(address, mailsAlreadyThere)),
     client,
   );
   if (!formsOn(page).some((each) => "password-new" in each.fields)) {
