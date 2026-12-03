@@ -37,8 +37,23 @@ const asClient = (declared: DeclaredClient): Client => ({
   redirectUri: (declared.redirectUris[0] ?? "").replace(/\*$/, "way-back"),
 });
 
-const EVERY_DECLARED_CLIENT: ReadonlyArray<[string, Client]> =
-  registeredClients().map((declared) => [declared.name, asClient(declared)]);
+/**
+ * Every client the realm registers, with the address its way back has to
+ * lead to.
+ *
+ * That address is the client's own `baseUrl`, which is the field these cases
+ * are about: it is what Keycloak's pages read, so it is what a link on one of
+ * them is measured against. Taken from a redirect URI instead, a client whose
+ * callback and whose base address differ would be asked for a way back to
+ * neither — and Geonity's mobile callback, `es.ibercivis.geonity:/…`
+ * (ADR-0022), has no origin for a URL to parse out of it at all.
+ */
+const EVERY_CLIENT_AND_ITS_HOME: ReadonlyArray<[string, Client, string]> =
+  registeredClients().map((declared) => [
+    declared.name,
+    asClient(declared),
+    declared.baseUrl,
+  ]);
 
 /**
  * Registers a Local Credential and comes back with the two pages that end the
@@ -73,10 +88,9 @@ async function strandedBy(
   return { confirmed, refreshed: await pageOf(elsewhere, reloaded, client) };
 }
 
-describe.each(EVERY_DECLARED_CLIENT)(
+describe.each(EVERY_CLIENT_AND_ITS_HOME)(
   "a Person who registered at the Broker, sent there through %s",
-  (_name, client) => {
-    const home = new URL(client.redirectUri).origin;
+  (_name, client, home) => {
     let stranded: { confirmed: Page; refreshed: Page };
 
     beforeAll(async () => {
@@ -84,8 +98,9 @@ describe.each(EVERY_DECLARED_CLIENT)(
     });
 
     /** Every address on the page that would take the Person to the
-     *  application. The Broker's own pages are all on another origin, so
-     *  which link says what does not matter: one of them leads home. */
+     *  application. The Broker's own pages are served from somewhere else
+     *  entirely, so which link says what does not matter: one of them leads
+     *  home. */
     const waysBack = (page: Page) =>
       linksOn(page)
         .map((link) => link.href)

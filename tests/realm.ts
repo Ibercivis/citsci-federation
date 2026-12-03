@@ -122,6 +122,10 @@ export interface DeclaredClient {
   clientId: string;
   name: string;
   description: string;
+  /** Where Keycloak's own pages send a Person back to the application
+   *  (`issue #257`). Not a redirect target: it is read by those pages and by
+   *  nothing that decides where a code may be sent. */
+  baseUrl: string;
   redirectUris: ReadonlyArray<string>;
 }
 
@@ -134,7 +138,7 @@ export type Layer = "base" | "testing";
  * into the client it is registered as.
  *
  * Derived rather than read off the layer file, because the base declares a
- * Brokered App as four values and `derive.ts` writes the client. A case that
+ * Brokered App as five values and `derive.ts` writes the client. A case that
  * read the file would see no clients there at all, and the ones it is about
  * would go unchecked in silence.
  *
@@ -153,6 +157,7 @@ export function declaredClients(layer: Layer): ReadonlyArray<DeclaredClient> {
     clientId: client.clientId ?? "",
     name: client.name ?? "",
     description: client.description ?? "",
+    baseUrl: client.baseUrl ?? "",
     redirectUris: client.redirectUris ?? [],
   }));
 }
@@ -187,10 +192,18 @@ export function registeredClients(): ReadonlyArray<DeclaredClient> {
           "it lives.",
       );
     }
+    if (!client.baseUrl) {
+      throw new Error(
+        `The realm gives ${clientId} no base address, so Keycloak's own pages ` +
+          "have nowhere to send a Person back to (`issue #257`). Either the " +
+          "client lost it, or Keycloak moved where it lives.",
+      );
+    }
     return {
       clientId: asImported(clientId),
       name: client.name ?? "",
       description: client.description ?? "",
+      baseUrl: asImported(client.baseUrl),
       redirectUris: client.redirectUris.map(asImported),
     };
   });
