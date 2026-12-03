@@ -132,7 +132,8 @@ marker, because it returns lines rather than the file.
   with parse5 as the lighter fallback. Open it before reconsidering happy-dom or picking another
   HTML parser.
 - **Activity Streams and how the Fediverse aggregates**
-  (`2026-11-26-activity-streams-and-how-the-fediverse-aggregates.md`) — AS2 is a vocabulary and
+  (`2026-11-26-activity-streams-and-how-the-fediverse-aggregates.md`) — Activity Streams 2.0 is a
+  vocabulary and
   ActivityPub is a push-only transport that promises no acknowledgement, no ordering, no replay and
   no history, with no authentication agreed at standardisation. The Fediverse has no aggregation
   layer: catch-up is pull, bolted on in 2024-2025, and instance statistics are gathered by crawlers
