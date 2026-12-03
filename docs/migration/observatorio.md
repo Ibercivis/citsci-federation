@@ -40,11 +40,18 @@ local environment seeded from public sources. Nothing here comes from its produc
   local account holding it, and attaches the arriving identity to that account. It checks neither
   that the arriving source affirmed the address nor that this site ever confirmed it. That
   behaviour predates the Broker and governs the Google and JOGL routes. R1 below is about it.
+  Since `issue #327` it runs for **named backends only** — a tuple beside it holding
+  `google-oauth2` and `jogl`, which is every backend either theme configures — so those two are
+  unchanged and anything else, the Broker's backend included, is declined by name. A migration that
+  wanted this function to run for some new route would have to add it there.
 - **The Broker arrives as a fourth backend**, `accounts.ibercivis_account.IbercivisAccountOpenIdConnect`
   (`issue #326`), **appended** to `AUTHENTICATION_BACKENDS` — `accounts/views.py` reads that tuple
   by position. It runs its own pipeline, which leaves `associate_by_email` out: an arrival at an
   address the site already holds is refused rather than joined, so today no existing account is
-  ever reached through the Broker. An account it makes is a
+  ever reached through the Broker. Two things hold that and not one — the pipeline it runs, and
+  the named-backends tuple above, which still refuses if that pipeline setting is ever changed.
+  The sign-in page says it before the button, which is what ADR-0007 asks of the point of choice
+  (`issue #327`). An account it makes is a
   `UserSocialAuth(provider='ibercivis', uid=<Person Identifier>)` on a new user row with **no
   usable password**, and with `extra_data` empty.
 - **The site is itself an OpenID Connect and OAuth 2 provider**, through `django-oidc-provider`
@@ -164,10 +171,10 @@ Described by what each kind of account **has**, because that is what decides its
 ## 8. Status
 
 `not started` — nothing has been agreed with the maintainer. Written 2026-12-03 against
-`Ibercivis/refactored_platform` at `d9bc189` on `observatorio-broker-sign-in`, which is
-`issue #326`'s own branch off `observatorio-local-environment`. Section 1 describes the backend
-that branch adds, so the application's code as this record reads it is that commit and not its
-base.
+`Ibercivis/refactored_platform` at `9ecfa29` on `observatorio-ibercivis-account-is-separate`, which
+is `issue #327`'s work stacked on `issue #326`'s branch, itself cut from
+`observatorio-local-environment` at `7a4c1fa`. Section 1 describes what those two branches add, so
+the application's code as this record reads it is that stack and not `federation`.
 
 **What migration does not remove**: this site's own password store, which ADR-0007 keeps with no
 sunset date, and the two provider buttons it holds of its own. An account that links keeps its
