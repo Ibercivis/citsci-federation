@@ -199,7 +199,8 @@ services:
   # server-rendered site, so LOSTATNIGHT_BASE_URL is the whole application.
 
   lostatnight-db:
-    # Mirrors apps/gdalface/docker-compose.local.yml.
+    # Mirrors apps/gdalface/docker-compose.local.yml, except that the health
+    # check asks over TCP and has a start period.
     image: postgres:16
     environment:
       POSTGRES_DB: gdalface
@@ -212,6 +213,9 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+      # The first start creates the data, and the check fails over TCP until
+      # that finishes. Failures in this time spend no retry.
+      start_period: 60s
 
   lostatnight-redis:
     # Mirrors apps/gdalface/docker-compose.local.yml.
@@ -286,7 +290,8 @@ services:
     # PostGIS, from the same maintainer's multi-arch build rather than
     # postgis/postgis, which is amd64 only — the application's own compose file
     # says so and this follows it. Mirrors apps/citsci-api/compose.yaml, tag
-    # included.
+    # included, except that the health check asks over TCP and has a start
+    # period.
     image: imresamu/postgis:16-3.5
     environment:
       POSTGRES_DB: citsci
@@ -299,6 +304,9 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+      # The first start creates the data, and the check fails over TCP until
+      # that finishes. Failures in this time spend no retry.
+      start_period: 60s
 
   geonity-redis:
     # Mirrors apps/citsci-api/compose.yaml.
@@ -469,6 +477,9 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+      # The first start creates the data, and the check fails over TCP until
+      # that finishes. Failures in this time spend no retry.
+      start_period: 60s
 
   openred-redis:
     # Mirrors apps/openred/compose.yaml.
