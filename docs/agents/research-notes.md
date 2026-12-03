@@ -158,20 +158,20 @@ marker, because it returns lines rather than the file.
   ADR-0004 carries the rule; open the note before costing `issue #255`, or before anything reads
   `email_verified` per request.
 - **What `issue #243` was blocked on**
-  (`2026-12-01-the-observatorio-runs-spanish-platform-and-commits-no-migrations.md`) — both open
-  checkboxes are answered without asking anybody, and reading the host then opened a new blocker.
-  The deployed branch is **`spanish-platform`**, on five independent sources, but the deployed
-  checkout is **one commit ahead of it and that commit is on no remote**, with six tracked files
-  modified: cutting `federation` from GitHub does not reproduce the running service. It **is** an
+  (`2026-12-01-the-observatorio-runs-spanish-platform-and-commits-no-migrations.md`) — nothing, any
+  more: the issue carries the answers and the note is the evidence behind them. The deployed branch
+  is **`spanish-platform`**, on five independent sources. The commit the note found only on the host
+  was pushed on 3 December 2026, so `federation` is cut from the branch tip after all. It **is** an
   OpenID provider twice over and `/openid/` is public, but every client table and the signing-key
   table are **empty** — nothing has ever signed in through it, measured, so it does not sit on both
   sides of the Broker. Two more costs: the branch **commits no migration files** — an empty
   migrations package is treated as migrated-with-zero-migrations, so a clean checkout builds no
   table and the suite errors, measured on Django 5.2.16 — and the pinned `social-auth-core==4.5.4`
   has **no PKCE** on its generic OIDC backend, which arrives at 5.0.0, against a realm that enforces
-  S256 on every client. Four things need a human: the unpushed commit, the migrations, the pin if
-  the five-line mixin is rejected, and who hand-checks the registration closure. Open it before
-  starting that integration, before cutting its `federation` branch, or before costing any
+  S256 on every client. Both of those are settled in `issue #243`: the migration files are committed
+  on `spanish-platform` by the maintainer's leave and taken from the deployed checkout, and PKCE is
+  a subclass over the mixin `4.5.4` already ships, with the pin left alone. Open it before starting
+  that integration, before cutting its `federation` branch, or before costing any
   `python-social-auth` application against this Broker.
 - **The cache `openred-web`'s install deletes**
   (`2026-12-02-the-cache-openred-webs-install-deletes.md`) — `issue #267`'s `ENOTEMPTY` on
