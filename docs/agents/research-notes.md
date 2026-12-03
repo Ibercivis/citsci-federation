@@ -246,3 +246,12 @@ marker, because it returns lines rather than the file.
   HTTP stack ignores a user-installed one where Chrome does not. No root anywhere, and Django and
   Caddy needed no change. Open it before putting a mobile Brokered App on a device — `issue #245`
   is OpenRed's — or when a shell override of a declared address appears not to take.
+- **A semantic conflict past green checks**
+  (`2026-12-03-a-semantic-conflict-past-green-checks.md`) — `main` went red at b1fccb6 with every
+  required check green on every head that built it: `PR #321` changed `linkMailedTo`'s parameter to
+  message ids, `PR #318` added two call sites passing a count, and neither branch held the other's
+  commit, so the conflict exists only in the merge. `main`'s ruleset already declares the one gate
+  that sees it, `strict_required_status_checks_policy: true`, and three users hold a `pull_request`
+  bypass that the merge used. A local `typecheck` hook and a required `e2e-tests` are both dead ends
+  — green on both branches. Open it before adding a hook or a check to catch something CI already
+  runs, or when deciding whether the bypass actors stay.
