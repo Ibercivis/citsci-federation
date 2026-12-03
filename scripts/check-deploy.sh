@@ -15,7 +15,10 @@ problem() {
   failed=1
 }
 
-# A complete env file: the example with every empty value filled in.
+# A complete env file: the example with every empty value filled in. Every env
+# file built here is `chmod 600`, because deploy.sh refuses one others can read
+# or write and otherwise each case below would be refused for that reason
+# instead of its own.
 good=$work/good.env
 awk -F= '
   /^MAILPIT_PASSWORD_HASH=/ { print $1 "='\''$2a$14$abcdefghijklmnopqrstuv'\''"; next }
@@ -23,6 +26,7 @@ awk -F= '
   /^[A-Z_]+=$/ { print $1 "=generated-for-the-check-" NR "-0123456789"; next }
   { print }
 ' deploy/env.staging.example >"$good"
+chmod 600 "$good"
 
 # ------------------------------------------------- the rendered configuration
 
@@ -73,6 +77,18 @@ MAIL_SITE=http://mail.staging.example.org:8080
 OPENRED_API_SITE=http://openred-api.staging.example.org:8080
 OPENRED_WEB_SITE=http://openred.staging.example.org:8080" ] ||
     problem "the proxy serves other addresses: $sites"
+fi
+
+# ------------------------------------------------- the application list
+#
+# deploy.sh asks the script for it instead of reading its source, so the names
+# come from the one place that iterates them. An argument it does not know is
+# refused rather than ignored: that is what makes a lost `--list` stop the
+# deploy instead of silently leaving every application unchecked.
+[ -n "$(./scripts/checkout-apps.sh --list)" ] ||
+  problem "checkout-apps.sh --list names no application"
+if ./scripts/checkout-apps.sh --not-a-mode >/dev/null 2>&1; then
+  problem "checkout-apps.sh accepts an unknown argument"
 fi
 
 # Every value the deploy needs is refused when it is missing. COMPOSE_PROFILES
@@ -134,8 +150,14 @@ git clone -q "$work/origin.git" "$work/host" 2>/dev/null
   mkdir -p deploy scripts
   cp "$OLDPWD/deploy/deploy.sh" deploy/
   cp "$OLDPWD/scripts/app-steps.sh" scripts/
-  # No application to check out: the stub's list is empty.
-  printf '#!/bin/sh\necho "stub"\n' >scripts/checkout-apps.sh
+  # No application to check out: the stub names none. deploy.sh asks it for the
+  # list rather than reading its source, so answering `--list` is the contract
+  # a stub has to keep.
+  #
+  # `$1` is the stub's own, so it stays unexpanded here.
+  # shellcheck disable=SC2016
+  printf '#!/bin/sh\n[ "${1-}" = --list ] && exit 0\necho "stub"\n' \
+    >scripts/checkout-apps.sh
   chmod +x scripts/checkout-apps.sh deploy/deploy.sh
   printf 'SOME_CLIENT_SECRET=a-development-secret-0123456789\n' >.env
   printf 'services: {}\n' >compose.yaml
@@ -176,10 +198,29 @@ refused() {
 bad() {
   grep -v "^$3=" "$good" >"$work/bad.env"
   printf '%s=%s\n' "$3" "$4" >>"$work/bad.env"
+  chmod 600 "$work/bad.env"
   refused "$1" "$2" --env-file "$work/bad.env" --reset
 }
 
 refused "a missing env file" "no env file" --env-file "$work/none.env"
+cp "$good" "$work/readable.env"
+chmod 640 "$work/readable.env"
+refused "an env file others can read" "not private" \
+  --env-file "$work/readable.env"
+# Writable but not readable. The file is sourced, so this is a line of shell
+# anyone in the group can have the deploy user run.
+cp "$good" "$work/writable.env"
+chmod 620 "$work/writable.env"
+refused "an env file others can write" "not private" \
+  --env-file "$work/writable.env"
+# A symlink has to be judged by its target: its own mode is 0777, so a guard
+# that does not follow it refuses every deploy. This one is refused for the
+# value it carries, which is only reached once the mode has passed.
+grep -v '^BROKER_MODE=' "$good" >"$work/linked-target.env"
+printf 'BROKER_MODE=production\n' >>"$work/linked-target.env"
+chmod 600 "$work/linked-target.env"
+ln -sf "$work/linked-target.env" "$work/linked.env"
+refused "a symlinked env file" BROKER_MODE --env-file "$work/linked.env"
 refused "an unknown option" "usage" --wat
 bad "production" BROKER_MODE BROKER_MODE production
 bad "another profile" COMPOSE_PROFILES COMPOSE_PROFILES testing
@@ -278,7 +319,9 @@ git clone -q "$work/origin.git" "$work/host/apps/openred" 2>/dev/null
 git -C "$work/host/apps/openred" push -q origin main:federation
 git -C "$work/host/apps/openred" fetch -q
 echo edited >"$work/host/apps/openred/.env"
-printf '#!/bin/sh\nAPPS="\nopenred|https://example.invalid/openred.git\n"\n' \
+# `$1` is the stub's own, so it stays unexpanded here.
+# shellcheck disable=SC2016
+printf '#!/bin/sh\n[ "${1-}" = --list ] && echo openred\nexit 0\n' \
   >"$work/host/scripts/checkout-apps.sh"
 git -C "$work/host" checkout -q main
 git -C "$work/host" commit -qam "one application" && git -C "$work/host" push -q origin main

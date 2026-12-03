@@ -26,7 +26,9 @@ Real hostnames and addresses go in `docs/private/`, never here.
    installations (Snap) cannot read files outside it.
 5. **The env file.** Copy `deploy/env.staging.example` to `.env.staging`, run `chmod 600` on it, and
    fill it in.
-6. **HTTPS.** Follow `apache-staging.conf.example`, then run `certbot --apache`.
+6. **HTTPS.** Follow `apache-staging.conf.example`, then run `certbot --apache --redirect`. Certbot
+   leaves the proxy in the plain-HTTP virtual host as well as the HTTPS one; the comment at the top
+   of that file says what to delete, and why leaving it there sends secure cookies in clear.
 
 ## Deploying by hand
 
@@ -72,6 +74,10 @@ Logs of this workflow are public. They show names, commits and pass or fail.
 - **Mailpit's password** is for the team only. Its holder can read every reset mail, and so take over
   any account, including one that signs in with Google or GitHub.
 - **The Keycloak admin login** is open to the internet. `KEYCLOAK_ADMIN_PASSWORD` is what protects it.
+- **Each application's Django admin** answers at `/admin/` on its own address, so there are three
+  more login pages on the internet. `SEED_PASSWORD` is all that is in front of them, it is the same
+  password for every seeded account, and the seeded superusers' handles are in those applications'
+  public repositories.
 - **The `main`-only rule** stops mistakes. It does not stop somebody with a shell and Docker.
 - **Each application's `federation` branch** is built from its latest commit on every deploy. Protect
   those five branches like `main`, because a push there runs under Docker on this host.

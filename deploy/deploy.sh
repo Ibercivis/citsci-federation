@@ -76,6 +76,17 @@ trap 'exit 1' HUP INT TERM
 
 [ -f "$env_file" ] || die "no env file. deploy/README.md says how to make one"
 
+# Every secret the composition has is in there, on a host that has other
+# people's logins. Whoever can read it holds the Keycloak admin password and
+# Mailpit's, and Mailpit's is every account (ADR-0023). Writing it is as good as
+# reading it: the file is sourced below, so a line somebody appends runs as the
+# deploy user, who is in the docker group. -L judges a symlinked env file by
+# what it points at. The link's own mode is 0777 and chmod cannot change it, so
+# without -L a symlink is refused however private its target is.
+[ -z "$(find -L "$env_file" \( -perm -g+r -o -perm -g+w -o -perm -g+x \
+  -o -perm -o+r -o -perm -o+w -o -perm -o+x \))" ] ||
+  die "the env file is not private: chmod 600 it"
+
 secrets="LOSTATNIGHT_CLIENT_SECRET GEONITY_CLIENT_SECRET OPENRED_CLIENT_SECRET
   CITSCISORT_CLIENT_SECRET KEYCLOAK_ADMIN_PASSWORD BROKER_DB_PASSWORD
   LOSTATNIGHT_DB_PASSWORD GEONITY_DB_PASSWORD OPENRED_DB_PASSWORD
@@ -175,8 +186,10 @@ say "deploying $(git rev-parse --short HEAD)"
 ./scripts/checkout-apps.sh || die "the applications could not be checked out"
 
 # checkout-apps.sh leaves a changed checkout alone and succeeds, so each one is
-# looked at here.
-folders=$(sed -n 's/^\([a-z-]*\)|https:.*/\1/p' scripts/checkout-apps.sh)
+# looked at here. It names its own folders: read any other way, this list goes
+# empty on a reformatting of that script and the loop below then checks nothing.
+folders=$(./scripts/checkout-apps.sh --list) ||
+  die "the application list could not be read"
 for folder in $folders; do
   head=$(git -C "apps/$folder" rev-parse HEAD) || die "$folder is not checked out"
   federation=$(git -C "apps/$folder" rev-parse origin/federation) ||
