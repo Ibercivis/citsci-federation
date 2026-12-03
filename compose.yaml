@@ -196,6 +196,11 @@ services:
       CITSCISORT_WEB_BASE_URL: ${CITSCISORT_WEB_BASE_URL:?declare it in .env}
       CITSCISORT_CLIENT_ID: ${CITSCISORT_CLIENT_ID:?declare it in .env}
       CITSCISORT_CLIENT_SECRET: ${CITSCISORT_CLIENT_SECRET:?declare it in .env}
+      # Registered here and started by its own compose file rather than this
+      # one, so the import needs these three and the proxy needs nothing.
+      OBSERVATORIO_BASE_URL: ${OBSERVATORIO_BASE_URL:?declare it in .env}
+      OBSERVATORIO_CLIENT_ID: ${OBSERVATORIO_CLIENT_ID:?declare it in .env}
+      OBSERVATORIO_CLIENT_SECRET: ${OBSERVATORIO_CLIENT_SECRET:?declare it in .env}
       # Behind the proxy, over HTTP, in production mode: the shape the ADR
       # asks for, with TLS terminated in front rather than absent.
       KC_HTTP_ENABLED: "true"

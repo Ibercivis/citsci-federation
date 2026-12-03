@@ -190,6 +190,60 @@ describe("the Broker takes a confidential Brokered App as the libraries write it
   });
 });
 
+describe("the Broker takes a confidential Brokered App as python-social-auth writes it", () => {
+  // The fifth Brokered App is the Observatorio (`issue #326`), and it is the
+  // first that is not django-allauth: it signs in through `python-social-auth`,
+  // whose generic OpenID Connect backend sends a request the four before it do
+  // not. So it earns a case rather than riding on theirs.
+  //
+  // What is different is the nonce. That backend sends one on every
+  // authorization request and compares it with the `nonce` claim in the
+  // id_token, refusing the sign-in when they differ or when the claim is
+  // absent. Every case above sends none, because no release of django-allauth
+  // does — so a Broker that stopped echoing the nonce would turn this one
+  // application away and leave the rest of this file green.
+  //
+  // The two measurements that shaped the backend are in its own comments; what
+  // they come to here is that this is the request it sends, and it is accepted.
+  it("authenticates a code flow that carries a nonce, and echoes it back", async () => {
+    const nonce = "a-nonce-the-application-will-compare";
+    const result = await attempt(CONFIDENTIAL_CLIENT, {
+      pkce: createPkce("S256"),
+      nonce,
+      clientAuth: "in the header",
+      params: { scope: "openid email" },
+    });
+
+    expect(result).toMatchObject({ outcome: "authenticated" });
+    if (result.outcome !== "authenticated") return;
+    expect(result.claims).toMatchObject({ nonce });
+    expect(result.claims).toHaveProperty("email");
+  });
+
+  // The third thing that library does differently, and the one that is a
+  // refusal rather than a shape. Its `DEFAULT_SCOPE` upstream is `openid
+  // profile email`, and no Brokered App client here is granted `profile` —
+  // neither as a default scope nor as an optional one — so the stock backend's
+  // very first request is turned away for the whole scope rather than for the
+  // part it was not granted.
+  //
+  // The Observatorio's backend narrows the scope to what it was granted, which
+  // costs it one class attribute, rather than this realm granting a claim set
+  // no application needs. This case is what makes that a decision instead of
+  // an accident: widening the grant would turn it red.
+  it("refuses a request for a scope the client was not granted", async () => {
+    const result = await attempt(CONFIDENTIAL_CLIENT, {
+      pkce: createPkce("S256"),
+      params: { scope: "openid profile email" },
+    });
+
+    expect(result).toEqual({
+      outcome: "refused-at-authorization",
+      error: "invalid_scope",
+    });
+  });
+});
+
 describe("the Broker refuses to redeem a confidential Brokered App's code without its secret", () => {
   // The secret is what makes a confidential client confidential. A code it
   // obtained is redeemed only by the client proving it holds the secret, so a

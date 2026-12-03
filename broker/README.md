@@ -202,12 +202,13 @@ composed from the prefix. What is below is why none of them follows from it, and
 a template that assumed any would be wrong about an application already
 registered.
 
-**Not one per application `compose.apps.yaml` brings up.** Three of the four
-are in the Brokered Composition and CitSciSort is not (ADR-0019): it is
-registered here, absent from that file and from the proxy, and tested in its own
-repository. So the clients here are the longer list, and the one asymmetry a
-reader of those two files meets is this one. Each client's `description` says
-which it is.
+**Not one per application `compose.apps.yaml` brings up.** Three of the five
+are in the Brokered Composition. CitSciSort is not and never will be (ADR-0019):
+it is registered here, absent from that file and from the proxy, and tested in
+its own repository. The Observatorio is not yet — it is registered here and
+started by its own compose file, and `issue #329` is where it joins. So the
+clients here are the longer list, and that is the one asymmetry a reader of
+those two files meets.
 
 **They are in the base layer**, not in the testing one. A stand-in exists for
 the tests and stops existing in `production`; these are the applications
@@ -223,6 +224,15 @@ fourth.
 LostAtNight's is the namespace django-allauth serves its callbacks under,
 `<LOSTATNIGHT_BASE_URL>/accounts/oidc/*`, because its own library serves that
 path and redeems the code in the process that receives it.
+
+The Observatorio's (`issue #326`) is one page on its own address,
+`<OBSERVATORIO_BASE_URL>/oauth2/complete/ibercivis/`, and it is the only one
+here that no library of ours chose the shape of: it is the path
+`social_django.urls` serves, under the prefix that application's own URLconf
+includes it at. Server-rendered like LostAtNight, so the site that receives the
+code is the one that redeems it, but one page rather than a namespace — and the
+**trailing slash is part of it**, because a redirect URI is matched as the
+string it is while Django would have redirected to the slashed form.
 
 Geonity's, OpenRed's and CitSciSort's are one page each, and on their **web
 app's** address rather than their API's:

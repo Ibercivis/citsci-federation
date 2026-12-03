@@ -282,8 +282,8 @@ one per saved row.
 **The suite had never run anywhere**, and now does: 411 tests, **409 pass**.
 `issue #325` is where the result is recorded, and
 [`refactored_platform#107`](https://github.com/Ibercivis/refactored_platform/pull/107)
-is where the detail is. Five things this one taught that the first
-four did not:
+is where the detail is. Five things this one taught that the first four did
+not:
 
 - **A `requirements.txt` can be short of packages the application imports**,
   not just full of ones it does not. Five are missing here, two of them in
@@ -313,6 +313,14 @@ four did not:
   there are anonymous rate limits and an anonymous visit counter to prove it —
   and nobody updated the tests. Which way round to fix it is the
   application's call, so they are left failing and visible.
+
+**The Broker's button is shown only where the Broker is configured**, which is
+the one way this environment differs from the other four: the other
+applications' buttons are always there and fail when unconfigured. Three
+settings turn it on, and `LOCAL-DEV.md` on that branch says what else a
+container needs to reach a Broker on the same laptop — the name mapped to the
+host, as CitSciSort already needed, and the proxy's root certificate, which
+`REQUESTS_CA_BUNDLE` is where `python-social-auth` looks for.
 
 Two deviations worth knowing about. The database image is **built**, from
 `pgvector`'s rather than PostGIS's: the application needs both extensions, no

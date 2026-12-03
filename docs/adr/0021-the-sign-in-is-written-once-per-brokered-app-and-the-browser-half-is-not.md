@@ -27,6 +27,16 @@ for waiting rather than for hurrying.
 identity from `userinfo` over the back channel and reads no ID token (ADR-0016); its two adapters,
 42 lines, are about closing its own registration rather than about the protocol.
 
+**The Observatorio is outside it too, and for the reason that settles this.** It is
+server-rendered and signs in through `python-social-auth` rather than `django-allauth`
+(`issue #326`), so it shares not one line with the three above: a different library, a different
+pipeline, a different place the ID token is verified. Its module is 140 lines, and the part of it
+that is protocol code is a class with three attributes — the generic OpenID Connect backend of
+`social-core` verifies the token, the nonce and all four refusals on its own, which is more than any
+allauth release in that table does. A library written to span the three allauth generations would
+not have reached this application at all, and the fifth integration is the one that would have
+discovered that.
+
 **The browser half shares a library already.** OpenRed, Geonity and CitSciSort do the PKCE, the
 random values and the response check with
 [`oauth4webapi`](https://github.com/panva/oauth4webapi). Nothing upstream constrains that choice,
@@ -77,5 +87,6 @@ repository's default branch, so it answers nothing about any of them:
 | OpenRed | `OpenRed`, `users/ibercivis_account.py`, settings in `openred/ibercivis_account_settings.py` |
 | CitSciSort | `citscisort`, `api/apps/authentication/ibercivis_account.py` |
 | LostAtNight | `gdalface`, `gdalface/adapters.py` |
+| Observatorio | `refactored_platform`, `src/accounts/ibercivis_account.py`, settings in `src/core_code/settings/spain.py` |
 
 Nothing else in this repository indexes them.
