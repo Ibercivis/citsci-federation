@@ -171,7 +171,7 @@ cat >"$work/bin/docker" <<'STUB'
 printf '%s\n' "$(printf '%s' "$*" | tr '\n' ' ')" >>"$DOCKER_LOG"
 case "$*" in
   *" build"*) [ "${FAIL_BUILD-0}" = 0 ] || exit 1 ;;
-  *" config"*) [ -z "${PUBLISHED-}" ] || echo '        published: "8030"' ;;
+  *" config"*) [ -z "${PUBLISHED-}" ] || printf '    ports:\n      - mode: ingress\n        target: 8000\n' ;;
   *"network inspect"*) exit 1 ;;
   *set_password*) cat >"$DOCKER_LOG.password-stdin" ;;
   *'call_command("seed_local"'*) cat >"$DOCKER_LOG.seed-stdin" ;;

@@ -233,11 +233,13 @@ outside="citscisort observatorio"
 
 compose config --quiet || die "the configuration does not render"
 # Their compose files are theirs to change, so what they publish is read here,
-# on every deploy, after the overlay has removed what it knows of.
+# on every deploy, after the overlay has removed what it knows of. A port with
+# no host side renders without `published:` and still opens a random one on
+# every interface, so any `ports:` left is refused.
 for run in $outside; do
   rendered=$("$run" config) || die "the configuration of $run does not render"
   case "$rendered" in
-    *published:*) die "$run publishes a port. Only the staging proxy may" ;;
+    *ports:*) die "$run publishes a port. Only the staging proxy may" ;;
   esac
 done
 
