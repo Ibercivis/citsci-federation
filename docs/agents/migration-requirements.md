@@ -46,7 +46,9 @@ a missing section reads as "nothing to say" when it means "nobody looked".
 7. **Open questions** — what is not known, and **what measurement would settle it**. Name the
    measurement, not the answer you expect.
 8. **Status** — `not started` / `agreed with the maintainer` / `done`, the date, and the commit of
-   the app's code the record was written against.
+   the app's code the record was written against. Name a commit on `federation`, never a tip of the
+   branch in review and never a branch name: the tip is orphaned by the rebase before the merge, and
+   the branch is deleted by the merge itself. Both have happened to the Observatorio's record.
 
 ## Three rules that came from getting it wrong
 

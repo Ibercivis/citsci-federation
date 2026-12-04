@@ -40,11 +40,18 @@ local environment seeded from public sources. Nothing here comes from its produc
   local account holding it, and attaches the arriving identity to that account. It checks neither
   that the arriving source affirmed the address nor that this site ever confirmed it. That
   behaviour predates the Broker and governs the Google and JOGL routes. R1 below is about it.
+  Since `issue #327` it runs for **named backends only** — a tuple beside it holding
+  `google-oauth2` and `jogl`, which is every backend either theme configures — so those two are
+  unchanged and anything else, the Broker's backend included, is declined by name. A migration that
+  wanted this function to run for some new route would have to add it there.
 - **The Broker arrives as a fourth backend**, `accounts.ibercivis_account.IbercivisAccountOpenIdConnect`
-  (`issue #326`), **appended** to `AUTHENTICATION_BACKENDS` — `accounts/views.py` reads that tuple
-  by position. It runs its own pipeline, which leaves `associate_by_email` out: an arrival at an
+  (`issue #326`), appended to the **spain** theme's `AUTHENTICATION_BACKENDS` and in no other
+  theme's. It runs its own pipeline, which leaves `associate_by_email` out: an arrival at an
   address the site already holds is refused rather than joined, so today no existing account is
-  ever reached through the Broker. An account it makes is a
+  ever reached through the Broker. Two things hold that and not one — the pipeline it runs, and
+  the named-backends tuple above, which still refuses if that pipeline setting is ever changed.
+  The sign-in page says it before the button, which is what ADR-0007 asks of the point of choice
+  (`issue #327`). An account it makes is a
   `UserSocialAuth(provider='ibercivis', uid=<Person Identifier>)` on a new user row with **no
   usable password**, and with `extra_data` empty.
 - **The site is itself an OpenID Connect and OAuth 2 provider**, through `django-oidc-provider`
@@ -98,9 +105,20 @@ Described by what each kind of account **has**, because that is what decides its
   `A@example.org` and `a@example.org` are two rows the database will accept. Any lookup that
   decides a link compares case-insensitively; the refusal written for `issue #326` already does.
 - **R4 — every registration path closes, or none does.** The three in section 1. `issue #328`.
-- **R5 — the backend stays appended.** `accounts/views.py` picks the backend an activation link
-  signs a new account in with by **position** in `AUTHENTICATION_BACKENDS`. A migration that
-  reorders that tuple changes which backend activated accounts are signed in as, silently.
+- **R4b — the one link this application could already have offered is refused, and this record is
+  where it would be asked for.** `python-social-auth` associates an arriving Identity with whatever
+  account the session holds, because `social_django` passes `user=request.user` into the pipeline,
+  so "sign in with the password, then arrive through the Broker" needed no code at all — it needed
+  code to *stop*. ADR-0018 rejects that as the rule and says an application may still require it,
+  in its migration record, with the reason. Nothing in section 2 argues for it: the population that
+  most needs linking is the one with no usable password, which this route cannot serve. So
+  `issue #326` refuses it, at the matching address too, and a case asserts that. Raising it later
+  costs one branch in `refuse_an_existing_account` plus the page ADR-0018 asks for, and it does not
+  reopen anything closed here.
+- **R5 — retired: nothing picks a backend by position.** `accounts/views.py` names `ModelBackend`
+  outright (`refactored_platform` PR #110); it used to read `AUTHENTICATION_BACKENDS[1]`, and the
+  Broker's backend being appended rather than inserted was all that kept an activation link from
+  signing activated accounts in as `JOGLAuth`. A migration may reorder that tuple.
 - **R6 — whatever is registered at `/openid/` and `/o/` is inventoried before anything closes.**
   Those clients authenticate against this account store. An account whose password is removed stops
   working for them, and nothing in this repository knows what they are.
@@ -163,11 +181,9 @@ Described by what each kind of account **has**, because that is what decides its
 
 ## 8. Status
 
-`not started` — nothing has been agreed with the maintainer. Written 2026-12-03 against
-`Ibercivis/refactored_platform` at `d9bc189` on `observatorio-broker-sign-in`, which is
-`issue #326`'s own branch off `observatorio-local-environment`. Section 1 describes the backend
-that branch adds, so the application's code as this record reads it is that commit and not its
-base.
+`not started` — nothing has been agreed with the maintainer. Read 2026-12-04 against
+`Ibercivis/refactored_platform` at `a5e4efb` on `federation`, which is where `issue #326`'s and
+`issue #327`'s work has landed. Section 1 describes what they add.
 
 **What migration does not remove**: this site's own password store, which ADR-0007 keeps with no
 sunset date, and the two provider buttons it holds of its own. An account that links keeps its
