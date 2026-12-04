@@ -34,6 +34,8 @@ credential for it. Any application of ours that is private brings the same.
   repository is the obstacle.
 - **Its own suite**, covering what it stores, verifies and refuses, and that its registration is
   closed (ADR-0019, "What goes where").
+- **A place on staging** (ADR-0023), started from the compose file its own repository already has
+  rather than from `compose.apps.yaml`.
 
 ## Considered Options
 
@@ -44,8 +46,11 @@ credential for it. Any application of ours that is private brings the same.
 
 ## Consequences
 
-**The staging demo (ADR-0023) shows the three.** It deploys the composition, so an application
-outside it is not on staging either.
+**Staging shows every Brokered App, not just the three.** An application outside the composition is
+containerised on its `federation` branch anyway, for its local environment. The staging deploy
+checks it out and starts that compose file beside the composition, and the staging proxy routes its
+hostname to it. Being on staging is not a reason to join the composition, and joining it is not the
+way onto staging.
 
 **`compose.apps.yaml`, the proxy's Caddyfile and `scripts/checkout-apps.sh` name three
 applications.** A fourth there is a change to this record, not to those files.
