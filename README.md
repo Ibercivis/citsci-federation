@@ -66,6 +66,7 @@ publishes a port of its own. The addresses are declared in [`.env`](.env):
 | `lostatnight.localhost:8080` | LostAtNight |
 | `geonity.localhost:8080` | Geonity's web app, `geonity-admin` its admin panel, `geonity-api` its API |
 | `openred.localhost:8080` | OpenRed's React front end, `openred-api` its API |
+| `observatorio.localhost:8080` | the Observatorio de la Ciencia Ciudadana |
 | `mail.localhost:8080` | every message any of them sends |
 
 Each of them resolves to the loopback in a browser without an `/etc/hosts`
@@ -94,7 +95,7 @@ Authorities → Import, and tick "trust this CA to identify websites". Deleting
 `proxy/data/` makes a new authority, which has to be trusted again; a reset
 leaves it alone. The containers and the test suite trust it on their own.
 
-Every map is blank, and OpenRed's Google button cannot work.
+Every map but the Observatorio's is blank, and OpenRed's Google button cannot work.
 [`docs/trying-it-by-hand.md`](docs/trying-it-by-hand.md) says why, and what
 else does not work yet.
 

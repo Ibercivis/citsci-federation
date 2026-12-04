@@ -185,12 +185,22 @@ say "deploying $(git rev-parse --short HEAD)"
 
 # ------------------------------------------------- the applications
 
-./scripts/checkout-apps.sh || die "the applications could not be checked out"
+# The Observatorio is not on staging yet (issue #374), and its repository is
+# one this host cannot clone. deploy/compose.staging.yaml leaves its services
+# out, and this leaves out the rest.
+checkout_exclusions="--without refactored_platform"
+# Read by app-steps.sh.
+# shellcheck disable=SC2034
+SKIP_SERVICES=observatorio
+
+# shellcheck disable=SC2086
+./scripts/checkout-apps.sh $checkout_exclusions || die "the applications could not be checked out"
 
 # checkout-apps.sh leaves a changed checkout alone and succeeds, so each one is
 # looked at here. It names its own folders: read any other way, this list goes
 # empty on a reformatting of that script and the loop below then checks nothing.
-folders=$(./scripts/checkout-apps.sh --list) ||
+# shellcheck disable=SC2086
+folders=$(./scripts/checkout-apps.sh --list $checkout_exclusions) ||
   die "the application list could not be read"
 for folder in $folders; do
   head=$(git -C "apps/$folder" rev-parse HEAD) || die "$folder is not checked out"
@@ -261,7 +271,7 @@ else
 fi
 
 # Kept in two steps: `check_addresses` runs in a subshell, and its status is
-# what says whether all eight answered.
+# what says whether every address answered.
 if results=$(check_addresses); then :; else failed=1; fi
 say "$results"
 

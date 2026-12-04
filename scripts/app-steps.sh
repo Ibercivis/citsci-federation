@@ -5,15 +5,25 @@
 #   compose ARGS...  runs docker compose against the caller's files
 #   fetch URL        prints the body, then the three-digit status code
 #
-# Two optional variables:
+# Three optional variables:
 #
 #   SEED_PASSWORD  the seeded accounts' password. When it is set, the seed's
 #                  output is thrown away, because the seed prints it.
 #   LABELS_ONLY    `yes` prints names instead of addresses and markers, for
 #                  output that is public.
+#   SKIP_SERVICES  services of APP_SERVICES the caller does not run, separated
+#                  by spaces. Each is neither migrated, nor seeded, nor read
+#                  back.
 # shellcheck shell=sh
 
-APP_SERVICES="lostatnight geonity-api openred-api"
+APP_SERVICES="lostatnight geonity-api openred-api observatorio"
+
+# Whether the caller runs this service.
+runs() {
+  case " ${SKIP_SERVICES-} " in
+    *" $1 "*) return 1 ;;
+  esac
+}
 
 # The migration and the seed of one application. `migrate` runs every time and
 # does nothing when there is nothing to apply; the seed runs only when the
@@ -58,6 +68,7 @@ migrate() {
 migrate_and_seed() {
   steps_failed=0
   for service in $APP_SERVICES; do
+    runs "$service" || continue
     if migrate "$service"; then
       seed "$service" || steps_failed=1
     else
@@ -82,7 +93,7 @@ migrate_and_seed() {
 # Nothing was wrong with those codes. They were just not the applications'.
 #
 # So each address carries a string only its own application could have put in
-# the answer. All eight were read off the running composition (`issue #201`),
+# the answer. Each was read off the running composition (`issue #201`),
 # not off a template: a marker nobody has seen in a response is the same bet
 # this check exists to stop taking.
 #
@@ -135,12 +146,21 @@ check_addresses() {
   # The two Geonity front-ends are one template used twice: same title, same
   # `/src/main.tsx`, 610 and 632 bytes of difference-free HTML but for the icon.
   # That line is therefore the marker, and these two are the weakest of the
-  # eight — a change of favicon fails this check rather than passing it, and the
-  # fix is the line below.
+  # addresses here — a change of favicon fails this check rather than passing
+  # it, and the fix is the line below.
   check geonity-web "$GEONITY_WEB_BASE_URL/" 'href="/favicon.webp"'
   check geonity-admin "$GEONITY_ADMIN_BASE_URL/" 'href="/favicon.png"'
 
   check openred-web "$OPENRED_WEB_BASE_URL/" '<title>Open-red</title>'
+
+  # The name compose.apps.yaml gives it as PLATFORM_NAME, which its pages carry
+  # in this tag: no other application here could answer with it. Skipped where
+  # the Observatorio is (deploy.sh, `issue #374`).
+  if runs observatorio; then
+    check observatorio "$OBSERVATORIO_BASE_URL/" \
+      '<meta property="og:site_name" content="Observatorio de la Ciencia Ciudadana en España">'
+  fi
+
   check mail "$MAIL_BASE_URL/" '<title>Mailpit</title>'
 
   return "$addresses_failed"

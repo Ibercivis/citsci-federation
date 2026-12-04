@@ -94,9 +94,15 @@
 	reverse_proxy openred-web:3010
 }
 
+# The Observatorio: one server-rendered Django site, like LostAtNight, so this
+# address is the website, its API and its admin together.
+{$OBSERVATORIO_BASE_URL} {
+	reverse_proxy observatorio:8000
+}
+
 # The mail catcher's inbox: every message any of them sends. It is the only way
-# to finish a sign-up, because email verification is mandatory in all three
-# applications as it is in production.
+# to finish a sign-up, because email verification is mandatory in every
+# application here as it is in production.
 {$MAIL_BASE_URL} {
 	reverse_proxy mailpit:8025
 }

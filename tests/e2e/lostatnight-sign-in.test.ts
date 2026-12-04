@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { Browser, formsOn, type Page } from "../brokered-app.ts";
+import { Browser, formsOn } from "../brokered-app.ts";
 import { PERSON_IDENTIFIER, configured } from "../broker.ts";
 import { DEMO_IDENTITY } from "../clients.ts";
 import { requireAnswering } from "./composition.ts";
+import { land, press } from "./server-rendered.ts";
 
 /**
  * A Brokered App signing a Person in, driven as a browser drives it.
@@ -31,37 +32,6 @@ const APP = configured("LOSTATNIGHT_BASE_URL");
  *  with. Written out rather than discovered: the realm registers this path as
  *  a redirect URI, so the two cannot change apart without this failing. */
 const SIGN_IN_PATH = "/accounts/oidc/ibercivis/login/";
-
-/** Follows redirects by hand, across both hosts, until a page is served.
- *  `follow` in brokered-app.ts stops at the application's callback, because
- *  there it is the application; here the application answers for itself. */
-async function land(browser: Browser, response: Response): Promise<Page> {
-  let current = response;
-  for (let hop = 0; hop < 12; hop += 1) {
-    const location = current.headers.get("location");
-    if (!location) return { url: current.url, html: await current.text() };
-    current = await browser.get(new URL(location, current.url).href);
-  }
-  throw new Error(
-    "More than twelve redirects without a page. A loop is not a refusal, so " +
-      "this says so rather than reporting one.",
-  );
-}
-
-/** Submits a form the way a browser does: its own fields, plus the one
- *  control pressed. */
-async function press(
-  browser: Browser,
-  page: Page,
-  form: { action: string; fields: Record<string, string> },
-  pressed: Record<string, string> = {},
-): Promise<Page> {
-  const action = new URL(form.action, page.url).href;
-  return land(
-    browser,
-    await browser.postForm(action, { ...form.fields, ...pressed }),
-  );
-}
 
 beforeAll(() => requireAnswering([APP]));
 

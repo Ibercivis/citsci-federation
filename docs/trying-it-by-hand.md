@@ -31,9 +31,9 @@ The machine clicks through part of this first:
 pnpm test:e2e        # a real Chromium across LostAtNight and Geonity; ADR-0020
 ```
 
-It holds steps 2, 5 and 6 for those two applications, plus anonymous use, and it runs on a
-composition that has been signed into before, by hand or otherwise. What it leaves out is still
-walked here.
+It holds steps 2, 5 and 6 for those two applications, plus anonymous use, and the Observatorio's
+sign-in in step 5. It runs on a composition that has been signed into before, by hand or otherwise.
+What it leaves out is still walked here.
 
 The first `apps:up` on a cold machine is slow — OpenRed's database compiles an extension, and the
 three front ends install their dependencies. Every `apps:up` after a `clean-slate` pays the second of
@@ -41,7 +41,7 @@ those again: those `node_modules` live in volumes. It ends by reading every addr
 and exits non-zero if any answered 000, 400, 502 or 503, so "it came up" is not something to read
 by eye.
 
-For a checkout from nothing as well, `rm -rf apps/` first: the five repositories are cloned again.
+For a checkout from nothing as well, `rm -rf apps/` first: every repository `scripts/checkout-apps.sh` lists is cloned again.
 
 ## In front of people
 
@@ -105,6 +105,7 @@ What a room asks, and where each answer is decided:
 | `geonity-api.localhost:8080` | Geonity's API |
 | `openred.localhost:8080` | OpenRed's React front end |
 | `openred-api.localhost:8080` | OpenRed's API |
+| `observatorio.localhost:8080` | the Observatorio: the website, its API and its admin |
 | `mail.localhost:8080` | every message any of them sends, the Broker's included |
 
 Everything is reached **by hostname**. `.localhost` resolves to the loopback in every browser with
@@ -199,6 +200,12 @@ pins would otherwise read the identity from an unsigned `userinfo` response, and
 creates is named `user`, because the service sends no first name and that application's username
 generator reads nothing else.
 
+The Observatorio, from http://observatorio.localhost:8080/login/ (`issue #326`), is LostAtNight's
+shape with another library: **Continuar con Ibercivis**, the Broker, and back on the site signed in,
+the account named after its address because the Broker sends no name. The paragraph above the
+button says that an address the site already holds is refused rather than adopted. It shows the
+identifier nowhere, and `/signup/` still creates accounts there.
+
 **The registration closure** of LostAtNight and Geonity is asserted by `pnpm test:e2e`.
 OpenRed's is walked by name, by `agorer`: the browser tests walk two applications on purpose, and an
 application they leave out keeps its walk here.
@@ -216,9 +223,12 @@ password is whatever the seed command printed — `devpass12345` unless somebody
 | http://geonity-api.localhost:8080/admin/login/ | `admin` — Django's admin takes the **username** |
 | http://openred.localhost:8080/login | `rosa@openred.invalid`, or `admin@`, or a volunteer |
 | http://openred-api.localhost:8080/admin/login/ | `admin` |
+| http://observatorio.localhost:8080/login/ | `ana@observatorio.invalid`, or `bruno@`, or `carmen@`, the staff account — password `observatorio` |
 
-Everything but Django's own admin signs in by **email address**: all three applications set
-`ACCOUNT_AUTHENTICATION_METHOD = 'email'`.
+Everything but Django's own admin signs in by **email address**: the first three applications set
+`ACCOUNT_AUTHENTICATION_METHOD = 'email'`, and the Observatorio's accounts have no username at all.
+Its seed takes no password: `observatorio` is a constant in its `seed_local`, and its
+`LOCAL-DEV.md` says what each account is for.
 
 This is the half of the project's claim that is not about the Broker at all: an account that existed
 before it still signs in, unchanged.
@@ -238,12 +248,14 @@ goes no further than `/accounts/confirm-email/` until the message is read.
 
 Nothing in the composition can deliver to a real address.
 
-### 8. The three applications, as the Broker knows them
+### 8. The applications, as the Broker knows them
 
 https://broker.localtest.me:8443/admin/, `admin` / `admin`, realm `citsci` → Clients: **lostatnight**,
-**geonity** and **openred**. LostAtNight's redirect URI is under `/accounts/oidc/*`, because its
-own library serves that path. Geonity's and OpenRed's are the one page of each web app that receives
-a code, `/auth/ibercivis/callback`.
+**geonity**, **openred** and **observatorio**, and **citscisort**, which is registered and not in the
+composition (ADR-0019). LostAtNight's redirect URI is under `/accounts/oidc/*`, because its own
+library serves that path. Geonity's and OpenRed's are the one page of each web app that receives a
+code, `/auth/ibercivis/callback`. The Observatorio's is `/oauth2/complete/ibercivis/`, trailing
+slash included, the page its library serves.
 
 ### 9. Google and GitHub, with real credentials
 
@@ -284,8 +296,11 @@ Broker, and is the one-line fix. `PR #164` weighed the three.
 - **Signing out does not end the Broker session.** Signing out of one application leaves the
   Broker's session standing, and the next application does not ask again. ADR-0025 decides how
   that changes, and issue #362 removes this entry once it has.
-- **Maps are blank.** They need a Mapbox token nobody has locally, and that is settled:
+- **Maps are blank**, but for the Observatorio's, which draws over OpenStreetMap. The others need
+  a Mapbox token nobody has locally, and that is settled:
   [`local-development.md`](local-development.md) says not to spend a minute on it.
+- **The Observatorio's chat assistant answers 503**, and its seed leaves failed jobs in
+  `/admin/django-rq/`. Both need services nobody runs locally; its `LOCAL-DEV.md` says which.
 - **"Sign in with Google" fails on OpenRed's front end**, and could not do otherwise: it would
   need an OAuth client with this composition's address registered as an authorised origin, which
   nobody has. The composition hands it a correctly shaped placeholder instead, because an empty one

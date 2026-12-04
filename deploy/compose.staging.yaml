@@ -223,3 +223,11 @@ services:
     mem_limit: 3g
     environment:
       WDS_SOCKET_PORT: "443"
+
+  # Not on staging yet (issue #374): the host cannot clone its repository, and
+  # nothing here gives it settings that are not DEBUG. deploy.sh leaves it out
+  # of the checkout and of the steps for the same issue.
+  observatorio-db: !reset null
+  observatorio-redis: !reset null
+  observatorio: !reset null
+  observatorio-worker: !reset null

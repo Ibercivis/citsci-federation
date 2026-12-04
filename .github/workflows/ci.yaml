@@ -323,6 +323,24 @@ jobs:
       # not promise. `pnpm test:e2e` installs the browser again, and finds it.
       - run: pnpm exec playwright install --with-deps chromium
 
+      # `Ibercivis/refactored_platform` is private, and `pnpm apps:up` clones it
+      # over HTTPS. The secret is a token that reads that repository and nothing
+      # else, handed to git for that one address the way actions/checkout hands
+      # its own. A pull request from Dependabot reads Dependabot's secrets, not
+      # these, so the same token has to be stored there too. One from a fork
+      # reads none, and fails here rather than at the clone.
+      - name: Let git read the private applications
+        env:
+          TOKEN: ${{ secrets.PRIVATE_APPS_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::No PRIVATE_APPS_TOKEN secret, so Ibercivis/refactored_platform cannot be cloned."
+            exit 1
+          fi
+          git config --global \
+            "http.https://github.com/Ibercivis/refactored_platform.git.extraheader" \
+            "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+
       # The one command a person runs. Once: Central's rate limit was the only
       # reason it ran twice, and the Broker's image built here takes the jars
       # instead of asking Central for them.

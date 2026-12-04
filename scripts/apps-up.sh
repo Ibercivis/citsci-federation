@@ -10,7 +10,7 @@
 #
 # Run it as often as you like: it seeds only a database with no accounts in it,
 # because after the first sign-in through the Broker an application holds
-# accounts the seed command did not create — and both seed commands refuse to
+# accounts the seed command did not create — and every seed command refuses to
 # touch a database like that, which is the right refusal rather than a problem
 # to work around.
 #

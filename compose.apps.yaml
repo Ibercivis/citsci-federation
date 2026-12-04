@@ -52,11 +52,13 @@ name: citsci-apps
 #
 # Where the Broker is reaches every application as configuration, read from
 # `.env`, never compiled in (ADR-0001) — under the name each one's integration
-# settled, in that application's own words, on its `federation` branch. All
-# three chose `IBERCIVIS_ACCOUNT_*`: LostAtNight (`issue #94`), Geonity
-# (`issue #31`) and OpenRed (`issue #30`). An Ibercivis account is what they
-# call signing in through the Broker, and `Broker` names nothing in a Django
-# site that already has a task queue.
+# settled, in that application's own words, on its `federation` branch. Three
+# chose `IBERCIVIS_ACCOUNT_*`: LostAtNight (`issue #94`), Geonity (`issue #31`)
+# and OpenRed (`issue #30`). An Ibercivis account is what they call signing in
+# through the Broker, and `Broker` names nothing in a Django site that already
+# has a task queue. The Observatorio reads `SOCIAL_AUTH_IBERCIVIS_*` instead,
+# the names its library looks a backend's settings up by (`issue #326`), so it
+# takes the certificate half below and not the issuer.
 #
 # Every process of every application is told, worker included, so one settings
 # file answers for all of them; only the service that runs the sign-in is given
@@ -77,13 +79,16 @@ name: citsci-apps
 # is what `requests` reads in place of its own copy. Every service given these
 # mounts the bundle at /proxy-ca, and one that did not would fail every HTTPS
 # call it makes, not only the Broker's.
-x-ibercivis-account: &ibercivis-account
-  IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?declare it in .env}
+x-proxy-ca: &proxy-ca
   SSL_CERT_FILE: /proxy-ca/bundle.crt
   REQUESTS_CA_BUNDLE: /proxy-ca/bundle.crt
 
+x-ibercivis-account: &ibercivis-account
+  <<: *proxy-ca
+  IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?declare it in .env}
+
 # The catcher every application here sends to; the service itself is declared
-# in compose.yaml, where the Broker's own stack is. All three applications keep
+# in compose.yaml, where the Broker's own stack is. Every application here keeps
 # email verification mandatory, as production does, so a sign-up cannot be
 # finished without reading the message — and nothing in the composition can
 # deliver one to a real address.
@@ -144,6 +149,38 @@ x-geonity: &geonity-env
   # app below is given the web half of.
   CLIENT_API_KEY_MOBILE: dev-mobile
   CLIENT_API_KEY_WEB: dev-web
+
+# What every Observatorio process is told, worker included. Mirrors the
+# environment in apps/refactored_platform/docker-compose.local.yml, whose
+# comments say why each value is there, except for the hosts, which are this
+# composition's. The client credentials go to the site alone.
+x-observatorio: &observatorio-env
+  <<: [*proxy-ca, *mail]
+  DJANGO_SETTINGS_MODULE: core_code.settings.local
+  DJANGO_THEME: spain
+  PLATFORM_NAME: Observatorio de la Ciencia Ciudadana en España
+  SECRET_KEY: local-development-only-not-a-secret
+  ALLOWED_HOSTS: "*"
+  # Where its mail links send a Person.
+  HOST: ${OBSERVATORIO_BASE_URL:?declare it in .env}
+  DATABASE_NAME: observatorio
+  DATABASE_USER: observatorio
+  DATABASE_PASSWORD: observatorio
+  DATABASE_HOST: observatorio-db
+  DATABASE_PORT: "5432"
+  REDIS_HOST: observatorio-redis
+  REDIS_PORT: "6379"
+  USER_AGENT: observatorio-local-dev
+  GEOLOCATOR_USER_AGENT: observatorio-local-dev
+  # Google's published test pair, which always validates.
+  RECAPTCHA_PUBLIC_KEY: 6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI
+  RECAPTCHA_PRIVATE_KEY: 6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe
+  FROM_EMAIL: observatorio@example.invalid
+  EMAIL_RECIPIENT_LIST: admin@example.invalid
+  EMAIL_CONTACT_RECIPIENT_LIST: contacto@example.invalid
+  # The issuer. The library reads every endpoint from the discovery document
+  # under it.
+  SOCIAL_AUTH_IBERCIVIS_OIDC_ENDPOINT: ${BROKER_ISSUER:?declare it in .env}
 
 # The port answering, which is all a port check proves: a development server
 # binds it after its own system checks pass, and a 500 on a page is not this
@@ -686,6 +723,95 @@ services:
       timeout: 250s
       retries: 3
 
+  # ------------------------------------------------------ Observatorio
+  #
+  # Ibercivis/refactored_platform: Django with templates and DRF, PostGIS,
+  # pgvector, Redis. A server-rendered site, so OBSERVATORIO_BASE_URL is the
+  # whole application.
+
+  observatorio-db:
+    # PostgreSQL with PostGIS *and* pgvector, built by the application: no
+    # published image carries both. Its LOCAL-DEV.md says why it is built on
+    # pgvector's image and not PostGIS's.
+    #
+    # Built rather than pinned, and the recipe is ours: the base it builds on is
+    # pinned on the Observatorio's `federation` branch (ADR-0017).
+    build: ./apps/refactored_platform/local_dev/db
+    environment:
+      POSTGRES_DB: observatorio
+      POSTGRES_USER: observatorio
+      POSTGRES_PASSWORD: observatorio
+    volumes:
+      - observatorio-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U observatorio -d observatorio"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      # The first start creates the data, and the check fails over TCP until
+      # that finishes. Failures in this time spend no retry.
+      start_period: 60s
+
+  observatorio-redis:
+    # Mirrors apps/refactored_platform/docker-compose.local.yml.
+    image: redis:7-alpine
+    healthcheck: *redis-check
+
+  observatorio:
+    build:
+      context: ./apps/refactored_platform
+      dockerfile: Dockerfile.local
+    # The placeholder images every card without a picture falls back to, before
+    # the server starts: a page that asks for a missing one raises rather than
+    # degrading. They are files in the media volume, not rows, so they belong to
+    # the start and not to the seed. The command skips any already there.
+    command: sh -ec "python manage.py local_media_placeholders; exec python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - observatorio-media:/app/src/media
+      - ./proxy/data/ca:/proxy-ca:ro
+    environment:
+      <<: *observatorio-env
+      # The button is offered only when all three are set. The redirect URI is
+      # not among them: the library builds it from the request, so it is the
+      # proxy's hostname and the path the realm registers.
+      SOCIAL_AUTH_IBERCIVIS_KEY: ${OBSERVATORIO_CLIENT_ID:?declare it in .env}
+      SOCIAL_AUTH_IBERCIVIS_SECRET: ${OBSERVATORIO_CLIENT_SECRET:?declare it in .env}
+    depends_on:
+      proxy-ca:
+        condition: service_healthy
+      observatorio-db:
+        condition: service_healthy
+      observatorio-redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: *django-port-check
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
+  # The Spain theme queues every message instead of sending it inline, so
+  # without this worker an activation mail never leaves the queue.
+  observatorio-worker:
+    build:
+      context: ./apps/refactored_platform
+      dockerfile: Dockerfile.local
+    command: python manage.py rqworker observatorio
+    environment: *observatorio-env
+    volumes:
+      - observatorio-media:/app/src/media
+      - ./proxy/data/ca:/proxy-ca:ro
+    depends_on:
+      proxy-ca:
+        condition: service_healthy
+      observatorio-db:
+        condition: service_healthy
+      observatorio-redis:
+        condition: service_healthy
+
 volumes:
   lostatnight-pgdata:
   geonity-pgdata:
@@ -694,3 +820,5 @@ volumes:
   openred-pgdata:
   openred-media:
   openred-web-node-modules:
+  observatorio-pgdata:
+  observatorio-media:

@@ -31,6 +31,7 @@ citsci-api|https://github.com/Ibercivis/citsci-api.git
 geonity|https://github.com/Ibercivis/Geonity.git
 openred|https://github.com/Ibercivis/OpenRed.git
 openred-react|https://github.com/Ibercivis/openred-react.git
+refactored_platform|https://github.com/Ibercivis/refactored_platform.git
 "
 
 BRANCH=federation
@@ -45,26 +46,64 @@ BRANCH=federation
 # feeds then checks nothing. An argument this script does not know is refused
 # for the same reason: dropping `--list` has to break loudly rather than fall
 # through to cloning.
-case "${1-}" in
-  --list)
-    echo "$APPS" | while IFS='|' read -r folder _; do
-      [ -n "$folder" ] || continue
-      printf '%s\n' "$folder"
-    done
-    exit 0
-    ;;
-  '') ;;
-  *)
-    echo "usage: checkout-apps.sh [--list]" >&2
-    exit 2
-    ;;
-esac
+#
+# `--without FOLDER` leaves one repository out of both, for a deployment that
+# does not run it. A folder the list does not hold is refused, for the same
+# reason again: a rename here would otherwise turn the caller's exclusion into
+# nothing, and the clone it was there to prevent would run.
+usage() {
+  echo "usage: checkout-apps.sh [--list] [--without FOLDER]..." >&2
+  exit 2
+}
+
+folders() {
+  echo "$APPS" | while IFS='|' read -r folder _; do
+    [ -n "$folder" ] || continue
+    printf '%s\n' "$folder"
+  done
+}
+
+list=no
+without=" "
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --list)
+      list=yes
+      shift
+      ;;
+    --without)
+      [ "$#" -ge 2 ] || usage
+      if ! folders | grep -qxF -- "$2"; then
+        echo "checkout-apps.sh: no repository in the list is checked out at apps/$2" >&2
+        exit 2
+      fi
+      without="$without$2 "
+      shift 2
+      ;;
+    *) usage ;;
+  esac
+done
+
+wanted() {
+  case "$without" in
+    *" $1 "*) return 1 ;;
+  esac
+}
+
+if [ "$list" = yes ]; then
+  folders | while read -r folder; do
+    wanted "$folder" || continue
+    printf '%s\n' "$folder"
+  done
+  exit 0
+fi
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 mkdir -p "$root/apps"
 
 echo "$APPS" | while IFS='|' read -r folder remote; do
   [ -n "$folder" ] || continue
+  wanted "$folder" || continue
   path="$root/apps/$folder"
 
   if [ ! -d "$path/.git" ]; then

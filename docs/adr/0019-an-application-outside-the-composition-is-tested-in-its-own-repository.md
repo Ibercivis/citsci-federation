@@ -119,6 +119,7 @@ is a hostname under `.localhost` served by the proxy (ADR-0009, ADR-0012); this 
 application's local environment runs. The Broker is configuration either way (ADR-0001), and an
 installation that moves the application changes one declared value.
 
-**This is the ADR the Observatorio integration is blocked on** (`issue #243`), and it applies to it
-unchanged. What that application adds is its own: a `federation` branch cut from a deployed branch
-rather than from `main`, and a different library's request shape at seam 1.
+**CitSciSort is the one application this covers.** The Observatorio (`issue #243`) is in the
+composition (`issue #329`), with a test file of its own at seam 3. What it adds is its own: a
+`federation` branch cut from a deployed branch rather than from `main`, and a different library's
+request shape at seam 1.
