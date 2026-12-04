@@ -266,9 +266,11 @@ marker, because it returns lines rather than the file.
   `BROKER_MODE`. Given them ready-made, a build never resolves the Maven image and produces
   byte-identical jars, so `ci.yaml` compiles them once and `tests`, `base` and `e2e-tests` take them:
   about 1,520 requests a push instead of 4,560, at no cost in wall time. With the Maven layers in
-  GitHub's cache, unchanged poms ask for **0**, in 21 s; a cold key costs about 90 s of export once.
-  The three run on `!cancelled()`, because a job skipped for a failed `needs:` satisfies a required
-  check. Open it before changing how the image gets its jars or touching that cache.
+  GitHub's cache, unchanged poms ask for **0**, in 21 s, on a pull request reading `main`'s too. A
+  changed pom re-downloads its own stage, about 768, once on its pull request and once on `main`.
+  Checking each dependency against Central is a dead end: every version is pinned. The three run on
+  `!cancelled()`, because a job skipped for a failed `needs:` satisfies a required check. Open it
+  before changing how the image gets its jars, touching that cache, or keeping `~/.m2` between runs.
 - **Keycloak builds on every start** (`2026-12-04-keycloak-builds-on-every-start.md`) — the image
   is built, but `kc.sh start` without `--optimized` built again on every new container, because the
   build recorded each provider jar's time in milliseconds and the image keeps whole seconds. That
