@@ -59,6 +59,16 @@ Before production, against the measurements each record's section 7 names, and w
 application's maintainer. The first application to reach that point does not decide for the others:
 it brings the material to the decision.
 
+**How an answer is then carried out is `issue #351`, not this record.** The steps, their order, who
+performs each, the consent page ADR-0018 requires and no application has, what is verified and what
+can be undone — that is a procedure, and writing it five times is the failure this record is about
+at one level down. It waits on `issue #255` and `issue #156`, because what the Broker guarantees
+about an address decides how much the local half has to carry.
+
+The two gatings are not the same and neither overrides the other. This record's holds the
+**decision**: no measurement, no maintainer, no answer. `issue #351`'s holds the **execution**: no
+procedure, no application takes a step, whatever the answer turns out to be.
+
 ## Considered Options
 
 - **Decide per application, as each is integrated.** Rejected: it is the same question answered five
@@ -78,6 +88,9 @@ it brings the material to the decision.
   second account are not requirements and are not carried anywhere.
 - A ticket that asks an integration to take a migration step contradicts this record, and the
   integration is not where that is settled.
+- `issue #351` keeps everything it asked for except its premise. It opened by saying that ADR-0007's
+  and ADR-0018's "outside the committed scope" had to be amended explicitly rather than reread in a
+  pull request; this record is that amendment, so the ticket starts from it rather than asking.
 - The word stays split, deliberately: `docs/migration/` is the programme — what existing accounts
   would need — while `GLOSSARY.md` asks that the per-account act be called an **Account Link** and
   never a migration.
