@@ -10,6 +10,18 @@ production database. The decision is therefore not postponed for lack of will: i
 because the evidence that would settle it does not exist yet, and because taking it five times, one
 integration at a time, is how it would be taken worst.
 
+## What this qualifies
+
+ADR-0007 holds that deferring is safe "for as long as it takes", because two ways in coexist and
+nothing is broken. That stays true of the **cost** and stops being true of the **term**: the
+deferral ends before production, and it ends in one answer rather than five. ADR-0018 says
+"Migration is outside the committed scope ... so the switch waits" — the switch still waits, and this
+record says what it waits for and who throws it.
+
+Neither record is reversed, and neither was wrong about the thing it was deciding. What was missing
+from both is that a deferral with no term and no owner cannot be told apart from nobody having
+decided — which is what let two criteria in `issue #327` ask one integration for a migration answer.
+
 ## What is deferred
 
 Three questions that look separate and are one:
