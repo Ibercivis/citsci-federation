@@ -74,6 +74,7 @@ const expected = {
   "keycloak GITHUB_CLIENT_ID": "GITHUB_CLIENT_ID",
   "keycloak GITHUB_CLIENT_SECRET": "GITHUB_CLIENT_SECRET",
   "keycloak CITSCISORT_CLIENT_SECRET": "CITSCISORT_CLIENT_SECRET",
+  "keycloak OBSERVATORIO_CLIENT_SECRET": "OBSERVATORIO_CLIENT_SECRET",
   "proxy MAILPIT_USER": "MAILPIT_USER",
   // A bcrypt hash is full of `$`, which Compose would expand.
   "proxy MAILPIT_PASSWORD_HASH": "MAILPIT_PASSWORD_HASH",
