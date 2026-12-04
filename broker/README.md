@@ -200,7 +200,8 @@ to, and the `redirectUris`. So the base declares each application as an entry of
 confidential, code flow with PKCE, consent required, the two Person Identifier
 mappers, an audience of its own, and the sign-out settings below. An entry may
 declare a sixth value, `backchannelLogoutUrl`, once its application serves that
-endpoint. Integrating an application is one entry here,
+endpoint. Until it does, the Broker sends that application no sign-out.
+Integrating an application is one entry here,
 three names in `.env`, and the same three names again in the Broker's
 `environment:` in `compose.yaml`, in the lists of `deploy/deploy.sh` and in
 `deploy/env.staging.example`. `tests/referenced-secrets.test.ts` checks `.env`,
@@ -292,20 +293,32 @@ included. What that last one is careless about is the flows it enables, and the
 way back is owed to every client the Broker registers.
 `tests/way-back.test.ts` walks them all.
 
-### Signing out returns to the base address, and every logout token carries `sid`
+### Signing out: the Broker session always, other applications only once wired
 
-ADR-0025 decides the shape. `derive.ts` writes three things on every Brokered
-App's client:
+ADR-0025 builds sign-out in two halves, and the realm carries both:
 
-- **`post.logout.redirect.uris` is the `baseUrl`, verbatim, and nothing else.**
-  Keycloak's default admits the redirect URIs instead, and every one of them is
-  a callback that shows an error without a `code`. Keycloak compares the two
-  as strings, so the application sends the `${NAME}` value it was given and
+1. **Half 1, at every application.** Signing out of an application ends its own
+   session and the Broker session. Every other application the Person entered
+   stays signed in.
+2. **Half 2, one application at a time.** The Broker POSTs a logout token to
+   every application the Person entered, and each ends its own session. The
+   Broker POSTs only to an application whose entry declares a
+   `backchannelLogoutUrl`. An application without one does not hear about the
+   sign-out.
+
+`derive.ts` writes these settings on every Brokered App's client:
+
+- **Half 1: `post.logout.redirect.uris` is the `baseUrl`, verbatim, and nothing
+  else.** Keycloak's default admits the redirect URIs instead, and every one of
+  them is a callback that shows an error without a `code`. Keycloak compares the
+  two as strings, so the application sends the `${NAME}` value it was given and
   adds no trailing slash.
-- **`backchannel.logout.session.required` is `true`**, so every logout token
-  carries `sid` and an application ends the one session it was sent for.
-- **`backchannel.logout.url` is the entry's `backchannelLogoutUrl`**, and is
-  absent when the entry declares none. Each application's half 2 adds its own.
+- **Half 2: `backchannel.logout.url` is the entry's `backchannelLogoutUrl`**, and
+  is absent when the entry declares none. Each application's half 2 ticket adds
+  its own, after its endpoint exists.
+- **Half 2: `backchannel.logout.session.required` is `true`** on every client.
+  It sends nothing by itself. It only decides that a logout token, once one is
+  sent, carries `sid`, so the application ends the one session it was sent for.
 
 Front-channel logout stays off: it needs third-party cookies.
 
