@@ -45,8 +45,8 @@ local environment seeded from public sources. Nothing here comes from its produc
   unchanged and anything else, the Broker's backend included, is declined by name. A migration that
   wanted this function to run for some new route would have to add it there.
 - **The Broker arrives as a fourth backend**, `accounts.ibercivis_account.IbercivisAccountOpenIdConnect`
-  (`issue #326`), **appended** to `AUTHENTICATION_BACKENDS` — `accounts/views.py` reads that tuple
-  by position. It runs its own pipeline, which leaves `associate_by_email` out: an arrival at an
+  (`issue #326`), appended to the **spain** theme's `AUTHENTICATION_BACKENDS` and in no other
+  theme's. It runs its own pipeline, which leaves `associate_by_email` out: an arrival at an
   address the site already holds is refused rather than joined, so today no existing account is
   ever reached through the Broker. Two things hold that and not one — the pipeline it runs, and
   the named-backends tuple above, which still refuses if that pipeline setting is ever changed.
@@ -115,9 +115,10 @@ Described by what each kind of account **has**, because that is what decides its
   `issue #326` refuses it, at the matching address too, and a case asserts that. Raising it later
   costs one branch in `refuse_an_existing_account` plus the page ADR-0018 asks for, and it does not
   reopen anything closed here.
-- **R5 — the backend stays appended.** `accounts/views.py` picks the backend an activation link
-  signs a new account in with by **position** in `AUTHENTICATION_BACKENDS`. A migration that
-  reorders that tuple changes which backend activated accounts are signed in as, silently.
+- **R5 — retired: nothing picks a backend by position.** `accounts/views.py` names `ModelBackend`
+  outright (`refactored_platform` PR #110); it used to read `AUTHENTICATION_BACKENDS[1]`, and the
+  Broker's backend being appended rather than inserted was all that kept an activation link from
+  signing activated accounts in as `JOGLAuth`. A migration may reorder that tuple.
 - **R6 — whatever is registered at `/openid/` and `/o/` is inventoried before anything closes.**
   Those clients authenticate against this account store. An account whose password is removed stops
   working for them, and nothing in this repository knows what they are.
