@@ -39,3 +39,17 @@ it, so nothing here forecloses automating them.
 
 Password policy, password recovery and email verification are now ours to own and to declare. They
 are no longer out of scope.
+
+## The address is the username
+
+**The Broker never asks a Person for a username**: not at registration, not on arrival from an
+Identity Source. The realm signs in with the address as the username (`registrationEmailAsUsername`),
+so the username changes only when the address does, and `editUsernameAllowed` stays off. An Identity
+whose source brings no address, as ORCID does, is asked for one, and the Person reaches no Brokered
+App until the Broker has confirmed it. A Person the Broker withholds an address from carries their
+Person Identifier as username until they confirm one (ADR-0004).
+
+What this rules out is a username column fed from elsewhere — a GitHub handle, a `preferred_username`,
+a name typed at sign-up. Keycloak matches an arrival on the username as well as the address, so such
+a column would be a second join key with no mail behind it, and ADR-0004 joins on a Verified Email
+alone.

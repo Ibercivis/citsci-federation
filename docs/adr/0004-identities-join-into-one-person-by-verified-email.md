@@ -136,6 +136,15 @@ committed: no Person who *exists* holds an address nobody affirmed, which is wha
 rather than no Person ever being created at one.
 `docs/notes/2026-11-20-withholding-an-unaffirmed-address.md` has that measurement and the rest.
 
+Turning `registrationEmailAsUsername` off would buy the stronger form on this path, and was weighed
+and refused (`issue #156`). Keycloak would take the username from the arriving Identity instead, and
+a Person could be created holding no address at all. But registration would still create a Person at
+a typed address nobody has confirmed, so the stronger claim would hold nowhere as a whole. What it
+closes is an instant inside one uncommitted transaction that no other request can read. What it opens
+is a username column fed by handles, which Keycloak joins on with no mail, and a sign-up that asks
+for a username, which ADR-0005 rules out. Only one thing reopens this: Keycloak confirming an address
+before the user it would hang the action token on exists.
+
 **What the rule costs a Person**, which is a price rather than a defect: an Identity whose source
 affirms no address at all is asked for one twice in a single sign-in, once to give Keycloak a
 username and once to have it confirmed. ORCID is that shape (`issue #19`).
