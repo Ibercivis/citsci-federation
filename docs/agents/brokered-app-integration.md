@@ -44,6 +44,32 @@ each application's module lives, which is what to read before writing the next o
 - **What the integration did not change**: the sign-in that already existed, and what anonymous use
   allows. Both measured, not assumed (ADR-0006, ADR-0007).
 - **Who checks by hand the part the Broker cannot see** — registration being closed, above all.
+- **How long the application's own credential lives in a browser.** The next section is the rule.
+
+## The application's own sign-in expires
+
+The Broker's session and the application's are independent clocks. Once the application has issued
+its own session or token, it does not ask the Broker again until the next sign-in. A Person who walks
+away from a shared computer without signing out, in a library or a cybercafé, stays signed in until
+the longer-lived of the two expires, and that is the application's. Shortening the Broker's session
+changes nothing a Person can see.
+
+So the application's credential in a browser expires no later than the Broker's session would: the
+realm's `ssoSessionMaxLifespan`, counted from sign-in. A credential with no expiry, such as a DRF
+`Token`, does not meet this. The same bound limits what a missed back-channel POST leaves behind,
+which is the mitigation ADR-0025 leaves to story 18.
+
+In a Django application that uses server-side sessions, the expiry is `SESSION_COOKIE_AGE`, which is
+configuration. A DRF `Token` needs code, an authentication class that refuses a token older than the
+limit, and the pull request says so.
+
+A mobile client on the Person's own phone may keep a longer credential, because the shared computer
+is not its case. Where web and mobile share one credential, the shorter lifetime governs both. That
+happens with dj-rest-auth's default, one `Token` per Person. Mobile keeps a longer credential only if
+the application issues each client its own.
+
+Signing out is ADR-0025's, not this section's: it ends the application's credential and the Broker
+session.
 
 ## The criteria are asserted, not only written
 
