@@ -163,11 +163,11 @@ Described by what each kind of account **has**, because that is what decides its
 
 ## 8. Status
 
-`not started`. Written on 3 December 2026 against the `observatorio-broker-sign-in`
-branch of `Ibercivis/refactored_platform`, which is `issue #326`'s own work cut from
-`observatorio-local-environment` at `7a4c1fa`. Section 1 describes the backend that
-branch adds, so the application's code as this record reads it is that branch and not
-its base.
+`not started` — nothing has been agreed with the maintainer. Written 2026-12-03 against
+`Ibercivis/refactored_platform` at `d9bc189` on `observatorio-broker-sign-in`, which is
+`issue #326`'s own branch off `observatorio-local-environment`. Section 1 describes the backend
+that branch adds, so the application's code as this record reads it is that commit and not its
+base.
 
 **What migration does not remove**: this site's own password store, which ADR-0007 keeps with no
 sunset date, and the two provider buttons it holds of its own. An account that links keeps its
