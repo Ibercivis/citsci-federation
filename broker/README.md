@@ -56,7 +56,7 @@ beside `mock-identity-source`.
 
 ### Which layer an addition belongs in
 
-Ask whether a real deployment would ship it. Four kinds of thing never
+Ask whether a real deployment would ship it. Five kinds of thing never
 should, and they are the testing layer:
 
 - **A credential anybody can read here**, like the `demo` Identity's password.
@@ -64,14 +64,18 @@ should, and they are the testing layer:
   Sources, which say whatever `mock-identity-source/mock.json` tells them to.
 - **A client registered so that it can be refused**, like
   `misconfigured-client`.
+- **A client whose tokens no application could live with**, like
+  `expiring-client`, whose tokens expire seconds after they are issued so a
+  case can hold an expired one.
 - **A client standing in for a Brokered App**, like `brokered-app-public` and
   `brokered-app-confidential`: its callback is a development guess. A real
   Brokered App is declared in the base instead, as an entry of `brokeredApps`
   carrying its env-var prefix, its name, its description, its base address and
-  its exact HTTPS callback; `realm/derive.ts` writes the client from the five,
-  and refuses an entry missing one. A stand-in stays a client block, because
-  the three of them are three different shapes and share none of what that
-  entry assumes.
+  its exact HTTPS callback, and once its application serves one, its
+  back-channel logout URL; `realm/derive.ts` writes the client from those,
+  and refuses an entry missing one of the first five. A stand-in stays a
+  client block, because the stand-ins are different shapes and share none of
+  what that entry assumes.
 
 Everything else is base, including what was added *for* a case and that the
 Broker needs anyway. The first broker login flow arrived with the tests for
@@ -176,8 +180,8 @@ a confidential one for a server-rendered backend, which can. Both are
 stand-ins, so both are in the testing layer: a `production` Broker registers
 the applications below and nothing else. The redirect URIs are development
 guesses, and the confidential one follows the callback shape django-allauth
-serves, because the integrated applications are Django. A third,
-`misconfigured-client`, sits beside them and is not a Brokered App:
+serves, because the integrated applications are Django. Two more sit beside
+them and are not Brokered Apps, `misconfigured-client` and `expiring-client`:
 `tests/clients.ts` says why.
 
 ### And one client per Brokered App
@@ -194,7 +198,9 @@ the `description` the consent screen shows, the `baseUrl` a Person is sent back
 to, and the `redirectUris`. So the base declares each application as an entry of
 `brokeredApps` carrying those five, and `realm/derive.ts` assembles the client:
 confidential, code flow with PKCE, consent required, the two Person Identifier
-mappers and an audience of its own. Integrating an application is one entry here,
+mappers, an audience of its own, and the sign-out settings below. An entry may
+declare a sixth value, `backchannelLogoutUrl`, once its application serves that
+endpoint. Integrating an application is one entry here,
 three names in `.env`, and the same three names again in the Broker's
 `environment:` in `compose.yaml`, in the lists of `deploy/deploy.sh` and in
 `deploy/env.staging.example`. `tests/referenced-secrets.test.ts` checks `.env`,
@@ -285,6 +291,27 @@ So every client declares one, the stand-ins and `misconfigured-client`
 included. What that last one is careless about is the flows it enables, and the
 way back is owed to every client the Broker registers.
 `tests/way-back.test.ts` walks them all.
+
+### Signing out returns to the base address, and every logout token carries `sid`
+
+ADR-0025 decides the shape. `derive.ts` writes three things on every Brokered
+App's client:
+
+- **`post.logout.redirect.uris` is the `baseUrl`, verbatim, and nothing else.**
+  Keycloak's default admits the redirect URIs instead, and every one of them is
+  a callback that shows an error without a `code`. Keycloak compares the two
+  as strings, so the application sends the `${NAME}` value it was given and
+  adds no trailing slash.
+- **`backchannel.logout.session.required` is `true`**, so every logout token
+  carries `sid` and an application ends the one session it was sent for.
+- **`backchannel.logout.url` is the entry's `backchannelLogoutUrl`**, and is
+  absent when the entry declares none. Each application's half 2 adds its own.
+
+Front-channel logout stays off: it needs third-party cookies.
+
+`tests/sign-out.test.ts` holds what the applications build on: an expired
+`id_token_hint` still skips the confirmation page, and a hint from another of
+the Person's Broker sessions ends that session, the phone's included.
 
 ### Code flow only, for every client
 

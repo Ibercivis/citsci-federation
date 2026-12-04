@@ -13,8 +13,8 @@
  * `user-profile.json` becomes the realm's user profile. In `testing`, the Mock
  * Identity Source's issuer is written into the layer here, so the build fails
  * without it rather than importing endpoints with nothing in front of them.
- * Each Brokered App the base declares becomes a client here, from the five
- * values that differ between them. What comes out is never written into this
+ * Each Brokered App the base declares becomes a client here, from the values
+ * that differ between them. What comes out is never written into this
  * repository, so there is nothing to edit by hand. `broker/README.md` says
  * which layer an addition belongs in.
  *
@@ -113,6 +113,11 @@ interface BrokeredApp {
    *  app's, so neither the path nor the name of the variable follows from the
    *  prefix. */
   redirectUris: ReadonlyArray<string>;
+  /** Where the Broker POSTs a logout token when the Person's Broker session
+   *  ends (ADR-0025, half 2). Optional: an entry declares it once its
+   *  application serves the endpoint, and until then the Broker POSTs
+   *  nothing. */
+  backchannelLogoutUrl?: string;
 }
 
 /** A Person Identifier mapper, which puts the same value in `sub` and in
@@ -133,13 +138,15 @@ const personIdentifier = (claim: string) => ({
 });
 
 /** The client one Brokered App is registered as: confidential, code flow with
- *  PKCE, consent required, and the audience of its own tokens and no others. */
+ *  PKCE, consent required, and the audience of its own tokens and no others.
+ *  Its sign-out settings are ADR-0025's, and `broker/README.md` says why. */
 function brokeredAppClient({
   prefix,
   name,
   description,
   baseUrl,
   redirectUris,
+  backchannelLogoutUrl,
 }: BrokeredApp): Realm {
   const clientId = `\${${prefix}_CLIENT_ID}`;
   return {
@@ -157,7 +164,15 @@ function brokeredAppClient({
     baseUrl,
     redirectUris: [...redirectUris],
     webOrigins: [],
-    attributes: { "pkce.code.challenge.method": "S256" },
+    frontchannelLogout: false,
+    attributes: {
+      "pkce.code.challenge.method": "S256",
+      "post.logout.redirect.uris": baseUrl,
+      ...(backchannelLogoutUrl === undefined
+        ? {}
+        : { "backchannel.logout.url": backchannelLogoutUrl }),
+      "backchannel.logout.session.required": "true",
+    },
     protocolMappers: [
       personIdentifier("sub"),
       personIdentifier("voperson_id"),
@@ -196,8 +211,14 @@ const PREFIX = /^[A-Z][A-Z0-9_]*$/;
  * would be the same string with no variable behind it anywhere.
  */
 function brokeredApp(entry: unknown, at: number): BrokeredApp {
-  const { prefix, name, description, baseUrl, redirectUris } = (entry ??
-    {}) as Partial<BrokeredApp>;
+  const {
+    prefix,
+    name,
+    description,
+    baseUrl,
+    redirectUris,
+    backchannelLogoutUrl,
+  } = (entry ?? {}) as Partial<BrokeredApp>;
   const wrong = Object.entries({ prefix, name, description, baseUrl })
     .filter(([, value]) => typeof value !== "string" || value === "")
     .map(([field]) => `no ${field}`);
@@ -208,16 +229,31 @@ function brokeredApp(entry: unknown, at: number): BrokeredApp {
   ) {
     wrong.push("no redirectUris");
   }
+  if (backchannelLogoutUrl === "") {
+    wrong.push("an empty backchannelLogoutUrl");
+  } else if (
+    backchannelLogoutUrl !== undefined &&
+    typeof backchannelLogoutUrl !== "string"
+  ) {
+    wrong.push("a backchannelLogoutUrl that is not a string");
+  }
   if (typeof prefix === "string" && prefix !== "" && !PREFIX.test(prefix)) {
     wrong.push(`a prefix, "${prefix}", that .env cannot declare a value under`);
   }
   if (wrong.length > 0) {
     throw new Error(
       `The Brokered App the base declares at ${BROKERED_APPS}[${at}] has ${wrong.join(", ")}. ` +
-        "A Brokered App declares a prefix, a name, a description, a base URL and at least one redirect URI, and derive.ts writes the rest of its client.",
+        "A Brokered App declares a prefix, a name, a description, a base URL and at least one redirect URI, and may declare a back-channel logout URL. derive.ts writes the rest of its client.",
     );
   }
-  return { prefix, name, description, baseUrl, redirectUris } as BrokeredApp;
+  return {
+    prefix,
+    name,
+    description,
+    baseUrl,
+    redirectUris,
+    backchannelLogoutUrl,
+  } as BrokeredApp;
 }
 
 /**

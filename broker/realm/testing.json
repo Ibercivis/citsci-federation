@@ -140,6 +140,30 @@
       "attributes": {},
       "defaultClientScopes": ["acr", "basic", "email", "web-origins"],
       "optionalClientScopes": []
+    },
+    {
+      "clientId": "expiring-client",
+      "name": "Expiring client",
+      "description": "Testing only: see EXPIRING_CLIENT in tests/clients.ts.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "consentRequired": true,
+      "baseUrl": "http://localhost:3002",
+      "redirectUris": ["http://localhost:3002/*"],
+      "webOrigins": [],
+      "frontchannelLogout": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "access.token.lifespan": "5",
+        "post.logout.redirect.uris": "http://localhost:3002"
+      },
+      "defaultClientScopes": ["acr", "basic", "email", "web-origins"],
+      "optionalClientScopes": []
     }
   ],
   "identityProviders": [
