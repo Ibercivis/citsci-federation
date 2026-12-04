@@ -37,7 +37,7 @@ reasoning.
 
 The end-to-end tests stay out of it too, because their precondition is the whole
 Brokered Composition: `pnpm apps:up` then `pnpm test:e2e` locally, the
-`e2e-tests` workflow in CI, and no hook at all, because starting the composition
+`e2e-tests` job in CI, and no hook at all, because starting the composition
 is not what a hook is for.
 
 The pull request metadata check stays out for the same kind of reason: its input is a

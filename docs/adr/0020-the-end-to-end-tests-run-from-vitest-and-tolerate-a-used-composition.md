@@ -21,7 +21,7 @@ somebody has already signed into, by hand or by a previous run.
   resolves to its own loopback. Inside a container that loopback is not the proxy's.
 - **Chromium only.** The claim is about the composition, not about browsers.
 - **Apart from `pnpm test`.** The suite needs a Broker and nothing else, and CI's `tests` job starts
-  only that. The end-to-end tests need every application up, and the `e2e-tests` workflow starts the
+  only that. The end-to-end tests need every application up, and CI's `e2e-tests` job starts the
   whole composition for them. Mixing them would turn every Broker-only run into a run that skips or
   fails for an absent application.
 - **Failing, never skipping, when an application is silent.** A skip is a green run that checked
