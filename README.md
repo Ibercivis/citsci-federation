@@ -31,7 +31,7 @@ applied at start-up.
 ## Running the Brokered Composition
 
 The **Brokered Composition** (ADR-0009): the Broker, the proxy, the mail catcher
-and every Brokered App that has been integrated, as one set of containers.
+and the three Brokered Apps that show the crossing (ADR-0026), as one set of containers.
 This is where single sign-on is tried by hand.
 
 ```sh
