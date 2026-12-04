@@ -202,13 +202,12 @@ composed from the prefix. What is below is why none of them follows from it, and
 a template that assumed any would be wrong about an application already
 registered.
 
-**Not one per application `compose.apps.yaml` brings up.** Three of the five
-are in the Brokered Composition. CitSciSort is not and never will be (ADR-0019):
-it is registered here, absent from that file and from the proxy, and tested in
-its own repository. The Observatorio is not yet — it is registered here and
-started by its own compose file, and `issue #329` is where it joins. So the
-clients here are the longer list, and that is the one asymmetry a reader of
-those two files meets.
+**Not one per application `compose.apps.yaml` brings up.** Three of the five are
+in the Brokered Composition. CitSciSort is not (ADR-0019): it is registered here,
+absent from that file and from the proxy, and tested in its own repository. The
+Observatorio is not yet — it is registered here and started by its own compose
+file, and `issue #329` is where it joins. So the clients here are the longer
+list, and that is the one asymmetry a reader of those two files meets.
 
 **They are in the base layer**, not in the testing one. A stand-in exists for
 the tests and stops existing in `production`; these are the applications
