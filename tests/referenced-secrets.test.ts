@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseEnv } from "node:util";
-import { declaredCredentials } from "./realm.ts";
+import { declaredCredentials, referencedNames } from "./realm.ts";
 
 /**
  * Seam 2: no credential worth protecting is committed.
@@ -24,9 +24,7 @@ const git = (...args: string[]) =>
 /** Every name the realm's layers reference as `${NAME}` or `${NAME:default}`. */
 const referenced = new Set(
   ["broker/realm/base.json", "broker/realm/testing.json"].flatMap((path) =>
-    [...read(path).matchAll(/\$\{([A-Z_][A-Z0-9_]*)(?::[^}]*)?\}/g)].map(
-      (match) => match[1] ?? "",
-    ),
+    referencedNames(read(path)),
   ),
 );
 
