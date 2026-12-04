@@ -105,6 +105,16 @@ Described by what each kind of account **has**, because that is what decides its
   `A@example.org` and `a@example.org` are two rows the database will accept. Any lookup that
   decides a link compares case-insensitively; the refusal written for `issue #326` already does.
 - **R4 — every registration path closes, or none does.** The three in section 1. `issue #328`.
+- **R4b — the one link this application could already have offered is refused, and this record is
+  where it would be asked for.** `python-social-auth` associates an arriving Identity with whatever
+  account the session holds, because `social_django` passes `user=request.user` into the pipeline,
+  so "sign in with the password, then arrive through the Broker" needed no code at all — it needed
+  code to *stop*. ADR-0018 rejects that as the rule and says an application may still require it,
+  in its migration record, with the reason. Nothing in section 2 argues for it: the population that
+  most needs linking is the one with no usable password, which this route cannot serve. So
+  `issue #326` refuses it, at the matching address too, and a case asserts that. Raising it later
+  costs one branch in `refuse_an_existing_account` plus the page ADR-0018 asks for, and it does not
+  reopen anything closed here.
 - **R5 — the backend stays appended.** `accounts/views.py` picks the backend an activation link
   signs a new account in with by **position** in `AUTHENTICATION_BACKENDS`. A migration that
   reorders that tuple changes which backend activated accounts are signed in as, silently.
