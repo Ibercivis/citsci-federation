@@ -14,10 +14,16 @@
 # this build keeps having (`issue #183`). The resolver retries a 429 by
 # itself, and the defaults are three retries at 5 s, 10 s, 15 s: the interval
 # grows by multiplying it by the attempt, so the whole of Maven's patience is
-# 30 seconds, and Central's throttle outlasts it: the `tests` job's own retry
-# comment in `.github/workflows/ci.yaml` says how that is known. Six retries at
-# 10 s ask for 10+20+30+40+50+60 instead: 210 seconds, spent where the refusal
-# happens rather than in a rebuilt image.
+# 30 seconds, and Central's throttle outlasts it: the retry comment on the
+# `broker-extensions` job in `.github/workflows/ci.yaml` says how that is known.
+# Six retries at 10 s ask for 10+20+30+40+50+60 instead: 210 seconds, spent
+# where the refusal happens rather than in a rebuilt image.
+#
+# Six is where it stays (`issue #317`). Central refused for longer than 210 s
+# again, twice, so a raise is the obvious next thing to type. It buys linear
+# patience against a refusal whose length is decided by everyone sharing the
+# runner's address, not by us, and every raise also has to raise the job's
+# `timeout-minutes`. Asking Central for less is what helps.
 #
 # The prefix is the half of this that cannot be read off the documentation.
 # `aether.transport.http.` is resolver 2.x, which arrives with Maven 4; this
@@ -34,6 +40,10 @@
 # cut — the ticket's own 120000 would have done nothing, and 30000 would have
 # thrown away three of the six retries.
 ARG MAVEN_RETRY="-Daether.connector.http.retryHandler.count=6 -Daether.connector.http.retryHandler.interval=10000"
+
+# Where the two jars come from: `maven` or `context`. The `extensions` stage
+# below says what each one means.
+ARG EXTENSIONS_FROM=maven
 
 # Both Maven stages copy `maven-settings.xml` into the user settings, so that
 # they resolve from Central alone. The file says why.
@@ -69,6 +79,9 @@ WORKDIR /build
 # keeps two Maven processes out of one local repository. What it could not do
 # is prevent the resolution failure it was aimed at, which lands on the first
 # download into an empty cache — and in CI the cache is empty every run.
+# That last part is true of a mount on a fresh runner, and it is all `issue
+# #116` measured. A cache kept between runs is a different proposal, and
+# `issue #317` holds it as a separate question.
 #
 # The warm-up runs loud, so that a refusal from Central says which request it
 # refused. `--quiet` keeps an HTTP status, which the `[ERROR]` summary carries
@@ -90,6 +103,27 @@ COPY verified-email/pom.xml .
 RUN mvn --batch-mode package
 COPY verified-email/src ./src
 RUN mvn --batch-mode --quiet package
+
+# The two jars, and nothing else, for the image below to copy. They can come
+# from two places, and EXTENSIONS_FROM picks one:
+#
+# - `maven`, the default: the two stages above compile them. Every build does
+#   this unless it is told otherwise.
+# - `context`: they are taken ready-made from `extensions/` in the build
+#   context, and the stages above never run. CI uses this. One job compiles
+#   the jars once per run and hands them to every job that builds this image,
+#   so a push asks Central for them once instead of three times (`issue #317`).
+#
+# BuildKit builds only the stages the target reaches, and the `FROM` below
+# chooses which of the two it reaches.
+FROM scratch AS extensions-maven
+COPY --from=mapper /build/target/person-identifier.jar /
+COPY --from=condition /build/target/verified-email.jar /
+
+FROM scratch AS extensions-context
+COPY extensions/person-identifier.jar extensions/verified-email.jar /
+
+FROM extensions-${EXTENSIONS_FROM} AS extensions
 
 # The realm Keycloak imports, derived from the declaration in `realm/` for one
 # mode: `testing`, `production` or `demo`, from BROKER_MODE in `.env`. There is no
@@ -129,8 +163,7 @@ RUN node derive.ts "$BROKER_MODE" "$MOCK_IDENTITY_SOURCE_ISSUER" > realm-citsci.
 # for an address again. Measured on 26.7.1 in
 # `docs/notes/2026-11-23-trust-email-and-userinfo.md`.
 FROM quay.io/keycloak/keycloak:26.8.1
-COPY --from=mapper /build/target/person-identifier.jar /opt/keycloak/providers/
-COPY --from=condition /build/target/verified-email.jar /opt/keycloak/providers/
+COPY --from=extensions /person-identifier.jar /verified-email.jar /opt/keycloak/providers/
 # Where `--import-realm` looks. The realm is part of the image rather than
 # mounted beside it, so the image is the whole Broker, declaration included.
 COPY --from=realm /realm/realm-citsci.json /opt/keycloak/data/import/

@@ -8,3 +8,7 @@
 !verified-email/pom.xml
 !verified-email/src/
 !realm/
+# The jars CI compiled once and handed to this build. The Dockerfile reads
+# them only when EXTENSIONS_FROM is `context`.
+!extensions/person-identifier.jar
+!extensions/verified-email.jar

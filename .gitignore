@@ -28,6 +28,9 @@ playwright-report/
 broker/person-identifier/target/
 broker/verified-email/target/
 
+# The two jars as CI hands them to the image build (broker/Dockerfile).
+broker/extensions/
+
 # The Brokered Apps' own repositories, checked out at their `federation`
 # branch by scripts/checkout-apps.sh so that the Brokered Composition can
 # build them. No application's code is vendored here: this folder is a working
