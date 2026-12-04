@@ -46,7 +46,9 @@ a missing section reads as "nothing to say" when it means "nobody looked".
 7. **Open questions** — what is not known, and **what measurement would settle it**. Name the
    measurement, not the answer you expect.
 8. **Status** — `not started` / `agreed with the maintainer` / `done`, the date, and the commit of
-   the app's code the record was written against.
+   the app's code the record was written against. Name a commit on `federation`, never a tip of the
+   branch in review: a rebase before the merge orphans that hash, and a fresh clone cannot resolve
+   it at all.
 
 ## Three rules that came from getting it wrong
 
