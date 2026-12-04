@@ -181,11 +181,9 @@ Described by what each kind of account **has**, because that is what decides its
 
 ## 8. Status
 
-`not started` — nothing has been agreed with the maintainer. Written 2026-12-03 against
-`Ibercivis/refactored_platform` at `9ecfa29` on `observatorio-ibercivis-account-is-separate`, which
-is `issue #327`'s work stacked on `issue #326`'s branch, itself cut from
-`observatorio-local-environment` at `7a4c1fa`. Section 1 describes what those two branches add, so
-the application's code as this record reads it is that stack and not `federation`.
+`not started` — nothing has been agreed with the maintainer. Read 2026-12-04 against
+`Ibercivis/refactored_platform` at `a5e4efb` on `federation`, which is where `issue #326`'s and
+`issue #327`'s work has landed. Section 1 describes what they add.
 
 **What migration does not remove**: this site's own password store, which ADR-0007 keeps with no
 sunset date, and the two provider buttons it holds of its own. An account that links keeps its
