@@ -16,11 +16,15 @@ Each environment lives on that application's `federation` branch, in a `LOCAL-DE
 of its repository. This file is the index and holds no instructions of its own.
 
 **This is not the Brokered Composition.** An environment here starts one application on its own, with
-ports on localhost, for building and debugging it. The composition starts the Broker and every
-integrated application together behind one proxy, each at a hostname, and is what single sign-on is
-tried in: `pnpm apps:up`, and [`trying-it-by-hand.md`](trying-it-by-hand.md) is what to click once
-it is up. The two overlap on purpose — the composition builds from the same `federation` branch,
-and reuses the Dockerfile and the `seed_local` command the work below produced.
+ports on localhost, for building and debugging it. The composition starts the Broker and three
+applications together behind one proxy, each at a hostname, and is what the crossing is tried in:
+`pnpm apps:up`, and [`trying-it-by-hand.md`](trying-it-by-hand.md) is what to click once it is up.
+It builds from the same `federation` branches and reuses the Dockerfile and the `seed_local` command
+the work below produced.
+
+**For every application after those three, this environment is where it is tested** (ADR-0026). It
+signs in against a Broker started from this repository with `pnpm broker:up`, at the localhost
+address `.env` declares for it.
 
 **Mail is caught, never printed.** Every one of these applications requires the address to be
 confirmed before a sign-up is finished, as production does — four through allauth's

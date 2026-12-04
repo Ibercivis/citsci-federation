@@ -13,11 +13,8 @@ claim holds, because the claim is about crossing and three applications cross. A
 arrived while this was being written: `issue #252` has to start the composition on a hosted runner,
 and every stack added to it is paid for there as well, by a machine nobody has measured.
 
-**How many applications the composition holds is not settled here.** This record covers one
-application and the terms it is integrated on. Whether a fifth joins, and where a Brokered App's
-own integration is tested at all, is `issue #262`, which reopens ADR-0010's split rather than
-qualifying ADR-0009. It is wider than any one integration can decide, and deciding it inside one is
-how this record came to be written twice.
+**How many applications the composition holds is ADR-0026.** It holds three, and every Brokered App
+integrated after them is tested on the terms this record set for CitSciSort.
 
 It is also the split ADR-0010 rejected, taken up on the terms that record left: *each application
 testing its own sign-in, this repository testing the crossing*. That was rejected on cost with a
@@ -66,7 +63,7 @@ the pull request.
 **What would close the gap** is a scheduled job here that runs each outside application's suite
 against the composition's Broker, or a second application outside the composition drifting
 unnoticed in a way a person had to find. Either is a reason to reopen this; the first is also the
-cheaper half of what ADR-0009 would have cost. `issue #262` owns both.
+cheaper half of what ADR-0009 would have cost.
 
 ## Considered Options
 
@@ -76,8 +73,8 @@ cheaper half of what ADR-0009 would have cost. `issue #262` owns both.
   enable is one three applications already make. ADR-0009's reason was that single sign-on cannot
   be tested with one application; it can be tested with three, and a fourth tests the same thing
   again. This record was replaced by that version on `issue #242`'s branch and restored before the
-  merge, on the objection of the reviewer who maintains the composition. `issue #262` is where the
-  argument belongs.
+  merge, on the objection of the reviewer who maintains the composition. ADR-0026 settled the
+  argument the same way for every later application.
 - **Integrate it and test it nowhere.** Rejected, and it is the option this record exists to
   refuse. Everything the integration is held to — what it stores, what it verifies, the four
   refusals, the closed registration, the unchanged sign-in — would be asserted by nobody and
@@ -119,6 +116,6 @@ is a hostname under `.localhost` served by the proxy (ADR-0009, ADR-0012); this 
 application's local environment runs. The Broker is configuration either way (ADR-0001), and an
 installation that moves the application changes one declared value.
 
-**This is the ADR the Observatorio integration is blocked on** (`issue #243`), and it applies to it
-unchanged. What that application adds is its own: a `federation` branch cut from a deployed branch
+**It covers the Observatorio** (`issue #243`) unchanged, as ADR-0026 says it covers every later
+application. What that application adds is its own: a `federation` branch cut from a deployed branch
 rather than from `main`, and a different library's request shape at seam 1.
