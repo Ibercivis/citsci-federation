@@ -230,3 +230,57 @@ export function asImported(text: string): string {
     (_match, name: string) => configured(name),
   );
 }
+
+/** Every name a text references as `${NAME}` or `${NAME:default}`, each once. */
+export function referencedNames(text: string): ReadonlyArray<string> {
+  return [
+    ...new Set(
+      [...text.matchAll(/\$\{([A-Z_][A-Z0-9_]*)(?::[^}]*)?\}/g)].map(
+        (match) => match[1] ?? "",
+      ),
+    ),
+  ];
+}
+
+/** Every name any of the texts references, each once. */
+function namesIn(
+  texts: ReadonlyArray<string | undefined>,
+): ReadonlyArray<string> {
+  return [...new Set(texts.flatMap((text) => referencedNames(text ?? "")))];
+}
+
+/** The names the base's clients are read under, sorted by what each carries. */
+export interface ClientNames {
+  ids: ReadonlyArray<string>;
+  secrets: ReadonlyArray<string>;
+  /** Read from the base address and the redirect URIs alike. */
+  addresses: ReadonlyArray<string>;
+}
+
+/**
+ * The names every client the base declares is read under, from the clients
+ * `derive.ts` writes rather than from the prefixes, so the mapping from a
+ * prefix to its names stays `derive.ts`'s alone.
+ *
+ * The base only: it is the one layer every mode imports, and the testing
+ * layer's stand-ins are never deployed.
+ */
+export function clientNames(): ClientNames {
+  const clients = (expandBrokeredApps(declaration.base)["clients"] ??
+    []) as ReadonlyArray<{
+    clientId?: string;
+    secret?: string;
+    baseUrl?: string;
+    redirectUris?: ReadonlyArray<string>;
+  }>;
+  return {
+    ids: namesIn(clients.map((client) => client.clientId)),
+    secrets: namesIn(clients.map((client) => client.secret)),
+    addresses: namesIn(
+      clients.flatMap((client) => [
+        client.baseUrl,
+        ...(client.redirectUris ?? []),
+      ]),
+    ),
+  };
+}

@@ -194,8 +194,11 @@ the `description` the consent screen shows, the `baseUrl` a Person is sent back
 to, and the `redirectUris`. So the base declares each application as an entry of
 `brokeredApps` carrying those five, and `realm/derive.ts` assembles the client:
 confidential, code flow with PKCE, consent required, the two Person Identifier
-mappers and an audience of its own. Integrating an application is one entry here
-and three names in `.env`.
+mappers and an audience of its own. Integrating an application is one entry here,
+three names in `.env`, and the same three names again in the Broker's
+`environment:` in `compose.yaml`, in the lists of `deploy/deploy.sh` and in
+`deploy/env.staging.example`. `tests/referenced-secrets.test.ts` checks `.env`,
+and `tests/deploy-names.test.ts` the other three, naming any line that is missing.
 
 The description, the base address and the redirect URIs are **verbatim**, never
 composed from the prefix. What is below is why none of them follows from it, and
