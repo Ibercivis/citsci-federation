@@ -199,8 +199,7 @@ services:
   # server-rendered site, so LOSTATNIGHT_BASE_URL is the whole application.
 
   lostatnight-db:
-    # Mirrors apps/gdalface/docker-compose.local.yml, except that the health
-    # check asks over TCP and has a start period.
+    # Mirrors apps/gdalface/docker-compose.local.yml, with twice the retries.
     image: postgres:16
     environment:
       POSTGRES_DB: gdalface
@@ -290,8 +289,7 @@ services:
     # PostGIS, from the same maintainer's multi-arch build rather than
     # postgis/postgis, which is amd64 only — the application's own compose file
     # says so and this follows it. Mirrors apps/citsci-api/compose.yaml, tag
-    # included, except that the health check asks over TCP and has a start
-    # period.
+    # included.
     image: imresamu/postgis:16-3.5
     environment:
       POSTGRES_DB: citsci
