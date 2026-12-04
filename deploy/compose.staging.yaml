@@ -51,9 +51,9 @@ services:
     restart: unless-stopped
     mem_limit: 2g
     env_file: !reset []
-    # A first start imports the realm, and on a shared host that can outlast the
-    # local limit. Failures in this time spend no retry, and a healthy answer
-    # ends it.
+    # The shared host is slower than a laptop, and after a reset Keycloak also
+    # creates its tables. This is the margin for that, not the usual time.
+    # Failures in this time spend no retry, and a healthy answer ends it.
     healthcheck:
       start_period: 10m
     environment:

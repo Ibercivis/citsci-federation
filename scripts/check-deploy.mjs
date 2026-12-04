@@ -52,6 +52,29 @@ for (const [name, service] of services) {
   }
 }
 
+// The image is built already, so a start that builds again costs minutes on
+// the shared host.
+if (
+  !staging.services.keycloak.command.join(" ").includes("start --optimized")
+) {
+  problems.push("keycloak builds again on every start");
+}
+
+// Staging gives Keycloak a longer grace period than local. The rest of its
+// check has to survive the merge: an `!override` there would drop the test too.
+{
+  const local = { ...development.services.keycloak.healthcheck };
+  const staged = { ...staging.services.keycloak.healthcheck };
+  if (staged.start_period === local.start_period) {
+    problems.push("keycloak has the local grace period on staging");
+  }
+  delete local.start_period;
+  delete staged.start_period;
+  if (JSON.stringify(staged) !== JSON.stringify(local)) {
+    problems.push("keycloak's health check is not the one of compose.yaml");
+  }
+}
+
 // Public on purpose, or filler that reaches nothing.
 const notSecret = /^(VITE_|CLIENT_API_KEY_|NASA_API_KEY$|AWS_)/;
 for (const [name, service] of services) {

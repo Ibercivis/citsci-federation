@@ -224,9 +224,16 @@ services:
     # The realm is imported from the one the image carries, derived from
     # broker/realm/, and configured nowhere else: the admin console takes no
     # part in it.
+    #
+    # `--optimized` because broker/Dockerfile already ran `kc.sh build`. A plain
+    # `start` compares each provider jar's modification time with the one that
+    # build recorded, and the image keeps whole seconds only, so every new
+    # container builds again. Locally that takes seconds; on the shared host it
+    # took minutes. A build-time option changed here is ignored: it belongs in
+    # the Dockerfile.
     entrypoint: ["/bin/sh", "-c"]
     command:
-      - exec /opt/keycloak/bin/kc.sh start --import-realm --hostname "$${BROKER_ISSUER%/realms/*}"
+      - exec /opt/keycloak/bin/kc.sh start --optimized --import-realm --hostname "$${BROKER_ISSUER%/realms/*}"
     depends_on:
       broker-db:
         condition: service_healthy
