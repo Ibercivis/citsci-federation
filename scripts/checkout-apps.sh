@@ -45,20 +45,35 @@ BRANCH=federation
 # feeds then checks nothing. An argument this script does not know is refused
 # for the same reason: dropping `--list` has to break loudly rather than fall
 # through to cloning.
-case "${1-}" in
-  --list)
-    echo "$APPS" | while IFS='|' read -r folder _; do
-      [ -n "$folder" ] || continue
-      printf '%s\n' "$folder"
-    done
-    exit 0
-    ;;
-  '') ;;
-  *)
-    echo "usage: checkout-apps.sh [--list]" >&2
-    exit 2
-    ;;
-esac
+#
+# `--from FILE` reads the list from FILE instead, in the same form. The staging
+# deploy checks out the applications outside the composition with it
+# (ADR-0026), which are not this list's to name.
+usage() {
+  echo "usage: checkout-apps.sh [--list] [--from FILE]" >&2
+  exit 2
+}
+
+list=no
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --list) list=yes; shift ;;
+    --from)
+      [ "$#" -ge 2 ] || usage
+      APPS=$(cat -- "$2") || exit 2
+      shift 2
+      ;;
+    *) usage ;;
+  esac
+done
+
+if [ "$list" = yes ]; then
+  echo "$APPS" | while IFS='|' read -r folder _; do
+    [ -n "$folder" ] || continue
+    printf '%s\n' "$folder"
+  done
+  exit 0
+fi
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 mkdir -p "$root/apps"

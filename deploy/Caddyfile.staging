@@ -62,6 +62,25 @@
 	import app openred-web:3010
 }
 
+# These two are outside the composition, in projects of their own (ADR-0026).
+# They are reached on the `edge` network, by the aliases their overlays in
+# deploy/ give them.
+
+# One address for both halves, so the React app's API is its own origin.
+{$CITSCISORT_SITE} {
+	@api path /api/* /admin/* /static/*
+	handle @api {
+		import app citscisort-api:8000
+	}
+	handle {
+		import app citscisort-react:80
+	}
+}
+
+{$OBSERVATORIO_SITE} {
+	import app observatorio:8000
+}
+
 # Whoever reads this inbox can take over any account, so it has a password.
 {$MAIL_SITE} {
 	basic_auth {

@@ -23,14 +23,14 @@ the latest `federation`.
   front of it.
 - **Anybody can reach the Keycloak admin login.** A long generated password protects it. Basic Auth in
   front would clash with the console, because both use the `Authorization` header.
-- **Every application's Django admin is on the internet too.** Three more login pages, behind one
-  `SEED_PASSWORD` shared by every seeded account. The seeded superusers' handles are in those
-  applications' public repositories, so that password is the whole of it.
+- **Every application's Django admin is on the internet too.** One more login page per application,
+  behind one `SEED_PASSWORD` shared by every seeded account. The seeded superusers' handles are in
+  those applications' repositories, so that password is the whole of it.
 - **`DEBUG` is on and development servers do the serving.** The seed commands refuse to run without
   `DEBUG`. Django's detailed 404 pages stay visible.
 - **Django's HTTPS settings live in `deploy/`**, one module per application, so no `federation` branch
   changes. They break if an application renames its settings module.
-- **Applications follow their floating `federation` branches.** Whoever can push to one of those five
+- **Applications follow their floating `federation` branches.** Whoever can push to one of those
   branches controls what builds and runs on the host, so they share the same trust boundary as `main`
   here and need matching branch protection. Pinning commits waits for hardening.
 

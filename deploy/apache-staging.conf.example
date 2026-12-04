@@ -29,6 +29,8 @@
     ServerAlias geonity-admin.staging.example.org
     ServerAlias openred.staging.example.org
     ServerAlias openred-api.staging.example.org
+    ServerAlias citscisort.staging.example.org
+    ServerAlias observatorio.staging.example.org
     ServerAlias mail.staging.example.org
 
     # The hostname is how Caddy picks the application.

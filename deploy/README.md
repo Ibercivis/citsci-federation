@@ -1,7 +1,12 @@
 # Publishing the composition on a shared host
 
 This puts the Broker and the Brokered Apps on one Linux host, as a demo for the team (ADR-0023). The
-accounts are invented and all mail goes to Mailpit.
+accounts are invented and no mail leaves the host.
+
+CitSciSort and the Observatorio are outside the composition (ADR-0026). Each runs beside it from the
+compose file of its own `federation` branch, with an overlay from `deploy/` on top. The proxy
+reaches them on one Docker network, `citsci-staging-edge`, which `deploy.sh` makes. Their mail stays
+in an inbox of their own that nothing serves, so it is not in Mailpit.
 
 Real hostnames and addresses go in `docs/private/`, never here.
 
@@ -15,8 +20,8 @@ Real hostnames and addresses go in `docs/private/`, never here.
 
 ## Before the first deploy
 
-1. **DNS.** Point eight names at the host: `broker`, `lostatnight`, `geonity`, `geonity-api`,
-   `geonity-admin`, `openred`, `openred-api` and `mail`.
+1. **DNS.** Point these names at the host: `broker`, `lostatnight`, `geonity`, `geonity-api`,
+   `geonity-admin`, `openred`, `openred-api`, `citscisort`, `observatorio` and `mail`.
 2. **Google and GitHub.** Register these callbacks, with your real Broker address:
    - `${BROKER_ISSUER}/broker/google/endpoint`
    - `${BROKER_ISSUER}/broker/github/endpoint`
@@ -24,9 +29,27 @@ Real hostnames and addresses go in `docs/private/`, never here.
    powerful as root, so only trusted people get this login.
 4. **The checkout.** Clone this repository, over HTTPS, anywhere under that user's home. Some Docker
    installations (Snap) cannot read files outside it.
-5. **The env file.** Copy `deploy/env.staging.example` to `.env.staging`, run `chmod 600` on it, and
+5. **Read access to the Observatorio.** `Ibercivis/refactored_platform` is private, and
+   `scripts/checkout-apps.sh` clones it with no credential of its own. Make a fine-grained token on
+   GitHub with access to that one repository and Contents read-only. As the deploy user:
+
+   ```sh
+   (
+     umask 077 && mkdir -p ~/.config/git
+     read -rs TOKEN    # paste it; it stays out of the shell history
+     git config --file ~/.config/git/private-apps \
+       http.https://github.com/Ibercivis/refactored_platform.git.extraheader \
+       "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+   )
+   git config --global include.path ~/.config/git/private-apps
+   ```
+
+   The header is sent to that address and no other. It lives in its own file because
+   `~/.gitconfig` is readable by every login on the host. The subshell keeps `umask 077` from
+   reaching a deploy run later in the same shell, whose checkouts the containers have to read.
+6. **The env file.** Copy `deploy/env.staging.example` to `.env.staging`, run `chmod 600` on it, and
    fill it in.
-6. **HTTPS.** Follow `apache-staging.conf.example`, then run `certbot --apache --redirect`. Certbot
+7. **HTTPS.** Follow `apache-staging.conf.example`, then run `certbot --apache --redirect`. Certbot
    leaves the proxy in the plain-HTTP virtual host as well as the HTTPS one; the comment at the top
    of that file says what to delete, and why leaving it there sends secure cookies in clear.
 
@@ -40,7 +63,7 @@ deploy/deploy.sh --reset        # deletes every database and starts again
 
 Only commits on `main` are accepted. Applications are always the latest `federation`.
 
-It ends by checking all eight addresses and printing the commits it deployed. The full output is in
+It ends by checking every address and printing the commits it deployed. The full output is in
 `deploy/logs/`, on the host.
 
 ## When to use `--reset`
@@ -74,17 +97,23 @@ Logs of this workflow are public. They show names, commits and pass or fail.
 - **Mailpit's password** is for the team only. Its holder can read every reset mail, and so take over
   any account, including one that signs in with Google or GitHub.
 - **The Keycloak admin login** is open to the internet. `KEYCLOAK_ADMIN_PASSWORD` is what protects it.
-- **Each application's Django admin** answers at `/admin/` on its own address, so there are three
-  more login pages on the internet. `SEED_PASSWORD` is all that is in front of them, it is the same
+- **Each application's Django admin** answers at `/admin/` on its own address, so each one is
+  another login page on the internet. `SEED_PASSWORD` is all that is in front of them, it is the same
   password for every seeded account, and the seeded superusers' handles are in those applications'
-  public repositories.
+  repositories. The seeds of CitSciSort and the Observatorio set a password of their own, which the
+  deploy replaces with `SEED_PASSWORD` as soon as they finish.
 - **The `main`-only rule** stops mistakes. It does not stop somebody with a shell and Docker.
 - **Each application's `federation` branch** is built from its latest commit on every deploy. Protect
-  those five branches like `main`, because a push there runs under Docker on this host.
-- **The eight addresses** are public. The team is simply who knows them.
+  those branches like `main`, because a push there runs under Docker on this host.
+- **The addresses** are public. The team is simply who knows them.
 
 ## If a deploy stops
 
 - **"not at origin/federation":** an application has local changes. Containers write some files as
   root, so remove them with a container or ask the host's administrator.
 - **"another deploy is running":** if none is, remove `deploy/logs/lock`.
+- **"the applications could not be checked out":** if the full output shows a 403 or an
+  authentication failure for `refactored_platform`, its token has expired or lost access. Make a new
+  one and repeat step 5 of the first deploy.
+- **"publishes a port":** an application's own compose file has gained a port that its overlay in
+  `deploy/` does not remove. Add a `ports: !reset []` for that service there.
