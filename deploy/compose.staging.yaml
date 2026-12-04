@@ -51,6 +51,11 @@ services:
     restart: unless-stopped
     mem_limit: 2g
     env_file: !reset []
+    # The shared host is slower than a laptop, and after a reset Keycloak also
+    # creates its tables. This is the margin for that, not the usual time.
+    # Failures in this time spend no retry, and a healthy answer ends it.
+    healthcheck:
+      start_period: 10m
     environment:
       KC_DB_PASSWORD: ${BROKER_DB_PASSWORD:?fill it in .env.staging}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?fill it in .env.staging}

@@ -268,3 +268,8 @@ marker, because it returns lines rather than the file.
   about 1,520 requests a push instead of 4,560. The three run on `!cancelled()`, because a job skipped
   for a failed `needs:` satisfies a required check. Open it before changing how the image gets its
   jars, or before reopening the cross-run cache `issue #317` set apart.
+- **Keycloak builds on every start** (`2026-12-04-keycloak-builds-on-every-start.md`) — the image
+  is built, but `kc.sh start` without `--optimized` built again on every new container, because the
+  build recorded each provider jar's time in milliseconds and the image keeps whole seconds. That
+  took about 2 seconds locally and almost 3 minutes on the staging host. Open it when Keycloak is
+  slow to start, or before changing its start command or a build-time option.
