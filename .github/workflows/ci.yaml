@@ -79,17 +79,18 @@ jobs:
   # The Broker's two extensions, compiled once for the whole run. `tests`,
   # `base` and `e2e-tests` each build the Broker's image, in modes that differ,
   # but the two jars are the same in all three. Compiling them is the only
-  # part of that build that asks Maven Central for anything, about 1,520
-  # artifacts each time. Compiled here and handed over, a push asks for them
-  # once instead of three times (`issue #317`).
+  # part of that build that asks Maven Central for anything. Compiled here and
+  # handed over, a push asks for them once instead of three times
+  # (`docs/notes/2026-12-04-compiling-the-broker-extensions-once-per-push.md`).
   #
   # Each of the three runs even when this job failed, and fails at the
-  # download. Skipped, `tests` and `base` would satisfy the ruleset, which
-  # requires them by name and counts a skipped job as passed (ADR-0014).
+  # download. The ruleset requires `tests` and `base` by name (ADR-0014), and
+  # GitHub counts a job skipped for a failed `needs:` as passing a required
+  # check.
   broker-extensions:
     runs-on: ubuntu-latest
-    # Two attempts, each of which can spend 210 s inside Maven waiting out a
-    # 429, and a minute between them. A job killed in the middle of that
+    # Two attempts, each of which can spend minutes inside Maven waiting out
+    # a 429, and a minute between them. A job killed in the middle of that
     # reports a timeout, which says nothing about what refused it.
     timeout-minutes: 15
     steps:
@@ -127,8 +128,9 @@ jobs:
 
   # The suite (`pnpm test`), against a Broker this job starts itself. The
   # end-to-end tests, which need the applications too, are the `e2e-tests` job.
-  # It is a separate job because it is minutes where `check` is seconds, and
-  # because a failure here means something different: the stack, not the code.
+  # `tests` is a job apart from `check` because it is minutes where `check` is
+  # seconds, and because a failure here means something different: the stack,
+  # not the code.
   tests:
     needs: broker-extensions
     if: ${{ !cancelled() }}
@@ -289,8 +291,9 @@ jobs:
       # not promise. `pnpm test:e2e` installs the browser again, and finds it.
       - run: pnpm exec playwright install --with-deps chromium
 
-      # The one command a person runs. Once, for the reason the `tests` job
-      # gives: the Broker's image is built here too, from the jars.
+      # The one command a person runs. Once: Central's rate limit was the only
+      # reason it ran twice, and the Broker's image built here takes the jars
+      # instead of asking Central for them.
       - name: Start the Brokered Composition
         run: pnpm apps:up
 
