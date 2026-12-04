@@ -6,6 +6,10 @@ one file per app in `docs/migration/<app>.md`.
 Migration is **outside the committed scope**. These records exist so that it is cheap if
 time allows, and so that its cost is known rather than guessed. **A record is not a commitment.**
 
+ADR-0024 says who decides what happens to those accounts, and when: once, for every integrated
+application, before production. An integration records requirements and takes no step, and a ticket
+that asks one to take a step contradicts that record.
+
 ## When this applies
 
 While integrating a Brokered App you learn things about its existing accounts that the integration
