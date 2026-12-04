@@ -1,0 +1,47 @@
+<!-- Research note, not a decision. Measured on 4 December 2026 with Docker 29.8.2 and Compose
+     5.5.0 on macOS, against `broker/Dockerfile` as `issue #317` left it. The count of requests
+     per build is the issue's own, read off GitHub Actions run 47055930152. -->
+
+# Compiling the Broker's extensions once per push
+
+**Verdict.** The two Maven stages of `broker/Dockerfile` are the only part of the Broker's image
+build that asks Maven Central for anything, and their output is two jars of 22 kB in total. Those
+jars are identical whatever `BROKER_MODE` is. A build given them ready-made in its context never
+resolves the Maven image, and it puts byte-identical jars into the image. So one CI job can compile
+them and hand them to the three that build the image. A push then asks Central for about **1,520**
+artifacts instead of about **4,560**, and the retry for Central lives in one job instead of three.
+
+**Read on only if** you are changing how the Broker's image gets its jars, moving the
+`broker-extensions` job, or reopening the cross-run cache `issue #317` left as a separate question.
+
+## What was measured
+
+| Build | What it did |
+| --- | --- |
+| `--target extensions-maven --output type=local` | Wrote `person-identifier.jar` (4,613 bytes) and `verified-email.jar` (17,574 bytes), and nothing else |
+| Whole image, `EXTENSIONS_FROM=context`, jars in `broker/extensions/` | Loaded metadata for `node` and `keycloak` only. No line of the log names Maven, and no `mapper` or `condition` step ran |
+| Whole image, no `EXTENSIONS_FROM` | The same stage graph as before the change: both Maven stages, then `extensions-maven` |
+| Both images, `sha256sum` of `/opt/keycloak/providers/*.jar` | Identical, jar for jar |
+| `EXTENSIONS_FROM=context` with `broker/extensions/` absent | Failed at once: `"/extensions/verified-email.jar": not found` |
+
+`docker compose config` with `EXTENSIONS_FROM` unset renders no such build argument, so the
+Dockerfile's default applies and a local build's configuration and its config hash are unchanged.
+Set, it renders `EXTENSIONS_FROM: context`.
+
+## Why it has to be one workflow
+
+An artifact reaches only the jobs of the run that uploaded it. `e2e-tests` was a workflow of its
+own, so it could not read the jars. It is now a job of `ci.yaml`, and a job-level `if:` keeps it to
+pull requests.
+
+## The trap in `needs:`
+
+`tests` and `base` are required by name. A job skipped because the job it needs failed counts as
+passed for a required check. So a pull request that broke the Java would have shown `tests` and
+`base` as satisfied. The three jobs run with `if: ${{ !cancelled() }}`, and the download fails when
+there is nothing to download.
+
+## What this did not measure
+
+A cold build's request count was not repeated here: 1,520 is from the issue. Wall time on a runner
+is not measured either. The three jobs now wait for `broker-extensions` before they start.

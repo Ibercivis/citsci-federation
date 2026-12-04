@@ -260,3 +260,11 @@ marker, because it returns lines rather than the file.
   — green on both branches. ADR-0014 took the decision it left open: `strict` stays on, and the
   bypass is for the review and not for the checks. Open it before adding a hook or a check to catch
   something CI already runs.
+- **Compiling the Broker's extensions once per push**
+  (`2026-12-04-compiling-the-broker-extensions-once-per-push.md`) — the two Maven stages are the only
+  part of the Broker's build that asks Central for anything, and their 22 kB of jars do not depend on
+  `BROKER_MODE`. Given them ready-made, a build never resolves the Maven image and produces
+  byte-identical jars, so `ci.yaml` compiles them once and `tests`, `base` and `e2e-tests` take them:
+  about 1,520 requests a push instead of 4,560. The three run on `!cancelled()`, because a job skipped
+  for a failed `needs:` satisfies a required check. Open it before changing how the image gets its
+  jars, or before reopening the cross-run cache `issue #317` set apart.
