@@ -233,11 +233,13 @@ outside="citscisort observatorio"
 
 compose config --quiet || die "the configuration does not render"
 # Their compose files are theirs to change, so what they publish is read here,
-# on every deploy, after the overlay has removed what it knows of.
+# on every deploy, after the overlay has removed what it knows of. A port with
+# no host side renders without `published:` and still opens a random one on
+# every interface, so any `ports:` left is refused.
 for run in $outside; do
   rendered=$("$run" config) || die "the configuration of $run does not render"
   case "$rendered" in
-    *published:*) die "$run publishes a port. Only the staging proxy may" ;;
+    *ports:*) die "$run publishes a port. Only the staging proxy may" ;;
   esac
 done
 
@@ -307,7 +309,7 @@ failed=0
 # What migrate_and_seed does, for one application outside the composition.
 # Neither seed_local takes a password: each sets a constant of its own, and
 # CitSciSort's is in its public repository. So every account it made is given
-# SEED_PASSWORD at once, on standard input, before the deploy goes on.
+# SEED_PASSWORD on standard input, in the transaction that made it.
 #
 #     outside_steps RUN SERVICE [COMMAND...]
 #
@@ -342,16 +344,21 @@ outside_steps() {
   esac
 
   echo "$run: seeding"
+  # In one transaction, so a failed password change leaves no account, and the
+  # next deploy seeds again rather than finding accounts and skipping them.
   # The seed prints its password.
-  "$run" exec -T "$service" python manage.py seed_local </dev/null >/dev/null || return 1
   printf '%s' "$SEED_PASSWORD" |
     "$run" exec -T "$service" python manage.py shell -c '
 import sys
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.db import transaction
 password = sys.stdin.read()
-for user in get_user_model().objects.all():
-    user.set_password(password)
-    user.save(update_fields=["password"])
+with transaction.atomic():
+    call_command("seed_local")
+    for user in get_user_model().objects.all():
+        user.set_password(password)
+        user.save(update_fields=["password"])
 ' >/dev/null
 }
 

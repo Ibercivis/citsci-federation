@@ -9,10 +9,9 @@
 # Relative paths are read from the project directory, the application's
 # checkout. `pnpm deploy:check` reads the result.
 #
-# That file publishes two ports on every interface. They are both removed:
-# the staging proxy reaches the API and the React app over the edge network,
-# and nothing else is reached from outside. deploy.sh refuses a configuration
-# that still publishes one.
+# Every port that file publishes is removed: the staging proxy reaches the API
+# and the React app over the edge network, and nothing else is reached from
+# outside. deploy.sh refuses a configuration that still publishes one.
 #
 # One address serves both halves. The proxy sends /api, /admin and /static to
 # the API and everything else to the React app, so the app's API address is
