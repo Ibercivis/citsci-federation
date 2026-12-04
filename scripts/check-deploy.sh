@@ -167,14 +167,14 @@ export GIT_COMMITTER_NAME=check GIT_COMMITTER_EMAIL=check@example.invalid
 mkdir -p "$work/bin"
 cat >"$work/bin/docker" <<'STUB'
 #!/bin/sh
-printf '%s\n' "$*" >>"$DOCKER_LOG"
+# One record per line, so a multi-line -c script stays greppable.
+printf '%s\n' "$(printf '%s' "$*" | tr '\n' ' ')" >>"$DOCKER_LOG"
 case "$*" in
   *" build"*) [ "${FAIL_BUILD-0}" = 0 ] || exit 1 ;;
   *" config"*) [ -z "${PUBLISHED-}" ] || echo '        published: "8030"' ;;
   *"network inspect"*) exit 1 ;;
-  *'call_command("seed_local"'*) cat >"$DOCKER_LOG.seed-stdin" ;;
   *set_password*) cat >"$DOCKER_LOG.password-stdin" ;;
-  *seed_local*) ;;
+  *'call_command("seed_local"'*) cat >"$DOCKER_LOG.seed-stdin" ;;
   *openid-configuration*) [ "${FAIL_BROKER_EXEC-0}" = 0 ] || exit 1 ;;
   *"manage.py shell"*) echo "${ACCOUNTS-3}" ;;
 esac
@@ -366,8 +366,8 @@ ACCOUNTS=0 deploy --env-file "$good" --reset
 grep -q -- "--profile \* down -v" "$DOCKER_LOG" || problem "--reset wipes nothing"
 for run in citscisort observatorio; do
   grep -q "compose\.$run\.yaml down -v" "$DOCKER_LOG" || problem "--reset leaves $run's data"
-  grep -q "compose\.$run\.yaml exec -T .* manage.py seed_local" "$DOCKER_LOG" ||
-    problem "an empty $run is not seeded"
+  grep -q "compose\.$run\.yaml exec -T .*transaction\.atomic().*call_command(\"seed_local\").*set_password" "$DOCKER_LOG" ||
+    problem "$run's seed and its password change are not one transaction"
 done
 build_line=$(grep -n ' build$' "$DOCKER_LOG" | tail -n 1 | cut -d: -f1)
 down_line=$(grep -n ' down -v' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
