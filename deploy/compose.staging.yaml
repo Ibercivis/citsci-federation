@@ -27,6 +27,9 @@ services:
     environment:
       MAILPIT_USER: ${MAILPIT_USER:?fill it in .env.staging}
       MAILPIT_PASSWORD_HASH: ${MAILPIT_PASSWORD_HASH:?fill it in .env.staging}
+      # Served from their own compose files, beside this one (ADR-0026).
+      CITSCISORT_WEB_BASE_URL: ${CITSCISORT_WEB_BASE_URL:?fill it in .env.staging}
+      OBSERVATORIO_BASE_URL: ${OBSERVATORIO_BASE_URL:?fill it in .env.staging}
     # Caddy would serve HTTPS at an `https://` address, and TLS ends at the
     # host's proxy. So each address is handed over as `http://<host>:8080`.
     command: !override
@@ -37,13 +40,17 @@ services:
         export GEONITY_ADMIN_SITE="http://$${GEONITY_ADMIN_BASE_URL#https://}:8080"
         export OPENRED_API_SITE="http://$${OPENRED_API_BASE_URL#https://}:8080"
         export OPENRED_WEB_SITE="http://$${OPENRED_WEB_BASE_URL#https://}:8080"
+        export CITSCISORT_SITE="http://$${CITSCISORT_WEB_BASE_URL#https://}:8080"
+        export OBSERVATORIO_SITE="http://$${OBSERVATORIO_BASE_URL#https://}:8080"
         export MAIL_SITE="http://$${MAIL_BASE_URL#https://}:8080"
         origin="$${BROKER_ISSUER%/realms/*}"
         export BROKER_SITE="http://$${origin#https://}:8080"
         exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     # Without the local name: the public one belongs to the host's proxy.
+    # `edge` is where the applications outside the composition answer.
     networks: !override
       default: {}
+      edge: {}
 
   proxy-ca: !reset null
 
@@ -223,3 +230,11 @@ services:
     mem_limit: 3g
     environment:
       WDS_SOCKET_PORT: "443"
+
+networks:
+  # Made by deploy.sh, and shared with the projects of the applications outside
+  # the composition (deploy/compose.citscisort.yaml and
+  # deploy/compose.observatorio.yaml). Only the proxy joins it from here.
+  edge:
+    name: citsci-staging-edge
+    external: true

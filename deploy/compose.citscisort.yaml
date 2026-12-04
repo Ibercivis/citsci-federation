@@ -1,0 +1,115 @@
+# CitSciSort on staging, from the compose file of its own `federation` branch
+# (ADR-0026). deploy.sh runs it on top of that file:
+#
+#     docker compose --env-file .env.staging \
+#       --project-directory apps/citscisort \
+#       -f apps/citscisort/docker-compose.local.yml \
+#       -f deploy/compose.citscisort.yaml ...
+#
+# Relative paths are read from the project directory, the application's
+# checkout. `pnpm deploy:check` reads the result.
+#
+# That file publishes two ports on every interface. They are both removed:
+# the staging proxy reaches the API and the React app over the edge network,
+# and nothing else is reached from outside. deploy.sh refuses a configuration
+# that still publishes one.
+#
+# One address serves both halves. The proxy sends /api, /admin and /static to
+# the API and everything else to the React app, so the app's API address is
+# its own origin and no cookie or CORS rule crosses hostnames.
+
+name: citsci-staging-citscisort
+
+x-django: &django
+  restart: unless-stopped
+  environment:
+    DJANGO_SETTINGS_MODULE: staging_citscisort
+    PYTHONPATH: /staging-settings
+    SECRET_KEY: ${CITSCISORT_SECRET_KEY:?fill it in .env.staging}
+    DB_PASSWORD: ${CITSCISORT_DB_PASSWORD:?fill it in .env.staging}
+    FRONTEND_URL: ${CITSCISORT_WEB_BASE_URL:?fill it in .env.staging}
+    API_PUBLIC_URL: ${CITSCISORT_WEB_BASE_URL:?fill it in .env.staging}
+    CORS_ALLOWED_ORIGINS: ${CITSCISORT_WEB_BASE_URL:?fill it in .env.staging}
+    IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?fill it in .env.staging}
+    IBERCIVIS_ACCOUNT_CLIENT_ID: ${CITSCISORT_CLIENT_ID:?fill it in .env.staging}
+    IBERCIVIS_ACCOUNT_CLIENT_SECRET: ${CITSCISORT_CLIENT_SECRET:?fill it in .env.staging}
+    IBERCIVIS_ACCOUNT_REDIRECT_URI: ${CITSCISORT_WEB_BASE_URL:?fill it in .env.staging}/auth/ibercivis/callback
+  # The Broker is reached through the host's proxy, over public HTTPS.
+  extra_hosts: !override
+    - "${BROKER_HOST:?fill it in .env.staging}:host-gateway"
+  volumes:
+    - ../../deploy/settings:/staging-settings:ro
+
+services:
+  db:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${CITSCISORT_DB_PASSWORD:?fill it in .env.staging}
+    # Over TCP. On the socket the check passes while PostgreSQL is still
+    # creating its data, and the API starts against a server that then stops.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U citscisort -d citscisort"]
+
+  redis:
+    restart: unless-stopped
+
+  # Its mail stays here, unread: nothing routes to this inbox on staging.
+  mailpit:
+    restart: unless-stopped
+    ports: !reset []
+
+  api:
+    <<: *django
+    ports: !reset []
+    networks:
+      default: {}
+      edge:
+        aliases:
+          - citscisort-api
+
+  worker:
+    <<: *django
+
+  scheduler:
+    <<: *django
+
+  # The React app has no container recipe of its own: on a laptop it is the
+  # dev server. Here it is built once and served as files.
+  react:
+    build:
+      context: ./react-code
+      dockerfile_inline: |
+        # Node 24, as the application's own CI builds it (ADR-0017).
+        FROM node:24-bookworm-slim AS build
+        WORKDIR /app
+        COPY package.json package-lock.json ./
+        RUN npm ci
+        COPY . .
+        # Read at build time: Vite writes them into the bundle. The client id
+        # is public by design, and an empty API address is this origin.
+        ARG VITE_IBERCIVIS_ACCOUNT_ISSUER
+        ARG VITE_IBERCIVIS_ACCOUNT_CLIENT_ID
+        ENV VITE_API_URL=
+        RUN npm run build
+
+        FROM caddy:2.11-alpine
+        COPY --from=build /app/dist /srv
+        # Every path the app routes itself, the sign-in callback among them,
+        # is answered with index.html.
+        RUN printf ':80 {\n\troot * /srv\n\ttry_files {path} /index.html\n\tfile_server\n}\n' \
+          > /etc/caddy/Caddyfile
+      args:
+        VITE_IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?fill it in .env.staging}
+        VITE_IBERCIVIS_ACCOUNT_CLIENT_ID: ${CITSCISORT_CLIENT_ID:?fill it in .env.staging}
+    restart: unless-stopped
+    networks:
+      edge:
+        aliases:
+          - citscisort-react
+
+networks:
+  # Made by deploy.sh. The staging proxy and the front of each application
+  # outside the composition are on it, and nothing else.
+  edge:
+    name: citsci-staging-edge
+    external: true

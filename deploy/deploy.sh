@@ -91,7 +91,9 @@ secrets="LOSTATNIGHT_CLIENT_SECRET GEONITY_CLIENT_SECRET OPENRED_CLIENT_SECRET
   CITSCISORT_CLIENT_SECRET OBSERVATORIO_CLIENT_SECRET
   KEYCLOAK_ADMIN_PASSWORD BROKER_DB_PASSWORD
   LOSTATNIGHT_DB_PASSWORD GEONITY_DB_PASSWORD OPENRED_DB_PASSWORD
+  CITSCISORT_DB_PASSWORD OBSERVATORIO_DB_PASSWORD
   LOSTATNIGHT_SECRET_KEY GEONITY_SECRET_KEY OPENRED_SECRET_KEY
+  CITSCISORT_SECRET_KEY OBSERVATORIO_SECRET_KEY
   SEED_PASSWORD MAILPIT_PASSWORD"
 addresses="LOSTATNIGHT_BASE_URL GEONITY_API_BASE_URL GEONITY_WEB_BASE_URL
   GEONITY_ADMIN_BASE_URL OPENRED_API_BASE_URL OPENRED_WEB_BASE_URL
@@ -185,13 +187,20 @@ say "deploying $(git rev-parse --short HEAD)"
 
 # ------------------------------------------------- the applications
 
+# The applications outside the composition are deployed beside it, each from
+# its own compose file (ADR-0026). deploy/outside-apps names their checkouts.
 ./scripts/checkout-apps.sh || die "the applications could not be checked out"
+./scripts/checkout-apps.sh --from deploy/outside-apps ||
+  die "the applications could not be checked out"
 
 # checkout-apps.sh leaves a changed checkout alone and succeeds, so each one is
 # looked at here. It names its own folders: read any other way, this list goes
 # empty on a reformatting of that script and the loop below then checks nothing.
 folders=$(./scripts/checkout-apps.sh --list) ||
   die "the application list could not be read"
+outside_folders=$(./scripts/checkout-apps.sh --list --from deploy/outside-apps) ||
+  die "the application list could not be read"
+folders="$folders $outside_folders"
 for folder in $folders; do
   head=$(git -C "apps/$folder" rev-parse HEAD) || die "$folder is not checked out"
   federation=$(git -C "apps/$folder" rev-parse origin/federation) ||
@@ -208,15 +217,50 @@ compose() {
     -f deploy/compose.staging.yaml "$@"
 }
 
+# Each application outside the composition, from its own compose file with
+# deploy/'s overlay on top. Paths in the overlay are read from the checkout.
+citscisort() {
+  docker compose --env-file "$env_file" --project-directory apps/citscisort \
+    -f apps/citscisort/docker-compose.local.yml \
+    -f deploy/compose.citscisort.yaml "$@"
+}
+observatorio() {
+  docker compose --env-file "$env_file" --project-directory apps/refactored_platform \
+    -f apps/refactored_platform/docker-compose.local.yml \
+    -f deploy/compose.observatorio.yaml "$@"
+}
+outside="citscisort observatorio"
+
 compose config --quiet || die "the configuration does not render"
+# Their compose files are theirs to change, so what they publish is read here,
+# on every deploy, after the overlay has removed what it knows of.
+for run in $outside; do
+  rendered=$("$run" config) || die "the configuration of $run does not render"
+  case "$rendered" in
+    *published:*) die "$run publishes a port. Only the staging proxy may" ;;
+  esac
+done
 
 # Build before stopping or wiping anything so a failed build leaves the
 # previous composition running.
 say "building"
 compose build || die "the images could not be built"
+for run in $outside; do
+  "$run" build || die "the images of $run could not be built"
+done
+
+# The proxy reaches the applications outside the composition over this one
+# network. It outlives every project, so a reset leaves it.
+edge=citsci-staging-edge
+docker network inspect "$edge" >/dev/null 2>&1 ||
+  docker network create "$edge" >/dev/null ||
+  die "the network $edge could not be made"
 
 if [ "$reset" = yes ]; then
   say "reset: deleting every database"
+  for run in $outside; do
+    "$run" down -v --remove-orphans || die "the reset of $run failed"
+  done
   compose --profile '*' down -v --remove-orphans || die "the reset failed"
 else
   # These bind-mount files from the checkout (Caddyfile, app code, or staging
@@ -225,10 +269,17 @@ else
     geonity-api geonity-worker geonity-web geonity-admin \
     openred-api openred-worker openred-web ||
     die "the old containers could not be removed"
+  citscisort rm --stop --force api worker scheduler ||
+    die "the old containers could not be removed"
+  observatorio rm --stop --force web worker ||
+    die "the old containers could not be removed"
 fi
 
 say "starting"
 compose up -d --no-build --wait || die "the composition did not start"
+for run in $outside; do
+  "$run" up -d --no-build --wait || die "$run did not start"
+done
 
 # The checks go to the host's own proxy, which does not depend on public DNS.
 # The password travels on standard input, not on the command line.
@@ -253,16 +304,88 @@ LABELS_ONLY=yes
 
 failed=0
 
-if migrate_and_seed; then
+# What migrate_and_seed does, for one application outside the composition.
+# Neither seed_local takes a password: each sets a constant of its own, and
+# CitSciSort's is in its public repository. So every account it made is given
+# SEED_PASSWORD at once, on standard input, before the deploy goes on.
+#
+#     outside_steps RUN SERVICE [COMMAND...]
+#
+# COMMAND is a management command run after every migration, before the seed.
+outside_steps() {
+  run=$1 service=$2
+  shift 2
+  echo "$run: migrating"
+  if ! "$run" exec -T "$service" python manage.py migrate --noinput >/dev/null; then
+    echo "$run: migration failed, not seeding"
+    return 1
+  fi
+  if [ "$#" -gt 0 ]; then
+    "$run" exec -T "$service" python manage.py "$@" </dev/null >/dev/null || return 1
+  fi
+
+  accounts=$(
+    "$run" exec -T "$service" python manage.py shell -c \
+      'from django.contrib.auth import get_user_model; print(get_user_model().objects.count())' |
+      tr -d '\r' | tail -n 1
+  )
+  case "$accounts" in
+    '' | *[!0-9]*)
+      echo "$run: could not read the account count ('$accounts'), not seeding"
+      return 1
+      ;;
+    0) ;;
+    *)
+      echo "$run: $accounts accounts already, not seeding"
+      return 0
+      ;;
+  esac
+
+  echo "$run: seeding"
+  # The seed prints its password.
+  "$run" exec -T "$service" python manage.py seed_local </dev/null >/dev/null || return 1
+  printf '%s' "$SEED_PASSWORD" |
+    "$run" exec -T "$service" python manage.py shell -c '
+import sys
+from django.contrib.auth import get_user_model
+password = sys.stdin.read()
+for user in get_user_model().objects.all():
+    user.set_password(password)
+    user.save(update_fields=["password"])
+' >/dev/null
+}
+
+# The addresses of the applications outside the composition, read back as
+# check_addresses reads the others: each by a marker only it could answer.
+check_outside() {
+  addresses_failed=0
+  check citscisort "$CITSCISORT_WEB_BASE_URL/" '<title>CitSci Sort'
+  check citscisort-api "$CITSCISORT_WEB_BASE_URL/api/schema/" 'title: CitSciSort API'
+  # The name its compose file gives it as PLATFORM_NAME, which its pages carry
+  # in this tag.
+  check observatorio "$OBSERVATORIO_BASE_URL/" \
+    '<meta property="og:site_name" content="Observatorio de la Ciencia Ciudadana en España">'
+  return "$addresses_failed"
+}
+
+steps_ok=yes
+migrate_and_seed || steps_ok=no
+outside_steps citscisort api || steps_ok=no
+# Three placeholder images every card without a picture asks for. It skips
+# the ones the media volume has already.
+outside_steps observatorio web local_media_placeholders || steps_ok=no
+if [ "$steps_ok" = yes ]; then
   say "migrations and seeds: ok"
 else
   say "migrations and seeds: FAILED"
   failed=1
 fi
 
-# Kept in two steps: `check_addresses` runs in a subshell, and its status is
-# what says whether all eight answered.
+# Kept in two steps: each check runs in a subshell, and its status is what
+# says whether every address answered.
 if results=$(check_addresses); then :; else failed=1; fi
+say "$results"
+if results=$(check_outside); then :; else failed=1; fi
 say "$results"
 
 # expect_401 LABEL URL: refused without credentials.

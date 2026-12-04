@@ -1,0 +1,73 @@
+# The Observatorio on staging, from the compose file of its own `federation`
+# branch (ADR-0026). deploy.sh runs it on top of that file:
+#
+#     docker compose --env-file .env.staging \
+#       --project-directory apps/refactored_platform \
+#       -f apps/refactored_platform/docker-compose.local.yml \
+#       -f deploy/compose.observatorio.yaml ...
+#
+# Relative paths are read from the project directory, the application's
+# checkout. `pnpm deploy:check` reads the result.
+#
+# That file publishes three ports on every interface. They are all removed: the
+# staging proxy reaches the site over the edge network, and nothing else is
+# reached from outside. deploy.sh refuses a configuration that still publishes
+# one.
+
+name: citsci-staging-observatorio
+
+x-django: &django
+  restart: unless-stopped
+  environment:
+    DJANGO_SETTINGS_MODULE: staging_observatorio
+    PYTHONPATH: /staging-settings
+    HOST: ${OBSERVATORIO_BASE_URL:?fill it in .env.staging}
+    SECRET_KEY: ${OBSERVATORIO_SECRET_KEY:?fill it in .env.staging}
+    DATABASE_PASSWORD: ${OBSERVATORIO_DB_PASSWORD:?fill it in .env.staging}
+    SOCIAL_AUTH_IBERCIVIS_OIDC_ENDPOINT: ${BROKER_ISSUER:?fill it in .env.staging}
+    SOCIAL_AUTH_IBERCIVIS_KEY: ${OBSERVATORIO_CLIENT_ID:?fill it in .env.staging}
+    SOCIAL_AUTH_IBERCIVIS_SECRET: ${OBSERVATORIO_CLIENT_SECRET:?fill it in .env.staging}
+  # The Broker is reached through the host's proxy, over public HTTPS.
+  extra_hosts: !override
+    - "${BROKER_HOST:?fill it in .env.staging}:host-gateway"
+  volumes:
+    - ../../deploy/settings:/staging-settings:ro
+
+services:
+  db:
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${OBSERVATORIO_DB_PASSWORD:?fill it in .env.staging}
+    # Over TCP. On the socket the check passes while PostgreSQL is still
+    # creating its data, and the site starts against a server that then stops.
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U observatorio -d observatorio"]
+
+  redis:
+    restart: unless-stopped
+
+  # Its mail stays here, unread: nothing routes to this inbox on staging.
+  mailpit:
+    restart: unless-stopped
+    ports: !reset []
+
+  web:
+    <<: *django
+    ports: !reset []
+    networks:
+      default: {}
+      edge:
+        aliases:
+          - observatorio
+
+  worker:
+    <<: *django
+
+networks:
+  # Made by deploy.sh. The staging proxy and the front of each application
+  # outside the composition are on it, and nothing else.
+  edge:
+    name: citsci-staging-edge
+    external: true

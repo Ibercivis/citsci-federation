@@ -52,6 +52,49 @@ else
   problem "the staging configuration does not render from the example env file"
 fi
 
+# The applications outside the composition (ADR-0026): deploy/'s overlay for
+# each, on top of a stand-in for the compose file of its own repository. CI has
+# no checkout of either, and one is private. The stand-in has what the real
+# file has that the overlay must undo; deploy.sh reads the real one on the host
+# and refuses it if it still publishes a port.
+mkdir -p "$work/stand-in"
+cat >"$work/stand-in/citscisort.yml" <<'YAML'
+services:
+  db: { image: stand-in, healthcheck: { test: ["CMD-SHELL", "pg_isready"] } }
+  redis: { image: stand-in }
+  mailpit: { image: stand-in, ports: ["8028:8025"] }
+  api: { image: stand-in, ports: ["8030:8000"], extra_hosts: ["broker.localhost:host-gateway"] }
+  worker: { image: stand-in, extra_hosts: ["broker.localhost:host-gateway"] }
+  scheduler: { image: stand-in }
+YAML
+cat >"$work/stand-in/observatorio.yml" <<'YAML'
+services:
+  db: { image: stand-in, ports: ["5437:5432"], healthcheck: { test: ["CMD-SHELL", "pg_isready"] } }
+  redis: { image: stand-in }
+  mailpit: { image: stand-in, ports: ["8029:8025"] }
+  web: { image: stand-in, ports: ["8040:8000"], extra_hosts: ["broker.localtest.me:host-gateway"] }
+  worker: { image: stand-in, extra_hosts: ["broker.localtest.me:host-gateway"] }
+YAML
+
+# outside_config ENV-FILE APP FOLDER, as deploy.sh renders it.
+outside_config() {
+  env -i PATH="$PATH" HOME="$HOME" docker compose --env-file "$1" \
+    --project-directory "$PWD/apps/$3" -f "$work/stand-in/$2.yml" \
+    -f "deploy/compose.$2.yaml" config --format json
+}
+
+if outside_config "$good" citscisort citscisort >"$work/citscisort.json" &&
+  outside_config "$good" observatorio refactored_platform >"$work/observatorio.json"; then
+  (
+    set -a
+    # shellcheck disable=SC1090
+    . "$good"
+    node scripts/check-deploy-outside.mjs "$work/citscisort.json" "$work/observatorio.json"
+  ) || failed=1
+else
+  problem "an application outside the composition does not render from the example env file"
+fi
+
 # The proxy turns each address into the one Caddy serves. Run its command with
 # a `caddy` that prints what it was given.
 if [ -s "$work/staging.json" ]; then
@@ -69,11 +112,13 @@ if [ -s "$work/staging.json" ]; then
     PATH="$work/caddy:$PATH" sh "$work/command"
   )
   [ "$sites" = "BROKER_SITE=http://broker.staging.example.org:8080
+CITSCISORT_SITE=http://citscisort.staging.example.org:8080
 GEONITY_ADMIN_SITE=http://geonity-admin.staging.example.org:8080
 GEONITY_API_SITE=http://geonity-api.staging.example.org:8080
 GEONITY_WEB_SITE=http://geonity.staging.example.org:8080
 LOSTATNIGHT_SITE=http://lostatnight.staging.example.org:8080
 MAIL_SITE=http://mail.staging.example.org:8080
+OBSERVATORIO_SITE=http://observatorio.staging.example.org:8080
 OPENRED_API_SITE=http://openred-api.staging.example.org:8080
 OPENRED_WEB_SITE=http://openred.staging.example.org:8080" ] ||
     problem "the proxy serves other addresses: $sites"
@@ -87,6 +132,8 @@ fi
 # deploy instead of silently leaving every application unchecked.
 [ -n "$(./scripts/checkout-apps.sh --list)" ] ||
   problem "checkout-apps.sh --list names no application"
+[ -n "$(./scripts/checkout-apps.sh --list --from deploy/outside-apps)" ] ||
+  problem "checkout-apps.sh --list --from deploy/outside-apps names no application"
 if ./scripts/checkout-apps.sh --not-a-mode >/dev/null 2>&1; then
   problem "checkout-apps.sh accepts an unknown argument"
 fi
@@ -98,7 +145,9 @@ while IFS='=' read -r name _; do
     COMPOSE_PROFILES | STAGING_PROXY_PORT | SEED_PASSWORD | MAILPIT_PASSWORD) continue ;;
   esac
   grep -v "^$name=" "$good" >"$work/missing.env"
-  if staging_config "$work/missing.env" >/dev/null 2>&1; then
+  if staging_config "$work/missing.env" >/dev/null 2>&1 &&
+    outside_config "$work/missing.env" citscisort citscisort >/dev/null 2>&1 &&
+    outside_config "$work/missing.env" observatorio refactored_platform >/dev/null 2>&1; then
     problem "the configuration renders without $name"
   fi
 done < <(grep -E '^[A-Z_]+=' "$good")
@@ -121,7 +170,11 @@ cat >"$work/bin/docker" <<'STUB'
 printf '%s\n' "$*" >>"$DOCKER_LOG"
 case "$*" in
   *" build"*) [ "${FAIL_BUILD-0}" = 0 ] || exit 1 ;;
-  *seed_local*) cat >"$DOCKER_LOG.seed-stdin" ;;
+  *" config"*) [ -z "${PUBLISHED-}" ] || echo '        published: "8030"' ;;
+  *"network inspect"*) exit 1 ;;
+  *'call_command("seed_local"'*) cat >"$DOCKER_LOG.seed-stdin" ;;
+  *set_password*) cat >"$DOCKER_LOG.password-stdin" ;;
+  *seed_local*) ;;
   *openid-configuration*) [ "${FAIL_BROKER_EXEC-0}" = 0 ] || exit 1 ;;
   *"manage.py shell"*) echo "${ACCOUNTS-3}" ;;
 esac
@@ -255,8 +308,20 @@ CURL_BODY=$(. "$good" && printf '%s' "\"issuer\":\"$BROKER_ISSUER\"")
 CURL_BODY+='<title>Lost At Night</title>title: citsci-apititle: OpenRed API'
 # shellcheck disable=SC2089
 CURL_BODY+='href="/favicon.webp"href="/favicon.png"<title>Open-red</title><title>Mailpit</title>'
+# shellcheck disable=SC2089
+CURL_BODY+='<title>CitSci Sorttitle: CitSciSort API'
+# shellcheck disable=SC2089
+CURL_BODY+='<meta property="og:site_name" content="Observatorio de la Ciencia Ciudadana en España">'
 # shellcheck disable=SC2090
 export CURL_BODY
+
+# Their compose files are not ours, so what they publish is read on the host.
+PUBLISHED=1 deploy --env-file "$good"
+[ "$status" != 0 ] || problem "deploy.sh starts an application that publishes a port"
+grep -q "publishes a port" "$work/out" ||
+  problem "a published port is refused without saying so"
+! grep -qE ' (build|rm|up)( |$)' "$DOCKER_LOG" ||
+  problem "a published port is refused only after building or starting"
 
 deploy --env-file "$good"
 [ "$status" = 0 ] || problem "deploy.sh refuses the good env file: $(cat "$work/out")"
@@ -275,6 +340,19 @@ for svc in proxy lostatnight lostatnight-worker geonity-api geonity-worker \
   grep -qE " rm --stop --force (.* )?${svc}( |$)" "$DOCKER_LOG" ||
     problem "deploy.sh does not recreate $svc"
 done
+grep -qE 'compose\.citscisort\.yaml rm --stop --force api worker scheduler$' "$DOCKER_LOG" ||
+  problem "deploy.sh does not recreate CitSciSort's API, worker and scheduler"
+grep -qE 'compose\.observatorio\.yaml rm --stop --force web worker$' "$DOCKER_LOG" ||
+  problem "deploy.sh does not recreate the Observatorio's site and worker"
+for run in citscisort observatorio; do
+  grep -q "compose\.$run\.yaml build$" "$DOCKER_LOG" || problem "a deploy does not build $run"
+  grep -q "compose\.$run\.yaml up -d --no-build --wait$" "$DOCKER_LOG" ||
+    problem "a deploy does not start $run"
+done
+network_line=$(grep -n 'network create citsci-staging-edge$' "$DOCKER_LOG" | cut -d: -f1)
+up_line=$(grep -n ' up -d --no-build --wait$' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
+[ -n "$network_line" ] && [ -n "$up_line" ] && [ "$network_line" -lt "$up_line" ] ||
+  problem "deploy.sh starts the proxy before the network it joins exists"
 
 # The output is public: no address and no value from the env file in it.
 while IFS='=' read -r name value; do
@@ -286,8 +364,13 @@ done < <(grep -E '^[A-Z_]+=' "$good")
 ACCOUNTS=0 deploy --env-file "$good" --reset
 [ "$status" = 0 ] || problem "deploy.sh --reset fails: $(cat "$work/out")"
 grep -q -- "--profile \* down -v" "$DOCKER_LOG" || problem "--reset wipes nothing"
-build_line=$(grep -n ' build$' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
-down_line=$(grep -n -- '--profile \* down -v' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
+for run in citscisort observatorio; do
+  grep -q "compose\.$run\.yaml down -v" "$DOCKER_LOG" || problem "--reset leaves $run's data"
+  grep -q "compose\.$run\.yaml exec -T .* manage.py seed_local" "$DOCKER_LOG" ||
+    problem "an empty $run is not seeded"
+done
+build_line=$(grep -n ' build$' "$DOCKER_LOG" | tail -n 1 | cut -d: -f1)
+down_line=$(grep -n ' down -v' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
 [ -n "$build_line" ] && [ -n "$down_line" ] && [ "$build_line" -lt "$down_line" ] ||
   problem "--reset wipes databases before building"
 grep -q 'call_command("seed_local"' "$DOCKER_LOG" || problem "an empty application is not seeded"
@@ -296,6 +379,10 @@ seed_pw=$(. "$good" && printf '%s' "$SEED_PASSWORD")
 ! grep -qF -- "$seed_pw" "$DOCKER_LOG" || problem "SEED_PASSWORD appears on docker's command line"
 [ "$(cat "$DOCKER_LOG.seed-stdin")" = "$seed_pw" ] ||
   problem "SEED_PASSWORD did not arrive on stdin"
+# The seeds outside the composition set a password of their own, and the
+# deploy replaces it.
+[ "$(cat "$DOCKER_LOG.password-stdin" 2>/dev/null)" = "$seed_pw" ] ||
+  problem "the accounts seeded outside the composition keep their seed's password"
 
 FAIL_BUILD=1 deploy --env-file "$good" --reset
 [ "$status" != 0 ] || problem "deploy.sh accepts a failed build"
