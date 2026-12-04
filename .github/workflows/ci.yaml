@@ -83,6 +83,12 @@ jobs:
   # handed over, a push asks for them once instead of three times
   # (`docs/notes/2026-12-04-compiling-the-broker-extensions-once-per-push.md`).
   #
+  # The Maven layers survive between runs in GitHub's cache, so while the poms
+  # and the Maven image are unchanged this job asks Central for nothing
+  # (`issue #366`). GitHub scopes a cache by ref: a pull request reads
+  # `main`'s and its own, and nothing it writes is visible to `main`. So the
+  # layer every branch reads was written by code a person merged.
+  #
   # Each of the three runs even when this job failed, and fails at the
   # download. The ruleset requires `tests` and `base` by name (ADR-0014), and
   # GitHub counts a job skipped for a failed `needs:` as passing a required
@@ -96,6 +102,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # A builder that can export a cache. The default `docker` driver cannot,
+      # and says so in one line of a long log.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # The `gha` cache needs the runtime's URL and token, which a `run` step
+      # does not see. This puts them in the environment of the steps below.
+      - uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
+
       # Twice, because Central rate limits by IP, and a runner's addresses are
       # shared with everybody else's CI. This is the coarser of the two
       # instruments and the second one: Maven's own retry waits a refused
@@ -108,15 +122,33 @@ jobs:
       # for. Both attempts stay in the log — the second failure is the one
       # worth reading, and reading it means having the first beside it
       # (`issue #116`).
+      #
+      # `mode=max` because the layers worth keeping are the Maven stages', and
+      # the default exports only the target's.
       - name: Compile the Broker's extensions
         run: |
+          set -o pipefail
           for attempt in 1 2; do
             [ "$attempt" = 1 ] || sleep 60
             echo "Compiling the Broker's extensions, attempt $attempt"
-            if docker build --target extensions-maven \
-              --output type=local,dest=broker/extensions broker; then exit 0; fi
+            if docker buildx build --progress plain --target extensions-maven \
+              --cache-from type=gha,scope=broker-extensions \
+              --cache-to type=gha,mode=max,scope=broker-extensions \
+              --output type=local,dest=broker/extensions broker 2>&1 | tee -a build.log
+            then exit 0; fi
           done
           exit 1
+
+      # Said every run, because a cache that does nothing does it in silence.
+      # A restored layer runs no Maven, so it prints no download. Both of
+      # `maven-settings.xml`'s routes to Central have an id that starts
+      # `central`.
+      - name: What this run asked Maven Central for
+        if: always()
+        run: |
+          [ -f build.log ] || exit 0
+          requests=$(grep -c 'Downloading from central' build.log || true)
+          echo "Artifacts requested from Maven Central: $requests" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Nothing outside this run reads it, so a day is plenty.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

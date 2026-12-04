@@ -80,7 +80,8 @@ WORKDIR /build
 # is prevent the resolution failure it was aimed at, which lands on the first
 # download into an empty cache — and in CI a mount starts empty on every
 # fresh runner. That is all `issue #116` measured. A cache kept between runs
-# is a different proposal, and `issue #317` holds it as a separate question.
+# is a different thing, and CI keeps these layers in one (`issue #366`): the
+# `broker-extensions` job in `.github/workflows/ci.yaml` says how.
 #
 # The warm-up runs loud, so that a refusal from Central says which request it
 # refused. `--quiet` keeps an HTTP status, which the `[ERROR]` summary carries
