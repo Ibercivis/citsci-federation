@@ -9,10 +9,9 @@
 # Relative paths are read from the project directory, the application's
 # checkout. `pnpm deploy:check` reads the result.
 #
-# That file publishes three ports on every interface. They are all removed: the
-# staging proxy reaches the site over the edge network, and nothing else is
-# reached from outside. deploy.sh refuses a configuration that still publishes
-# one.
+# Every port that file publishes is removed: the staging proxy reaches the site
+# over the edge network, and nothing else is reached from outside. deploy.sh
+# refuses a configuration that still publishes one.
 
 name: citsci-staging-observatorio
 
