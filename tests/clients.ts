@@ -66,8 +66,25 @@ export const MISCONFIGURED_CLIENT: Client = {
   redirectUri: "http://localhost:3001/auth/callback",
 };
 
-/** The three clients the testing layer registers, for the refusals that must
- *  hold whatever a client's own settings say. Every client the realm
+/**
+ * Not a Brokered App: a client whose tokens expire seconds after they are
+ * issued, so a case can hold an expired ID token without waiting out the
+ * realm's five minutes. A Person signs out long after their ID token expired,
+ * and `sign-out.test.ts` uses this client to ask whether the Broker still
+ * takes that token as `id_token_hint` (ADR-0025).
+ *
+ * Every other client keeps the realm's lifespan: a case that verifies a token
+ * a moment after receiving it would fail on a client like this one.
+ */
+export const EXPIRING_CLIENT: Client = {
+  id: "expiring-client",
+  name: "Expiring client",
+  redirectUri: "http://localhost:3002/auth/callback",
+};
+
+/** The testing layer's clients whose settings differ in what a request may
+ *  ask for, for the refusals that must hold whatever a client's own settings
+ *  say. The expiring client differs only in a lifespan. Every client the realm
  *  registers, the Brokered Apps' among them, is `registeredClients()` in
  *  `realm.ts`. */
 export const EVERY_REGISTERED_CLIENT: ReadonlyArray<[string, Client]> = [

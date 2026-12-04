@@ -200,13 +200,23 @@ const REFUSED: ReadonlyArray<[string, unknown, string]> = [
     "has no redirectUris.",
   ],
   [
+    "declares an empty back-channel logout URL",
+    { ...LOSTATNIGHT, backchannelLogoutUrl: "" },
+    "has an empty backchannelLogoutUrl.",
+  ],
+  [
+    "declares a back-channel logout URL that is not a string",
+    { ...LOSTATNIGHT, backchannelLogoutUrl: 8080 },
+    "has a backchannelLogoutUrl that is not a string.",
+  ],
+  [
     "declares a prefix .env cannot value",
     { ...LOSTATNIGHT, prefix: "lostatnight" },
     'has a prefix, "lostatnight", that .env cannot declare a value under.',
   ],
 ];
 
-describe("a Brokered App's client, assembled from the five values that differ", () => {
+describe("a Brokered App's client, assembled from the values that differ", () => {
   it("registers it confidential, consenting, with its own audience and its secret referenced", () => {
     const clients = derive("production", declaringBrokeredApp(LOSTATNIGHT))[
       "clients"
@@ -236,6 +246,36 @@ describe("a Brokered App's client, assembled from the five values that differ", 
         "access.token.claim": "true",
         "introspection.token.claim": "true",
       },
+    });
+  });
+
+  it("lets its sign-out return to its base URL alone, and asks for sid in every logout token", () => {
+    const [client] = derive("production", declaringBrokeredApp(LOSTATNIGHT))[
+      "clients"
+    ] as ReadonlyArray<Record<string, unknown>>;
+
+    expect(client?.["frontchannelLogout"]).toBe(false);
+    expect(client?.["attributes"]).toEqual({
+      "pkce.code.challenge.method": "S256",
+      "post.logout.redirect.uris": "${LOSTATNIGHT_BASE_URL}",
+      "backchannel.logout.session.required": "true",
+    });
+  });
+
+  it("writes the back-channel logout URL an entry declares", () => {
+    const [client] = derive(
+      "production",
+      declaringBrokeredApp({
+        ...LOSTATNIGHT,
+        backchannelLogoutUrl:
+          "${LOSTATNIGHT_BASE_URL}/accounts/oidc/backchannel-logout/",
+      }),
+    )["clients"] as ReadonlyArray<Record<string, unknown>>;
+
+    expect(client?.["attributes"]).toMatchObject({
+      "backchannel.logout.url":
+        "${LOSTATNIGHT_BASE_URL}/accounts/oidc/backchannel-logout/",
+      "backchannel.logout.session.required": "true",
     });
   });
 

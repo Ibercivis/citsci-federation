@@ -59,6 +59,9 @@ export interface Discovery {
   jwks_uri: string;
   userinfo_endpoint: string;
   introspection_endpoint: string;
+  /** Where a Brokered App sends a Person to end their Broker session
+   *  (RP-Initiated Logout 1.0). */
+  end_session_endpoint: string;
 }
 
 const NOT_RUNNING = [

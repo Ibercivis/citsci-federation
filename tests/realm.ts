@@ -210,6 +210,32 @@ export function registeredClients(): ReadonlyArray<DeclaredClient> {
 }
 
 /**
+ * Each client the base declares, as the Broker imported it and with its
+ * secret, for a case that signs a Person in through an application's own
+ * registration rather than through a stand-in.
+ *
+ * The base only, because those clients are the applications themselves. The
+ * secret is substituted like the rest: the base references it, and a case
+ * redeeming a code with the reference would be refused as a stranger.
+ */
+export function brokeredAppClients(): ReadonlyArray<
+  DeclaredClient & { secret?: string }
+> {
+  const clients = (expandBrokeredApps(declaration.base)["clients"] ??
+    []) as ReadonlyArray<Partial<DeclaredClient> & { secret?: string }>;
+  return clients.map((client) => ({
+    clientId: asImported(client.clientId ?? ""),
+    name: client.name ?? "",
+    description: client.description ?? "",
+    baseUrl: asImported(client.baseUrl ?? ""),
+    redirectUris: (client.redirectUris ?? []).map(asImported),
+    ...(client.secret === undefined
+      ? {}
+      : { secret: asImported(client.secret) }),
+  }));
+}
+
+/**
  * One of the declaration's strings as Keycloak imported it: every `${NAME}`
  * replaced by the value this stack declares for that name.
  *

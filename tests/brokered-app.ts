@@ -739,6 +739,9 @@ export type Attempt =
   | {
       outcome: "authenticated";
       claims: Record<string, unknown>;
+      /** The ID token as issued, which a Brokered App keeps to send back as
+       *  `id_token_hint` when the Person signs out (ADR-0025). */
+      idToken: string;
       accessToken: string;
       /** The pages the Broker put in front of the Person on the way here. */
       asked: Asked[];
@@ -840,6 +843,7 @@ export async function attempt(
   return {
     outcome: "authenticated",
     claims,
+    idToken: tokens.body.id_token,
     accessToken: tokens.body.access_token ?? "",
     asked: dialogue.asked,
   };
@@ -866,6 +870,7 @@ export async function authenticate(
   options: AttemptOptions = {},
 ): Promise<{
   claims: Record<string, unknown>;
+  idToken: string;
   accessToken: string;
   asked: Asked[];
 }> {
@@ -880,6 +885,7 @@ export async function authenticate(
   }
   return {
     claims: result.claims,
+    idToken: result.idToken,
     accessToken: result.accessToken,
     asked: result.asked,
   };
