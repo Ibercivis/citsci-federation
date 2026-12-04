@@ -315,7 +315,12 @@ ADR-0025 builds sign-out in two halves, and the realm carries both:
   adds no trailing slash.
 - **Half 2: `backchannel.logout.url` is the entry's `backchannelLogoutUrl`**, and
   is absent when the entry declares none. Each application's half 2 ticket adds
-  its own, after its endpoint exists.
+  its own, after its endpoint exists. It is the one address in an entry that
+  the Broker calls rather than the browser, so it is what the Broker's container
+  can reach, which is not the `baseUrl`. Locally the browser's `localhost`
+  addresses do not lead out of that container. On staging, an application
+  started from its own compose file sits outside the composition's network.
+  Declare it as a `${NAME}` each environment fills, as `baseUrl` is.
 - **Half 2: `backchannel.logout.session.required` is `true`** on every client.
   It sends nothing by itself. It only decides that a logout token, once one is
   sent, carries `sid`, so the application ends the one session it was sent for.
