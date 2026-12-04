@@ -91,9 +91,9 @@ marker, because it returns lines rather than the file.
   logout as a relying party at any version the four applications pin, 65.15.0, OpenRed's 65.0.2 or
   CitSciSort's 0.57.0, so every path is hand-written; the ID token is unstorable by any setting,
   because `SocialToken` has no field for one; and the logout token's `sub` is the bare Keycloak id,
-  not the Person Identifier, so `sid` is what an application can match. Open it before
-  the ADR for story 17 or its build tickets, before costing a Brokered App's sign-out, before
-  setting the realm's session lifetimes — the longest-lived credential is an application's, not the
+  not the Person Identifier, so `sid` is what an application can match. ADR-0025 holds the
+  decision it led to; the note keeps the file and line references. Open it before building either
+  half of sign-out at an application, before setting the realm's session lifetimes — the longest-lived credential is an application's, not the
   Broker's — or before reopening silent sign-in (`issue #157`, rejected 30 November 2026 partly on
   this note's measurement).
 - **What would turn off adding a Local Credential**

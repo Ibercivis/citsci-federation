@@ -71,7 +71,7 @@ discarded.
 14. As a returning person already signed in at the Broker, I want to enter a second application without signing in again, so that moving between projects feels like one system.
 15. As a person using two applications, I want to be the same person in both, so that one project can build on what I did in another.
 16. As a person who forgot their password, I want to recover it through my email address, so that forgetting it does not end my participation.
-17. As a person who signs out, I want to be signed out of the applications I entered in that session, so that signing out means what it says on a shared computer. *(Not built, and how it is met is undecided: both halves of OpenID Connect logout are hand-written in each application, and what each one would cost is measured in `docs/notes/2026-11-24-signing-out-across-the-brokered-apps.md`. One piece of it is already written and waiting on that decision — draft `PR #279` puts the Person Identifier in the Broker's logout token, which an application needs only if the build reads `sub` rather than `sid`.)*
+17. As a person who signs out, I want to be signed out of the applications I entered in that session, so that signing out means what it says on a shared computer. *(Not built. ADR-0025 decides how: first, signing out of any application ends the Broker session; then, one application at a time, ending the Broker session ends every application's.)*
 18. As a person whose session has expired, I want to be asked to sign in again rather than shown a broken page, so that expiry is not indistinguishable from a bug.
 
 ### A Person with more than one way in

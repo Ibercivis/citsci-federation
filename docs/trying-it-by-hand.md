@@ -144,7 +144,7 @@ instead of registered.
 
 The same button, in a private window, and no other private window open: they share one session
 among themselves. In step 2's window the button shows no Broker page at all, for the reason
-**Single sign-out is not settled** gives at the end of this file.
+**Signing out does not end the Broker session** gives at the end of this file.
 
 Instead of typing a password choose **Mock Identity Source A, affirms addresses**: `mock-verified` /
 `mock`. The consent screen again, and back at LostAtNight as a Person who arrived from that source.
@@ -281,8 +281,9 @@ Broker, and is the one-line fix. `PR #164` weighed the three.
 
 ## What does not work yet, on purpose
 
-- **Single sign-out is not settled.** Signing out of one application leaves the Broker's session
-  standing, and the next application does not ask again.
+- **Signing out does not end the Broker session.** Signing out of one application leaves the
+  Broker's session standing, and the next application does not ask again. ADR-0025 decides how
+  that changes, and issue #362 removes this entry once it has.
 - **Maps are blank.** They need a Mapbox token nobody has locally, and that is settled:
   [`local-development.md`](local-development.md) says not to spend a minute on it.
 - **"Sign in with Google" fails on OpenRed's front end**, and could not do otherwise: it would

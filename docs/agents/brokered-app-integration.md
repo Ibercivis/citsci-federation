@@ -32,6 +32,8 @@ each application's module lives, which is what to read before writing the next o
   provider entry, a settings block and a template are configuration. A subclass that implements
   part of a protocol is not, and needs this answer.
 - **What the application stores**: the Person Identifier and nothing about the Identity Source.
+- **How it signs out.** ADR-0025's half 1 is part of the integration: signing out of the application
+  ends the Broker session. Half 2 may follow in a later pull request.
 - **What it verifies**, and what it does not. A server-rendered application that takes the identity
   from `userinfo` over the back channel verifies no signature; say so rather than citing the
   criterion.
