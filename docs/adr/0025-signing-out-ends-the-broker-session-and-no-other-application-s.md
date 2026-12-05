@@ -44,6 +44,17 @@ The application's own credential lifetime is the only bound on that.
 `docs/agents/brokered-app-integration.md` holds the rule, under "The application's own sign-in
 expires", and story 18 owns the lifetimes.
 
+## A web sign-out leaves the Person's phone signed in
+
+Signing out in a browser ends that browser's credential and its Broker session, and no phone app's
+credential. A phone is the Person's own, not the shared computer story 17 is about, and ending its
+session costs the Person a sign-in and protects nobody.
+
+Geonity is the one application with a phone app. Its `citsci-api` issues one API token per Person,
+shared by the web app, the phone app and `geonity-admin`, so deleting it on a web sign-out signs the
+phone out. Issue #388 makes it a token per sign-in, and a sign-out deletes only its own. It lands
+before Geonity's half 1. The phone app's sign-out then reaches only the phone.
+
 ## Half 1, the same at every application
 
 - **The sign-out sends `id_token_hint`.** Without it, RP-Initiated Logout 1.0 §2 requires the
@@ -73,14 +84,13 @@ The shape was measured and decided along with half 1. It holds until the conditi
 - **The logout token carries the Person Identifier in `sub`**, as every other token does (ADR-0002).
   `PR #279` builds it. No application needs to know the bare Keycloak id that `sub` held before.
 - **What an application ends follows from what it holds:**
-  - **A session per sign-in** (LostAtNight, and the Observatorio if its sessions are Django's): the
-    application ends the session whose `sid` matches, and no other. LostAtNight indexes `sid`
-    through `allauth.usersessions`, which allauth ships unused.
-  - **One API token per Person** (Geonity's `citsci-api`, OpenRed, CitSciSort): the application
-    deletes that Person's token, found by `sub`. This signs out every client holding the token,
-    including Geonity's phone app and `geonity-admin`. Those applications' own sign-out already
-    reaches that far: the Geonity phone app's sign-out deletes the same token. A narrower teardown
-    needs a token per sign-in, and that is each application's model to change, not ours.
+  - **A credential per sign-in** (LostAtNight, Geonity's `citsci-api`, and the Observatorio if its
+    sessions are Django's): the application ends the one whose `sid` matches, and no other.
+    LostAtNight indexes `sid` through `allauth.usersessions`, which allauth ships unused.
+  - **One API token per Person** (OpenRed, CitSciSort): the application deletes that Person's
+    token, found by `sub`. This signs out every client holding the token, as the application's own
+    sign-out already does. A narrower teardown needs a token per sign-in, and that is each
+    application's model to change, not ours.
 - **The endpoint verifies the logout token as Back-Channel Logout 1.0 §2.6 requires**: signature,
   issuer, audience, expiry, `events`, `sub` or `sid` present, and no `nonce`. It answers 200 or 400
   (§2.8), and reuses the verification the application's sign-in already has, minus the `nonce`.
@@ -94,9 +104,8 @@ The shape was measured and decided along with half 1. It holds until the conditi
 - **Session lifetimes**, the realm's and each application's, belong to story 18. The note's finding
   goes there with them: the clock a Person meets first is the application's, so shortening the
   Broker's changes nothing a Person sees.
-- **Phone apps.** Story 17 is about a shared computer, and a phone is not one. The Geonity phone app
-  keeps its own sign-out, which already deletes the API token. Nothing here asks it to end the Broker
-  session held in the system browser.
+- **A phone app's own sign-out.** The Geonity phone app keeps it, and it deletes the phone's token.
+  Nothing here asks it to end the Broker session held in the system browser.
 - **Silent sign-in** stays rejected (issue #157). If it is reopened, no application ships it before
   its own half 1.
 
@@ -110,8 +119,12 @@ The shape was measured and decided along with half 1. It holds until the conditi
 - **`client_id` instead of `id_token_hint`.** Rejected: the specification requires the
   confirmation page whenever the hint is missing.
 - **A `sid → token` record at the applications with one API token per Person.** Rejected: it adds a
-  model and a migration to three repositories and narrows nothing, because there is only one token
+  model and a migration to two repositories and narrows nothing, because there is only one token
   to delete.
+- **A web sign-out that deletes the one API token a Person's clients share.** Rejected: it signs
+  the Person's phone out, which is not the shared computer story 17 protects. It cost no code at
+  Geonity, and the token per sign-in it was weighed against costs one model and a migration in
+  `citsci-api`.
 - **Front-channel logout.** Rejected for the third-party cookies it depends on.
 
 ## Consequences
@@ -119,8 +132,8 @@ The shape was measured and decided along with half 1. It holds until the conditi
 - The build is these tickets:
   - The realm: issue #354. It measured that the Broker accepts an expired `id_token_hint`, which
     half 1 depends on.
-  - Half 1: LostAtNight issue #357, Geonity issue #358, OpenRed issue #359, CitSciSort issue #360,
-    Observatorio issue #361.
+  - Half 1: LostAtNight issue #357, Geonity issue #358 after issue #388, OpenRed issue #359,
+    CitSciSort issue #360, Observatorio issue #361.
   - The browser assertion: issue #362.
 - **Half 2's tickets are closed as not planned**: LostAtNight issue #363, Geonity issue #364,
   OpenRed issue #365, CitSciSort issue #355, Observatorio issue #356. Each still holds its
