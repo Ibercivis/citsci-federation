@@ -30,28 +30,59 @@ Real hostnames and addresses go in `docs/private/`, never here.
 4. **The checkout.** Clone this repository, over HTTPS, anywhere under that user's home. Some Docker
    installations (Snap) cannot read files outside it.
 5. **Read access to the Observatorio.** `Ibercivis/refactored_platform` is private, and
-   `scripts/checkout-apps.sh` clones it with no credential of its own. Make a fine-grained token on
-   GitHub with access to that one repository and Contents read-only. As the deploy user:
+   `scripts/checkout-apps.sh` clones it with no credential of its own. Give the host a read-only
+   deploy key: it reads that one repository, belongs to nobody's account, and does not expire. As
+   the deploy user:
 
    ```sh
    (
-     umask 077 && mkdir -p ~/.config/git
-     read -rs TOKEN    # paste it; it stays out of the shell history
-     git config --file ~/.config/git/private-apps \
-       http.https://github.com/Ibercivis/refactored_platform.git.extraheader \
-       "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+     umask 077 && mkdir -p ~/.ssh
+     ssh-keygen -q -t ed25519 -N '' -C 'staging, read-only' -f ~/.ssh/refactored_platform
+     printf '%s\n' 'Host github-refactored-platform' '  HostName github.com' '  User git' \
+       '  IdentityFile ~/.ssh/refactored_platform' '  IdentitiesOnly yes' \
+       '  HostKeyAlias github.com' >> ~/.ssh/config
    )
-   git config --global include.path ~/.config/git/private-apps
+   git config --global \
+     url.git@github-refactored-platform:Ibercivis/refactored_platform.git.insteadOf \
+     https://github.com/Ibercivis/refactored_platform.git
    ```
 
-   The header is sent to that address and no other. It lives in its own file because
-   `~/.gitconfig` is readable by every login on the host. The subshell keeps `umask 077` from
-   reaching a deploy run later in the same shell, whose checkouts the containers have to read.
+   The rewrite applies to that one address, so `deploy/outside-apps` keeps its HTTPS URL and no
+   other clone uses the key. The subshell keeps `umask 077` from reaching a deploy run later in the
+   same shell, whose checkouts the containers have to read.
+
+   Put GitHub's host keys in the deploy user's `~/.ssh/known_hosts`, taken from
+   `gh api meta --jq '.ssh_keys[] | "github.com " + .'` rather than accepted on first connection.
+   Then somebody with admin on `refactored_platform` copies `~/.ssh/refactored_platform.pub` off the
+   host and registers it, read-only, wherever they are signed in to `gh`:
+
+   ```sh
+   gh repo deploy-key add refactored_platform.pub --repo Ibercivis/refactored_platform \
+     --title 'citsci-federation staging (read-only)'
+   ```
+
+   `git ls-remote https://github.com/Ibercivis/refactored_platform.git federation`, run as the
+   deploy user, prints a commit when it works.
 6. **The env file.** Copy `deploy/env.staging.example` to `.env.staging`, run `chmod 600` on it, and
    fill it in.
 7. **HTTPS.** Follow `apache-staging.conf.example`, then run `certbot --apache --redirect`. Certbot
    leaves the proxy in the plain-HTTP virtual host as well as the HTTPS one; the comment at the top
    of that file says what to delete, and why leaving it there sends secure cookies in clear.
+
+## Adding a name later
+
+A new application's name goes in four places on the host: DNS, the `ServerAlias` lines of both
+virtual hosts, and the `RewriteCond` lines certbot wrote into the plain-HTTP one. Those conditions
+list each name, and a name missing from them is served over plain HTTP while `X-Forwarded-Proto`
+says HTTPS. Then reissue the certificate with every name, the new one included:
+
+```sh
+sudo certbot certonly --apache --cert-name <name> -d broker.<domain> -d <every other name>
+sudo systemctl reload apache2
+```
+
+`certonly` leaves the virtual hosts as they are. `sudo certbot certificates` gives the name and the
+current list.
 
 ## Deploying by hand
 
@@ -112,8 +143,8 @@ Logs of this workflow are public. They show names, commits and pass or fail.
 - **"not at origin/federation":** an application has local changes. Containers write some files as
   root, so remove them with a container or ask the host's administrator.
 - **"another deploy is running":** if none is, remove `deploy/logs/lock`.
-- **"the applications could not be checked out":** if the full output shows a 403 or an
-  authentication failure for `refactored_platform`, its token has expired or lost access. Make a new
-  one and repeat step 5 of the first deploy.
+- **"the applications could not be checked out":** if the full output shows `Permission denied
+  (publickey)` or "Repository not found" for `refactored_platform`, its deploy key is gone from the
+  repository or from the host. Repeat step 5 of the first deploy.
 - **"publishes a port":** an application's own compose file has gained a port that its overlay in
   `deploy/` does not remove. Add a `ports: !reset []` for that service there.
