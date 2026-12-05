@@ -50,10 +50,21 @@ Signing out in a browser ends that browser's credential and its Broker session, 
 credential. A phone is the Person's own, not the shared computer story 17 is about, and ending its
 session costs the Person a sign-in and protects nobody.
 
-Geonity is the one application with a phone app. Its `citsci-api` issues one API token per Person,
-shared by the web app, the phone app and `geonity-admin`, so deleting it on a web sign-out signs the
-phone out. Issue #388 makes it a token per sign-in, and a sign-out deletes only its own. It lands
+Geonity and OpenRed have phone apps. Geonity's `citsci-api` issued one API token per Person,
+shared by the web app, the phone app and `geonity-admin`, so deleting it on a web sign-out signed
+the phone out. Issue #388 makes it a token per sign-in, and a sign-out deletes only its own. It lands
 before Geonity's half 1. The phone app's sign-out then reaches only the phone.
+
+OpenRed does not meet this yet. Its phone app signs in with a password or Google and holds the one
+DRF token per Person the web app holds, and the web sign-out already deleted that token before
+story 17. So a web sign-out at OpenRed signs the phone out. A token per sign-in, as issue #388 built
+at Geonity, is what would change it.
+
+With one token per Person, OpenRed keeps one ID token per Person, the latest Ibercivis sign-in's
+(issue #359). A sign-out in another browser, including one signed in with a password or Google, hands
+the Broker that ID token. If that browser has its own Broker session, the Broker asks before ending
+both. If not, it ends the other browser's session without asking. Both end more sessions than the
+Person asked to, never fewer.
 
 ## Half 1, the same at every application
 
