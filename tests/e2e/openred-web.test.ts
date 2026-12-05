@@ -16,10 +16,11 @@ import { requireAnswering } from "./composition.ts";
  *
  * **No screen is rendered here.** This suite fetches documents and calls APIs;
  * it runs no JavaScript, so what it holds is the application's own sign-in
- * contract through its own origin, not the page a Person would see. The one
- * thing it holds about the Broker is the field the profile screen reads the
- * Person Identifier from, which is served whether or not a Broker account is
- * behind it. Asserting the page is that browser test's job. The two failures
+ * contract through its own origin, not the page a Person would see. What it
+ * holds about the Broker is served whether or not a Broker account is behind
+ * it: the field the profile screen reads the Person Identifier from, and a
+ * sign-out with no Broker address in it. Asserting the page is that browser
+ * test's job. The two failures
  * that need a browser — the Google provider throwing on mount, the map with no
  * basemap — are recorded in `docs/trying-it-by-hand.md` and checked by hand.
  */
@@ -105,6 +106,26 @@ describe("OpenRed's React front end", () => {
 
     expect(tracks.status).toBe(200);
     expect((await tracks.json()) as unknown[]).not.toHaveLength(0);
+  });
+
+  it("signs a Person from before the Broker out as it always did, with nothing to visit at the Broker", async () => {
+    const key = await signIn();
+
+    const signOut = await fetch(`${WEB}/dj-rest-auth/logout/`, {
+      method: "POST",
+      headers: { accept: "application/json", authorization: `Token ${key}` },
+    });
+    expect(signOut.status).toBe(200);
+
+    // The sign-out address is kept for an arrival through the Broker only
+    // (`issue #359`); that one is a browser's to walk. This holds the other
+    // half: a Person who never used it gets the answer this application
+    // always gave, and the deleted token opens nothing.
+    expect(Object.keys((await signOut.json()) as object)).toEqual(["detail"]);
+    const me = await fetch(`${WEB}/dj-rest-auth/user/`, {
+      headers: { accept: "application/json", authorization: `Token ${key}` },
+    });
+    expect(me.status).toBe(401);
   });
 
   it("serves the Person Identifier field its profile screen reads, null for a Person from before the Broker", async () => {
