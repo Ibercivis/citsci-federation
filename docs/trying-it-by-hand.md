@@ -284,6 +284,8 @@ Broker, and is the one-line fix. `PR #164` weighed the three.
 - **Signing out does not end the Broker session.** Signing out of one application leaves the
   Broker's session standing, and the next application does not ask again. ADR-0025 decides how
   that changes, and issue #362 removes this entry once it has.
+- **Signing out of one application leaves the others signed in**, and that stays once the entry
+  above is gone. ADR-0025 says why.
 - **Maps are blank.** They need a Mapbox token nobody has locally, and that is settled:
   [`local-development.md`](local-development.md) says not to spend a minute on it.
 - **"Sign in with Google" fails on OpenRed's front end**, and could not do otherwise: it would

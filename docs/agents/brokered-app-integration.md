@@ -33,7 +33,7 @@ each application's module lives, which is what to read before writing the next o
   part of a protocol is not, and needs this answer.
 - **What the application stores**: the Person Identifier and nothing about the Identity Source.
 - **How it signs out.** ADR-0025's half 1 is part of the integration: signing out of the application
-  ends the Broker session. Half 2 may follow in a later pull request.
+  ends the Broker session. Half 2 is not built: the sign-out reaches no other application.
 - **What it verifies**, and what it does not. A server-rendered application that takes the identity
   from `userinfo` over the back channel verifies no signature; say so rather than citing the
   criterion.
@@ -56,8 +56,8 @@ changes nothing a Person can see.
 
 So the application's credential in a browser expires no later than the Broker's session would: the
 realm's `ssoSessionMaxLifespan`, counted from sign-in. A credential with no expiry, such as a DRF
-`Token`, does not meet this. The same bound limits what a missed back-channel POST leaves behind,
-which is the mitigation ADR-0025 leaves to story 18.
+`Token`, does not meet this. It is also the only bound on an application the Person entered and
+never signed out of, because a sign-out elsewhere does not reach it (ADR-0025).
 
 In a Django application that uses server-side sessions, the expiry is `SESSION_COOKIE_AGE`, which is
 configuration. A DRF `Token` needs code, an authentication class that refuses a token older than the

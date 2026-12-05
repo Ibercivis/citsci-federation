@@ -1,11 +1,13 @@
-# Signing out ends the Broker session first, and each application's after
+# Signing out of an application ends the Broker session, and no other application's
 
-Story 17 is met by both halves of OpenID Connect logout, built in order:
+Story 17 is met by one half of OpenID Connect logout:
 
-1. **RP-initiated logout.** Signing out of a Brokered App ends the Broker session as well as the
-   application's own. It is built at every Brokered App before half 2 is built at any.
-2. **Back-channel logout.** Ending the Broker session ends the session at every application the
-   Person entered from it. It follows one application at a time, each after its own half 1.
+1. **RP-initiated logout, at every Brokered App.** Signing out of a Brokered App ends the Broker
+   session as well as the application's own. The next "Sign in with your Ibercivis account", at that
+   application or any other, asks for credentials.
+2. **Back-channel logout is not built.** Ending the Broker session does not end the session at the
+   other applications the Person entered. Each keeps it until the Person signs out there, or until
+   it expires.
 
 Front-channel logout stays ruled out. It depends on cookies that browsers block across sites, so it
 would work under `.localhost` and fail in production. Issue #157 rejected silent sign-in for the same
@@ -14,20 +16,33 @@ reason.
 The measurements behind every point here are in
 `docs/notes/2026-11-24-signing-out-across-the-brokered-apps.md`.
 
-## Why half 1 goes first, everywhere
+## Why half 1
 
 Without it, the Broker session outlives every application's sign-out. Pressing "Sign in with your
 Ibercivis account" again, at that application or any other, signs the next person straight in.
-Half 1 closes that at every application for the smaller of the two costs.
 
-Half 2 could not lead anyway. Its realm attribute points at an endpoint, and the endpoint has to
-exist first.
+Half 1 changes nothing a Person sees at the moment of signing out. It shows only at the next
+sign-in, as a request for credentials, which is what a Person expects after signing out.
 
-## What story 17 lacks until half 2 lands at an application
+## Why not half 2
+
+A Person who signs out of one application and finds they are signed out of the others does not know
+why. At first, a Person does not know the applications share one account. Each is a project they
+joined on its own, so losing their session at a second one looks like a fault in that application.
+
+Build half 2 when a Person can be expected to know that the applications share one account, so that
+a sign-out reaching all of them is what they expect.
+
+## What half 1 alone leaves open
 
 An application the Person already entered stays signed in until its own credential ends. That is
 14 days at LostAtNight, and never at Geonity, OpenRed and CitSciSort, whose API tokens have no
-expiry. Half 2 closes that gap, which is why it is not optional.
+expiry. On a shared computer, the next person to open one of those applications is signed in as the
+last one.
+
+The application's own credential lifetime is the only bound on that.
+`docs/agents/brokered-app-integration.md` holds the rule, under "The application's own sign-in
+expires", and story 18 owns the lifetimes.
 
 ## Half 1, the same at every application
 
@@ -39,15 +54,20 @@ expiry. Half 2 closes that gap, which is why it is not optional.
 - **The browser still never holds a Broker token.** Where an API redeems the code, the API ends its
   own credential and answers the sign-out with the URL to visit. The web app follows that URL.
 - **The post-logout redirect is the application's base URL.** `derive.ts` builds it from the
-  `baseUrl` every Brokered App already declares. Today the realm admits only the redirect URIs. Each
-  of those is a callback, and a callback reached with no `code` is an error page.
+  `baseUrl` every Brokered App already declares. Every redirect URI is a callback, and a callback
+  reached with no `code` is an error page.
 - **The application ends its own credential first.** A Broker that cannot be reached never leaves
   the Person signed in at the application.
 
-## Half 2
+## Half 2, when it is built
 
+The shape was measured and decided along with half 1. It holds until the condition above is met.
+
+- **It follows one application at a time, each after its own half 1.** A client's
+  `backchannel.logout.url` points at an endpoint, and the endpoint has to exist first.
 - **Every Brokered App client declares `backchannel.logout.session.required`**, so every logout
-  token carries `sid`. It is one default in `derive.ts`, not a choice each application makes.
+  token carries `sid`. It is one default in `derive.ts`, and it is already there: it sends nothing
+  until a client declares a URL.
 - **A client declares `backchannel.logout.url` once its application's endpoint exists**, in the
   `brokeredApps` entry.
 - **The logout token carries the Person Identifier in `sub`**, as every other token does (ADR-0002).
@@ -64,13 +84,10 @@ expiry. Half 2 closes that gap, which is why it is not optional.
 - **The endpoint verifies the logout token as Back-Channel Logout 1.0 §2.6 requires**: signature,
   issuer, audience, expiry, `events`, `sub` or `sid` present, and no `nonce`. It answers 200 or 400
   (§2.8), and reuses the verification the application's sign-in already has, minus the `nonce`.
-
-## Accepted: back-channel logout is best effort
-
-The Broker POSTs once and does not retry. The Person is never told that a POST failed: the note
-measured this, and §2.5 allows it. An application that is down at that moment keeps its session. We
-accept that rather than build retries. The mitigation would be a short application credential, and
-that belongs to story 18.
+- **It is best effort.** The Broker POSTs once and does not retry. The Person is never told that a
+  POST failed: the note measured this, and §2.5 allows it. An application that is down at that
+  moment keeps its session. Accept that rather than build retries; the application's credential
+  lifetime bounds it, as above.
 
 ## Outside this record
 
@@ -85,11 +102,11 @@ that belongs to story 18.
 
 ## Considered Options
 
-- **Half 1 only, as the end state.** Rejected: story 17 promises "the applications I entered", and an
-  application already entered would stay signed in for 14 days or with no limit. Half 1 is the first
-  step, not the end state.
-- **Both halves at one application before starting the next.** Rejected: re-entry with no password
-  is the larger risk, and doing half 1 everywhere first closes it at every application sooner.
+- **Both halves: half 1 at every application, then half 2 one application at a time.** Not now: a
+  Person signed out of applications they did not sign out of, before they know those applications
+  share an account, is the confusion in "Why not half 2".
+- **Both halves at one application before starting the next.** Rejected for the same reason, and
+  because re-entry with no password is the larger risk, which half 1 everywhere closes sooner.
 - **`client_id` instead of `id_token_hint`.** Rejected: the specification requires the
   confirmation page whenever the hint is missing.
 - **A `sid → token` record at the applications with one API token per Person.** Rejected: it adds a
@@ -99,15 +116,15 @@ that belongs to story 18.
 
 ## Consequences
 
-- The build is these tickets, each blocked by the ones before it:
-  - The realm: issue #354. Its first task is to measure whether the Broker accepts an expired
-    `id_token_hint`. Half 1 assumes it does. If it does not, this record is reopened before any
-    application ticket starts.
+- The build is these tickets:
+  - The realm: issue #354. It measured that the Broker accepts an expired `id_token_hint`, which
+    half 1 depends on.
   - Half 1: LostAtNight issue #357, Geonity issue #358, OpenRed issue #359, CitSciSort issue #360,
     Observatorio issue #361.
   - The browser assertion: issue #362.
-  - Half 2: LostAtNight issue #363, Geonity issue #364, OpenRed issue #365, CitSciSort issue #355,
-    Observatorio issue #356.
+- **Half 2's tickets are closed as not planned**: LostAtNight issue #363, Geonity issue #364,
+  OpenRed issue #365, CitSciSort issue #355, Observatorio issue #356. Each still holds its
+  application's plan. Reopen them when half 2 is built.
 - **Every sign-out path is hand-written, per application.** `django-allauth` has neither half as a
   relying party at any version the applications pin. ADR-0016's argument against hand-written
   protocol code does not apply: it weighs a rule of ours, and story 17 is a story the spec commits
