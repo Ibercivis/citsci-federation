@@ -114,9 +114,9 @@ interface BrokeredApp {
    *  prefix. */
   redirectUris: ReadonlyArray<string>;
   /** Where the Broker POSTs a logout token when the Person's Broker session
-   *  ends (ADR-0025, half 2). Optional: an entry declares it once its
-   *  application serves the endpoint, and until then the Broker POSTs
-   *  nothing. */
+   *  ends (ADR-0025, half 2, which is not built). Optional: an entry declares
+   *  it once its application serves the endpoint, and until then the Broker
+   *  POSTs nothing. */
   backchannelLogoutUrl?: string;
 }
 

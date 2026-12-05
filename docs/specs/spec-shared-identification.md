@@ -71,7 +71,7 @@ discarded.
 14. As a returning person already signed in at the Broker, I want to enter a second application without signing in again, so that moving between projects feels like one system.
 15. As a person using two applications, I want to be the same person in both, so that one project can build on what I did in another.
 16. As a person who forgot their password, I want to recover it through my email address, so that forgetting it does not end my participation.
-17. As a person who signs out, I want to be signed out of the applications I entered in that session, so that signing out means what it says on a shared computer. *(Not built. ADR-0025 decides how: first, signing out of any application ends the Broker session; then, one application at a time, ending the Broker session ends every application's.)*
+17. As a person who signs out, I want to be signed out of the applications I entered in that session, so that signing out means what it says on a shared computer. *(Half of it, on purpose. ADR-0025: signing out of any application ends the Broker session, so the next sign-in anywhere asks for credentials. The other applications the person entered stay signed in until they sign out there or their session expires; ADR-0025 says why, and when that changes.)*
 18. As a person whose session has expired, I want to be asked to sign in again rather than shown a broken page, so that expiry is not indistinguishable from a bug.
 
 ### A Person with more than one way in

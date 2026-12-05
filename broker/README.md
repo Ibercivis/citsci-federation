@@ -293,18 +293,17 @@ included. What that last one is careless about is the flows it enables, and the
 way back is owed to every client the Broker registers.
 `tests/way-back.test.ts` walks them all.
 
-### Signing out: the Broker session always, other applications only once wired
+### Signing out: the Broker session, and no other application's
 
-ADR-0025 builds sign-out in two halves, and the realm carries both:
+ADR-0025 splits sign-out in two halves, and builds only the first:
 
 1. **Half 1, at every application.** Signing out of an application ends its own
    session and the Broker session. Every other application the Person entered
    stays signed in.
-2. **Half 2, one application at a time.** The Broker POSTs a logout token to
-   every application the Person entered, and each ends its own session. The
+2. **Half 2 is not built.** It would have the Broker POST a logout token to
+   every application the Person entered, and each end its own session. The
    Broker POSTs only to an application whose entry declares a
-   `backchannelLogoutUrl`. An application without one does not hear about the
-   sign-out.
+   `backchannelLogoutUrl`, and no entry declares one.
 
 `derive.ts` writes these settings on every Brokered App's client:
 
@@ -314,8 +313,8 @@ ADR-0025 builds sign-out in two halves, and the realm carries both:
   two as strings, so the application sends the `${NAME}` value it was given and
   adds no trailing slash.
 - **Half 2: `backchannel.logout.url` is the entry's `backchannelLogoutUrl`**, and
-  is absent when the entry declares none. Each application's half 2 ticket adds
-  its own, after its endpoint exists. It is the one address in an entry that
+  is absent when the entry declares none. An application declares one only
+  once half 2 is built and its endpoint exists. It is the one address in an entry that
   the Broker calls rather than the browser, so it is what the Broker's container
   can reach, which is not the `baseUrl`. Locally the browser's `localhost`
   addresses do not lead out of that container. On staging, an application
