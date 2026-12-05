@@ -2,9 +2,12 @@ package es.ibercivis.broker;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.keycloak.models.ClientSessionContext;
+import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.ProtocolMapperModel;
 import org.keycloak.models.UserSessionModel;
 import org.keycloak.protocol.oidc.mappers.AbstractOIDCProtocolMapper;
+import org.keycloak.protocol.oidc.mappers.LogoutTokenMapper;
 import org.keycloak.protocol.oidc.mappers.OIDCAccessTokenMapper;
 import org.keycloak.protocol.oidc.mappers.OIDCAttributeMapperHelper;
 import org.keycloak.protocol.oidc.mappers.OIDCIDTokenMapper;
@@ -12,6 +15,7 @@ import org.keycloak.protocol.oidc.mappers.TokenIntrospectionTokenMapper;
 import org.keycloak.protocol.oidc.mappers.UserInfoTokenMapper;
 import org.keycloak.provider.ProviderConfigProperty;
 import org.keycloak.representations.IDToken;
+import org.keycloak.representations.LogoutToken;
 
 /**
  * Emits the Person Identifier: the Person's Keycloak user id, scoped with the
@@ -28,17 +32,28 @@ import org.keycloak.representations.IDToken;
  * not a constant here. A mapper declared without one refuses to issue the
  * token rather than emit a bare UUID, because a bare UUID is the one shape
  * ADR-0002 rejects and nothing downstream could tell it was wrong.
+ *
+ * <p>It emits into the logout token too, where Keycloak's own subject is the
+ * bare user id and no mapper of the other kinds runs. An application that
+ * receives a back-channel logout has stored the scoped form and nothing else,
+ * so a bare id there is an identifier it cannot look up — and reasoning about
+ * the shape of one is exactly what ADR-0002 forbids it to do.
  */
 public class PersonIdentifierMapper extends AbstractOIDCProtocolMapper
     implements OIDCAccessTokenMapper,
         OIDCIDTokenMapper,
         UserInfoTokenMapper,
-        TokenIntrospectionTokenMapper {
+        TokenIntrospectionTokenMapper,
+        LogoutTokenMapper {
 
   public static final String PROVIDER_ID = "oidc-person-identifier-mapper";
 
   /** The organisation's domain, the part after the {@code @}. */
   public static final String SCOPE = "person.identifier.scope";
+
+  /** The claim whose name decides which mapper writes the logout token's
+   *  subject. Keycloak publishes no constant for it. */
+  private static final String SUBJECT_CLAIM = "sub";
 
   private static final List<ProviderConfigProperty> CONFIG = new ArrayList<>();
 
@@ -95,6 +110,44 @@ public class PersonIdentifierMapper extends AbstractOIDCProtocolMapper
       IDToken token,
       ProtocolMapperModel mappingModel,
       UserSessionModel userSession) {
+    OIDCAttributeMapperHelper.mapClaim(
+        token, mappingModel, identifier(mappingModel, userSession));
+  }
+
+  /**
+   * Puts the Person Identifier in the logout token's {@code sub}.
+   *
+   * <p>Only the mapper that emits {@code sub} elsewhere does it, so a client
+   * carrying this mapper twice — once for {@code sub}, once for
+   * {@code voperson_id} — writes the subject once. The claim name is read and
+   * not honoured beyond that: a logout token carries no claim an application
+   * may be told to read but {@code sub} and {@code sid} (Back-Channel Logout
+   * 1.0 §2.4), so there is nowhere else to put it.
+   *
+   * <p>Keycloak's own pairwise subject mapper is the precedent for correcting
+   * a subject here: {@code AbstractPairwiseSubMapper} implements this same
+   * interface for the same reason.
+   */
+  @Override
+  public LogoutToken transformLogoutToken(
+      LogoutToken token,
+      ProtocolMapperModel mappingModel,
+      KeycloakSession session,
+      UserSessionModel userSession,
+      ClientSessionContext clientSessionCtx) {
+    String claimName = mappingModel.getConfig().get(OIDCAttributeMapperHelper.TOKEN_CLAIM_NAME);
+    if (SUBJECT_CLAIM.equals(claimName)) {
+      token.setSubject(identifier(mappingModel, userSession));
+    }
+    return token;
+  }
+
+  /**
+   * The Person's user id, scoped. Refuses rather than return a bare UUID, for
+   * the reason this class's own documentation gives.
+   */
+  private static String identifier(
+      ProtocolMapperModel mappingModel, UserSessionModel userSession) {
     String scope = mappingModel.getConfig().get(SCOPE);
     if (scope == null || scope.isBlank()) {
       throw new IllegalStateException(
@@ -102,7 +155,6 @@ public class PersonIdentifierMapper extends AbstractOIDCProtocolMapper
               + ". A Person Identifier without the organisation's domain is"
               + " the bare UUID ADR-0002 rejects, so no token is issued.");
     }
-    String identifier = userSession.getUser().getId() + "@" + scope;
-    OIDCAttributeMapperHelper.mapClaim(token, mappingModel, identifier);
+    return userSession.getUser().getId() + "@" + scope;
   }
 }
