@@ -283,11 +283,14 @@ without `DEEPSEEK_API_KEY` and without the embeddings microservice the server
 runs on port 8900 — and a seed therefore leaves a few hundred failed `rq` jobs,
 one per saved row.
 
-**The suite had never run anywhere**, and now does: 411 tests, **409 pass**.
-`issue #325` is where the result is recorded, and
+**The suite had never run anywhere**, and now runs in CI on every pull request
+into `federation`, in the local environment's own images: the database needs
+PostGIS and pgvector, and `local_dev/db/` builds the only image that carries
+both. `issue #325` and
 [`refactored_platform#107`](https://github.com/Ibercivis/refactored_platform/pull/107)
-is where the detail is. Five things this one taught that the first four did
-not:
+are where the first run is recorded, `issue #330` and
+[`refactored_platform#114`](https://github.com/Ibercivis/refactored_platform/pull/114)
+the workflow. Five things this one taught that the first four did not:
 
 - **A `requirements.txt` can be short of packages the application imports**,
   not just full of ones it does not. Five are missing here, two of them in
@@ -303,7 +306,7 @@ not:
 - **An ignored `media/` directory can be load-bearing.** Three placeholder
   images live only there, every template that renders a card without a picture
   asks easy_thumbnails for one of them, and a missing source raises rather than
-  degrading — 23 of the 411 tests. Two of the three are in the repository under
+  degrading — 23 tests on the first run. Two of the three are in the repository under
   the theme's static files; the third is in no branch at all and is drawn.
 - **Empty reCAPTCHA keys close the form rather than opening it.** With no keys
   the widget renders with an empty site key and Google answers
@@ -316,7 +319,9 @@ not:
   the sign-in page. Both were deliberately opened to anonymous visitors —
   there are anonymous rate limits and an anonymous visit counter to prove it —
   and nobody updated the tests. Which way round to fix it is the
-  application's call, so they are left failing and visible.
+  application's call, so both are marked `@unittest.expectedFailure`: the check
+  is green, and whichever side changes has to take the decorator with it,
+  because an unexpected success fails the run.
 
 **The Broker's button is shown only where the Broker is configured**, which is
 the one way this environment differs from the other four: the other
