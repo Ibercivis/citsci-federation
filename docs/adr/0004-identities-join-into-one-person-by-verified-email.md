@@ -211,8 +211,14 @@ rows before an existing account is linked, and the Broker can neither see them n
 is refused here is an application re-checking the Broker's own claim; what ADR-0018 requires is the
 half only the application has.
 
-**One half of the guarantee is open**, and it is not an authentication flow. `issue #255`: no
-required action is evaluated on a refresh, so a refresh carries whatever the Person's stored flag
-says, `false` included, on a path no authentication flow passes through. Until that is closed,
-nothing may read `email_verified` per request — which is a condition on reading the claim, not a
-reason for an application to check anything at sign-in.
+**The refresh is held by ending the session, not by a check.** No required action is evaluated on a
+refresh, so a refresh carries whatever the Person's stored flag says, `false` included. So a Person
+whose address stops being affirmed keeps no session: an administrator's write that leaves one is
+followed, in the same transaction, by the end of every session they hold, and the Broker's own path
+that takes an address off a Person who already existed does the same (`issue #255`). Userinfo and
+introspection then refuse the access token that session issued, rather than read the Person as they
+now are. A write that reaches Keycloak's database without going through Keycloak is outside this,
+and is the condition that would reopen it.
+
+Closing it asks nothing new of an application. The rule above stands: a Brokered App reads the
+address it is handed and checks nothing.

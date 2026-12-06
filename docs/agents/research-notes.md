@@ -157,8 +157,9 @@ marker, because it returns lines rather than the file.
   abandoned registration's mail leaves the genuine holder holding: an `UPDATE_PASSWORD` for an
   account somebody else started, which `issue #148` closed for an arrival its own source affirmed
   and `issue #316` closed for one the Broker has to mail. `issue #119` is decided on this and
-  ADR-0004 carries the rule; open the note before costing `issue #255`, or before anything reads
-  `email_verified` per request.
+  ADR-0004 carries the rule, and `issue #255` closed the refresh by ending the session. Open the
+  note before anything reads `email_verified` per request, or before trusting a write that bypasses
+  Keycloak.
 - **What `issue #243` was blocked on**
   (`2026-12-01-the-observatorio-runs-spanish-platform-and-commits-no-migrations.md`) — nothing, any
   more: the issue carries the answers and the note is the evidence behind them. The deployed branch
