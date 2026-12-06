@@ -13,8 +13,6 @@ import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
-import org.keycloak.models.UserSessionModel;
-import org.keycloak.models.UserSessionProvider;
 import org.keycloak.provider.ProviderConfigProperty;
 
 /**
@@ -85,7 +83,15 @@ public class FreeAnUnaffirmedAddress
     }
 
     WithholdUnverifiedEmail.takeTheAddressOff(holder);
-    takeAwayEverySessionLeftToRefreshOn(context, holder);
+    // No required action is evaluated on a refresh, so a session outliving the
+    // address is an application being handed that address for as long as the
+    // session lasts (issue #255). Nothing in this realm leaves a registration a
+    // session to take away — it grants none until the address is confirmed —
+    // so no case reaches this line; the administrator's write is the case that
+    // holds the call itself up. A restart that fails here fails closed, with
+    // the address still on the Person who held it.
+    EndSessionsOfAnUnaffirmedAddress.endEverySession(
+        context.getSession(), context.getRealm(), holder);
 
     // The same flow again, in this request and this authentication session, and
     // the address is already gone as far as the restarted
@@ -103,36 +109,6 @@ public class FreeAnUnaffirmedAddress
         () ->
             serializedCtx.saveToAuthenticationSession(
                 context.getAuthenticationSession(), BROKERED_CONTEXT_NOTE));
-  }
-
-  /**
-   * Leaves that Person no session, online or offline.
-   *
-   * <p>No required action is evaluated on a refresh, so a session outliving the
-   * address is an application being handed that address for as long as the
-   * session lasts (issue #255). The offline half is the one that matters most
-   * and is easiest to miss: an offline token refreshes with no browser in it at
-   * all, and {@code removeUserSessions} does not touch one.
-   *
-   * <p>Collected before removing, rather than removed down the stream, because
-   * nothing promises the stream survives its own source being written to.
-   *
-   * <p>Nothing in this realm leaves a registration a session to take away — it
-   * grants none until the address is confirmed — so no case here reaches these
-   * lines. What holds the online half up is the note's own staging; the offline
-   * half is reasoned from the two SPI methods and unexercised. A restart that
-   * fails here fails closed, with the address still on the Person who held it.
-   */
-  private static void takeAwayEverySessionLeftToRefreshOn(
-      AuthenticationFlowContext context, UserModel holder) {
-    UserSessionProvider sessions = context.getSession().sessions();
-    sessions.removeUserSessions(context.getRealm(), holder);
-    for (UserSessionModel offline :
-        sessions
-            .getOfflineUserSessionsStream(context.getRealm(), holder)
-            .toList()) {
-      sessions.removeOfflineUserSession(context.getRealm(), offline);
-    }
   }
 
   /**

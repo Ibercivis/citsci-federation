@@ -707,9 +707,12 @@ export async function userinfo(accessToken: string): Promise<JsonResponse> {
   const response = await fetch(userinfo_endpoint, {
     headers: { authorization: `Bearer ${accessToken}` },
   });
+  // A token whose session has ended is refused in the WWW-Authenticate
+  // header, with no body at all.
+  const text = await response.text();
   return {
     status: response.status,
-    body: (await response.json()) as Record<string, unknown>,
+    body: text ? (JSON.parse(text) as Record<string, unknown>) : {},
   };
 }
 

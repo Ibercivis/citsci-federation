@@ -15,6 +15,10 @@
     "fromDisplayName": "Ibercivis Citizen Science"
   },
   "firstBrokerLoginFlow": "citsci first broker login",
+  "eventsListeners": [
+    "jboss-logging",
+    "citsci-end-sessions-of-an-unaffirmed-address"
+  ],
   "requiredActions": [
     {
       "alias": "VERIFY_PROFILE",
