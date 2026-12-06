@@ -632,6 +632,25 @@ export async function redeemCode(
   );
 }
 
+/** Trades a refresh token for fresh tokens, as a Brokered App does with no
+ *  Person in front of it. */
+export async function refresh(
+  client: Client,
+  refreshToken: string,
+): Promise<TokenResponse> {
+  // Spending an empty token would draw a refusal of its own, and a case
+  // expecting one would pass on it.
+  if (!refreshToken) {
+    throw new Error("This sign-in was issued no refresh token to spend.");
+  }
+  return postToken({
+    grant_type: "refresh_token",
+    client_id: client.id,
+    refresh_token: refreshToken,
+    ...(client.secret === undefined ? {} : { client_secret: client.secret }),
+  });
+}
+
 let keys: ReturnType<typeof createRemoteJWKSet> | undefined;
 
 /** The issuer's published keys, found through discovery rather than through a
@@ -743,6 +762,9 @@ export type Attempt =
        *  `id_token_hint` when the Person signs out (ADR-0025). */
       idToken: string;
       accessToken: string;
+      /** What a Brokered App sends back for a fresh access token without the
+       *  Person in front of it. No required action is evaluated on one. */
+      refreshToken: string;
       /** The pages the Broker put in front of the Person on the way here. */
       asked: Asked[];
     }
@@ -845,6 +867,7 @@ export async function attempt(
     claims,
     idToken: tokens.body.id_token,
     accessToken: tokens.body.access_token ?? "",
+    refreshToken: tokens.body.refresh_token ?? "",
     asked: dialogue.asked,
   };
 }
@@ -872,6 +895,7 @@ export async function authenticate(
   claims: Record<string, unknown>;
   idToken: string;
   accessToken: string;
+  refreshToken: string;
   asked: Asked[];
 }> {
   const result = await attempt(client, {
@@ -887,6 +911,7 @@ export async function authenticate(
     claims: result.claims,
     idToken: result.idToken,
     accessToken: result.accessToken,
+    refreshToken: result.refreshToken,
     asked: result.asked,
   };
 }
