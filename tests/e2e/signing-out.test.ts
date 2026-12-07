@@ -22,12 +22,12 @@ import {
  * is half 2, which is not built.
  */
 
-const [LOSTATNIGHT, GEONITY] = SINGLE_SIGN_ON;
+const [FIRST, SECOND] = SINGLE_SIGN_ON;
 
 let browser: Browser;
 
 beforeAll(async () => {
-  await requireAnswering([LOSTATNIGHT.base, GEONITY.base]);
+  await requireAnswering([FIRST.base, SECOND.base]);
   browser = await launch();
 });
 
@@ -37,8 +37,8 @@ afterAll(async () => {
 
 describe("Signing out of one application", () => {
   for (const [from, other] of [
-    [LOSTATNIGHT, GEONITY],
-    [GEONITY, LOSTATNIGHT],
+    [FIRST, SECOND],
+    [SECOND, FIRST],
   ] as const) {
     it(`signs a Person out at ${from.name}, and then ${from.name} and ${other.name} both ask for credentials`, async () => {
       const { page, close } = await visit(browser);
@@ -54,7 +54,7 @@ describe("Signing out of one application", () => {
         );
 
         await claim(
-          `ADR-0025: signing out at ${from.name} passes through the Broker and comes back, asked nothing`,
+          `ADR-0025: signing out at ${from.name} brings the Person back there, asked nothing`,
           () => signOutAt(page, from),
         );
 

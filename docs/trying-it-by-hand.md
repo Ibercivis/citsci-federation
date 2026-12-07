@@ -206,17 +206,14 @@ application they leave out keeps its walk here.
 
 ### 6. Signing out
 
-In a private window, as in step 3, sign in at LostAtNight as in step 2 and nowhere else. Then
-**Log out** on the profile page, and **Sign out**. The browser passes through the Broker and lands
-on LostAtNight's home page, asked nothing.
+In a private window, and no other private window open, as in step 3: sign in at LostAtNight as in
+step 2, and nowhere else. Then **Log out** on the profile page, and **Sign out**. The browser
+passes through the Broker and lands on LostAtNight's home page, asked nothing.
 
 Now **Ibercivis** on LostAtNight's sign-in page, and **Sign in with your Ibercivis account** at
 http://geonity.localhost:8080/login: both show the Broker's sign-in form. The sign-out ended the
 Broker session, not only LostAtNight's (ADR-0025). Geonity signs out the same way, from **Logout**
 in the menu behind the initials at the top right.
-
-An application the Person had already entered stays signed in until they sign out there too.
-ADR-0025 says why that waits.
 
 ### 7. An account that existed before the Broker
 

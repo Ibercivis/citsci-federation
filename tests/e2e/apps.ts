@@ -180,14 +180,16 @@ export const GEONITY: BrokeredApp = {
   },
 
   async pressSignOut(page) {
-    // "Logout" is in the menu behind the Person's initials, the rightmost of
-    // the header's menus. Initials are the button's only name, and they are
-    // whatever the account holds, so it is found by its place instead.
+    // "Logout" is in the menu behind the Person's initials. Initials are the
+    // button's only name, and they are whatever the account holds, so it is
+    // found by its place: the header's second menu, after the language one.
+    // It renders only once the app knows the Person is signed in, so the
+    // click waits for it rather than opening the language menu meanwhile.
     await page.goto(`${this.base}/`);
     await page
       .getByRole("banner")
       .locator("button[aria-haspopup=menu]")
-      .last()
+      .nth(1)
       .click();
     await page.getByRole("menuitem", { name: "Logout" }).click();
   },
@@ -264,8 +266,9 @@ export async function signOutAt(page: Page, app: BrokeredApp): Promise<void> {
 }
 
 /** Where story 14 is walked: a sign-in at the first, an arrival at the
- *  second. Two are enough for the claim, and every application added later
- *  holds it the same way. */
+ *  second. Story 17 walks the same two, a sign-out at one and a sign-in asked
+ *  for at both. Two are enough for either claim, and every application added
+ *  later holds them the same way. */
 export const SINGLE_SIGN_ON: readonly [BrokeredApp, BrokeredApp] = [
   LOSTATNIGHT,
   GEONITY,
