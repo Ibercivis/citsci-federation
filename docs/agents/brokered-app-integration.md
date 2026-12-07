@@ -59,9 +59,27 @@ realm's `ssoSessionMaxLifespan`, counted from sign-in. A credential with no expi
 `Token`, does not meet this. It is also the only bound on an application the Person entered and
 never signed out of, because a sign-out elsewhere does not reach it (ADR-0025).
 
-In a Django application that uses server-side sessions, the expiry is `SESSION_COOKIE_AGE`, which is
-configuration. A DRF `Token` needs code, an authentication class that refuses a token older than the
-limit, and the pull request says so.
+In a Django application that uses server-side sessions, `SESSION_COOKIE_AGE` does not hold the limit.
+Django sets a session's expiry again each time it saves the session, so a session in use outlives
+the setting. allauth's password form and `social_django` set their own expiry after signing in, so
+one fixed from a `user_logged_in` receiver is overwritten. The limit takes code: a middleware right
+after `AuthenticationMiddleware` that keeps in the session the moment it was signed in, and calls
+`logout()` on a request that arrives after the limit. The Observatorio's `accounts/middleware.py` and
+CitSciSort's `session_lifetime.py` are the shape.
+
+The middleware writes that moment on the first request that sees the session signed in. That request
+is the sign-in, whichever way it came, so no signal is connected, and a session from before the
+deploy gets its moment at its next request. Signing in again as the same account then keeps the
+clock running. LostAtNight also writes it from a `user_logged_in` receiver, which restarts it.
+`SESSION_COOKIE_AGE` set to the same limit still ends a session nobody uses, and every anonymous
+session with it; the pull request says what that costs the application.
+
+An application that authenticates its API with a token may hold a Django session as well. allauth's
+social sign-in calls `login()` whatever dj-rest-auth's `SESSION_LOGIN` says, so look for a
+`sessionid` cookie after each way of signing in before leaving the session out.
+
+A DRF `Token` needs code too, an authentication class that refuses a token older than the limit, and
+the pull request says so.
 
 A mobile client on the Person's own phone may keep a longer credential, because the shared computer
 is not its case. Where web and mobile share one credential, the shorter lifetime governs both. That
