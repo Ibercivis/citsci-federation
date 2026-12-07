@@ -13,7 +13,9 @@ running `citscisort-local-api` container. The `LogoutTokenMapper` route built an
 `social-auth-core` 4.5.4 and `social-auth-app-django` 5.6.0 as installed in the running local `web`
 container. Its half 1 run the same day in Chromium, `refactored_platform` at `76d9491` on
 `federation`, against the Broker of the running composition. CitSciSort's half 1 run the same day
-in Chromium, `citscisort` at `cbfdbb0` on `federation`, against that Broker. -->
+in Chromium, `citscisort` at `cbfdbb0` on `federation`, against that Broker, its local environment
+pointed at the Broker's HTTPS address as `Ibercivis/citscisort` branch
+`local-sign-in-service-over-https` describes. -->
 
 # What signing out costs, application by application
 
@@ -344,7 +346,7 @@ its API and 273 in its web app on theirs.
   its token model being the same one. Two files and a migration, 80–120 lines.
 - **OpenRed web app** — follow that URL after the logout it already POSTs. Under Geonity's 20 lines,
   because the call is there.
-- **CitSciSort, half 1** — built (`Ibercivis/citscisort#3`): the JWT `complete_login` already holds,
+- **CitSciSort, half 1** — built (`Ibercivis/citscisort` PR #3): the JWT `complete_login` already holds,
   kept in an `IbercivisIdToken` row that hangs off the API token and is deleted with it, and a
   `LogoutView` subclass that adds the end-session URL to its answer. It fetches the discovery
   document again with a 5-second limit, because allauth's own fetch has none. Run against the

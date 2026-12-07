@@ -36,9 +36,9 @@ a sign-out reaching all of them is what they expect.
 ## What half 1 alone leaves open
 
 An application the Person already entered stays signed in until its own credential ends. That is
-14 days at LostAtNight, and never at Geonity, OpenRed and CitSciSort, whose API tokens have no
-expiry. On a shared computer, the next person to open one of those applications is signed in as the
-last one.
+10 hours from sign-in at LostAtNight, CitSciSort and the Observatorio (issue #370), and never at
+Geonity and OpenRed, whose API tokens have no expiry (issue #394). On a shared computer, the next
+person to open one of those two is signed in as the last one.
 
 The application's own credential lifetime is the only bound on that.
 `docs/agents/brokered-app-integration.md` holds the rule, under "The application's own sign-in
