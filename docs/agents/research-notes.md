@@ -280,7 +280,6 @@ marker, because it returns lines rather than the file.
   slow to start, or before changing its start command or a build-time option.
 - **Oracle-testing ADR-0004's join** (`2026-12-07-oracle-testing-adr-0004s-join.md`) — no
   violation the suite misses, the review page and a changed address included, at about thirty-five
-  times its run time. One
-  undecided law: recovery for an unconfirmed registration mails a second verification instead of
-  offering a password. The code is on `spike/issue-407`, unadopted. Open it before modelling the
+  times its run time. One undecided law: recovery for an unconfirmed registration mails a second
+  verification instead of offering a password. The code is on `spike/issue-407`, unadopted. Open it before modelling the
   join again, or when ADR-0004 or ADR-0005 changes what an arrival or a recovery does.
