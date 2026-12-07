@@ -54,7 +54,8 @@ In practice an application configures only the first: its OIDC library discovers
 why moving the Broker is a configuration change there and not a data migration (ADR-0001).
 
 Outside the realm path sit `/admin` (the console — for looking, not for changing) and the Admin REST
-API under `/admin/realms/<realm>/`, which nothing in this repository calls.
+API under `/admin/realms/<realm>/`, which nothing in this repository configures the realm through:
+`tests/administrator.ts` calls it only to stand in for an administrator.
 
 ## Read next
 

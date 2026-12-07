@@ -10,10 +10,14 @@ import {
   everyPlace,
   follow,
   formsOn,
+  introspect,
   readableTextOf,
+  refresh,
   userinfo,
+  verifyIdToken,
 } from "./brokered-app.ts";
 import { PERSON_IDENTIFIER } from "./broker.ts";
+import { writeAsAnAdministrator } from "./administrator.ts";
 import { register } from "./registering.ts";
 import { linkMailedTo, mailCountTo, mailsSince, mailsTo } from "./mailbox.ts";
 import {
@@ -940,10 +944,8 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
  * decided that no application checks this for itself, which leaves these cases
  * as the whole of what holds the promise it is told to rely on.
  *
- * **The title is the half this covers.** No required action is evaluated on a
- * refresh, so a refresh carries whatever the Person's stored flag says, `false`
- * included (`issue #255`). Nothing here asserts anything about one, and a case
- * named for the Broker never sending `false` would be claiming it did.
+ * **The title is the half this covers.** A refresh enters no authentication
+ * flow, and the cases below this block hold that half.
  */
 describe("no authentication flow hands a Brokered App an address nobody affirmed", () => {
   it("affirms an address its own source affirmed, in every place", async () => {
@@ -983,5 +985,60 @@ describe("no authentication flow hands a Brokered App an address nobody affirmed
       expect(body.email, `email in ${place}`).toBe(address);
       expect(body.email_verified, `email_verified in ${place}`).toBe(true);
     }
+  });
+});
+
+/**
+ * The other half of the same guarantee: the path no authentication flow passes
+ * through. No required action is evaluated on a refresh, so a session outliving
+ * the Person's affirmed address hands their application that address, with
+ * `email_verified: false`, for as long as the session lasts (`issue #255`). An
+ * administrator's write is what can make one, and the Broker ends the session
+ * in the same request.
+ */
+describe("a refresh hands no Brokered App an address nobody affirmed", () => {
+  it("leaves no session to refresh on once an administrator unaffirms the address", async () => {
+    const newcomer = aNewcomerWhoseAddressIsAffirmed();
+    const { accessToken, refreshToken } = await authenticate(
+      CONFIDENTIAL_CLIENT,
+      newcomer.through(AFFIRMING_SOURCE_A),
+    );
+
+    await writeAsAnAdministrator(newcomer.address, { emailVerified: false });
+
+    const refreshed = await refresh(CONFIDENTIAL_CLIENT, refreshToken);
+    expect(refreshed.body.error ?? "tokens issued").toBe("invalid_grant");
+    // Userinfo and introspection read the Person as they are now, so a live
+    // access token would say `false` in both even with the refresh refused.
+    expect((await userinfo(accessToken)).status).toBe(401);
+    expect(
+      (await introspect(CONFIDENTIAL_CLIENT, accessToken)).body.active,
+    ).toBe(false);
+  });
+
+  it("leaves the session alone when the write leaves the address affirmed", async () => {
+    // Without this, ending every session on every write would pass the case
+    // above, and an administrator correcting a name would sign the Person out
+    // of every application.
+    const newcomer = aNewcomerWhoseAddressIsAffirmed();
+    const { accessToken, refreshToken } = await authenticate(
+      CONFIDENTIAL_CLIENT,
+      newcomer.through(AFFIRMING_SOURCE_A),
+    );
+
+    await writeAsAnAdministrator(newcomer.address, { firstName: "Renamed" });
+
+    expect(
+      (await introspect(CONFIDENTIAL_CLIENT, accessToken)).body.active,
+    ).toBe(true);
+
+    const refreshed = await refresh(CONFIDENTIAL_CLIENT, refreshToken);
+    expect(refreshed.body.error).toBeUndefined();
+    const claims = await verifyIdToken(
+      refreshed.body.id_token ?? "",
+      CONFIDENTIAL_CLIENT,
+    );
+    expect(claims.email).toBe(newcomer.address);
+    expect(claims.email_verified).toBe(true);
   });
 });

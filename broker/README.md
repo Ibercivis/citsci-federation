@@ -92,9 +92,10 @@ shows, because the base has to start on its own.
 in the database. That is what makes the declaration reproducible rather than
 merely versioned: the way to change this Broker is to edit `realm/` and run
 `pnpm broker:reset`, which drops the volume, rebuilds the image and applies it
-again from scratch. Nothing in this repository calls the Admin API, so the
-declaration is the whole configuration, and the image built from this
-directory the whole of the code.
+again from scratch. Nothing in this repository configures the realm through the
+Admin API, so the declaration is the whole configuration, and the image built
+from this directory the whole of the code. The one caller, `tests/administrator.ts`,
+writes to a Person, standing in for an administrator.
 
 An edit to the declaration does **not** reach a stack that is already up, and
 neither does a change of `BROKER_MODE`. A `reset` is how either lands. Seam 2
@@ -601,6 +602,26 @@ address is taken off rather than never written and what that costs a Person;
 the authenticator for why `UPDATE_EMAIL` and not `VERIFY_EMAIL`; and
 `docs/notes/2026-11-20-withholding-an-unaffirmed-address.md` for the
 measurements.
+
+### Outside the flow: no session outlives an affirmed address
+
+The three rules above guard authentication flows, and a refresh enters none.
+An administrator's write can leave a signed-in Person holding an address
+nobody affirmed, and their next refresh would hand it on with
+`email_verified: false` (ADR-0004, `issue #255`).
+
+`citsci-end-sessions-of-an-unaffirmed-address`, from `verified-email/`, is an
+admin event listener that ends every session of such a Person. Two things about
+it are decisions:
+
+- **Declared in the realm's `eventsListeners`, not global.** A global listener
+  needs no declaration, and that is the reason against it: the declaration is
+  the whole configuration. `jboss-logging` is listed beside it because the list
+  replaces Keycloak's default rather than adding to it.
+- **Base, not testing.** A real deployment has administrators.
+
+`tests/verified-email-join.test.ts` holds both what it ends and what it leaves
+alone.
 
 ### The launch sources: Google and GitHub
 
