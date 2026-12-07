@@ -223,6 +223,49 @@ export interface BrokerVisit {
   askedForConsent: boolean;
 }
 
+const passwordField = (page: Page) => page.locator("input[type=password]");
+const consentButton = (page: Page) => page.locator("[name=accept]");
+
+/** What the Broker shows a Person next: its sign-in form, its consent screen,
+ *  or nothing, because the browser is back on an application's host. */
+async function nextOnTheBroker(
+  page: Page,
+): Promise<"password" | "consent" | "left"> {
+  if (hostOf(page) !== BROKER_HOST) return "left";
+  // A page that redirects straight on shows neither, so leaving the host is
+  // the third way out of the wait. A wait that fails first, by timing out or
+  // by Playwright refusing the locator, is kept as the cause.
+  try {
+    return await Promise.race([
+      passwordField(page)
+        .waitFor()
+        .then(() => "password" as const),
+      consentButton(page)
+        .waitFor()
+        .then(() => "consent" as const),
+      page
+        .waitForURL((url) => url.host !== BROKER_HOST)
+        .then(() => "left" as const),
+    ]);
+  } catch (cause) {
+    throw new Error(
+      `Stuck on the Broker at ${page.url()}: no sign-in form, no consent ` +
+        "screen, and no way back to an application.",
+      { cause },
+    );
+  }
+}
+
+/**
+ * Whether the Broker, now that an application has sent a Person there, asks
+ * them for credentials. It fills nothing in, so the Person is left on the
+ * Broker's sign-in form when it does. A consent screen means the Broker
+ * already knew the Person, so it answers no.
+ */
+export async function brokerAsksForCredentials(page: Page): Promise<boolean> {
+  return (await nextOnTheBroker(page)) === "password";
+}
+
 /**
  * Follows a Person through the Broker, from the moment an application has
  * sent them there until they are back on an application's host.
@@ -236,32 +279,11 @@ export async function throughTheBroker(
   person?: Person,
 ): Promise<BrokerVisit> {
   const seen: BrokerVisit = { askedForPassword: false, askedForConsent: false };
-  const password = page.locator("input[type=password]");
-  const accept = page.locator("[name=accept]");
+  const password = passwordField(page);
+  const accept = consentButton(page);
 
   for (let stop = 0; stop < 8; stop += 1) {
-    if (hostOf(page) !== BROKER_HOST) return seen;
-
-    // A page that redirects straight on shows neither, so leaving the host is
-    // the third way out of the wait. A wait that fails first, by timing out or
-    // by Playwright refusing the locator, is kept as the cause.
-    let next: "password" | "consent" | "left";
-    try {
-      next = await Promise.race([
-        password.waitFor().then(() => "password" as const),
-        accept.waitFor().then(() => "consent" as const),
-        page
-          .waitForURL((url) => url.host !== BROKER_HOST)
-          .then(() => "left" as const),
-      ]);
-    } catch (cause) {
-      throw new Error(
-        `Stuck on the Broker at ${page.url()}: no sign-in form, no consent ` +
-          "screen, and no way back to an application.",
-        { cause },
-      );
-    }
-
+    const next = await nextOnTheBroker(page);
     switch (next) {
       case "left":
         return seen;

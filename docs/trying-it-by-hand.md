@@ -8,7 +8,7 @@ feature by feature. What the composition *is* and how it is wired is in the
 
 Docker, `git`, `curl`. No token, no `/etc/hosts` line, no credential to obtain: everything the
 composition needs is declared in [`.env`](../.env). Your browser has to trust the proxy's
-certificate authority once, after the first `pnpm apps:up`; the [README](../README.md) says how. Step 9 is the exception, and it is optional. Node and pnpm are for the shortcuts below and
+certificate authority once, after the first `pnpm apps:up`; the [README](../README.md) says how. Step 10 is the exception, and it is optional. Node and pnpm are for the shortcuts below and
 the test suite; both scripts are POSIX shell and run without them.
 
 Docker with less than 8 GB will thrash.
@@ -31,7 +31,7 @@ The machine clicks through part of this first:
 pnpm test:e2e        # a real Chromium across LostAtNight and Geonity; ADR-0020
 ```
 
-It holds steps 2, 5 and 6 for those two applications, plus anonymous use, and it runs on a
+It holds steps 2, 5, 6 and 7 for those two applications, plus anonymous use, and it runs on a
 composition that has been signed into before, by hand or otherwise. What it leaves out is still
 walked here.
 
@@ -52,7 +52,7 @@ BROKER_MODE=demo pnpm apps:up
 
 `demo` is the realm a deployment imports, with the mail catcher beside it: no `demo` Identity, no
 Mock Identity Source, and Google and GitHub as the only Identity Sources. Fill in `.env.local` as in
-step 9 first, or both buttons refuse you at the source. A Person then arrives through Google or
+step 10 first, or both buttons refuse you at the source. A Person then arrives through Google or
 GitHub, or registers at the Broker (step 2's **Register**). Wherever a step below says `demo` /
 `demo-password`, use one of those, and skip step 3.
 
@@ -63,11 +63,12 @@ for the applications to send to.
 Four things to have ready. Each one breaks a demo quietly rather than visibly:
 
 - **A GitHub account whose primary address is the one Google signs in with, verified at GitHub.**
-  Step 9's third bullet is the claim worth showing a room, and two different addresses are two
+  Step 10's third bullet is the claim worth showing a room, and two different addresses are two
   Persons on purpose (ADR-0004), with no merge flow to fall back on. An address GitHub has not
   verified still joins, but through the mail catcher.
-- **A private window for each run through.** Signing out of an application does not end the
-  Broker's own session, so the next arrival is asked nothing and there is nothing to watch.
+- **A private window for each run through.** A sign-out ends the Broker session and no other
+  application's, so an application entered earlier in the same window lets the next arrival in
+  unasked, and there is nothing to watch.
 - **`pnpm persons --watch`, projected beside the browser.** Nothing else shows what is being
   claimed: an application is told a Person Identifier and nothing more (ADR-0002), and the account
   console shows only the Person looking at it. One row is one Person, `identities` is the sources
@@ -136,15 +137,15 @@ In order:
 3. Back at LostAtNight, signed in. What the application did with the code is step 5.
 
 That page also offers **Register**, which is the Local Credential the Broker holds itself (ADR-0005,
-`issue #26`): the form asks for an address alone, the confirmation lands in the same inbox as step 7,
+`issue #26`): the form asks for an address alone, the confirmation lands in the same inbox as step 8,
 and the link in it is where the password is chosen. `demo` is one of those too, declared in the realm
 instead of registered.
 
 ### 3. A Person arriving from an Identity Source
 
 The same button, in a private window, and no other private window open: they share one session
-among themselves. In step 2's window the button shows no Broker page at all, for the reason
-**Signing out does not end the Broker session** gives at the end of this file.
+among themselves. In step 2's window the button shows no Broker page at all: that window still
+holds the Broker session step 2 began, and step 6 is what ends it.
 
 Instead of typing a password choose **Mock Identity Source A, affirms addresses**: `mock-verified` /
 `mock`. The consent screen again, and back at LostAtNight as a Person who arrived from that source.
@@ -203,7 +204,21 @@ generator reads nothing else.
 OpenRed's is walked by name, by `agorer`: the browser tests walk two applications on purpose, and an
 application they leave out keeps its walk here.
 
-### 6. An account that existed before the Broker
+### 6. Signing out
+
+In a private window, as in step 3, sign in at LostAtNight as in step 2 and nowhere else. Then
+**Log out** on the profile page, and **Sign out**. The browser passes through the Broker and lands
+on LostAtNight's home page, asked nothing.
+
+Now **Ibercivis** on LostAtNight's sign-in page, and **Sign in with your Ibercivis account** at
+http://geonity.localhost:8080/login: both show the Broker's sign-in form. The sign-out ended the
+Broker session, not only LostAtNight's (ADR-0025). Geonity signs out the same way, from **Logout**
+in the menu behind the initials at the top right.
+
+An application the Person had already entered stays signed in until they sign out there too.
+ADR-0025 says why that waits.
+
+### 7. An account that existed before the Broker
 
 Every seeded account is invented, on a `.invalid` address that can never receive mail, and its
 password is whatever the seed command printed — `devpass12345` unless somebody passed `--password`.
@@ -223,7 +238,7 @@ Everything but Django's own admin signs in by **email address**: all three appli
 This is the half of the project's claim that is not about the Broker at all: an account that existed
 before it still signs in, unchanged.
 
-### 7. Mail nobody outside this machine can receive
+### 8. Mail nobody outside this machine can receive
 
 Ask for a password reset at http://lostatnight.localhost:8080/accounts/password/reset/ for
 `volunteer1@lostatnight.invalid`, one of the seeded accounts.
@@ -238,14 +253,14 @@ goes no further than `/accounts/confirm-email/` until the message is read.
 
 Nothing in the composition can deliver to a real address.
 
-### 8. The three applications, as the Broker knows them
+### 9. The three applications, as the Broker knows them
 
 https://broker.localtest.me:8443/admin/, `admin` / `admin`, realm `citsci` → Clients: **lostatnight**,
 **geonity** and **openred**. LostAtNight's redirect URI is under `/accounts/oidc/*`, because its
 own library serves that path. Geonity's and OpenRed's are the one page of each web app that receives
 a code, `/auth/ibercivis/callback`.
 
-### 9. Google and GitHub, with real credentials
+### 10. Google and GitHub, with real credentials
 
 The one step that needs something `.env` cannot hold. Copy [`.env.example`](../.env.example) to
 `.env.local`, uncomment and fill in the client ids and secrets the two applications were
@@ -261,7 +276,7 @@ Each bullet is a fresh arrival at the Broker: a private window each, as in step 
   Identity and a confirmed address.
 - **GitHub, at an address nobody holds**: choose **GitHub** with an account whose primary address
   no Person has. If GitHub verified it, you come back with a Person Identifier. If not, the Broker
-  asks for an address and sends the link to the mail catcher (step 7), and you are signed in only
+  asks for an address and sends the link to the mail catcher (step 8), and you are signed in only
   after following it.
 - **GitHub, at the address Google used**: with that address verified at GitHub, you come back as
   the Person Google made, asked nothing in between. Unverified, the Broker holds you on "verify your
@@ -273,7 +288,7 @@ Each bullet is a fresh arrival at the Broker: a private window each, as in step 
 
 **TODO — where this step goes in `testing` is not settled.** `pnpm broker:reset` takes the Broker's database and
 the mail catcher with it, so the step throws away the Persons, the Identities and the mail that
-steps 2 to 7 just built, and then refers back to all three. The applications stay up from
+steps 2 to 8 just built, and then refers back to all three. The applications stay up from
 `compose.apps.yaml`, holding accounts that name Person Identifiers nobody has any more. In `demo`
 the question does not arise: the credentials are in `.env.local` before the first `apps:up`, so no
 reset follows. In `testing`, `pnpm apps:reset` leaves the whole composition coherent with the new
@@ -281,11 +296,7 @@ Broker, and is the one-line fix. `PR #164` weighed the three.
 
 ## What does not work yet, on purpose
 
-- **Signing out does not end the Broker session.** Signing out of one application leaves the
-  Broker's session standing, and the next application does not ask again. ADR-0025 decides how
-  that changes, and issue #362 removes this entry once it has.
-- **Signing out of one application leaves the others signed in**, and that stays once the entry
-  above is gone. ADR-0025 says why.
+- **Signing out of one application leaves the others signed in.** ADR-0025 says why.
 - **Maps are blank.** They need a Mapbox token nobody has locally, and that is settled:
   [`local-development.md`](local-development.md) says not to spend a minute on it.
 - **"Sign in with Google" fails on OpenRed's front end**, and could not do otherwise: it would
