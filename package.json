@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "jose": "6.2.18",
-    "oidc-provider": "9.15.1"
+    "oidc-provider": "9.16.0"
   },
   "devDependencies": {
     "@types/node": "26.6.11",
