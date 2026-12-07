@@ -6,7 +6,9 @@ and `dj-rest-auth` 7.2.0 from PyPI; Keycloak at the tag of the pinned image
 `django-allauth` 65.0.2 and `dj-rest-auth` 7.2.0 as installed in the running `openred-api`
 container. CitSciSort read and measured 1 December 2026: `citscisort` at `0e4a3e8` on `federation`,
 with Django 4.2.7, `django-allauth` 0.57.0, `dj-rest-auth` 5.0.2 and PyJWT 2.9.0 as installed in the
-running `citscisort-local-api` container. -->
+running `citscisort-local-api` container. The `LogoutTokenMapper` route built and measured
+1 December 2026, at the Broker of the running composition, on the branch
+`issue-158-logout-token-mapper` (`PR #279`, closed unmerged). -->
 
 # What signing out costs, application by application
 
@@ -54,7 +56,9 @@ carried `sub = 1e05074f-…-d429832a91cd@ibercivis.es`, the logout token for the
 (`services/.../jose/jws/DefaultTokenManager.java:371,377`); `PersonIdentifierMapper` implements four
 interfaces and not that one. So no application can look up the arriving `sub`: what it stored is the
 scoped form. `sid` is the only claim in the token an application can already match, and it costs one
-realm attribute per client.
+realm attribute per client. The fifth interface was then written and measured on a branch, and it
+moves this cost out of the applications: see the end of *The hand-written code*. It is not on
+`main`, so the Broker still sends the bare id.
 
 **Read on only if** you are writing the ADR for story 17, opening its build tickets, costing a
 Brokered App's sign-out, deciding the realm's session lifetimes, or reopening silent sign-in
@@ -313,11 +317,28 @@ What stays bespoke is steps 5 to 7: `sub` or `sid` present, the `events` member,
 (*"PROHIBITED"*, §2.4), then the teardown, then 200 on success and 400 on failure (§2.8).
 
 The other cost is not avoidable in any application, and is removable in **this** repository:
-`PersonIdentifierMapper` implementing `LogoutTokenMapper` would put the Person Identifier in the
-logout token's `sub`, so no application has to reason about the shape of an identifier it was told to
-treat as opaque (ADR-0002). That is one interface and one method in
-`broker/person-identifier/`. **Unmeasured** — the mapper was not built. Implementing it and
-re-running the capture above settles it.
+`PersonIdentifierMapper` implementing `LogoutTokenMapper` puts the Person Identifier in the logout
+token's `sub`, so no application has to reason about the shape of an identifier it was told to treat
+as opaque (ADR-0002). **Measured**, the mapper having been written: one interface, one method and the
+subject setter Keycloak's own pairwise mapper uses. It lives on `PR #279`, closed unmerged because
+half 2 is not built (ADR-0025), and lands with half 2.
+
+| The mapper | The logout token's `sub` |
+|---|---|
+| implementing four interfaces | `9bdcf43f-…-18c6f1a6c566` |
+| implementing `LogoutTokenMapper` too | `9bdcf43f-…-18c6f1a6c566@ibercivis.es` |
+
+Equal, in the second case, to the `sub` of the ID token for the same sign-in, with `sid` unchanged
+and matching too. So an application that honours `sid` gains nothing from it — but one that has to
+answer *which Person* ends up with the string it stored, rather than one it cannot look up. The
+measurement is a sign-out driven through the browser, confirmation page included, at the Broker of
+the running composition; nothing about it is the admin API's doing.
+
+Two things it leaves standing. The mapper writes the subject only where its claim name is `sub`, so
+a client carrying it twice — for `sub` and for `voperson_id`, as every client in the realm does —
+writes the subject once. And the logout token's other identity claim is `sid`, which this changes
+not at all: Back-Channel Logout 1.0 §2.4 admits no third place to put an identifier, so an
+application that wants per-session reach still asks for `sid`.
 
 ## Reliability: one attempt, then silence
 
@@ -382,8 +403,10 @@ application ships it before its own sign-out ends the Broker session.**
 
 ## What this leaves open
 
-- **The `LogoutTokenMapper` route is unbuilt.** Everything above about it is read from Keycloak's
-  source, not run.
+- **Nothing in the suite asserts the logout token.** The capture above is a script, run by hand: the
+  composition has no stand-in Brokered App to receive a back-channel POST, and the test process
+  cannot be one, because a listener on the host is not an address a container reaches in every
+  environment. Issue #376, closed with half 2, builds that stub and the case.
 - **Nothing was measured under load or across two applications at once.** The capture used one
   client and one Broker session.
 - **The Flutter client was read, not run.** That its 401 path reaches a production build, and which

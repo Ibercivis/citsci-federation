@@ -93,7 +93,8 @@ The shape was measured and decided along with half 1. It holds until the conditi
 - **A client declares `backchannel.logout.url` once its application's endpoint exists**, in the
   `brokeredApps` entry.
 - **The logout token carries the Person Identifier in `sub`**, as every other token does (ADR-0002).
-  `PR #279` builds it. No application needs to know the bare Keycloak id that `sub` held before.
+  `PR #279` builds it, and was closed unmerged: it lands with half 2. No application needs to know
+  the bare Keycloak id that `sub` holds without it.
 - **What an application ends follows from what it holds:**
   - **A credential per sign-in** (LostAtNight, Geonity's `citsci-api`, and the Observatorio if its
     sessions are Django's): the application ends the one whose `sid` matches, and no other.
