@@ -23,13 +23,16 @@ local environment seeded from public sources. Nothing here comes from its produc
   (`profiles/signals.py`), holding `email_verified`, `activated_at` and `signup_source` among much
   else. `email_verified` is a gate rather than a record: the community pages check it before
   letting somebody post or be mailed.
-- **Three registration paths, not one.**
-  - The web form, `POST /signup/`, which creates the account **inactive** and mails an activation
-    link (`accounts/views.py`).
+- **Three registration paths, closed together.**
+  - The web form, `POST /signup/`, which created the account **inactive** and mailed an activation
+    link (`accounts/views.py`). `GET /signup/` now answers with a page pointing at the Ibercivis
+    button, because mailed invitations still link there.
   - djoser's `POST /api/auth/users/`, with `SEND_ACTIVATION_EMAIL = True`.
-  - Its own Google button, which creates an account on arrival.
-  Closing the first and leaving the others open would close nothing. `issue #328` is where that is
-  dealt with; it is named here because a migration plan that assumed one path would be wrong.
+  - A first arrival through Google or JOGL at an address the site does not hold, which made an
+    account. An arrival at an address it holds still signs in.
+  One setting, `REGISTRATION_OPEN`, closes all three; the spain theme sets it false
+  (`accounts/registration.py`, `refactored_platform` PR #118). The one way a new account is made
+  is the Broker's backend. Closing one path and leaving the others open would close nothing.
 - **Sign-in**: the web form at `/login/`, rate-limited to 5 POSTs a minute per IP; and djoser's
   token endpoint, `POST /api/auth/token/login/`, answering with a DRF token.
 - **Two providers of its own, both through `python-social-auth`**, and both reached under
@@ -104,7 +107,8 @@ Described by what each kind of account **has**, because that is what decides its
   normalises only the domain part of an address (`BaseUserManager.normalize_email`), so
   `A@example.org` and `a@example.org` are two rows the database will accept. Any lookup that
   decides a link compares case-insensitively; the refusal written for `issue #326` already does.
-- **R4 — every registration path closes, or none does.** The three in section 1. `issue #328`.
+- **R4 — every registration path closes, or none does.** Met on `federation`: the three in section 1
+  read one setting. A migration that reopens one reopens all three, by that setting.
 - **R4b — the one link this application could already have offered is refused, and this record is
   where it would be asked for.** `python-social-auth` associates an arriving Identity with whatever
   account the session holds, because `social_django` passes `user=request.user` into the pipeline,
@@ -129,15 +133,13 @@ Described by what each kind of account **has**, because that is what decides its
   every account that has no password — they have no other way in, and no reset mail will give them
   one, because a reset sets a password on an account that never had one only if the address is
   reachable, which for this population it is.
-- **Confirm or disable the unconfirmed-address population before closing registration.** Closing
-  it first strands them: the address is taken, so the Broker refuses, and the account cannot be
-  made again. ADR-0007's amendment.
+- **Count the unconfirmed-address population before the closure is deployed, and decide.** Confirm,
+  disable or leave them. Deploying first strands them: the address is taken, so the Broker refuses,
+  and the account cannot be made again. The activation link already mailed still works; an expired
+  one needs an administrator. ADR-0007's amendment.
 - **Inventory the downstream clients (R6) before removing any password.** Afterwards the breakage
   arrives as somebody else's application failing to sign anybody in, with nothing naming this site
   as the cause.
-- **Close every registration path in one change, or close none.** Closing the web form alone moves
-  sign-ups to the API and the record of where they came from (`Profile.signup_source`) stops
-  meaning what it says.
 
 ## 5. Irreversible steps
 
@@ -155,7 +157,9 @@ Described by what each kind of account **has**, because that is what decides its
 | --- | --- |
 | Register the client, mint its secret | the Broker operator |
 | Append the backend, declare the three settings | the app maintainer (done, `issue #326`) |
-| Close the three registration paths | the app maintainer (`issue #328`) |
+| Close the three registration paths | the app maintainer (done, `refactored_platform` PR #118) |
+| Count the unconfirmed accounts before that is deployed | a human with database access (`issue #328`) |
+| Check the closure by hand on the deployed site | Francisco Sanz (`issue #328`) |
 | Enable the link, with ADR-0018's guard | the app maintainer |
 | Confirm or disable an unconfirmed account | a human with database access |
 | Inventory `/openid/` and `/o/` clients | a human with database access |
@@ -183,7 +187,8 @@ Described by what each kind of account **has**, because that is what decides its
 
 `not started` — nothing has been agreed with the maintainer. Read 2026-12-04 against
 `Ibercivis/refactored_platform` at `a5e4efb` on `federation`, which is where `issue #326`'s and
-`issue #327`'s work has landed. Section 1 describes what they add.
+`issue #327`'s work has landed. The registration paths were read again at `0d85487`, after
+`issue #328`'s. Section 1 describes what they add.
 
 **What migration does not remove**: this site's own password store, which ADR-0007 keeps with no
 sunset date, and the two provider buttons it holds of its own. An account that links keeps its
