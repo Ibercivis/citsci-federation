@@ -35,9 +35,10 @@ From the foundation's side: a new application integrates by delegating authentic
 identifier and closing its own registration. Adding a fourth Identity Source later changes nothing in any
 application.
 
-The whole of it runs as **one Docker composition**: the Broker and every integrated application
-together, brought up with a single command (ADR-0009). On a laptop today, and at a public address the day
-somebody outside the team needs to click through it — a later decision, not a rewrite. Accounts that
+The whole of it runs as **one Docker composition**: the Broker and three Brokered Apps together,
+brought up with a single command (ADR-0009); every application integrated after them is tested in its
+own repository (ADR-0026). It runs on a laptop, and as a demo for the team on a shared host
+(ADR-0023). Accounts that
 already exist in the applications keep their current per-application sign-in, untouched and with no sunset
 date; the Broker serves accounts created from now on. The first phase closes at the end of January.
 
@@ -148,7 +149,7 @@ discarded.
 - The Broker is **Keycloak**, at a **pinned version**, run behind a **reverse proxy in every environment, including local**. The reason for the proxy is parity of form: cookie, TLS, redirect-URI and CORS failures that depend on deployment shape otherwise appear for the first time in production. The reason for pinning is ADR-0004: a security property of the design rests on how Keycloak treats a verified email, so the version is not allowed to move on its own.
 - The `issuer` differs per environment and is **read from configuration**. It is never persisted in any database and never reconstructed by concatenating parts (ADR-0001). `/realms/<name>` stays in the path; stripping it fights Keycloak's multi-realm design and, with ADR-0001 and ADR-0002 in place, protects nothing still at risk.
 - The Broker's own `compose` stack — Keycloak, the PostgreSQL it needs and an **SMTP endpoint** — is declared **in this repository**. Locally the SMTP endpoint is a mail catcher. Mail is not optional: ADR-0004 and ADR-0005 both depend on the Broker being able to confirm an address.
-- **This repository declares the Brokered Composition, not any application's production infrastructure.** Alongside the Broker's own services, it declares how each integrated Brokered App is run **in the composition** — built from that application's `federation` branch (ADR-0009). How those applications are deployed on their own machines is still not declared here, and containerising them there is still not work taken on here.
+- **This repository declares the Brokered Composition, not any application's production infrastructure.** Alongside the Broker's own services, it declares how the three Brokered Apps in it are run **in the composition** — built from each application's `federation` branch (ADR-0009, ADR-0026). How those applications are deployed on their own machines is still not declared here, and containerising them there is still not work taken on here.
 
 ### Identity
 
@@ -199,15 +200,15 @@ discarded.
 ### Integration with the Brokered Apps
 
 - Integration is **additive on the way in and subtractive in one place**: each Brokered App gains delegated sign-in, keeps its existing sign-in for accounts that already exist with no sunset date, and **closes its own registration path** (ADR-0007).
-- That registration link is a change **beyond** the authentication hook, and so is the container recipe the composition needs. The promise to those repositories is now "the authentication hook, the registration link, and a Dockerfile on the `federation` branch" — not "nothing else" — and every part of it is asked for rather than assumed. All of it lands on the `federation` branch: `main` is never touched, and the way those applications are deployed today does not change (ADR-0009).
+- That registration link is a change **beyond** the authentication hook, and so is the container recipe. The promise to those repositories is now "the authentication hook, the registration link, and a Dockerfile on the `federation` branch" — not "nothing else" — and every part of it is asked for rather than assumed. All of it lands on the `federation` branch: `main` is never touched, and the way those applications are deployed today does not change (ADR-0009).
 - **The closure reaches the web front end, not the API endpoint.** Where a Flutter client shares an application's API, the registration endpoint stays alive while that client depends on it. Exposure therefore falls on the web and not on mobile, and ADR-0007 states that limit rather than implying otherwise.
 
 ### Deployment
 
-- **The Broker and its applications are one Docker composition, and it runs wherever Docker runs** (ADR-0009): the Broker, its PostgreSQL, the mail catcher, the reverse proxy and every integrated Brokered App, each built from its own `federation` branch, all up with one command. It starts on a laptop, so nothing in it waits on a machine being provisioned.
+- **The Broker and its applications are one Docker composition, and it runs wherever Docker runs** (ADR-0009): the Broker, its PostgreSQL, the mail catcher, the reverse proxy and the three Brokered Apps of ADR-0026, each built from its own `federation` branch, all up with one command. It starts on a laptop, so nothing in it waits on a machine being provisioned.
 - **Every service is reached through the proxy by hostname, never by a port on localhost.** This is the parity-of-form argument the Broker already makes, extended to the applications: redirect URIs, cookies and CORS take the shape they will have in production rather than a shape only localhost allows.
-- **Where the composition is published, and whether it is published at all, is a later decision.** The current OVH infrastructure is not needed to make progress and nothing is built on it. When the question arrives, the answer costs a hostname and a certificate — ADR-0001 is what keeps it that cheap.
-- **Everything in the composition is fixtures.** The stories about accounts that existed before the Broker need an account that already exists, and the composition creates it. No production data and no personal data goes into it, which is also what would make a public address safe.
+- **The composition is published as a demo for the team** on a shared host, and ADR-0023 says what that accepts and when it is revisited. The current OVH infrastructure is not needed to make progress and nothing is built on it.
+- **Everything in the composition is fixtures.** The stories about accounts that existed before the Broker need an account that already exists, and the composition creates it. No production data and no personal data goes into it, which is what lets the demo sit at a public address.
 - Production, afterwards, is OVH virtual or physical machines. The existing applications run there **directly on the host** — a process manager, a reverse proxy and a PostgreSQL local to each machine — and **none of them is containerised today**. A containerised Broker is therefore a new shape on those machines rather than a continuation of one, and containerising anything else is not work taken on here.
 - **Backups are inherited, not designed.** Daily PostgreSQL dumps and folder copies already exist and will be followed; this repository declares none. What inheriting them means in practice is **confirming that the policy reaches the Broker's own PostgreSQL**, which is a new database no existing policy knows about. That confirmation is a task before production, not an assumption.
 - Deferring all of this is free because of ADR-0001: the hostname is configuration, so choosing it later costs a coordinated configuration change and one forced re-login, not a data migration.
@@ -303,8 +304,8 @@ hand, and it stays the part on which the project's claim to reduce exposure rest
 
 ## Out of Scope
 
-- **A public address for the composition.** The composition runs wherever Docker runs and starts on a laptop (ADR-0009). Publishing it is a later decision, taken if and when somebody outside the team needs to click through it, and the composition is built so that the decision costs a hostname.
-- **Migration of existing users.** Existing accounts keep their current per-application sign-in. The **rehearsal** of that migration against anonymised production data is also out: the data will arrive, the rehearsal is attempted only if January allows, and nothing else depends on it.
+- **Inviting anybody outside the team to the demo.** ADR-0023 names it as a reason to revisit that record.
+- **Migration of existing users.** Existing accounts keep their current per-application sign-in. What happens to them is decided once, for every application, before production (ADR-0024); how that answer is carried out is `issue #351`.
 - **A merge flow for two Persons.** Two different Verified Emails stay two Persons (ADR-0004).
 - **Deployment to OVH**, containerising the existing applications **in production**, and any backup work. The containers written for the composition run the applications there and nothing else, and they live on the `federation` branch (ADR-0009). The existing policies are inherited and will be followed when that work arrives; none of it is designed or declared here.
 - **ORCID as an Identity Source at launch.** Deferred on a finding, not on credentials — see Further Notes.
@@ -376,8 +377,7 @@ depends on anything decided here, but question P5 asks them to read this specifi
 reason it was rewritten before they could open it.
 
 **Timing.** The first phase closes at the end of January with a team of two. The optional and deferred items
-above are the first things to cut, in this order: the migration rehearsal against anonymised data,
-the EOSC sandbox enrolment, the outbound-direction experiment, and the EU-Citizen.Science audit.
+above are the first things to cut, in this order: the EOSC sandbox enrolment, the outbound-direction experiment, and the EU-Citizen.Science audit.
 
 The one optional item worth defending against that list is the **Flutter reference integration**. It is
 the cheapest of them — a redirect URI and a worked example, with no change to the Broker — and the only
