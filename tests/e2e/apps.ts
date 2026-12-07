@@ -43,7 +43,9 @@ export interface BrokeredApp {
    *  password at the application's own form (ADR-0007). */
   existingAccount: ExistingAccount;
   /** Uses the application the way it allows without an account, and returns
-   *  once the page shows what an anonymous visitor came for (ADR-0006). */
+   *  once the page has answered the anonymous visitor (ADR-0006). The answer
+   *  may be that there is nothing left to do: a used composition runs out
+   *  (ADR-0020). */
   useAnonymously(page: Page): Promise<void>;
   /** Back from the Broker: finishes whatever the application asks of a
    *  Person on arrival that is not a sign-in, and returns once they are in. */
@@ -80,9 +82,19 @@ export const LOSTATNIGHT: BrokeredApp = {
   },
 
   async useAnonymously(page) {
-    // A photo to georeference, offered to whoever opens the task page.
+    // The task page asks for a photo to georeference once it loads. While one
+    // is left, it opens the photo's details. When none is, it says so. A used
+    // composition runs out (ADR-0020), so either answer counts. The notice
+    // that the visitor takes part anonymously is in the details whether or
+    // not they open: the server renders it only for a visitor without an
+    // account.
+    const anonymousNotice = page.getByText("You're participating anonymously");
     await page.goto(`${this.base}/gettask`);
-    await page.getByText("You're participating anonymously").waitFor();
+    await anonymousNotice
+      .or(page.getByText("No more tasks available right now"))
+      .filter({ visible: true })
+      .waitFor();
+    await anonymousNotice.waitFor({ state: "attached" });
   },
 
   async arrive(page) {
