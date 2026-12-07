@@ -11,7 +11,8 @@ running `citscisort-local-api` container. The `LogoutTokenMapper` route built an
 `issue-158-logout-token-mapper` (`PR #279`, closed unmerged). The Observatorio read and measured
 7 December 2026: `refactored_platform` at `5481bea` on `federation`, with Django 5.2.16,
 `social-auth-core` 4.5.4 and `social-auth-app-django` 5.6.0 as installed in the running local `web`
-container. -->
+container. Its half 1 run the same day in Chromium, `refactored_platform` at `76d9491` on
+`federation`, against the Broker of the running composition. -->
 
 # What signing out costs, application by application
 
@@ -355,7 +356,9 @@ its API and 273 in its web app on theirs.
   signed in, and a `post` on `LogoutView`. The reader closes a hole the other applications do not
   have. An account disabled on the site that returns through the Broker passes the pipeline and is
   then refused, so its address stays in an anonymous session, and a password sign-in in that browser
-  takes the session over with its contents.
+  takes the session over with its contents. Run against the Broker: the sign-out POST answers 302 to
+  `end_session_endpoint`, the Broker answers 302 straight to the site root with no confirmation
+  page, and the next press of the Ibercivis button gets the Broker's password form.
 - **Observatorio, half 2** — a back-channel view, a `sid → session_key` model written at sign-in,
   and the verification above. Two files and a migration, LostAtNight's size plus the index it got
   for free.
@@ -472,8 +475,6 @@ application ships it before its own sign-out ends the Broker session.**
   deployment, which is what the question was for.
 - **`openred-flutter` was not read.** It has only a `main` branch, so no Ibercivis sign-in reaches
   it; that deleting the token signs it out follows from the token model, not from its code.
-- **The Observatorio's sign-out has not been run against a Broker.** Everything above about it is
-  read, or asserted by its own suite against a provider answered in the test.
 - **No sign-in through the Broker has been run at CitSciSort.** Its local environment is standalone —
   the application is not in the Composition — and its live database holds no `SocialAccount` and no
   `SocialToken` row. Everything above about its sign-out is read, not run.
