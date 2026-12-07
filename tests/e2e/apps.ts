@@ -10,9 +10,9 @@
  * fails the claim that reads it, which `claim` in `composition.ts` names.
  */
 
-import type { Locator, Page } from "playwright";
+import type { Frame, Locator, Page } from "playwright";
 import { configured } from "../broker.ts";
-import { navigating, setting } from "./composition.ts";
+import { BROKER_HOST, navigating, setting } from "./composition.ts";
 
 /** An account an application held before the Broker, from its own seed
  *  command: an invented person on a `.invalid` address. */
@@ -43,7 +43,9 @@ export interface BrokeredApp {
    *  password at the application's own form (ADR-0007). */
   existingAccount: ExistingAccount;
   /** Uses the application the way it allows without an account, and returns
-   *  once the page shows what an anonymous visitor came for (ADR-0006). */
+   *  once the page has answered the anonymous visitor (ADR-0006). The answer
+   *  may be that there is nothing left to do: a used composition runs out
+   *  (ADR-0020). */
   useAnonymously(page: Page): Promise<void>;
   /** Back from the Broker: finishes whatever the application asks of a
    *  Person on arrival that is not a sign-in, and returns once they are in. */
@@ -51,6 +53,9 @@ export interface BrokeredApp {
   /** The Person Identifier, read where the application shows it to the
    *  Person it belongs to. */
   personIdentifier(page: Page): Promise<string>;
+  /** Does what a signed-in Person does to sign out, up to and including the
+   *  last press. `signOutAt` waits for what follows. */
+  pressSignOut(page: Page): Promise<void>;
 }
 
 /** LostAtNight: Django and django-allauth, rendered on the server. */
@@ -77,9 +82,19 @@ export const LOSTATNIGHT: BrokeredApp = {
   },
 
   async useAnonymously(page) {
-    // A photo to georeference, offered to whoever opens the task page.
+    // The task page asks for a photo to georeference once it loads. While one
+    // is left, it opens the photo's details. When none is, it says so. A used
+    // composition runs out (ADR-0020), so either answer counts. The notice
+    // that the visitor takes part anonymously is in the details whether or
+    // not they open: the server renders it only for a visitor without an
+    // account.
+    const anonymousNotice = page.getByText("You're participating anonymously");
     await page.goto(`${this.base}/gettask`);
-    await page.getByText("You're participating anonymously").waitFor();
+    await anonymousNotice
+      .or(page.getByText("No more tasks available right now"))
+      .filter({ visible: true })
+      .waitFor();
+    await anonymousNotice.waitFor({ state: "attached" });
   },
 
   async arrive(page) {
@@ -91,6 +106,15 @@ export const LOSTATNIGHT: BrokeredApp = {
   async personIdentifier(page) {
     await page.goto(`${this.base}${this.profilePath}`);
     return (await page.locator(".ibercivis-account-id").innerText()).trim();
+  },
+
+  async pressSignOut(page) {
+    // The profile offers "Log out", which leads to a page that asks once more.
+    await page.goto(`${this.base}${this.profilePath}`);
+    await navigating(page, () =>
+      page.getByRole("link", { name: "Log out" }).click(),
+    );
+    await page.getByRole("button", { name: "Sign out" }).click();
   },
 };
 
@@ -166,6 +190,21 @@ export const GEONITY: BrokeredApp = {
     await page.goto(`${this.base}${this.profilePath}`);
     return (await page.getByLabel("Ibercivis account").innerText()).trim();
   },
+
+  async pressSignOut(page) {
+    // "Logout" is in the menu behind the Person's initials. Initials are the
+    // button's only name, and they are whatever the account holds, so it is
+    // found by its place: the header's second menu, after the language one.
+    // It renders only once the app knows the Person is signed in, so the
+    // click waits for it rather than opening the language menu meanwhile.
+    await page.goto(`${this.base}/`);
+    await page
+      .getByRole("banner")
+      .locator("button[aria-haspopup=menu]")
+      .nth(1)
+      .click();
+    await page.getByRole("menuitem", { name: "Logout" }).click();
+  },
 };
 
 /**
@@ -185,9 +224,63 @@ export async function sendToTheBroker(
   await navigating(page, () => app.ibercivisOffer(page).click());
 }
 
+/**
+ * Signs a signed-in Person out of an application, and returns once the
+ * browser has been through the Broker and is back on the application's host.
+ *
+ * Fails when the browser never reaches the Broker, which is a sign-out that
+ * leaves the Broker session standing, and when it stays there, which is the
+ * Broker asking the Person to confirm (ADR-0025 sends `id_token_hint` so that
+ * it does not). A redirect the browser follows without showing it still
+ * counts as reaching the Broker: the request is what is watched.
+ */
+export async function signOutAt(page: Page, app: BrokeredApp): Promise<void> {
+  const appHost = new URL(app.base).host;
+  const isMain = (frame: Frame) => frame === page.mainFrame();
+  let reachedTheBroker = false;
+  const toTheBroker = page.waitForRequest((request) => {
+    reachedTheBroker ||=
+      request.isNavigationRequest() &&
+      isMain(request.frame()) &&
+      new URL(request.url()).host === BROKER_HOST;
+    return reachedTheBroker;
+  });
+  const back = page.waitForEvent("framenavigated", {
+    predicate: (frame) =>
+      reachedTheBroker &&
+      isMain(frame) &&
+      new URL(frame.url()).host === appHost,
+  });
+  // Observed now, so a failure to reach the Broker below does not leave this
+  // wait to reject with nobody listening. Awaiting it later still throws.
+  back.catch(() => undefined);
+
+  await app.pressSignOut(page);
+
+  try {
+    await toTheBroker;
+  } catch (cause) {
+    throw new Error(
+      `Signing out at ${app.name} never sent the browser to the Broker; it ` +
+        `is at ${page.url()}.`,
+      { cause },
+    );
+  }
+  try {
+    await back;
+  } catch (cause) {
+    throw new Error(
+      `Signing out at ${app.name} reached the Broker and did not come back: ` +
+        `the browser is at ${page.url()}.`,
+      { cause },
+    );
+  }
+}
+
 /** Where story 14 is walked: a sign-in at the first, an arrival at the
- *  second. Two are enough for the claim, and every application added later
- *  holds it the same way. */
+ *  second. Story 17 walks the same two, a sign-out at one and a sign-in asked
+ *  for at both. Two are enough for either claim, and every application added
+ *  later holds them the same way. */
 export const SINGLE_SIGN_ON: readonly [BrokeredApp, BrokeredApp] = [
   LOSTATNIGHT,
   GEONITY,
