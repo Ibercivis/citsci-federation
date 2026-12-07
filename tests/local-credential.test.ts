@@ -23,7 +23,7 @@ import {
   verifyIdToken,
 } from "./brokered-app.ts";
 import { ISSUER, PERSON_IDENTIFIER } from "./broker.ts";
-import { linkMailedTo, mailsTo } from "./mailbox.ts";
+import { linkMailedTo, mailsSince, mailsTo } from "./mailbox.ts";
 import {
   A_PASSWORD,
   type Registering,
@@ -31,6 +31,7 @@ import {
   freshAddress,
   offeredOnSignIn,
   openConfirmation,
+  pageOf,
   register as registerAt,
   registrationForm,
 } from "./registering.ts";
@@ -252,19 +253,26 @@ async function personWithALocalCredential(password = A_PASSWORD) {
 
 /**
  * Asks the Broker to recover the password for an address, from the link its
- * sign-in page offers, follows the link that is mailed, and chooses a new
- * password where that link leads.
+ * sign-in page offers, and hands back the browser that asked.
  */
-async function recover(address: string, password: string): Promise<void> {
+async function askForRecovery(address: string): Promise<Browser> {
   const { browser, form: ask } = await offeredOnSignIn(
     CONFIDENTIAL_CLIENT,
     /forgot/i,
     "username",
     "recovery",
   );
-
-  const mailsAlreadyThere = await mailsTo(address);
   await browser.postForm(ask.action, { ...ask.fields, username: address });
+  return browser;
+}
+
+/**
+ * Asks the Broker to recover the password for an address, follows the link
+ * that is mailed, and chooses a new password where that link leads.
+ */
+async function recover(address: string, password: string): Promise<void> {
+  const mailsAlreadyThere = await mailsTo(address);
+  const browser = await askForRecovery(address);
   await choosePassword(
     browser,
     await confirmationForm(browser, address, mailsAlreadyThere),
@@ -285,6 +293,42 @@ describe("recovering a forgotten password", () => {
     const withOld = await attempt(CONFIDENTIAL_CLIENT, signingIn(address));
     expect(withNew.claims.sub).toBe(sub);
     expect(withOld.outcome).toBe("refused-in-the-browser");
+  });
+
+  // ADR-0005.
+  it("at an address nobody confirmed, verifies the address before it asks for a password", async () => {
+    const address = freshAddress();
+    await register(address);
+    // Waits for the registration's mail, which nobody answers, so that the
+    // mark below holds it.
+    await linkMailedTo(address);
+    const mailsBeforeRecovery = await mailsTo(address);
+
+    const browser = await askForRecovery(address);
+    const recoveryLink = await linkMailedTo(address, mailsBeforeRecovery);
+    const mailsBeforeFollowingIt = await mailsTo(address);
+    const reached = await pageOf(
+      browser,
+      await browser.get(recoveryLink),
+      CONFIDENTIAL_CLIENT,
+    );
+
+    // Keycloak's page saying a verification mail is on its way: no form.
+    expect(formsOn(reached)).toEqual([]);
+    const form = await confirmationForm(
+      browser,
+      address,
+      mailsBeforeFollowingIt,
+    );
+    expect(await mailsSince(address, mailsBeforeRecovery)).toHaveLength(2);
+
+    await choosePassword(browser, form, "a password, chosen after verifying");
+    const { claims } = await authenticate(
+      CONFIDENTIAL_CLIENT,
+      signingIn(address, "a password, chosen after verifying"),
+    );
+    expect(claims.sub).toMatch(PERSON_IDENTIFIER);
+    expect(claims).toMatchObject({ email: address, email_verified: true });
   });
 });
 

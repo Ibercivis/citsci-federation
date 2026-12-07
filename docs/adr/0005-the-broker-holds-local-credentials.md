@@ -53,3 +53,20 @@ What this rules out is a username column fed from elsewhere — a GitHub handle,
 a name typed at sign-up. Keycloak matches an arrival on the username as well as the address, so such
 a column would be a second join key with no mail behind it, and ADR-0004 joins on a Verified Email
 alone.
+
+## Recovery at an address nobody confirmed
+
+**At an address nobody confirmed, recovery asks for the confirmation first and the password
+after.** A registration nobody confirmed still holds its address, so a Person can ask to recover a
+password they never set. The recovery link does not confirm the address. Keycloak puts the
+registration's own email verification first and mails the address again, and only that mail's link
+leads to the password form. The Person gets three mails: registration, recovery, verification.
+
+Confirming the address on the recovery link was rejected. That link proves the same mailbox, but
+confirming on it needs a step of our own in Keycloak's recovery flow, carried across every upgrade,
+to save one mail. Either order sets no password at an address nobody confirmed, and ADR-0004 relies
+on that. Until the verification link is followed, the address is still unconfirmed, and an Identity
+whose own source affirms it takes it off that registration (ADR-0004, `issue #148`).
+
+Revisit this if the extra mail becomes a real support cost, or if Keycloak starts confirming the
+address on a recovery link itself.
