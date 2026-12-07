@@ -95,9 +95,8 @@ observations.
 API on <http://localhost:8000/>, inbox on <http://localhost:8027/>.
 
 This application sends mail from two places — inline from a view, and from the `rq` worker — and
-that is what retires the console backend here: its output splits across two containers' logs. An
-earlier version of its `LOCAL-DEV.md` told the reader to follow only the API's, so half the
-messages were unreachable by the instructions given.
+that is what retires the console backend here: its output splits across two containers' logs, and
+following only the API's misses half the messages.
 
 Two things to know before starting the front ends: the API sends **no CORS headers**, so both must
 go through their dev server's proxy; and the **admin panel** defaults to production when its `.env`
@@ -162,12 +161,11 @@ Four things this one taught that the first two did not:
   cell preserves the shape of each volunteer's drive, so tracks, their distances and their speeds
   are all real rather than arranged.
 
-Before starting the app, two things: its dev server **defaulted to production** —
-`"proxy": "https://api.open-red.es"` in `package.json`, now a configurable `setupProxy.js` that
-defaults to the local API and warns on a non-local target — and `npm install` produces a tree that
-does not compile, so **use `npm ci`**. The lock file gained one package with the integration
-(`issue #30`), written with `--package-lock-only` so no other version moved; it is still not a file
-to regenerate. Maps need a Mapbox
+Before starting the app: `npm install` produces a tree that does not compile, so **use `npm ci`**.
+The lock file gained one package with the integration (`issue #30`), written with
+`--package-lock-only` so no other version moved; it is not a file to regenerate. The dev server
+proxies to the API `setupProxy.js` names, which defaults to the local one and warns on a non-local
+target; `master` keeps `package.json`'s proxy to production. Maps need a Mapbox
 token; everything else works without one. The Flutter client was not exercised: it talks to the
 devices over BLE and needs hardware.
 
@@ -228,14 +226,12 @@ Four things this one taught that the first three did not:
   divergence. Both CI and the image run that script before installing.
 - **A container cannot resolve the Broker's name when the Broker is another
   compose project.** The name answers with the loopback, which inside a
-  container is the container: glibc does so for `*.localhost`, which the
-  Broker was under then, and public DNS does for `broker.localtest.me`, where
-  it is now. `extra_hosts: ["broker.localtest.me:host-gateway"]` on the
-  application's services fixes it, and this is the first environment that
-  needed it: the other three reach the Broker over the composition's own
-  network. Since `issue #239` the Broker is also HTTPS, so such a container
-  needs the proxy's `proxy/data/ca/bundle.crt` as well, the way
-  `compose.apps.yaml` gives it to the other three.
+  container is the container: public DNS answers so for
+  `broker.localtest.me`. `extra_hosts: ["broker.localtest.me:host-gateway"]`
+  on the application's services fixes it; the three applications in the
+  composition reach the Broker over its own network instead. The Broker is
+  HTTPS, so such a container needs the proxy's `proxy/data/ca/bundle.crt` as
+  well, the way `compose.apps.yaml` gives it to those three.
 - **The bibliography is the personal-data question here, not the observations.**
   The domain data is published literature, so the usual seam does not apply as
   cleanly: the records are public, but the author and affiliation lines name
