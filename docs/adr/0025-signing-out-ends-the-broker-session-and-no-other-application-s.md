@@ -60,11 +60,15 @@ DRF token per Person the web app holds, and the web sign-out already deleted tha
 story 17. So a web sign-out at OpenRed signs the phone out. A token per sign-in, as issue #388 built
 at Geonity, is what would change it.
 
-With one token per Person, OpenRed keeps one ID token per Person, the latest Ibercivis sign-in's
-(issue #359). A sign-out in another browser, including one signed in with a password or Google, hands
-the Broker that ID token. If that browser has its own Broker session, the Broker asks before ending
-both. If not, it ends the other browser's session without asking. Both end more sessions than the
-Person asked to, never fewer.
+With one token per Person, OpenRed and CitSciSort each keep one ID token per Person, the latest
+Ibercivis sign-in's (issue #359, issue #360). A sign-out in another browser, including one signed in
+with a password or Google, hands the Broker that ID token. If that browser has its own Broker
+session, the Broker asks before ending both. If not, it ends the other browser's session without
+asking. Both end more sessions than the Person asked to, never fewer.
+
+This is accepted. The sign-out has already deleted the token the other browser held, so that browser
+is signed out of the application either way. An ID token per sign-in needs a token per sign-in
+first.
 
 ## Half 1, the same at every application
 
