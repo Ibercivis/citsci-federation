@@ -104,12 +104,12 @@ go through their dev server's proxy; and the **admin panel** defaults to product
 is missing, so write that file before starting it. Maps need a Mapbox token; everything else works
 without one.
 
-The **Flutter client** now has an Ibercivis sign-in too (`issue #244`), and `LOCAL-DEV.md` in
-`Ibercivis/Geonity` says which `--dart-define`s turn it on and how a simulator or an emulator
-reaches the Broker at the issuer the API expects. It is **unexercised**, and that is what to expect
-of it until somebody with a Flutter SDK says otherwise: the Dart code has never been built, and no
-emulator has been got to resolve a `.localhost` name. The Broker's half of that path and the API's
-both have tests.
+The **Flutter client** has an Ibercivis sign-in too (`issue #244`), and `LOCAL-DEV.md` in
+`Ibercivis/Geonity` says which `--dart-define`s turn it on, how a device reaches the Broker at the
+issuer the API expects, and which of those paths have been run. Read
+`docs/notes/2026-12-02-a-flutter-lock-names-its-sdk.md` before installing a Flutter SDK for it:
+**one release line builds it**, and any other either fails or rewrites the application's
+`pubspec.lock`.
 
 **A default that names a production host is not evidence that it reaches production.** From outside
 a dead port and a filtered one look the same, and telling them apart took access to the machine. The
