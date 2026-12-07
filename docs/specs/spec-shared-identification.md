@@ -304,7 +304,7 @@ hand, and it stays the part on which the project's claim to reduce exposure rest
 ## Out of Scope
 
 - **Inviting anybody outside the team to the demo.** ADR-0023 names it as a reason to revisit that record.
-- **Migration of existing users.** Existing accounts keep their current per-application sign-in. What happens to them is decided once, for every application, before production (ADR-0024); how that answer is carried out is `issue #351`.
+- **Migration of existing users.** What happens to existing accounts is decided once, for every application, before production (ADR-0024); how that answer is carried out is `issue #351`.
 - **A merge flow for two Persons.** Two different Verified Emails stay two Persons (ADR-0004).
 - **Deployment to OVH**, containerising the existing applications **in production**, and any backup work. The containers written for the composition run the applications there and nothing else, and they live on the `federation` branch (ADR-0009). The existing policies are inherited and will be followed when that work arrives; none of it is designed or declared here.
 - **ORCID as an Identity Source at launch.** Deferred on a finding, not on credentials — see Further Notes.
