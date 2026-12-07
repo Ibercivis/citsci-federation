@@ -126,7 +126,7 @@ time in production (ADR-0001).
 that is not the same as declaring that application's infrastructure: its own
 development environment, its Dockerfile and its production deployment all stay
 in its own repository. ADR-0009 says what that distinction costs. What this
-repository holds about an application is still only how the Composition runs it, and the client
+repository holds about an application is only how the Composition runs it, and the client
 the Broker knows it by.
 
 The Keycloak version is **pinned** and does not move on its own. A security

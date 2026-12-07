@@ -148,7 +148,7 @@ discarded.
 - The Broker is **Keycloak**, at a **pinned version**, run behind a **reverse proxy in every environment, including local**. The reason for the proxy is parity of form: cookie, TLS, redirect-URI and CORS failures that depend on deployment shape otherwise appear for the first time in production. The reason for pinning is ADR-0004: a security property of the design rests on how Keycloak treats a verified email, so the version is not allowed to move on its own.
 - The `issuer` differs per environment and is **read from configuration**. It is never persisted in any database and never reconstructed by concatenating parts (ADR-0001). `/realms/<name>` stays in the path; stripping it fights Keycloak's multi-realm design and, with ADR-0001 and ADR-0002 in place, protects nothing still at risk.
 - The Broker's own `compose` stack — Keycloak, the PostgreSQL it needs and an **SMTP endpoint** — is declared **in this repository**. Locally the SMTP endpoint is a mail catcher. Mail is not optional: ADR-0004 and ADR-0005 both depend on the Broker being able to confirm an address.
-- **This repository declares the Brokered Composition, not any application's production infrastructure.** Alongside the Broker's own services, it declares how the Brokered Apps in it are run **in the composition** — built from each application's `federation` branch (ADR-0009, ADR-0026). How those applications are deployed on their own machines is not declared here.
+- **This repository declares the Brokered Composition, not any application's production infrastructure.** Alongside the Broker's own services, it declares how the Brokered Apps in it are run **in the composition** — built from each application's `federation` branch (ADR-0009, ADR-0026).
 
 ### Identity
 
@@ -199,7 +199,7 @@ discarded.
 ### Integration with the Brokered Apps
 
 - Integration is **additive on the way in and subtractive in one place**: each Brokered App gains delegated sign-in, keeps its existing sign-in for accounts that already exist with no sunset date, and **closes its own registration path** (ADR-0007).
-- What an integration asks of a Brokered App's repository is **the authentication hook, the registration link and a container recipe**, each asked for rather than assumed. The recipe runs the application in the composition or, outside it, in its local environment (ADR-0026). All of it lands on the `federation` branch: `main` is never touched, and the way those applications are deployed today does not change (ADR-0009).
+- What an integration asks of a Brokered App's repository is **the authentication hook, the registration link and a container recipe**, each asked for rather than assumed. The recipe runs the application in the composition or, outside it, in its local environment and on staging (ADR-0026). All of it lands on the `federation` branch: `main` is never touched, and the way those applications are deployed today does not change (ADR-0009).
 - **The closure reaches the web front end, not the API endpoint.** Where a Flutter client shares an application's API, the registration endpoint stays alive while that client depends on it. Exposure therefore falls on the web and not on mobile, and ADR-0007 states that limit rather than implying otherwise.
 
 ### Deployment
@@ -214,8 +214,7 @@ discarded.
 
 ### Reuse from the earlier effort
 
-- The `compose` stack and the seam 1 harness were ported from the earlier `federation-proxy` repository, since deleted. Nothing else of the earlier repositories is an input here.
-- The earlier effort's **ADRs are not inherited**. Its three prohibitions — no protocol mappers, no provider-side user attributes, no Admin API — are **deliberately overturned** by ADR-0002, because minting the Person Identifier requires a mapper and provider-side storage. Its harness asserted that linking by email does not happen; that assertion is inverted here (ADR-0004).
+- The earlier effort's **ADRs are not inherited**. Its three prohibitions — no protocol mappers, no provider-side user attributes, no Admin API — are **deliberately overturned** by ADR-0002, because minting the Person Identifier requires a mapper and provider-side storage.
 
 ### Reserved for the future, and built now only to this extent
 
@@ -252,7 +251,7 @@ What is asserted at this seam:
 
 ### Seam 2 — declared versus running, deliberately minimal
 
-Its only job is to catch drift: that the stack being exercised is the stack this repository declares, with no silent local override; that the Keycloak version running is the pinned one; that the password policy running is the declared one; and that no credential worth protecting is committed — including the Google and GitHub client secrets. This is the only thing seam 1 cannot see. **Prior art**: `stack.test.ts`.
+Its only job is to catch drift: that the stack being exercised is the stack this repository declares, with no silent local override; that the Keycloak version running is the pinned one; that the password policy running is the declared one; and that no credential worth protecting is committed — including the Google and GitHub client secrets. This is the only thing seam 1 cannot see. It lives in `tests/stack.test.ts` and `tests/declaration.test.ts`.
 
 ### Seam 3 — single sign-on in a browser, across two applications
 
@@ -306,7 +305,7 @@ hand, and it stays the part on which the project's claim to reduce exposure rest
 - **A custom Broker theme** beyond the foundation's name and logo.
 - **The central Profile service.** Out of scope and deliberately not foreclosed — which is why tokens must not become the transport for Profile data.
 - **An Organization entity.**
-- **Mobile clients**, as a committed deliverable. Geonity's Flutter client is the reference integration, at the cost of one redirect URI on the application's existing client (ADR-0022); another mobile client follows it rather than being promised here.
+- **Mobile clients**, as a committed deliverable. Geonity's Flutter client is the reference integration, at the cost of one redirect URI on the application's existing client (ADR-0022).
 - **Claiming an anonymous contribution** for a Person afterwards. That anonymous use produces no Person is now decided (ADR-0006); whether a past anonymous contribution can ever be attributed is recorded as undecided, and making it possible would be work in the application, not in the Broker.
 - **Roles, entitlements or group membership issued by the Broker.**
 - **Outbound federation** — other organisations consuming identities we issue — and any test of it.
@@ -360,14 +359,14 @@ authenticator behind it. This is explicitly research, not a decision already tak
 
 - OpenID Federation 1.0 is a **Final specification (17 February 2026)**; 1.1 followed in May 2026. The specification is settled; the implementation ecosystem is not.
 - **Keycloak upstream chose a different direction.** It has no OpenID Federation code and no extension point for it; the only open-source-provider-side work lives in a fork. This is why the federation layer is planned as a separable component.
-- The guideline for community user identifiers is **AARC-G026**, not AARC-G056. The earlier effort's ADR cited the wrong document, which is why it could not be found.
+- The guideline for community user identifiers is **AARC-G026**, not AARC-G056. The earlier effort's ADR cited the wrong one.
 - **Authenix**, from the Cos4Cloud project, is the only running cross-platform citizen-science single sign-on: an OIDC provider fronting social sources and eduGAIN, and closed source. It is the precedent, and the shape being reinvented here with open source.
 - `Ibercivis/EU-CS_platform` already ships `django-oidc-provider` without exposing it. Auditing it is deferred, but a latent identity provider in the organisation's own code is worth knowing about.
 
 **The Veridas consultation is frozen.** `docs/notes/veridas-technical-questions.md` was written before this
 scope and contradicts it in three places in its reserve section. It carries a header saying so and is not
 to be updated: it will be revised by hand when they reply. None of the five questions sent depends
-on anything decided here, but question P5 asks them to read this specification.
+on anything decided here. Question P5 asks them to read this specification.
 
 **Timing.** The first phase closes at the end of January with a team of two. The optional and deferred items
 above are the first things to cut, in this order: the EOSC sandbox enrolment, the outbound-direction

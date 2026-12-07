@@ -20,8 +20,8 @@ repository. `federation` is our main branch in that repository, and it is treate
 - The composition deploys from `federation`. The application's own deployment keeps following
   `main`, and the one exception below is the only thing we ever put there.
 - The application's **container recipe** lives here too — a Dockerfile and the environment it
-  needs, for the Brokered Composition (ADR-0009) or, for an application outside it, for its local
-  environment and staging (ADR-0026). `main` never sees it.
+  needs. The Brokered Composition runs it (ADR-0009); outside the composition, the application's local
+  environment and staging do (ADR-0026). `main` never sees it.
 - The repository's default branch stays as it is. We don't change it, and we don't ask for it.
 
 If `federation` already exists in a repository, use it rather than recreating it. Refreshing it from
@@ -273,9 +273,7 @@ moves `HEAD` out from under anyone who is on `federation`.
 - The application's CI workflow, where it has one, names `federation` in both branch filters. See
   **CI runs on `federation` only if somebody puts it there**.
 - `git log --oneline origin/main..<topic>` shows only our work, so the branch is still a
-  descendant of `main` and nothing unrelated rode in. This now holds in every repository, OpenRed
-  included: before 12 November 2026 the base of that range there was
-  `origin/feature/weather-cache-and-stats`.
+  descendant of `main` and nothing unrelated rode in.
 
 ## Why
 
