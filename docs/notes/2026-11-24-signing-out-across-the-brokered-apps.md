@@ -12,7 +12,10 @@ running `citscisort-local-api` container. The `LogoutTokenMapper` route built an
 7 December 2026: `refactored_platform` at `5481bea` on `federation`, with Django 5.2.16,
 `social-auth-core` 4.5.4 and `social-auth-app-django` 5.6.0 as installed in the running local `web`
 container. Its half 1 run the same day in Chromium, `refactored_platform` at `76d9491` on
-`federation`, against the Broker of the running composition. -->
+`federation`, against the Broker of the running composition. CitSciSort's half 1 run the same day
+in Chromium, `citscisort` at `cbfdbb0` on `federation`, against that Broker, its local environment
+pointed at the Broker's HTTPS address as `Ibercivis/citscisort` branch
+`local-sign-in-service-over-https` describes. -->
 
 # What signing out costs, application by application
 
@@ -343,14 +346,21 @@ its API and 273 in its web app on theirs.
   its token model being the same one. Two files and a migration, 80–120 lines.
 - **OpenRed web app** — follow that URL after the logout it already POSTs. Under Geonity's 20 lines,
   because the call is there.
-- **CitSciSort, half 1** — OpenRed's shape: keep the JWT `complete_login` already holds, and an
-  endpoint answering with the end-session URL, in a view that already overrides `post`
-  (`ibercivis_account.py:281`). One file, 40–60 lines, plus somewhere to keep the token.
+- **CitSciSort, half 1** — built (`Ibercivis/citscisort` PR #3): the JWT `complete_login` already holds,
+  kept in an `IbercivisIdToken` row that hangs off the API token and is deleted with it, and a
+  `LogoutView` subclass that adds the end-session URL to its answer. It fetches the discovery
+  document again with a 5-second limit, because allauth's own fetch has none. Run against the
+  Broker: the sign-out answers 200 with the URL, the Broker answers 302 straight to
+  `http://localhost:3020` with no confirmation page, the API token and its ID token are gone, and
+  the next press of the Ibercivis button gets the Broker's password form. A password account's
+  sign-out deletes its token and lands on `/login`, as before.
 - **CitSciSort, half 2** — citsci-api's shape: a back-channel view and a `sid → token` record. Two
   files and a migration, 80–120 lines, and the cheapest verification of the four, for the reason
   below.
-- **CitSciSort web app** — await the sign-out it already fires, then follow the URL. Geonity's 20
-  lines rather than OpenRed's fewer, and the await is the whole difference.
+- **CitSciSort web app** — built: `authService.logout` awaits the sign-out, clears `localStorage`,
+  then follows the URL and leaves its promise pending. The sidebar's sign-out calls it without
+  awaiting and navigates to `/login`, and the redirect still wins, because it is assigned after the
+  answer arrives.
 - **Observatorio, half 1** — built: a `request_access_token` override and a method on the backend
   subclass, one pipeline step, a reader that follows the address only for a session this backend
   signed in, and a `post` on `LogoutView`. The reader closes a hole the other applications do not
@@ -475,6 +485,3 @@ application ships it before its own sign-out ends the Broker session.**
   deployment, which is what the question was for.
 - **`openred-flutter` was not read.** It has only a `main` branch, so no Ibercivis sign-in reaches
   it; that deleting the token signs it out follows from the token model, not from its code.
-- **No sign-in through the Broker has been run at CitSciSort.** Its local environment is standalone —
-  the application is not in the Composition — and its live database holds no `SocialAccount` and no
-  `SocialToken` row. Everything above about its sign-out is read, not run.

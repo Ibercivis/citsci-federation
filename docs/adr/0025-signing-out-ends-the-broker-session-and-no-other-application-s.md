@@ -36,9 +36,9 @@ a sign-out reaching all of them is what they expect.
 ## What half 1 alone leaves open
 
 An application the Person already entered stays signed in until its own credential ends. That is
-14 days at LostAtNight, and never at Geonity, OpenRed and CitSciSort, whose API tokens have no
-expiry. On a shared computer, the next person to open one of those applications is signed in as the
-last one.
+10 hours from sign-in at LostAtNight, CitSciSort and the Observatorio (issue #370), and never at
+Geonity and OpenRed, whose API tokens have no expiry (issue #394). On a shared computer, the next
+person to open one of those two is signed in as the last one.
 
 The application's own credential lifetime is the only bound on that.
 `docs/agents/brokered-app-integration.md` holds the rule, under "The application's own sign-in
@@ -60,11 +60,15 @@ DRF token per Person the web app holds, and the web sign-out already deleted tha
 story 17. So a web sign-out at OpenRed signs the phone out. A token per sign-in, as issue #388 built
 at Geonity, is what would change it.
 
-With one token per Person, OpenRed keeps one ID token per Person, the latest Ibercivis sign-in's
-(issue #359). A sign-out in another browser, including one signed in with a password or Google, hands
-the Broker that ID token. If that browser has its own Broker session, the Broker asks before ending
-both. If not, it ends the other browser's session without asking. Both end more sessions than the
-Person asked to, never fewer.
+With one token per Person, OpenRed and CitSciSort each keep one ID token per Person, the latest
+Ibercivis sign-in's (issue #359, issue #360). A sign-out in another browser, including one signed in
+with a password or Google, hands the Broker that ID token. If that browser has its own Broker
+session, the Broker asks before ending both. If not, it ends the other browser's session without
+asking. Both end more sessions than the Person asked to, never fewer.
+
+This is accepted. The sign-out has already deleted the token the other browser held, so that browser
+is signed out of the application either way. An ID token per sign-in needs a token per sign-in
+first.
 
 ## Half 1, the same at every application
 
