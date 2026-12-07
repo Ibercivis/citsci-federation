@@ -12,7 +12,15 @@
  *  whose source says their own address is unverified. */
 export type Verified = "x" | "y";
 export type Unverified = "u" | "w";
-export type Address = Verified | Unverified;
+/** The two addresses one relocating Identity can arrive with: the same
+ *  Identity at a source, whichever it names, as when a Person changes the
+ *  address on their account upstream. */
+export type Relocated = "r1" | "r2";
+export type Address = Verified | Unverified | Relocated;
+/** Fresh Identities that type an address on the review page, through a
+ *  source the Broker trusts: `t`'s source affirms an address that will not
+ *  validate, `s`'s sends none. Neither has an address a history names. */
+export type Typist = "t" | "s";
 
 /** `A` and `B` are sources the Broker trusts on addresses; `none` is one it
  *  does not. */
@@ -30,6 +38,12 @@ export type Step =
       through: Source;
       gives: Verified;
     }
+  /** Identity `who` arrives and types `types` over what its source sent, on
+   *  the review page, and gives it again if the Broker asks for an address. */
+  | { kind: "arrive-typing"; who: Typist; types: Verified }
+  /** The relocating Identity arrives through `through`, its source giving
+   *  `as` this time. */
+  | { kind: "arrive-as"; through: Source; as: Relocated }
   /** A Local Credential registration at `at`, which nobody confirms yet. */
   | { kind: "register"; at: Verified }
   /** The mail step `step` caused is answered, in that step's browser. */
@@ -92,6 +106,8 @@ export const STATES = [
   "recovery minted a credential",
   "recovery asked for a second mail",
   "re-arrival read nothing new",
+  "re-arrival ignored a changed address",
+  "typed address affirmed by nobody",
 ] as const;
 
 export type State = (typeof STATES)[number];
@@ -116,6 +132,9 @@ type Pending =
 export function expectedOf(history: History): Expected {
   const persons: Person[] = [];
   const links = new Map<string, Person>();
+  /** The address each Identity arrived with first, kept only to name the
+   *  state a changed one reaches: the join never reads it again. */
+  const firstClaims = new Map<string, Address>();
   const pending = new Map<number, Pending>();
   const states = new Set<State>();
   const steps: ExpectedStep[] = [];
@@ -180,10 +199,13 @@ export function expectedOf(history: History): Expected {
     const linked = links.get(identity);
     if (linked) {
       states.add("re-arrival read nothing new");
+      if (firstClaims.get(identity) !== own)
+        states.add("re-arrival ignored a changed address");
       return linked.address
         ? signedIn(linked, LAWS.once)
         : askForAddress(linked, gives, index, LAWS.once);
     }
+    firstClaims.set(identity, own);
     const holder = holderOf(own);
     if (affirmed) {
       if (holder?.affirmed) {
@@ -279,6 +301,26 @@ export function expectedOf(history: History): Expected {
             step.who,
             false,
             step.gives,
+            index,
+          ),
+        );
+        break;
+      case "arrive-typing": {
+        // A verdict is about the address its source sent, and an address
+        // changed on the review page is affirmed by nobody (ADR-0004), however
+        // much the source is trusted.
+        const linked = links.has(step.who);
+        steps.push(arrive(step.who, step.types, false, step.types, index));
+        if (!linked) states.add("typed address affirmed by nobody");
+        break;
+      }
+      case "arrive-as":
+        steps.push(
+          arrive(
+            `r@${step.through}`,
+            step.as,
+            step.through !== "none",
+            step.as,
             index,
           ),
         );

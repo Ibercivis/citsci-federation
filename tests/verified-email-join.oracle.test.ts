@@ -36,18 +36,22 @@ import { linkMailedTo, mailsSince, mailsTo } from "./mailbox.ts";
 import {
   AFFIRMING_SOURCE_A,
   AFFIRMING_SOURCE_B,
+  AFFIRMING_SOURCE_SENDING_NO_ADDRESS,
   SOURCE_AFFIRMING_NOTHING,
 } from "./mock-identity-source.ts";
 import {
   NEWCOMERS,
   aNewcomerUnder,
+  aRelocatingNewcomer,
 } from "../mock-identity-source/newcomers.ts";
 import {
   type Address,
   type Expected,
   type History,
+  type Relocated,
   type Source,
   type StepObservation,
+  type Typist,
   LAWS,
   STATES,
   expectedOf,
@@ -58,6 +62,10 @@ import {
 const arrive = (who: "x" | "y", through: Source) =>
   ({ kind: "arrive", who, through }) as const;
 const answer = (step: number) => ({ kind: "answer", step }) as const;
+const typing = (who: Typist, types: "x" | "y") =>
+  ({ kind: "arrive-typing", who, types }) as const;
+const relocating = (through: Source, as: Relocated) =>
+  ({ kind: "arrive-as", through, as }) as const;
 
 /** Every order of one address arriving through A, B and the source affirming
  *  nothing, with the mail that last arrival causes answered or not, and each
@@ -126,6 +134,63 @@ const HISTORIES: History[] = [
       arrive("y", "A"),
       arrive("x", "B"),
       arrive("y", "B"),
+    ],
+  },
+  // An address typed on the review page, over what a trusted source sent.
+  {
+    name: "typed over an unusable address, at an address a Person holds",
+    steps: [arrive("x", "A"), typing("t", "x"), answer(1), typing("t", "x")],
+  },
+  {
+    name: "typed where no address arrived, at an address a Person holds",
+    steps: [arrive("x", "A"), typing("s", "x"), answer(1), typing("s", "x")],
+  },
+  {
+    name: "typed at an address nobody holds, answered, then the source affirms it",
+    steps: [typing("s", "x"), answer(0), typing("s", "x"), arrive("x", "A")],
+  },
+  {
+    name: "typed at an address nobody holds, the source affirms it before the answer",
+    steps: [typing("t", "x"), arrive("x", "A"), answer(0), typing("t", "x")],
+  },
+  {
+    name: "typed at an unconfirmed registration's address, answered",
+    steps: [
+      { kind: "register", at: "x" },
+      typing("s", "x"),
+      answer(1),
+      typing("s", "x"),
+    ],
+  },
+  {
+    name: "typed at a registration's address, which the source then takes",
+    steps: [
+      { kind: "register", at: "x" },
+      typing("s", "x"),
+      arrive("x", "A"),
+      answer(1),
+    ],
+  },
+  // One Identity whose source gives another address on a later arrival.
+  {
+    name: "re-arrival with another Person's address",
+    steps: [
+      relocating("A", "r1"),
+      relocating("B", "r2"),
+      relocating("A", "r2"),
+      relocating("B", "r2"),
+      relocating("none", "r1"),
+      answer(4),
+      relocating("none", "r2"),
+    ],
+  },
+  {
+    name: "re-arrival with an address nobody holds",
+    steps: [
+      relocating("A", "r1"),
+      relocating("A", "r2"),
+      relocating("B", "r2"),
+      relocating("B", "r1"),
     ],
   },
   // A registration with a Local Credential at an address a source affirms.
@@ -240,11 +305,9 @@ async function drive(
   observe: (checkpoint: string, value: unknown) => void,
   sources: Record<Source, string> = SOURCES,
 ): Promise<void> {
-  const identities = new Map<
-    Address,
-    { username: string; password: string; address: string }
-  >();
-  const identity = (label: Address) => {
+  type Newcomer = { username: string; password: string; address: string };
+  const identities = new Map<Exclude<Address, Relocated>, Newcomer>();
+  const identity = (label: Exclude<Address, Relocated>) => {
     if (!identities.has(label)) {
       const shape =
         label === "x" || label === "y"
@@ -254,17 +317,37 @@ async function drive(
     }
     return identities.get(label)!;
   };
+  // A typist's own address is never sent, so it is no label of a history's:
+  // `t`'s will not validate and `s`'s source is asked for none.
+  const typists = new Map<Typist, Newcomer>();
+  const typist = (who: Typist) => {
+    if (!typists.has(who)) {
+      typists.set(
+        who,
+        aNewcomerUnder(
+          who === "t" ? NEWCOMERS.affirmedButNoAddress : NEWCOMERS.verified,
+        ),
+      );
+    }
+    return typists.get(who)!;
+  };
+  const relocated = aRelocatingNewcomer();
   for (const step of plan.steps) {
     if (step.kind === "arrive") identity(step.who);
     if (step.kind === "arrive-unverified") {
       identity(step.who);
       identity(step.gives);
     }
+    if (step.kind === "arrive-typing") identity(step.types);
     if (step.kind === "register" || step.kind === "recover") identity(step.at);
   }
-  const addresses = new Map(
+  const addresses = new Map<Address, string>(
     [...identities].map(([label, { address }]) => [label, address]),
   );
+  if (plan.steps.some((step) => step.kind === "arrive-as")) {
+    for (const label of ["r1", "r2"] as const)
+      addresses.set(label, relocated.address(label));
+  }
   const labelOf = (address: unknown): string =>
     [...addresses].find(([, each]) => each === address)?.[0] ?? `other`;
 
@@ -295,19 +378,45 @@ async function drive(
     browsers[index] = browser;
 
     let seen: Record<string, unknown>;
-    if (step.kind === "arrive" || step.kind === "arrive-unverified") {
-      const who = identity(step.who);
-      const gives =
-        step.kind === "arrive" ? who.address : identity(step.gives).address;
+    if (
+      step.kind === "arrive" ||
+      step.kind === "arrive-unverified" ||
+      step.kind === "arrive-typing" ||
+      step.kind === "arrive-as"
+    ) {
+      const as =
+        step.kind === "arrive"
+          ? {
+              through: sources[step.through],
+              ...identity(step.who),
+            }
+          : step.kind === "arrive-unverified"
+            ? {
+                through: sources[step.through],
+                ...identity(step.who),
+                address: identity(step.gives).address,
+              }
+            : step.kind === "arrive-typing"
+              ? {
+                  through:
+                    step.who === "t"
+                      ? sources.B
+                      : AFFIRMING_SOURCE_SENDING_NO_ADDRESS,
+                  username: typist(step.who).username,
+                  password: typist(step.who).password,
+                  typesOnReview: identity(step.types).address,
+                  address: identity(step.types).address,
+                }
+              : {
+                  through: sources[step.through],
+                  username: relocated.username(step.as),
+                  password: relocated.password,
+                  address: relocated.address(step.as),
+                };
       const result = await attempt(CONFIDENTIAL_CLIENT, {
         browser,
         pkce: createPkce("S256"),
-        as: {
-          through: sources[step.through],
-          username: who.username,
-          password: who.password,
-          address: gives,
-        },
+        as,
       });
       seen =
         result.outcome === "authenticated"
@@ -534,10 +643,11 @@ oracleProperty({
       "The address is read once, on first arrival, and a Person Identifier never changes.",
     authority: "ADR-0004; ADR-0002 (the identifier); ADR-0005 (recovery)",
     limits:
-      "Constructed histories over two verified and two unverified fresh Identities, three " +
-      "sources and one client. Not modelled: Keycloak's 30-second limit on a second " +
-      "confirmation mail to one Person (no history asks for one), the review page, GitHub, " +
-      "consent, refresh tokens. A held step's response is searched only for identifiers the " +
+      "Constructed histories over fresh Identities: two verified, two unverified, two that " +
+      "type an address on the review page and one whose source changes its address. Three " +
+      "sources, the one sending no address, and one client. Not modelled: Keycloak's " +
+      "30-second limit on a second confirmation mail to one Person (no history asks for " +
+      "one), a Person with no address relocating, GitHub, consent, refresh tokens. A held step's response is searched only for identifiers the " +
       "history has already seen.",
   },
   histories: { enumerated: HISTORIES, states: [...STATES] },
@@ -578,6 +688,27 @@ oracleProperty({
       law: LAWS.once,
       history: by("order none A B"),
       corrupt: rewrite(3, (seen) => ({ ...seen, person: "P9" })),
+    },
+    {
+      name: "a typed address let in on a trusted source's verdict",
+      law: LAWS.held,
+      history: by(
+        "typed over an unusable address, at an address a Person holds",
+      ),
+      corrupt: rewrite(1, (seen) => ({
+        outcome: "signed-in",
+        person: "P1",
+        email: "x",
+        verified: true,
+        revealed: [],
+        mailed: seen.mailed,
+      })),
+    },
+    {
+      name: "a re-arrival that took its changed address",
+      law: LAWS.once,
+      history: by("re-arrival with an address nobody holds"),
+      corrupt: rewrite(1, (seen) => ({ ...seen, email: "r2" })),
     },
     {
       name: "a registration that kept the address",
