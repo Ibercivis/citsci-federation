@@ -8,7 +8,10 @@ container. CitSciSort read and measured 1 December 2026: `citscisort` at `0e4a3e
 with Django 4.2.7, `django-allauth` 0.57.0, `dj-rest-auth` 5.0.2 and PyJWT 2.9.0 as installed in the
 running `citscisort-local-api` container. The `LogoutTokenMapper` route built and measured
 1 December 2026, at the Broker of the running composition, on the branch
-`issue-158-logout-token-mapper` (`PR #279`, closed unmerged). -->
+`issue-158-logout-token-mapper` (`PR #279`, closed unmerged). The Observatorio read and measured
+7 December 2026: `refactored_platform` at `5481bea` on `federation`, with Django 5.2.16,
+`social-auth-core` 4.5.4 and `social-auth-app-django` 5.6.0 as installed in the running local `web`
+container. -->
 
 # What signing out costs, application by application
 
@@ -23,6 +26,11 @@ more. CitSciSort pins 0.57.0, older again: no `allauth/idp/`, the same two URLs,
 `socialaccount/internal/` at all. `dj-rest-auth` 7.2.0's `LogoutView` deletes a DRF token and knows
 nothing of a provider; 5.0.2's does the same in the same lines. So every logout path is written by
 hand, per application, at all four pins.
+
+The Observatorio signs in through `social-auth-core` 4.5.4 rather than allauth, and that library
+offers no more. Its generic OpenID Connect backend has no logout at all, `social_django` routes
+`login/`, `complete/` and `disconnect/` and nothing else, and the only logout in the package is
+SAML's (`social_core/backends/saml.py:360`).
 
 ADR-0016's test does not discharge story 17, and the difference is worth stating: that rule weighs a
 **rule of ours** against the bespoke code it would force, and story 17 is a story the spec commits
@@ -176,6 +184,27 @@ request; and the browser half fetched and validated that same document itself wi
 (`src/services/ibercivisAccount.ts:48`). The URL is in both halves' hands already. What is missing is
 `id_token_hint` alone, so the two ways out are Geonity's two.
 
+**The Observatorio stores the ID token only through a step its pipeline leaves out on purpose.** The
+generic backend's `EXTRA_DATA` is `["id_token", "refresh_token", ("sub", "id")]`
+(`social_core/backends/open_id_connect.py:49`), so `load_extra_data` would write the raw compact JWT
+into `UserSocialAuth.extra_data`. The Ibercivis pipeline omits that step
+(`src/core_code/settings/spain.py`), because it would keep the refresh token in clear too, and the
+suite asserts `extra_data` stays `{}`. It would be the wrong place anyway: `extra_data` is one row
+per Person and provider, so it holds the latest sign-in's token, OpenRed's problem again.
+
+Where the token exists is `request_access_token` (`open_id_connect.py:248`): it verifies the token
+endpoint's `id_token` and keeps only the decoded claims, in `self.id_token`. The pipeline's
+`response` also carries an `id_token`, but `BaseOAuth2.do_auth` has merged the userinfo body over
+the token response by then (`social_core/backends/oauth.py:434-436`), so reading it there trusts a
+body nobody checked a signature on. Overriding `request_access_token` in the application's backend
+subclass keeps the verified string. A pipeline step puts it in the session, which is per sign-in and
+server-side.
+
+`end_session_endpoint` costs no setting and no request. `oidc_config()` is cached per class for a
+day (`social_core/utils.py:284`), and the sign-in has already fetched it in the process that
+completes the sign-in, for the token endpoint. So the whole sign-out address is built at sign-in, as
+LostAtNight builds it, and signing out asks the Broker nothing.
+
 ## Session teardown, application by application
 
 **LostAtNight ends real sessions.** Measured in the running container: `SESSION_ENGINE` is
@@ -273,6 +302,23 @@ work half 1 needs here and at no other application. The 401 path is the other tw
 interceptor clears `localStorage` and sends the browser to `/login`
 (`react-code/src/services/api.js:66-71`), so another tab finds out on its next request.
 
+**The Observatorio ends real sessions.** Measured in the running container: `SESSION_ENGINE` is
+`django.contrib.sessions.backends.db`, the default, unset in every settings module.
+`SESSION_COOKIE_AGE` is 36000, and `accounts.middleware.SessionLifetimeMiddleware` holds it from
+sign-in, not from the last save. Its sign-out is Django's `LogoutView` with a template
+(`src/accounts/views.py`), POST only, with no `next_page` and no `LOGOUT_REDIRECT_URL`. So it ends the
+Django session and renders `accounts/logged_out.html`, which refreshes to the home page after three
+seconds. The Spain theme posts a form to it. The Netherlands and EU themes link to it with a GET,
+which Django 5 answers 405, but that is not the Spanish deployment.
+
+This settles ADR-0025's condition: the Observatorio holds a credential per sign-in, so half 2 ends the
+one session whose `sid` matches. Unlike LostAtNight it has no ready index. allauth is not installed,
+so there is no `allauth.usersessions`, and `social_django` keeps no record of sessions. Half 2 needs
+a `sid → session_key` record of its own. The verification can reuse `find_valid_key`
+(`open_id_connect.py:176`) and `jwt.decode`, but not `validate_and_return_id_token` (`:204`): that
+calls `validate_claims` (`:154`), which refuses a token with no `nonce`, and a logout token must not
+carry one.
+
 ## The hand-written code
 
 Grounded in the files above, in the register these repositories are written in — gdalface spent 334
@@ -304,6 +350,15 @@ its API and 273 in its web app on theirs.
   below.
 - **CitSciSort web app** — await the sign-out it already fires, then follow the URL. Geonity's 20
   lines rather than OpenRed's fewer, and the await is the whole difference.
+- **Observatorio, half 1** — built: a `request_access_token` override and a method on the backend
+  subclass, one pipeline step, a reader that follows the address only for a session this backend
+  signed in, and a `post` on `LogoutView`. The reader closes a hole the other applications do not
+  have. An account disabled on the site that returns through the Broker passes the pipeline and is
+  then refused, so its address stays in an anonymous session, and a password sign-in in that browser
+  takes the session over with its contents.
+- **Observatorio, half 2** — a back-channel view, a `sid → session_key` model written at sign-in,
+  and the verification above. Two files and a migration, LostAtNight's size plus the index it got
+  for free.
 
 One cost is avoidable. `allauth.socialaccount.internal.jwtkit.verify_and_decode` already checks a
 JWT's signature against a `keys_url`, its issuer, its audience and its expiry — the four of
@@ -417,6 +472,8 @@ application ships it before its own sign-out ends the Broker session.**
   deployment, which is what the question was for.
 - **`openred-flutter` was not read.** It has only a `main` branch, so no Ibercivis sign-in reaches
   it; that deleting the token signs it out follows from the token model, not from its code.
+- **The Observatorio's sign-out has not been run against a Broker.** Everything above about it is
+  read, or asserted by its own suite against a provider answered in the test.
 - **No sign-in through the Broker has been run at CitSciSort.** Its local environment is standalone —
   the application is not in the Composition — and its live database holds no `SocialAccount` and no
   `SocialToken` row. Everything above about its sign-out is read, not run.

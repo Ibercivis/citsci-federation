@@ -96,9 +96,10 @@ The shape was measured and decided along with half 1. It holds until the conditi
   `PR #279` builds it, and was closed unmerged: it lands with half 2. No application needs to know
   the bare Keycloak id that `sub` holds without it.
 - **What an application ends follows from what it holds:**
-  - **A credential per sign-in** (LostAtNight, Geonity's `citsci-api`, and the Observatorio if its
+  - **A credential per sign-in** (LostAtNight, Geonity's `citsci-api`, and the Observatorio, whose
     sessions are Django's): the application ends the one whose `sid` matches, and no other.
-    LostAtNight indexes `sid` through `allauth.usersessions`, which allauth ships unused.
+    LostAtNight indexes `sid` through `allauth.usersessions`, which allauth ships unused. The
+    Observatorio has no allauth and keeps its own `sid → session_key` record.
   - **One API token per Person** (OpenRed, CitSciSort): the application deletes that Person's
     token, found by `sub`. This signs out every client holding the token, as the application's own
     sign-out already does. A narrower teardown needs a token per sign-in, and that is each

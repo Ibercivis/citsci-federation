@@ -89,9 +89,11 @@ marker, because it returns lines rather than the file.
 - **Signing out across the Brokered Apps**
   (`2026-11-24-signing-out-across-the-brokered-apps.md`) — `django-allauth` has neither half of
   logout as a relying party at any version the four applications pin, 65.15.0, OpenRed's 65.0.2 or
-  CitSciSort's 0.57.0, so every path is hand-written; the ID token is unstorable by any setting,
+  CitSciSort's 0.57.0, and the Observatorio's `social-auth-core` 4.5.4 has none either, so every
+  path is hand-written; the ID token is unstorable by any setting,
   because `SocialToken` has no field for one; and the logout token's `sub` is the bare Keycloak id,
-  so `sid` is what an application can match. `PersonIdentifierMapper` implementing
+  so `sid` is what an application can match, and the Observatorio has no index from `sid` to its
+  Django sessions, so its half 2 builds one. `PersonIdentifierMapper` implementing
   `LogoutTokenMapper` puts the Person Identifier there — measured on `PR #279`, which waits unmerged
   for half 2. ADR-0025 holds the decision it led to; the note keeps the file and line references.
   Open it before building either half of sign-out at an application, before
