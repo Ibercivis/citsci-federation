@@ -95,9 +95,8 @@ observations.
 API on <http://localhost:8000/>, inbox on <http://localhost:8027/>.
 
 This application sends mail from two places — inline from a view, and from the `rq` worker — and
-that is what retires the console backend here: its output splits across two containers' logs. An
-earlier version of its `LOCAL-DEV.md` told the reader to follow only the API's, so half the
-messages were unreachable by the instructions given.
+that is what retires the console backend here: its output splits across two containers' logs, and
+following only the API's misses half the messages.
 
 Two things to know before starting the front ends: the API sends **no CORS headers**, so both must
 go through their dev server's proxy; and the **admin panel** defaults to production when its `.env`

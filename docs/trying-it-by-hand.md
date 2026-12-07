@@ -194,7 +194,7 @@ there.
 OpenRed, from http://openred.localhost:8080/login (`issue #30`), is Geonity's shape again: the same
 callback page, the same refusal of an address it already holds, the same registration endpoint left
 open for a mobile client. **My Profile** names the identifier, `/register` leads to `/login`, and
-the navbar, the landing page and the confirmation screens no longer offer a sign-up either. Two
+the navbar, the landing page and the confirmation screens offer no sign-up either. Two
 things there are its own — its API checks the ID token's signature itself, because the allauth it
 pins would otherwise read the identity from an unsigned `userinfo` response, and the account it
 creates is named `user`, because the service sends no first name and that application's username

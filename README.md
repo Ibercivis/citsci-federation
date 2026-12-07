@@ -125,9 +125,8 @@ time in production (ADR-0001).
 `compose.apps.yaml` declares how each Brokered App runs **in the Composition**, and
 that is not the same as declaring that application's infrastructure: its own
 development environment, its Dockerfile and its production deployment all stay
-in its own repository. ADR-0009 made that distinction knowingly, against what
-this repository used to promise, and says what it costs. What this repository
-holds about an application is still only how the Composition runs it, and the client
+in its own repository. ADR-0009 says what that distinction costs. What this
+repository holds about an application is still only how the Composition runs it, and the client
 the Broker knows it by.
 
 The Keycloak version is **pinned** and does not move on its own. A security

@@ -19,9 +19,9 @@ repository. `federation` is our main branch in that repository, and it is treate
   one. See **A pull request against `main`** below; the default is never.
 - The composition deploys from `federation`. The application's own deployment keeps following
   `main`, and the one exception below is the only thing we ever put there.
-- The application's **container recipe for the composition** lives here too — a Dockerfile and the
-  environment it needs, so the application can join the Brokered Composition (ADR-0009). It is written
-  for the composition and for nothing else, and `main` never sees it.
+- The application's **container recipe** lives here too — a Dockerfile and the environment it
+  needs, for the Brokered Composition (ADR-0009) or, for an application outside it, for its local
+  environment and staging (ADR-0026). `main` never sees it.
 - The repository's default branch stays as it is. We don't change it, and we don't ask for it.
 
 If `federation` already exists in a repository, use it rather than recreating it. Refreshing it from
