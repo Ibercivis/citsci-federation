@@ -278,8 +278,9 @@ marker, because it returns lines rather than the file.
   build recorded each provider jar's time in milliseconds and the image keeps whole seconds. That
   took about 2 seconds locally and almost 3 minutes on the staging host. Open it when Keycloak is
   slow to start, or before changing its start command or a build-time option.
-- **Oracle-testing ADR-0004's join** (`2026-12-07-oracle-testing-adr-0004s-join.md`) — over the
-  edges it modelled, no violation the suite misses, at about twenty-five times its run time. One
+- **Oracle-testing ADR-0004's join** (`2026-12-07-oracle-testing-adr-0004s-join.md`) — no
+  violation the suite misses, the review page and a changed address included, at about thirty-five
+  times its run time. One
   undecided law: recovery for an unconfirmed registration mails a second verification instead of
   offering a password. The code is on `spike/issue-407`, unadopted. Open it before modelling the
   join again, or when ADR-0004 or ADR-0005 changes what an arrival or a recovery does.
