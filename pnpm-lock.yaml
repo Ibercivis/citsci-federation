@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       jose:
-        specifier: 6.2.18
-        version: 6.2.18
+        specifier: 6.2.19
+        version: 6.2.19
       oidc-provider:
         specifier: 9.16.0
         version: 9.16.0
@@ -959,8 +959,8 @@ packages:
   inherits@2.0.4:
     resolution: {integrity: sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==}
 
-  jose@6.2.18:
-    resolution: {integrity: sha512-doV4thUwgkrycJH4yLeqwTGIIZphHl+pk7CPReuMIhYhncmgzdko85MaCG4YQFTxqMFr1/oEH32tZuKKovcDEg==}
+  jose@6.2.19:
+    resolution: {integrity: sha512-NnThKzdK4dJTUQOBoMB0bF3Xmw4EtbFTo4xzeLaoBwcuOdBVDQcKB3/86DUTWjVMXkZOdaqZVo2OU6DllhS+9Q==}
 
   keygrip@1.1.0:
     resolution: {integrity: sha512-iYSchDJ+liQ8iwbSI2QqsQOvqv58eJCEanyJPJi+Khyu8smkcKSFUCbPwzFcL7YVtZ6eONjqRX/38caJ7QjRAQ==}
@@ -1893,7 +1893,7 @@ snapshots:
 
   inherits@2.0.4: {}
 
-  jose@6.2.18: {}
+  jose@6.2.19: {}
 
   keygrip@1.1.0:
     dependencies:
@@ -1998,7 +1998,7 @@ snapshots:
   oidc-provider@9.16.0:
     dependencies:
       debug: 4.4.3
-      jose: 6.2.18
+      jose: 6.2.19
       koa: 3.3.0
     transitivePeerDependencies:
       - supports-color

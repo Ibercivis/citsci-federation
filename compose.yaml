@@ -308,7 +308,7 @@ services:
   # point, because nobody watching a demo should be mailed by accident.
   mailpit:
     profiles: [testing, demo]
-    image: axllent/mailpit:v1.34.0
+    image: axllent/mailpit:v1.34.1
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: "1"
       MP_SMTP_AUTH_ALLOW_INSECURE: "1"

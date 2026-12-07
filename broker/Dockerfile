@@ -48,7 +48,7 @@ ARG EXTENSIONS_FROM=maven
 # Both Maven stages copy `maven-settings.xml` into the user settings, so that
 # they resolve from Central alone. The file says why.
 
-FROM maven:3.9-eclipse-temurin-26 AS mapper
+FROM maven:3.10.0-eclipse-temurin-27 AS mapper
 ARG MAVEN_RETRY
 # Both `mvn` lines below read it, so neither carries the flags itself.
 ENV MAVEN_ARGS="${MAVEN_RETRY}"
@@ -94,7 +94,7 @@ RUN mvn --batch-mode package
 COPY person-identifier/src ./src
 RUN mvn --batch-mode --quiet package
 
-FROM maven:3.9-eclipse-temurin-26 AS condition
+FROM maven:3.10.0-eclipse-temurin-27 AS condition
 ARG MAVEN_RETRY
 ENV MAVEN_ARGS="${MAVEN_RETRY}"
 WORKDIR /build
