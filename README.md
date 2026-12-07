@@ -105,9 +105,9 @@ rather than a claim. No production data and no personal data is in any of it.
 
 **The composition as it stands is the development build** (ADR-0009):
 development constants in plain sight, DEBUG on, the Django development server,
-and parts that are missing on purpose. It depends on no provisioned machine, and
-nothing in this state is what gets deployed — hardening it is later work on
-this same composition rather than on a rewrite.
+and parts that are missing on purpose. The team's demo runs it in this state
+(ADR-0023), and nothing in this state goes to production — hardening it is later
+work on this same composition rather than on a rewrite.
 
 ## What is declared here, and what is not
 

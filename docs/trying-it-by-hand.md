@@ -92,8 +92,8 @@ What a room asks, and where each answer is decided:
   own, and makes you a Person of your own — nothing asked of you, and no mail (ADR-0004).
 - **"What do the applications learn about me?"** The identifier, and whatever you tell them
   yourself. No name and no roles: the Broker issues neither (ADR-0003).
-- **"Where can I try it?"** Nowhere yet. The composition runs on a laptop, and a public address is
-  a later decision left cheap to take (ADR-0001).
+- **"Where can I try it?"** On the team's demo (ADR-0023), whose address is shared inside the team
+  and not written here, or on a laptop.
 
 ## The addresses
 
