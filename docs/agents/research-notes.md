@@ -287,3 +287,10 @@ marker, because it returns lines rather than the file.
   verification instead of offering a password. The code is on `spike/issue-407`, unadopted. Open
   it before modelling the join again, or when ADR-0004 or ADR-0005 changes what an arrival or a
   recovery does.
+- **Tooling for the staging deploy** (`2026-12-08-deploy-tooling.md`) — the team demo takes neither
+  Ansible nor Terraform. The host exists already, so Terraform would provision nothing. Ansible would widen the CI key past its
+  forced command, print secrets into a public log unless every task is `no_log`, and leave about
+  400 lines of rules on the rendered Compose configuration where they are. What cost was the list of
+  applications, written in about eight places. The remedy is to port `deploy.sh` to TypeScript under a
+  dependency-free Node on the host, with a single `deploy/apps.ts`, `--force-recreate`, and the
+  checks in vitest. Open it before proposing a deploy tool, or when a production deploy is designed.
