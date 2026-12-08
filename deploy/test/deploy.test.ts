@@ -98,7 +98,7 @@ const CURL_BODY = [
   ...apps.flatMap((app) => app.checks.map((check) => check.marker)),
 ].join("");
 
-let beforeSshCommand: string;
+let beforeDeployTs: string;
 
 beforeAll(async () => {
   // The configuration the stub hands back, rendered for real.
@@ -132,11 +132,11 @@ beforeAll(async () => {
   mkdirSync(join(host, "deploy"));
   mkdirSync(join(host, "scripts"));
   for (const file of [
-    "deploy/deploy.ts",
     "deploy/apps.ts",
     "deploy/compose.ts",
     "deploy/env.ts",
     "deploy/rules.ts",
+    "deploy/ssh-command.sh",
     "deploy/Caddyfile.staging",
     ".env",
   ]) {
@@ -154,12 +154,10 @@ beforeAll(async () => {
     ".env.staging\ndeploy/logs/\napps/\n",
   );
   git(host, "add", "-A");
-  git(host, "commit", "-q", "-m", "before ssh-command");
-  beforeSshCommand = git(host, "rev-parse", "HEAD");
-  copyFileSync(
-    join(ROOT, "deploy/ssh-command.sh"),
-    join(host, "deploy/ssh-command.sh"),
-  );
+  // What a revert to deploy/deploy.sh would leave: no deploy/deploy.ts.
+  git(host, "commit", "-q", "-m", "before deploy.ts");
+  beforeDeployTs = git(host, "rev-parse", "HEAD");
+  copyFileSync(join(ROOT, "deploy/deploy.ts"), join(host, "deploy/deploy.ts"));
   git(host, "add", "-A");
   git(host, "commit", "-q", "-m", "main");
   git(host, "push", "-q", "origin", "main");
@@ -326,8 +324,8 @@ describe("a deploy refuses, before docker runs anything,", () => {
     );
   });
 
-  it("a commit from before deploy/ was complete", () => {
-    expect(tried(["--env", good, "--ref", beforeSshCommand])).toEqual(
+  it("a commit from before deploy/deploy.ts, as a revert would leave", () => {
+    expect(tried(["--env", good, "--ref", beforeDeployTs])).toEqual(
       refusal("from before deploy/deploy.ts"),
     );
   });
