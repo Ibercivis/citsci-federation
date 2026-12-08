@@ -37,6 +37,8 @@ const priorityOf = (execution: Execution) => execution.priority ?? 0;
  * What every flow in the realm has to be true of, refused where the build can
  * still be stopped:
  *
+ * - no alias is declared twice, because a `flowAlias` naming it would name
+ *   two flows;
  * - every `flowAlias` names a declared flow, because Keycloak imports a flow
  *   pointing at nothing without saying so;
  * - every declared flow is reached from exactly one execution, or is
@@ -47,12 +49,16 @@ const priorityOf = (execution: Execution) => execution.priority ?? 0;
  *   from a top-level one, because a ring of subflows holding each other is
  *   as dead as one nothing holds, and a ring through a top-level flow has no
  *   tree to read or draw.
- *
- * Together they make the flows a forest rooted at the top-level ones.
  */
 export function checkFlows(realm: Realm): void {
   const flows = declaredFlows(realm);
-  const declared = new Set(flows.map((flow) => flow.alias));
+  const declared = new Set<string>();
+  for (const { alias } of flows) {
+    if (declared.has(alias)) {
+      throw new Error(`Flow "${alias}" is declared twice.`);
+    }
+    declared.add(alias);
+  }
   const reached = new Map<string, number>();
 
   for (const flow of flows) {

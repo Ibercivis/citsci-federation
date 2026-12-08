@@ -280,12 +280,20 @@ export function expandBrokeredApps(layer: Realm): Realm {
       `"${BROKERED_APPS}" is not a list of Brokered Apps. Each entry declares one application's prefix, name, description, base URL and redirect URIs.`,
     );
   }
+  const apps = entries.map(brokeredApp);
+  const firstAt = new Map<string, number>();
+  for (const [at, { prefix }] of apps.entries()) {
+    const first = firstAt.get(prefix);
+    if (first !== undefined) {
+      throw new Error(
+        `The base declares ${BROKERED_APPS} prefix "${prefix}" at ${BROKERED_APPS}[${first}] and ${BROKERED_APPS}[${at}]. A prefix is one application's client id, so it is declared once.`,
+      );
+    }
+    firstAt.set(prefix, at);
+  }
   const expanded = { ...layer };
   delete expanded[BROKERED_APPS];
-  expanded["clients"] = [
-    ...entries.map((entry, at) => brokeredAppClient(brokeredApp(entry, at))),
-    ...blocks,
-  ];
+  expanded["clients"] = [...apps.map(brokeredAppClient), ...blocks];
   return expanded;
 }
 
@@ -349,21 +357,24 @@ function appendLayer(field: string, base: unknown, layer: unknown): unknown[] {
 }
 
 /**
- * No list in the layer holds two entries known by one key.
+ * No list in the layer holds two entries with one `clientId`, `alias` or
+ * `username`.
  *
  * Checked per layer, since `appendLayer` already refuses a key in both. A
- * Brokered App's client id is written from its prefix, so two entries sharing
- * a prefix, or a block client spelling one's id, land here as one client
- * declared twice. What Keycloak's import makes of that was never checked, and
- * at best it says so at start-up, after the build.
+ * block client spelling a Brokered App's client id lands here. What Keycloak's
+ * import makes of a duplicate was never checked, and at best it says so at
+ * start-up, after the build. `name` is left out: an identity provider's
+ * mappers are known by one, and two providers may each have a mapper of the
+ * same name.
  */
 function checkUnique(layerName: string, layer: Realm): void {
   for (const [field, entries] of Object.entries(layer)) {
     if (!Array.isArray(entries)) continue;
     const seen = new Set<string>();
     for (const entry of entries) {
-      const key = keyOf(entry);
-      if (key === undefined) continue;
+      const fields = entry as Record<string, unknown>;
+      const key = fields["clientId"] ?? fields["alias"] ?? fields["username"];
+      if (typeof key !== "string") continue;
       if (seen.has(key)) {
         throw new Error(
           `The ${layerName} declares ${field} "${key}" twice. An entry is declared once.`,
