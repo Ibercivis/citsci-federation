@@ -82,6 +82,10 @@ model knows only the ADR's words, and the driver has to learn Keycloak's pages o
   added by hand.
 - A model of about 400 lines, and a test file of about 770 holding the histories, the driver and
   the calibrations. Neither shares code with the suite beyond its helpers.
+- Not all of it is Keycloak. After every step the driver sleeps 250 ms or more until two reads
+  of the mail catcher agree, and the calibrations and determinism check replay histories. Waiting
+  for the mail count the model expects would remove that floor. How much of the 99 seconds it
+  is was not measured.
 
 ## What it cannot reach
 
@@ -91,6 +95,7 @@ model knows only the ADR's words, and the driver has to learn Keycloak's pages o
 - `oracle-gaps` mutates JavaScript and TypeScript to find code no law checks. The join is Java in
   `broker/verified-email/`, so it was not run. Nothing here says which mutants of the
   authenticators the laws would kill.
-- Generated histories were not tried. Every step is a browser round trip to Keycloak, about 1.5 to 2
-  seconds a history. Shrinking a failure replays histories against the live stack. The constructed
-  histories already reached every declared state.
+- Generated histories were not tried. A history took about 1.5 to 2 seconds: HTTP requests to
+  Keycloak, and the mail-catcher wait above after every step. Shrinking a failure replays
+  histories against the live stack. The constructed histories already reached every declared
+  state.
