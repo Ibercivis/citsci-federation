@@ -60,6 +60,7 @@ export function derive(
     );
   }
   const realm: Realm = expandBrokeredApps(declaration.base);
+  checkUnique("base", realm);
   if (mode === "testing") {
     if (mockIdentitySourceIssuer === "") {
       throw new Error(
@@ -70,6 +71,7 @@ export function derive(
       declaration.testing,
       mockIdentitySourceIssuer,
     ) as Realm;
+    checkUnique("testing layer", layer);
     for (const [field, entries] of Object.entries(layer)) {
       realm[field] = appendLayer(field, realm[field] ?? [], entries);
     }
@@ -344,6 +346,32 @@ function appendLayer(field: string, base: unknown, layer: unknown): unknown[] {
     }
   }
   return [...base, ...layer];
+}
+
+/**
+ * No list in the layer holds two entries known by one key.
+ *
+ * Checked per layer, since `appendLayer` already refuses a key in both. A
+ * Brokered App's client id is written from its prefix, so two entries sharing
+ * a prefix, or a block client spelling one's id, land here as one client
+ * declared twice. What Keycloak's import makes of that was never checked, and
+ * at best it says so at start-up, after the build.
+ */
+function checkUnique(layerName: string, layer: Realm): void {
+  for (const [field, entries] of Object.entries(layer)) {
+    if (!Array.isArray(entries)) continue;
+    const seen = new Set<string>();
+    for (const entry of entries) {
+      const key = keyOf(entry);
+      if (key === undefined) continue;
+      if (seen.has(key)) {
+        throw new Error(
+          `The ${layerName} declares ${field} "${key}" twice. An entry is declared once.`,
+        );
+      }
+      seen.add(key);
+    }
+  }
 }
 
 /** The field an entry of the realm is known by, whichever kind it is. `name`
