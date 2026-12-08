@@ -16,8 +16,8 @@ import { checkFlows, renderFlowTree } from "../broker/realm/flows.ts";
  * Each law is a function returning what it finds wrong, so one function serves
  * the property and its calibration: a corruption of the derived realm the law
  * has to report. A law that reports nothing under its calibration checks
- * nothing. The refusals (laws 2, 6 and 7) are calibrated by breaking the code
- * instead, which a test file cannot keep.
+ * nothing. The refusals of laws 2, 6 and 7, and the drawing of law 8, are
+ * calibrated by breaking the code instead, which a test file cannot keep.
  */
 
 const PLACEHOLDER = "${MOCK_IDENTITY_SOURCE_ISSUER}";
@@ -25,6 +25,8 @@ const PLACEHOLDER = "${MOCK_IDENTITY_SOURCE_ISSUER}";
 const PROFILE = { attributes: [{ name: "email" }] };
 
 type Entry = Record<string, unknown>;
+
+type Layer = "base" | "testing";
 
 const list = (realm: Realm, field: string): Entry[] =>
   (realm[field] ?? []) as Entry[];
@@ -54,6 +56,19 @@ const layerValue = fc.oneof(
   fc.constant(`${PLACEHOLDER}/a/${PLACEHOLDER}`),
 );
 
+/** What a Brokered App's entry has to declare. */
+const REQUIRED_FIELDS = [
+  "prefix",
+  "name",
+  "description",
+  "baseUrl",
+  "redirectUris",
+] as const;
+
+/** The client id derive.ts writes from a prefix, spelled here so the laws do
+ *  not take it from the code they check. */
+const clientIdOf = (prefix: unknown) => `\${${String(prefix)}_CLIENT_ID}`;
+
 const brokeredAppArb = (prefix: string) =>
   fc.record(
     {
@@ -65,13 +80,7 @@ const brokeredAppArb = (prefix: string) =>
       backchannelLogoutUrl: text,
     },
     {
-      requiredKeys: [
-        "prefix",
-        "name",
-        "description",
-        "baseUrl",
-        "redirectUris",
-      ],
+      requiredKeys: [...REQUIRED_FIELDS],
     },
   );
 
@@ -162,18 +171,18 @@ const { tree: treeArb } = fc.letrec<{ tree: Tree; step: Step }>((tie) => ({
 }));
 
 /** A tree whose flows have aliases, every one distinct across the forest. */
-interface Named {
+interface NamedFlow {
   alias: string;
   steps: {
     requirement: string;
     priority: number;
-    holds: { authenticator: string } | { flow: Named };
+    holds: { authenticator: string } | { flow: NamedFlow };
   }[];
 }
 
-function named(trees: Tree[]): Named[] {
+function withAliases(trees: Tree[]): NamedFlow[] {
   let next = 0;
-  const name = (tree: Tree): Named => ({
+  const name = (tree: Tree): NamedFlow => ({
     alias: `flow ${next++}`,
     steps: tree.steps.map(({ requirement, priority, holds }) => ({
       requirement,
@@ -186,9 +195,9 @@ function named(trees: Tree[]): Named[] {
 
 /** The realm's flat list: one flow per tree node, a subflow named by its
  *  alias, and a priority of 0 sometimes left out, which is what it means. */
-function flattened(roots: Named[]): Entry[] {
+function flattened(roots: NamedFlow[]): Entry[] {
   const flows: Entry[] = [];
-  const visit = (flow: Named, topLevel: boolean) => {
+  const visit = (flow: NamedFlow, topLevel: boolean) => {
     flows.push({
       alias: flow.alias,
       topLevel,
@@ -222,7 +231,7 @@ const shuffled = <T>(items: T[]) =>
  *  order and with each flow's executions in any order. */
 const forestArb = fc
   .array(treeArb, { minLength: 1, maxLength: 3 })
-  .map(named)
+  .map(withAliases)
   .chain((roots) =>
     fc
       .tuple(
@@ -242,9 +251,9 @@ const forestArb = fc
 /** The drawing `renderFlowTree` makes, made from the tree instead of the
  *  list: each step on its own line, two spaces deeper per level, and every
  *  requirement in one column two past the longest name. */
-function drawn(root: Named): string {
+function drawn(root: NamedFlow): string {
   const rows: { name: string; requirement: string }[] = [];
-  const visit = (flow: Named, depth: number) => {
+  const visit = (flow: NamedFlow, depth: number) => {
     for (const { requirement, holds } of flow.steps) {
       const name = "flow" in holds ? holds.flow.alias : holds.authenticator;
       rows.push({ name: `${"  ".repeat(depth)}${name}`, requirement });
@@ -275,7 +284,7 @@ const declarationArb: fc.Arbitrary<Declaration> = fc
       string,
       { base: Entry[]; testing: Entry[] }
     >;
-    const of = (layer: "base" | "testing") =>
+    const layerOf = (layer: Layer) =>
       nonEmpty(
         Object.fromEntries(
           Object.entries(layers).map(([field, both]) => [field, both[layer]]),
@@ -285,18 +294,18 @@ const declarationArb: fc.Arbitrary<Declaration> = fc
       base: {
         realm: "citsci",
         enabled: true,
-        ...of("base"),
+        ...layerOf("base"),
         ...(brokeredApps.length === 0 ? {} : { brokeredApps }),
         ...(flows === undefined ? {} : { authenticationFlows: flows.flows }),
       },
-      testing: of("testing"),
+      testing: layerOf("testing"),
       userProfile: PROFILE,
     };
   });
 
 /** The repository's own declaration, run first by every law over
  *  declarations, and the one the calibrations corrupt. */
-const REAL = readDeclaration();
+const REAL_DECLARATION = readDeclaration();
 const REAL_ISSUER = "http://issuer_0.localhost:8090";
 
 interface Derived {
@@ -318,7 +327,7 @@ const derived = (declaration: Declaration, issuer: string): Derived => ({
   productionWithIssuer: derive("production", declaration, issuer),
 });
 
-const realExample: [Declaration, string] = [REAL, REAL_ISSUER];
+const realExample: [Declaration, string] = [REAL_DECLARATION, REAL_ISSUER];
 
 /** Where a law first fails over generated declarations, the real one tried
  *  first, or undefined where it holds over all of them. */
@@ -344,7 +353,7 @@ function clientLaw({ declaration, production }: Derived): string[] {
   const entries = list(declaration.base, "brokeredApps");
   const clients = list(production, "clients");
   return entries.flatMap(({ prefix }) => {
-    const clientId = `\${${String(prefix)}_CLIENT_ID}`;
+    const clientId = clientIdOf(prefix);
     const theirs = clients.filter((client) => client["clientId"] === clientId);
     const [client] = theirs;
     if (theirs.length !== 1 || client === undefined) {
@@ -492,41 +501,53 @@ describe("laws the realm derivation holds over generated declarations", () => {
   });
 });
 
-/** Every list of the layer that holds keyed entries, so one can be
+/** Every list of either layer holding entries with a key, so one can be
  *  declared twice. */
-const keyedLists = (layer: Realm, prefix: string) =>
-  Object.entries(layer).flatMap(([field, entries]) =>
-    Array.isArray(entries) &&
-    field !== "brokeredApps" &&
-    (entries as Entry[]).some((entry) => keyOf(entry) !== undefined)
-      ? [{ at: `${prefix}.${field}`, field }]
-      : [],
+const keyedLists = (declaration: Declaration) =>
+  (["base", "testing"] as const).flatMap((layer) =>
+    Object.entries(declaration[layer]).flatMap(([field, entries]) =>
+      Array.isArray(entries) &&
+      (entries as Entry[]).some((entry) => keyOf(entry) !== undefined)
+        ? [{ layer, field }]
+        : [],
+    ),
   );
 
-describe("2. unique: a declaration holding one key twice is refused, naming the field and the key", () => {
-  it("refuses a Brokered App's prefix declared twice, or its client id declared as a block", () => {
-    fc.assert(
-      fc.property(
-        declarationArb,
-        fc.nat(),
-        fc.boolean(),
-        (declaration, pick, asBlock) => {
-          const apps = list(declaration.base, "brokeredApps");
-          fc.pre(apps.length > 0);
-          const app = apps[pick % apps.length] as Entry;
-          const clientId = `\${${String(app["prefix"])}_CLIENT_ID}`;
-          const base = asBlock
-            ? {
-                ...declaration.base,
-                clients: [...list(declaration.base, "clients"), { clientId }],
-              }
-            : { ...declaration.base, brokeredApps: [...apps, { ...app }] };
+/** One of the base's Brokered Apps, or the case is skipped where it declares
+ *  none. */
+function pickBrokeredApp(declaration: Declaration, pick: number) {
+  const apps = list(declaration.base, "brokeredApps");
+  fc.pre(apps.length > 0);
+  const at = pick % apps.length;
+  return { apps, at, app: apps[at] as Entry };
+}
 
-          expect(() => derive("production", { ...declaration, base })).toThrow(
-            `The base declares clients "${clientId}" twice. An entry is declared once.`,
-          );
-        },
-      ),
+describe("2. unique: a declaration holding one key twice is refused, naming the field and the key", () => {
+  it("refuses a Brokered App's prefix declared twice", () => {
+    fc.assert(
+      fc.property(declarationArb, fc.nat(), (declaration, pick) => {
+        const { apps, at, app } = pickBrokeredApp(declaration, pick);
+        const base = { ...declaration.base, brokeredApps: [...apps, app] };
+
+        expect(() => derive("production", { ...declaration, base })).toThrow(
+          `The base declares brokeredApps prefix "${String(app["prefix"])}" at brokeredApps[${at}] and brokeredApps[${apps.length}].`,
+        );
+      }),
+    );
+  });
+
+  it("refuses a block client spelling a Brokered App's client id", () => {
+    fc.assert(
+      fc.property(declarationArb, fc.nat(), (declaration, pick) => {
+        const { app } = pickBrokeredApp(declaration, pick);
+        const clientId = clientIdOf(app["prefix"]);
+        const clients = [...list(declaration.base, "clients"), { clientId }];
+        const base = { ...declaration.base, clients };
+
+        expect(() => derive("production", { ...declaration, base })).toThrow(
+          `The base declares clients "${clientId}" twice. An entry is declared once.`,
+        );
+      }),
     );
   });
 
@@ -538,44 +559,30 @@ describe("2. unique: a declaration holding one key twice is refused, naming the 
         fc.nat(),
         fc.nat(),
         (declaration, issuer, pickList, pickEntry) => {
-          const lists = [
-            ...keyedLists(declaration.base, "base"),
-            ...keyedLists(declaration.testing, "testing"),
-          ];
+          const lists = keyedLists(declaration);
           fc.pre(lists.length > 0);
-          const { at, field } = lists[pickList % lists.length] as {
-            at: string;
+          const { layer, field } = lists[pickList % lists.length] as {
+            layer: Layer;
             field: string;
           };
-          const layerName = at.startsWith("base.") ? "base" : "testing";
-          const layer = declaration[layerName];
-          const entries = list(layer, field).filter(
-            (entry) => keyOf(entry) !== undefined,
-          );
-          const entry = entries[pickEntry % entries.length] as Entry;
+          const declared = list(declaration[layer], field);
+          const keyed = declared.filter((entry) => keyOf(entry) !== undefined);
+          const entry = keyed[pickEntry % keyed.length] as Entry;
           const twice = {
-            ...layer,
-            [field]: [...list(layer, field), { ...entry }],
+            ...declaration[layer],
+            [field]: [...declared, entry],
           };
 
           expect(() =>
-            derive("testing", { ...declaration, [layerName]: twice }, issuer),
+            derive("testing", { ...declaration, [layer]: twice }, issuer),
           ).toThrow(
-            `The ${layerName === "base" ? "base" : "testing layer"} declares ${field} "${String(keyOf(entry))}" twice. An entry is declared once.`,
+            `The ${layer === "base" ? "base" : "testing layer"} declares ${field} "${String(keyOf(entry))}" twice. An entry is declared once.`,
           );
         },
       ),
     );
   });
 });
-
-const REQUIRED_FIELDS = [
-  "prefix",
-  "name",
-  "description",
-  "baseUrl",
-  "redirectUris",
-];
 
 describe("6. unvalued: an incomplete Brokered App is refused, naming the field", () => {
   it("refuses an entry missing any field it has to declare", () => {
@@ -586,9 +593,7 @@ describe("6. unvalued: an incomplete Brokered App is refused, naming the field",
         fc.constantFrom(...REQUIRED_FIELDS),
         fc.constantFrom<unknown>(undefined, ""),
         (declaration, pick, field, blank) => {
-          const apps = list(declaration.base, "brokeredApps");
-          fc.pre(apps.length > 0);
-          const at = pick % apps.length;
+          const { apps, at } = pickBrokeredApp(declaration, pick);
           const incomplete = apps.map((app, index) =>
             index === at
               ? {
@@ -632,7 +637,7 @@ const holding = (alias: string, flow: Entry): Entry => ({
 });
 
 /** Every flow in a tree, the root first. */
-function flowsIn(root: Named): Named[] {
+function flowsIn(root: NamedFlow): NamedFlow[] {
   return [
     root,
     ...root.steps.flatMap(({ holds }) =>
@@ -641,104 +646,142 @@ function flowsIn(root: Named): Named[] {
   ];
 }
 
-/** A forest broken one way: each leaves every other rule of `checkFlows`
- *  standing where it can, so what is refused is the break. */
-const BREAKS: Record<
-  string,
-  (forest: { roots: Named[]; flows: Entry[] }, pick: number) => Entry[] | null
-> = {
-  "a ring of subflows nothing top-level reaches": ({ flows }, pick) => {
-    const size = (pick % 3) + 1;
-    const ring = Array.from({ length: size }, (_, at) => ({
-      alias: `ring ${at}`,
-      topLevel: false,
-      authenticationExecutions: [
-        {
-          flowAlias: `ring ${(at + 1) % size}`,
-          requirement: "REQUIRED",
-          priority: 10,
-        },
-      ],
-    }));
-    return [...flows, ...ring];
-  },
-  "a subflow moved under its own descendants, which is a ring": (
-    { roots, flows },
-    pick,
-  ) => {
-    const subflows = roots.flatMap((root) => flowsIn(root).slice(1));
-    if (subflows.length === 0) return null;
-    const moved = subflows[pick % subflows.length] as Named;
-    const below = flowsIn(moved).map((flow) => flow.alias);
-    const into = below[pick % below.length] as string;
-    return flows.map((flow) => {
-      const kept = executionsOf(flow).filter(
-        (execution) => execution["flowAlias"] !== moved.alias,
-      );
-      return flow["alias"] === into
-        ? {
-            ...flow,
-            authenticationExecutions: [...kept, holding(moved.alias, flow)],
-          }
-        : { ...flow, authenticationExecutions: kept };
-    });
-  },
-  "a top-level flow an execution in its own tree holds": (
-    { roots, flows },
-    pick,
-  ) => {
-    const root = roots[pick % roots.length] as Named;
-    const inTree = flowsIn(root).map((flow) => flow.alias);
-    const into = inTree[pick % inTree.length] as string;
-    return flows.map((flow) =>
-      flow["alias"] === into
-        ? {
-            ...flow,
-            authenticationExecutions: [
-              ...executionsOf(flow),
-              holding(root.alias, flow),
-            ],
-          }
-        : flow,
-    );
-  },
-  "a subflow nothing holds": ({ flows }) => [
-    ...flows,
-    { alias: "orphan", topLevel: false, authenticationExecutions: [] },
-  ],
-  "a subflow whose holding execution is gone": ({ roots, flows }, pick) => {
-    const subflows = roots.flatMap((root) => flowsIn(root).slice(1));
-    if (subflows.length === 0) return null;
-    const orphaned = (subflows[pick % subflows.length] as Named).alias;
-    return flows.map((flow) => ({
-      ...flow,
-      authenticationExecutions: executionsOf(flow).filter(
-        (execution) => execution["flowAlias"] !== orphaned,
-      ),
-    }));
-  },
-  "two executions of one flow sharing a priority": ({ flows }, pick) => {
-    const crowded = flows.filter((flow) => executionsOf(flow).length >= 2);
-    if (crowded.length === 0) return null;
-    const tied = crowded[pick % crowded.length] as Entry;
-    return flows.map((flow) => {
-      if (flow !== tied) return flow;
-      const [first, second, ...rest] = executionsOf(flow) as [
-        Entry,
-        Entry,
-        ...Entry[],
-      ];
-      return {
-        ...flow,
+/** Every flow of the forest that is not top-level. */
+const subflowsOf = (roots: NamedFlow[]) =>
+  roots.flatMap((root) => flowsIn(root).slice(1));
+
+interface Break {
+  name: string;
+  /** The refusal the break has to meet, so one met by another rule fails. */
+  refusedFor: RegExp;
+  /** The forest broken, or null where it has nothing to break. */
+  apply: (
+    forest: { roots: NamedFlow[]; flows: Entry[] },
+    pick: number,
+  ) => Entry[] | null;
+}
+
+/** A forest broken one way, leaving every other rule of `checkFlows`
+ *  standing. */
+const BREAKS: Break[] = [
+  {
+    name: "a ring of subflows nothing top-level reaches",
+    refusedFor: /^Flow "ring \d" is reached from no top-level flow/,
+    apply: ({ flows }, pick) => {
+      const size = (pick % 3) + 1;
+      const ring = Array.from({ length: size }, (_, at) => ({
+        alias: `ring ${at}`,
+        topLevel: false,
         authenticationExecutions: [
-          first,
-          { ...second, priority: first["priority"] ?? 0 },
-          ...rest,
+          {
+            flowAlias: `ring ${(at + 1) % size}`,
+            requirement: "REQUIRED",
+            priority: 10,
+          },
         ],
-      };
-    });
+      }));
+      return [...flows, ...ring];
+    },
   },
-};
+  {
+    name: "a subflow moved under its own descendants, which is a ring",
+    refusedFor: /is reached from no top-level flow/,
+    apply: ({ roots, flows }, pick) => {
+      const subflows = subflowsOf(roots);
+      if (subflows.length === 0) return null;
+      const moved = subflows[pick % subflows.length] as NamedFlow;
+      const below = flowsIn(moved).map((flow) => flow.alias);
+      const into = below[pick % below.length] as string;
+      return flows.map((flow) => {
+        const kept = executionsOf(flow).filter(
+          (execution) => execution["flowAlias"] !== moved.alias,
+        );
+        return flow["alias"] === into
+          ? {
+              ...flow,
+              authenticationExecutions: [...kept, holding(moved.alias, flow)],
+            }
+          : { ...flow, authenticationExecutions: kept };
+      });
+    },
+  },
+  {
+    name: "a top-level flow an execution in its own tree holds",
+    refusedFor: /is topLevel and an execution holds it/,
+    apply: ({ roots, flows }, pick) => {
+      const root = roots[pick % roots.length] as NamedFlow;
+      const inTree = flowsIn(root).map((flow) => flow.alias);
+      const into = inTree[pick % inTree.length] as string;
+      return flows.map((flow) =>
+        flow["alias"] === into
+          ? {
+              ...flow,
+              authenticationExecutions: [
+                ...executionsOf(flow),
+                holding(root.alias, flow),
+              ],
+            }
+          : flow,
+      );
+    },
+  },
+  {
+    name: "a subflow nothing holds",
+    refusedFor: /^Flow "orphan" is declared and nothing holds it/,
+    apply: ({ flows }) => [
+      ...flows,
+      { alias: "orphan", topLevel: false, authenticationExecutions: [] },
+    ],
+  },
+  {
+    name: "a subflow whose holding execution is gone",
+    refusedFor: /is declared and nothing holds it/,
+    apply: ({ roots, flows }, pick) => {
+      const subflows = subflowsOf(roots);
+      if (subflows.length === 0) return null;
+      const orphaned = (subflows[pick % subflows.length] as NamedFlow).alias;
+      return flows.map((flow) => ({
+        ...flow,
+        authenticationExecutions: executionsOf(flow).filter(
+          (execution) => execution["flowAlias"] !== orphaned,
+        ),
+      }));
+    },
+  },
+  {
+    name: "two executions of one flow sharing a priority",
+    refusedFor: /gives two executions the priority/,
+    apply: ({ flows }, pick) => {
+      const crowded = flows.filter((flow) => executionsOf(flow).length >= 2);
+      if (crowded.length === 0) return null;
+      const tied = crowded[pick % crowded.length] as Entry;
+      return flows.map((flow) => {
+        if (flow !== tied) return flow;
+        const [first, second, ...rest] = executionsOf(flow) as [
+          Entry,
+          Entry,
+          ...Entry[],
+        ];
+        return {
+          ...flow,
+          authenticationExecutions: [
+            first,
+            { ...second, priority: first["priority"] ?? 0 },
+            ...rest,
+          ],
+        };
+      });
+    },
+  },
+  {
+    name: "a flow declared twice",
+    refusedFor: /^Flow "flow \d+" is declared twice/,
+    apply: ({ flows }, pick) => [
+      ...flows,
+      { ...(flows[pick % flows.length] as Entry) },
+    ],
+  },
+];
 
 describe("7. tree: checkFlows accepts exactly a forest rooted at the top-level flows", () => {
   it("accepts any forest, listed in any order", () => {
@@ -749,13 +792,12 @@ describe("7. tree: checkFlows accepts exactly a forest rooted at the top-level f
     );
   });
 
-  it.each(Object.keys(BREAKS))("refuses %s", (name) => {
-    const breaking = BREAKS[name] as (typeof BREAKS)[string];
+  it.each(BREAKS)("refuses $name", ({ refusedFor, apply }) => {
     fc.assert(
       fc.property(forestArb, fc.nat(), (forest, pick) => {
-        const broken = breaking(forest, pick);
+        const broken = apply(forest, pick);
         fc.pre(broken !== null);
-        expect(() => checkFlows(flowRealm(broken))).toThrow(/^Flow "/);
+        expect(() => checkFlows(flowRealm(broken))).toThrow(refusedFor);
       }),
     );
   });
@@ -779,7 +821,7 @@ describe("8. drawing: renderFlowTree draws the tree the list flattens", () => {
 
 /** The real declaration derived, then corrupted one way. */
 const corrupted = (corrupt: (realms: Derived) => void): Derived => {
-  const realms = structuredClone(derived(REAL, REAL_ISSUER));
+  const realms = structuredClone(derived(REAL_DECLARATION, REAL_ISSUER));
   corrupt(realms);
   return realms;
 };
@@ -862,7 +904,7 @@ describe("each law reports its calibration", () => {
       },
     ],
   ])("%s", (_name, law, corrupt) => {
-    expect(law(derived(REAL, REAL_ISSUER))).toEqual([]);
+    expect(law(derived(REAL_DECLARATION, REAL_ISSUER))).toEqual([]);
     expect(law(corrupted(corrupt))).not.toEqual([]);
   });
 });

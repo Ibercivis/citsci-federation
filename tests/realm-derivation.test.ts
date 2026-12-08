@@ -304,12 +304,15 @@ describe("a Brokered App's client, assembled from the values that differ", () =>
   });
 
   it("refuses two sharing a prefix, which would be one client declared twice", () => {
-    const base = { ...BASE, brokeredApps: [LOSTATNIGHT, LOSTATNIGHT] };
+    const base = {
+      ...BASE,
+      brokeredApps: [LOSTATNIGHT, { ...LOSTATNIGHT, name: "Another" }],
+    };
 
     expect(() =>
       derive("production", { base, testing: TESTING, userProfile: PROFILE }),
     ).toThrow(
-      'The base declares clients "${LOSTATNIGHT_CLIENT_ID}" twice. An entry is declared once.',
+      'The base declares brokeredApps prefix "LOSTATNIGHT" at brokeredApps[0] and brokeredApps[1]. A prefix is one application\'s client id, so it is declared once.',
     );
   });
 
