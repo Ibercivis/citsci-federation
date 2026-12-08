@@ -259,28 +259,24 @@ const SOURCES: Record<Source, string> = {
 
 const RECOVERED = "a password chosen by mail";
 
-/** A mail is sent inside the request that caused it, and the catcher indexes
- *  it a moment later: read until two reads agree. */
-async function settledMailsSince(
+/** The mails each address received since its mark. Read once: Keycloak sends
+ *  a mail inside the request that caused it, and the catcher stores it before
+ *  it acknowledges the message, so it is there by the time the response is.
+ *  Reading until two reads agreed found nothing late in 307 reads. */
+async function mailsSinceMarks(
   marks: ReadonlyMap<Address, readonly string[]>,
   addresses: ReadonlyMap<Address, string>,
 ): Promise<Partial<Record<Address, number>>> {
-  const read = async () => {
-    const counts: Partial<Record<Address, number>> = {};
-    for (const [label, mark] of marks) {
-      const fresh = await mailsSince(addresses.get(label)!, mark);
-      if (fresh.length) counts[label] = fresh.length;
-    }
-    return counts;
-  };
-  let last = await read();
-  for (let tries = 0; tries < 8; tries += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    const now = await read();
-    if (isDeepStrictEqual(now, last)) return now;
-    last = now;
-  }
-  return last;
+  const fresh = await Promise.all(
+    [...marks].map(
+      async ([label, mark]) =>
+        [
+          label,
+          (await mailsSince(addresses.get(label)!, mark)).length,
+        ] as const,
+    ),
+  );
+  return Object.fromEntries(fresh.filter(([, count]) => count > 0));
 }
 
 function pageKind(complaint: string): string {
@@ -371,9 +367,13 @@ async function drive(
   > = [];
 
   for (const [index, step] of plan.steps.entries()) {
-    const marks = new Map<Address, readonly string[]>();
-    for (const [label, address] of addresses)
-      marks.set(label, await mailsTo(address));
+    const marks = new Map<Address, readonly string[]>(
+      await Promise.all(
+        [...addresses].map(
+          async ([label, address]) => [label, await mailsTo(address)] as const,
+        ),
+      ),
+    );
     const browser = new Browser();
     browsers[index] = browser;
 
@@ -488,7 +488,7 @@ async function drive(
         "recovery",
       );
       await asking.postForm(form.action, { ...form.fields, username: address });
-      const mailed = await settledMailsSince(
+      const mailed = await mailsSinceMarks(
         new Map([[step.at, marks.get(step.at)!]]),
         addresses,
       );
@@ -540,7 +540,7 @@ async function drive(
       }
     }
 
-    const mailed = await settledMailsSince(marks, addresses);
+    const mailed = await mailsSinceMarks(marks, addresses);
     const [first] = Object.keys(mailed) as Address[];
     mailsOf[index] = first
       ? { address: addresses.get(first)!, mark: marks.get(first)! }
