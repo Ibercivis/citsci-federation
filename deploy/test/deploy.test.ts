@@ -19,6 +19,8 @@ import {
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { apps, outsideApps } from "../apps.ts";
+import { bindMounting } from "../compose.ts";
+import type { Config } from "../rules.ts";
 import {
   goodEnv,
   goodEnvLines,
@@ -238,7 +240,9 @@ const last = (lines: string[], pattern: RegExp) =>
   lines.findLastIndex((l) => pattern.test(l));
 
 const BUILD = / build$/;
-const UP = / up -d --no-build --force-recreate --wait$/;
+const UP = / up -d --no-build --wait$/;
+const RECREATE = / up -d --no-build --force-recreate --wait (.+)$/;
+const STARTS = / up -d /;
 const DOWN = / down -v --remove-orphans$/;
 
 /** A run as a refusal would be judged. */
@@ -377,7 +381,7 @@ describe("a deploy", () => {
     expect(out).toContain(`${app!.name}: ${app!.django[0]} publishes a port`);
     expect(
       docker.filter(
-        (line) => BUILD.test(line) || UP.test(line) || / down /.test(line),
+        (line) => BUILD.test(line) || STARTS.test(line) || / down /.test(line),
       ),
     ).toEqual([]);
   });
@@ -393,7 +397,7 @@ describe("a deploy", () => {
       expect(outcome.status).toBe(0);
     });
 
-    it("builds every project, then makes every container again", () => {
+    it("builds every project, then starts every project", () => {
       const { docker } = outcome;
       expect(docker.filter((line) => BUILD.test(line))).toHaveLength(
         outsideApps.length + 1,
@@ -406,7 +410,36 @@ describe("a deploy", () => {
           docker.some((l) => l.includes(`compose.${app.name}.yaml up -d`)),
         ).toBe(true);
       }
-      expect(last(docker, BUILD)).toBeLessThan(first(docker, UP));
+      expect(last(docker, BUILD)).toBeLessThan(first(docker, STARTS));
+    });
+
+    // A running container keeps a file the checkout replaced. Recreating
+    // anything else would only stop it: a database, or Keycloak and sign-in.
+    it("makes again what bind-mounts the checkout, and only that, before the rest", () => {
+      const { docker } = outcome;
+      const projects = ["staging", ...outsideApps.map((app) => app.name)];
+      for (const name of projects) {
+        const config = JSON.parse(
+          readFileSync(join(configs, `${name}.json`), "utf8"),
+        ) as Config;
+        const ofIt = (line: string) =>
+          name === "staging"
+            ? line.includes("deploy/compose.staging.yaml up ")
+            : line.includes(`deploy/compose.${name}.yaml up `);
+        const recreate = docker.findIndex(
+          (line) => ofIt(line) && RECREATE.test(line),
+        );
+        expect(docker[recreate]?.match(RECREATE)?.[1]?.split(" ")).toEqual(
+          bindMounting(config),
+        );
+        expect(recreate).toBeLessThan(
+          docker.findIndex((line) => ofIt(line) && UP.test(line)),
+        );
+      }
+      const recreated = docker
+        .flatMap((line) => line.match(RECREATE)?.[1]?.split(" ") ?? [])
+        .filter((service) => /keycloak|db$|redis|mailpit/.test(service));
+      expect(recreated).toEqual([]);
     });
 
     it("makes the network the proxy joins before starting it", () => {
@@ -514,7 +547,7 @@ describe("a deploy", () => {
     });
     expect(status).not.toBe(0);
     expect(
-      docker.filter((line) => UP.test(line) || / down /.test(line)),
+      docker.filter((line) => STARTS.test(line) || / down /.test(line)),
     ).toEqual([]);
   });
 

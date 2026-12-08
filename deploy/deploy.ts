@@ -170,7 +170,7 @@ say(`deploying ${git`rev-parse --short HEAD`}`);
 const folders = checkOutApplications();
 
 const projects = projectsToRun();
-checkConfiguration();
+const configs = checkConfiguration();
 
 // Before stopping or wiping anything, so a failed build leaves the previous
 // deploy running.
@@ -332,9 +332,9 @@ function render(args: readonly string[], label: string, run?: Run): Config {
 /**
  * The rules the tests apply to a stand-in, applied here to what will run. The
  * applications' own compose files are theirs to change, so this is the only
- * place their configuration is read.
+ * place their configuration is read. Returns each project's, rendered.
  */
-function checkConfiguration() {
+function checkConfiguration(): Config[] {
   const development = render(compose.development(), "the laptop", {
     env: {
       ...Object.fromEntries(
@@ -361,6 +361,7 @@ function checkConfiguration() {
   ];
   for (const problem of problems) say(`deploy: ${problem}`);
   if (problems.length > 0) die("the configuration breaks the rules above");
+  return rendered;
 }
 
 // ------------------------------------------------------------------ build, wipe, start
@@ -384,6 +385,11 @@ function wipe() {
   }
 }
 
+/**
+ * What bind-mounts the checkout is made again, and `up` leaves the rest
+ * running unless its image or configuration changed: a database or Keycloak
+ * the deploy did not change keeps running, and so does sign-in.
+ */
 function start() {
   // The proxy reaches the applications outside the composition over this one
   // network. It outlives every project, so a reset leaves it.
@@ -394,15 +400,23 @@ function start() {
     die(`the network ${EDGE} could not be made`);
   }
 
-  // Every container is made again. Several bind-mount files from the checkout,
-  // and a running one would keep the old ones. The databases and Keycloak
-  // restart too, with their volumes kept: sign-in is down while Keycloak starts.
   say("starting");
-  for (const { label, args } of projects) {
-    if (!ok(cmd`docker ${args} up -d --no-build --force-recreate --wait`)) {
+  projects.forEach(({ label, args }, index) => {
+    // Named, because `--force-recreate` naming none makes every container
+    // again. First, so that the second `up` finds them current.
+    const mounting = compose.bindMounting(configs[index]!);
+    if (
+      mounting.length > 0 &&
+      !ok(
+        cmd`docker ${args} up -d --no-build --force-recreate --wait ${mounting}`,
+      )
+    ) {
       die(`${label} did not start`);
     }
-  }
+    if (!ok(cmd`docker ${args} up -d --no-build --wait`)) {
+      die(`${label} did not start`);
+    }
+  });
 }
 
 // ------------------------------------------------------------------ migrations and seeds

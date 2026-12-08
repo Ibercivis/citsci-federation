@@ -293,5 +293,5 @@ marker, because it returns lines rather than the file.
   forced command, print secrets into a public log unless every task is `no_log`, and leave about
   400 lines of rules on the rendered Compose configuration where they are. What cost was the list of
   applications, written in about eight places. The remedy is to port `deploy.sh` to TypeScript under a
-  dependency-free Node on the host, with a single `deploy/apps.ts`, `--force-recreate`, and the
-  checks in vitest. Open it before proposing a deploy tool, or when a production deploy is designed.
+  dependency-free Node on the host, with a single `deploy/apps.ts`, the containers to recreate read
+  off the rendered configuration, and the checks in vitest. Open it before proposing a deploy tool, or when a production deploy is designed.

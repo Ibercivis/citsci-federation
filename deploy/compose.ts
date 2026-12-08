@@ -1,6 +1,7 @@
 // The `docker compose` arguments of each project the deploy runs, from the
 // repository root. The tests render through these too.
 import { type OutsideApp, overlay } from "./apps.ts";
+import type { Config } from "./rules.ts";
 
 /** The composition: the laptop's two files, with deploy/'s changes on top. */
 export const composition = (envFile: string): string[] => [
@@ -45,3 +46,17 @@ export const outside = (
 ];
 
 export const CONFIG = ["config", "--format", "json"];
+
+/**
+ * The services of a rendered configuration that bind-mount something from the
+ * host. A running container keeps a file the checkout has since replaced, so
+ * the deploy makes these again. The data of every other service is in a
+ * volume, and `up` leaves it running unless its image or configuration
+ * changed.
+ */
+export const bindMounting = (config: Config): string[] =>
+  Object.entries(config.services)
+    .filter(([, service]) =>
+      (service.volumes ?? []).some((volume) => volume.type === "bind"),
+    )
+    .map(([name]) => name);

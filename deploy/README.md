@@ -100,8 +100,9 @@ node deploy/deploy.ts --env <path>   # another env file than .env.staging
 
 Only commits on `main` are accepted. Applications are always the latest `federation`.
 
-Every deploy makes every container again, the databases and Keycloak included, with their data
-kept. Sign-in is down until Keycloak has started.
+Every deploy makes again each container that bind-mounts files from the checkout. Any other is made
+again only when its image or configuration changed, so the databases and Keycloak usually keep
+running, and sign-in with them.
 
 It ends by checking every address and printing the commits it deployed. The full output is in
 `deploy/logs/`, on the host.

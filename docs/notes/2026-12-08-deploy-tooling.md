@@ -7,8 +7,8 @@
 with three things the deploy chose on purpose, and saves about a third of `deploy.sh` at best. What
 made the scripts expensive was the list of applications, written out in about eight places. The
 remedy is to rewrite `deploy/deploy.sh` in TypeScript, run by Node on the host with built-ins only.
-One module, `deploy/apps.ts`, lists the applications. Containers are recreated with
-`--force-recreate` instead of from a hand-kept list, and the checks are tested in vitest. The tool
+One module, `deploy/apps.ts`, lists the applications. The containers to recreate are read off the
+rendered configuration instead of a hand-kept list, and the checks are tested in vitest. The tool
 for a production deploy is chosen when ADR-0023's "When to revisit" fires, not before.
 `issue #421` carries the work.
 
@@ -73,6 +73,9 @@ What Node buys: the env file checks become pure functions, tested without stubs.
 stand-in. The stub sandbox shrinks to ordering: build before anything stops, `--reset` after the
 build, no secret in the public output, the seed password on stdin.
 
-`--force-recreate` restarts the databases and Keycloak on every deploy, with their volumes kept. A
-deploy loses sign-in for as long as Keycloak takes to start. That is accepted for the demo. A
-hand-kept list fails silently when an application is left off it.
+A hand-kept list of containers to recreate fails silently when an application is left off it.
+`--force-recreate` on every service avoids the list, and restarts the databases and Keycloak on
+every deploy: sign-in is down for as long as Keycloak takes to start. Only a container that
+bind-mounts a file from the checkout has to be made again, since a running one keeps the file the
+checkout replaced. The rendered configuration names those services, so the deploy recreates them by
+name and leaves the rest to a plain `up`.
