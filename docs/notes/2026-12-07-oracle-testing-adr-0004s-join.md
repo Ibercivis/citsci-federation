@@ -1,6 +1,8 @@
 <!-- Research note, not a decision. Measured on 7 December 2026 against the citsci-apps composition
-     running locally, with @tanstack/oracles 0.0.1 and fast-check 4.11.0. The spike's code is on
-     the branch spike/issue-407 and nowhere else (issue #407). -->
+     running locally, with @tanstack/oracles 0.0.1 and fast-check 4.11.0; its run time measured
+     again on 8 December. The spike's code is on the branch spike/issue-407-faster-driver and
+     nowhere else (issue #407). It holds all of spike/issue-407 plus the faster driver, so resume
+     from it. -->
 
 # Oracle-testing ADR-0004's join against the stack
 
@@ -9,9 +11,10 @@ including on an address typed on the review page and on a source that sends a di
 when an Identity comes back. It found one behaviour no ADR decides. Recovery for a registration
 nobody confirmed does not reset the password. Keycloak puts that registration's own email
 verification first and mails the address a second time. That costs the Person a mail. It hands
-nobody an account, because only the mailbox's owner can follow either link. A full run took 99
-seconds. The suite's 26 cases take about 3. Adopt neither the library nor the oracle file. Keep its
-calibrations as a practice: for each law, break the code on purpose and confirm the law catches it.
+nobody an account, because only the mailbox's owner can follow either link. A full run takes about
+10 seconds. The suite's 26 cases take about 3. Adopt neither the library nor the oracle file. Keep
+its calibrations as a practice: for each law, break the code on purpose and confirm the law catches
+it.
 
 **Read on only if** ADR-0004 or ADR-0005 changes what an arrival or a recovery does, a migration
 brings existing accounts into the join, `@tanstack/oracles` reaches a stable release, or you are
@@ -76,16 +79,19 @@ model knows only the ADR's words, and the driver has to learn Keycloak's pages o
 
 ## What a run costs
 
-- The full property took 99 seconds: 32 histories, fourteen calibrations and the determinism
-  re-run. That is about thirty-five times the suite.
+- The full property takes about 10 seconds: 32 histories, fourteen calibrations and the
+  determinism re-run. That is about three times the suite.
 - Two dev dependencies. `@tanstack/oracles` is at 0.0.1, and `fast-check` is its peer dependency,
   added by hand.
 - A model of about 400 lines, and a test file of about 770 holding the histories, the driver and
   the calibrations. Neither shares code with the suite beyond its helpers.
-- Not all of it is Keycloak. After every step the driver sleeps 250 ms or more until two reads
-  of the mail catcher agree, and the calibrations and determinism check replay histories. Waiting
-  for the mail count the model expects would remove that floor. How much of the 99 seconds it
-  is was not measured.
+- The driver reads the mail catcher once after each step. Keycloak sends a mail inside the
+  request that caused it, and the catcher stores it before acknowledging it. Reading until two
+  reads agreed, 250 ms apart, made the run 101 seconds and found no late mail in 307 reads. Do not
+  wait for the catcher to settle.
+- Running the tests concurrently takes about 5.5 seconds, and every history and calibration
+  passes. The library's reach test fails: it counts a history still running as having entered
+  nothing.
 
 ## What it cannot reach
 
@@ -95,7 +101,6 @@ model knows only the ADR's words, and the driver has to learn Keycloak's pages o
 - `oracle-gaps` mutates JavaScript and TypeScript to find code no law checks. The join is Java in
   `broker/verified-email/`, so it was not run. Nothing here says which mutants of the
   authenticators the laws would kill.
-- Generated histories were not tried. A history took about 1.5 to 2 seconds: HTTP requests to
-  Keycloak, and the mail-catcher wait above after every step. Shrinking a failure replays
-  histories against the live stack. The constructed histories already reached every declared
-  state.
+- Generated histories were not tried. A history takes 0.1 to 0.3 seconds, a few up to 0.5, almost
+  all of it HTTP requests to Keycloak. Shrinking a failure replays histories against the live
+  stack. The constructed histories already reached every declared state.
