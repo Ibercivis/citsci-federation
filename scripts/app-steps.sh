@@ -1,16 +1,15 @@
-# The steps `apps-up.sh` and `deploy/deploy.sh` share: migrate, seed, and read
-# every address back. Sourced, never run: it needs the caller's `.env` values
-# and two functions of the caller's.
+# The steps `apps-up.sh` takes once the composition is up: migrate, seed, and
+# read every address back. Sourced, never run: it needs the caller's `.env`
+# values and two functions of the caller's. The staging deploy has its own, in
+# deploy/deploy.ts, with its addresses and markers in deploy/apps.ts.
 #
 #   compose ARGS...  runs docker compose against the caller's files
 #   fetch URL        prints the body, then the three-digit status code
 #
-# Two optional variables:
+# One optional variable:
 #
 #   SEED_PASSWORD  the seeded accounts' password. When it is set, the seed's
 #                  output is thrown away, because the seed prints it.
-#   LABELS_ONLY    `yes` prints names instead of addresses and markers, for
-#                  output that is public.
 # shellcheck shell=sh
 
 APP_SERVICES="lostatnight geonity-api openred-api"
@@ -92,9 +91,8 @@ migrate_and_seed() {
 # The code is three digits always, so the tail of the answer is the code and
 # the rest is the body. The fallback covers curl failing to run at all.
 check() {
-  label=$1
-  url=$2
-  marker=$3
+  url=$1
+  marker=$2
 
   answer=$(fetch "$url") || answer=${answer:-000}
   code=${answer#"${answer%???}"}
@@ -105,12 +103,8 @@ check() {
     *) addresses_failed=1; verdict="FAILED" ;;
   esac
 
-  if [ "${LABELS_ONLY-}" = yes ]; then
-    printf '%-7s %s  %s\n' "$verdict" "$code" "$label"
-  else
-    printf '%-7s %s  %s\n' "$verdict" "$code" "$url"
-    [ "$verdict" = ok ] || printf '             nothing in that answer said: %s\n' "$marker"
-  fi
+  printf '%-7s %s  %s\n' "$verdict" "$code" "$url"
+  [ "$verdict" = ok ] || printf '             nothing in that answer said: %s\n' "$marker"
 }
 
 check_addresses() {
@@ -119,9 +113,9 @@ check_addresses() {
   # The realm announces the issuer it was configured with (ADR-0001), so the
   # configured value is the marker. No other realm can claim it, and a Keycloak
   # answering from somewhere else would announce its own.
-  check broker "$BROKER_ISSUER/.well-known/openid-configuration" "\"issuer\":\"$BROKER_ISSUER\""
+  check "$BROKER_ISSUER/.well-known/openid-configuration" "\"issuer\":\"$BROKER_ISSUER\""
 
-  check lostatnight "$LOSTATNIGHT_BASE_URL/" '<title>Lost At Night</title>'
+  check "$LOSTATNIGHT_BASE_URL/" '<title>Lost At Night</title>'
 
   # `/api/schema/` rather than `/admin/login/`, for both Django applications:
   # neither has customised the admin, so those two login pages are the same page
@@ -129,19 +123,19 @@ check_addresses() {
   # title that application set in its own settings, and generating one imports
   # every serializer and URLconf it has — a better answer to "is it up" than a
   # login form, which needs nothing but Django.
-  check geonity-api "$GEONITY_API_BASE_URL/api/schema/" 'title: citsci-api'
-  check openred-api "$OPENRED_API_BASE_URL/api/schema/" 'title: OpenRed API'
+  check "$GEONITY_API_BASE_URL/api/schema/" 'title: citsci-api'
+  check "$OPENRED_API_BASE_URL/api/schema/" 'title: OpenRed API'
 
   # The two Geonity front-ends are one template used twice: same title, same
   # `/src/main.tsx`, 610 and 632 bytes of difference-free HTML but for the icon.
   # That line is therefore the marker, and these two are the weakest of the
   # eight — a change of favicon fails this check rather than passing it, and the
   # fix is the line below.
-  check geonity-web "$GEONITY_WEB_BASE_URL/" 'href="/favicon.webp"'
-  check geonity-admin "$GEONITY_ADMIN_BASE_URL/" 'href="/favicon.png"'
+  check "$GEONITY_WEB_BASE_URL/" 'href="/favicon.webp"'
+  check "$GEONITY_ADMIN_BASE_URL/" 'href="/favicon.png"'
 
-  check openred-web "$OPENRED_WEB_BASE_URL/" '<title>Open-red</title>'
-  check mail "$MAIL_BASE_URL/" '<title>Mailpit</title>'
+  check "$OPENRED_WEB_BASE_URL/" '<title>Open-red</title>'
+  check "$MAIL_BASE_URL/" '<title>Mailpit</title>'
 
   return "$addresses_failed"
 }

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { describe, expect, it } from "vitest";
+import { names as deployNames } from "../deploy/env.ts";
 import { clientNames } from "./realm.ts";
 
 /**
@@ -8,11 +9,12 @@ import { clientNames } from "./realm.ts";
  *
  * Adding a Brokered App is an entry in `broker/realm/base.json` and its names
  * in `.env`, which `referenced-secrets.test.ts` checks. The deploy surface
- * restates those names, and nothing else checks that it does. A name missing
- * from `deploy/deploy.sh` is neither cleared, nor required, nor checked for
- * its shape; the deploy succeeds, and Keycloak imports a client whose secret
- * is the literal `${NAME}`. The Person meets it as `invalid_client`, on a page
- * of the application's own that names nothing in this repository.
+ * restates those names, and nothing else checks that it does. The deploy
+ * derives its names from the entries of `deploy/apps.ts`; a name it does not
+ * derive is neither required nor checked for its shape. The deploy succeeds,
+ * and Keycloak imports a client whose secret is the literal `${NAME}`. The
+ * Person meets it as `invalid_client`, on a page of the application's own
+ * that names nothing in this repository.
  *
  * Containment, not equality: every list here also holds names no client is
  * read under.
@@ -22,17 +24,6 @@ const ROOT = new URL("../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, ROOT), "utf8");
 
 const names = clientNames();
-
-/** One of the variable lists `deploy.sh` clears, requires and checks. */
-function deployList(list: string): ReadonlyArray<string> {
-  const value = new RegExp(`^${list}="([^"]*)"`, "m").exec(
-    read("deploy/deploy.sh"),
-  )?.[1];
-  if (value === undefined) {
-    throw new Error(`deploy/deploy.sh holds no ${list}="…" list any more.`);
-  }
-  return value.split(/\s+/).filter(Boolean);
-}
 
 /** What `deploy/env.staging.example` assigns, each name with its value. */
 const staging = parseEnv(read("deploy/env.staging.example"));
@@ -62,30 +53,30 @@ describe("the names a client of the realm is read under", () => {
     expect(names.addresses.length).toBeGreaterThan(0);
   });
 
-  it("are required by deploy.sh: each secret, with a secret's checks", () => {
-    const list = deployList("secrets");
+  it("are required by deploy.ts: each secret, with a secret's checks", () => {
+    const list = deployNames.secrets;
 
     expect(
       missing(names.secrets, (name) => list.includes(name)),
-      'add to the secrets="…" list in deploy/deploy.sh',
+      "add the application to deploy/apps.ts",
     ).toEqual([]);
   });
 
-  it("are required by deploy.sh: each address, as https:// with no path", () => {
-    const list = deployList("addresses");
+  it("are required by deploy.ts: each address, as https:// with no path", () => {
+    const list = deployNames.addresses;
 
     expect(
       missing(names.addresses, (name) => list.includes(name)),
-      'add to the addresses="…" list in deploy/deploy.sh',
+      "add the application to deploy/apps.ts",
     ).toEqual([]);
   });
 
-  it("are required by deploy.sh: each client id", () => {
-    const list = deployList("others");
+  it("are required by deploy.ts: each client id", () => {
+    const list = deployNames.others;
 
     expect(
       missing(names.ids, (name) => list.includes(name)),
-      'add to the others="…" list in deploy/deploy.sh',
+      "add the application to deploy/apps.ts",
     ).toEqual([]);
   });
 

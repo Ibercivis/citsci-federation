@@ -26,7 +26,7 @@
     "codex:hooks:check": "./scripts/sync-codex-hooks.sh --check",
     "reuse:lint": "./scripts/reuse-lint.sh",
     "demo-services:check": "./scripts/check-demo-services.sh",
-    "deploy:check": "./scripts/check-deploy.sh",
+    "deploy:check": "vitest run --config vitest.deploy.config.ts",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm require-issue-link:check && pnpm claim-issue:check && pnpm require-note-on-purpose:check && pnpm codex:hooks:check && pnpm reuse:lint && pnpm demo-services:check && pnpm deploy:check",
     "check:fix": "pnpm format && pnpm lint:fix",
     "test": "vitest run",

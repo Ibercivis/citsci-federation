@@ -1,5 +1,5 @@
 # The Observatorio on staging, from the compose file of its own `federation`
-# branch (ADR-0026). deploy.sh runs it on top of that file:
+# branch (ADR-0026). deploy.ts runs it on top of that file:
 #
 #     docker compose --env-file .env.staging \
 #       --project-directory apps/refactored_platform \
@@ -10,7 +10,7 @@
 # checkout. `pnpm deploy:check` reads the result.
 #
 # Every port that file publishes is removed: the staging proxy reaches the site
-# over the edge network, and nothing else is reached from outside. deploy.sh
+# over the edge network, and nothing else is reached from outside. deploy.ts
 # refuses a configuration that still publishes one.
 
 name: citsci-staging-observatorio
@@ -65,7 +65,7 @@ services:
     <<: *django
 
 networks:
-  # Made by deploy.sh. The staging proxy and the front of each application
+  # Made by deploy.ts. The staging proxy and the front of each application
   # outside the composition are on it, and nothing else.
   edge:
     name: citsci-staging-edge

@@ -26,7 +26,7 @@ esac
 
 cd "$(dirname -- "$0")/.."
 case "${3-}" in
-  '') exec ./deploy/deploy.sh --ref "$2" ;;
-  reset) exec ./deploy/deploy.sh --ref "$2" --reset ;;
+  '') exec node deploy/deploy.ts --ref "$2" ;;
+  reset) exec node deploy/deploy.ts --ref "$2" --reset ;;
   *) refuse ;;
 esac

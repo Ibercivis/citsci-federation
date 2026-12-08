@@ -1,0 +1,13 @@
+# A stand-in for CitSciSort's own compose file, which CI cannot check out. It
+# has what that file has that deploy/compose.citscisort.yaml must undo:
+# published ports, the laptop's Broker name, a health check on the socket.
+services:
+  db: { image: stand-in, healthcheck: { test: ["CMD-SHELL", "pg_isready"] } }
+  redis: { image: stand-in }
+  mailpit: { image: stand-in, ports: ["8028:8025"] }
+  api:
+    image: stand-in
+    ports: ["8030:8000"]
+    extra_hosts: ["broker.localhost:host-gateway"]
+  worker: { image: stand-in, extra_hosts: ["broker.localhost:host-gateway"] }
+  scheduler: { image: stand-in }

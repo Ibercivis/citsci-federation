@@ -13,7 +13,10 @@
     "resolveJsonModule": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    // deploy/deploy.ts runs on the staging host as Node strips its types,
+    // which fails at run time on syntax it cannot simply erase.
+    "erasableSyntaxOnly": true
   },
   "include": ["**/*.ts"],
   // `apps/` holds the Brokered Apps' own repositories, checked out by

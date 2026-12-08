@@ -36,7 +36,7 @@ openred-react|https://github.com/Ibercivis/openred-react.git
 BRANCH=federation
 
 # `--list` prints the folders and checks out nothing, for a caller that has to
-# say something about each one. deploy/deploy.sh reads it to assert every
+# say something about each one. deploy/deploy.ts reads it to assert every
 # application is at `origin/federation`.
 #
 # It lives here, and not as a `sed` over APPS above from the caller, because any

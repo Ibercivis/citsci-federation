@@ -1,5 +1,5 @@
 # CitSciSort on staging, from the compose file of its own `federation` branch
-# (ADR-0026). deploy.sh runs it on top of that file:
+# (ADR-0026). deploy.ts runs it on top of that file:
 #
 #     docker compose --env-file .env.staging \
 #       --project-directory apps/citscisort \
@@ -11,7 +11,7 @@
 #
 # Every port that file publishes is removed: the staging proxy reaches the API
 # and the React app over the edge network, and nothing else is reached from
-# outside. deploy.sh refuses a configuration that still publishes one.
+# outside. deploy.ts refuses a configuration that still publishes one.
 #
 # One address serves both halves. The proxy sends /api, /admin and /static to
 # the API and everything else to the React app, so the app's API address is
@@ -107,7 +107,7 @@ services:
           - citscisort-react
 
 networks:
-  # Made by deploy.sh. The staging proxy and the front of each application
+  # Made by deploy.ts. The staging proxy and the front of each application
   # outside the composition are on it, and nothing else.
   edge:
     name: citsci-staging-edge

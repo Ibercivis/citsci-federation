@@ -1,5 +1,5 @@
 # The Brokered Composition on a shared host, as a demo for the team (ADR-0023).
-# deploy.sh runs it, on top of the other two files:
+# deploy.ts runs it, on top of the other two files:
 #
 #     docker compose --env-file .env.staging -f compose.yaml \
 #       -f compose.apps.yaml -f deploy/compose.staging.yaml ...
@@ -232,7 +232,7 @@ services:
       WDS_SOCKET_PORT: "443"
 
 networks:
-  # Made by deploy.sh, and shared with the projects of the applications outside
+  # Made by deploy.ts, and shared with the projects of the applications outside
   # the composition (deploy/compose.citscisort.yaml and
   # deploy/compose.observatorio.yaml). Only the proxy joins it from here.
   edge:

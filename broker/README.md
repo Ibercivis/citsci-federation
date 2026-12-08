@@ -203,10 +203,11 @@ mappers, an audience of its own, and the sign-out settings below. An entry may
 declare a sixth value, `backchannelLogoutUrl`, once its application serves that
 endpoint. Until it does, the Broker sends that application no sign-out.
 Integrating an application is one entry here,
-three names in `.env`, and the same three names again in the Broker's
-`environment:` in `compose.yaml`, in the lists of `deploy/deploy.sh` and in
-`deploy/env.staging.example`. `tests/referenced-secrets.test.ts` checks `.env`,
-and `tests/deploy-names.test.ts` the other three, naming any line that is missing.
+three names in `.env`, the same three names again in the Broker's
+`environment:` in `compose.yaml` and in `deploy/env.staging.example`, and an
+entry in `deploy/apps.ts`, from which the deploy derives them.
+`tests/referenced-secrets.test.ts` checks `.env`, and
+`tests/deploy-names.test.ts` the other three, naming any line that is missing.
 
 The description, the base address and the redirect URIs are **verbatim**, never
 composed from the prefix. What is below is why none of them follows from it, and
