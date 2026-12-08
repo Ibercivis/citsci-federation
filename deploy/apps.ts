@@ -1,5 +1,7 @@
-// The Brokered Apps the staging deploy runs, and the only list of them. The
-// deploy, its tests and the rules on the rendered configuration all read it.
+// The Brokered Apps the staging deploy runs. The deploy, its tests and the
+// rules on the rendered configuration all read them from here.
+// scripts/checkout-apps.sh names the folder and remote of those in the
+// composition, and scripts/app-steps.sh repeats their markers for a laptop.
 //
 // Everything the deploy can read off the rendered configuration (ports,
 // network aliases, mounts) is read there, not written down here.
