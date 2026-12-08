@@ -133,6 +133,7 @@ beforeAll(async () => {
   mkdirSync(join(host, "scripts"));
   for (const file of [
     "deploy/apps.ts",
+    "deploy/command.ts",
     "deploy/compose.ts",
     "deploy/env.ts",
     "deploy/rules.ts",
