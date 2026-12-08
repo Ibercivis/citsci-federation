@@ -247,7 +247,12 @@ if (parentLog === undefined) {
     ],
     { stdio: "inherit", env: { ...process.env, DEPLOY_LOG: log } },
   );
-  reported = true;
+  // A run killed by a signal, or never started, reported nothing itself.
+  if (reexec.status === null) {
+    note(`the run after the checkout: ${reexec.error ?? reexec.signal}`);
+  } else {
+    reported = true;
+  }
   process.exit(reexec.status ?? 1);
 }
 say(`deploying ${git("rev-parse", "--short", "HEAD")}`);
