@@ -1,7 +1,8 @@
 <!-- Research note, not a decision. Measured on 7 December 2026 against the citsci-apps composition
      running locally, with @tanstack/oracles 0.0.1 and fast-check 4.11.0; its run time measured
-     again on 8 December. The spike's code is on the branches spike/issue-407 and
-     spike/issue-407-faster-driver, which adds the faster driver, and nowhere else (issue #407). -->
+     again on 8 December. The spike's code is on the branch spike/issue-407-faster-driver and
+     nowhere else (issue #407). It holds all of spike/issue-407 plus the faster driver, so resume
+     from it. -->
 
 # Oracle-testing ADR-0004's join against the stack
 

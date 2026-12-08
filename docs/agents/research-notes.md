@@ -285,9 +285,9 @@ marker, because it returns lines rather than the file.
   violation the suite misses, the review page and a changed address included, at about three times
   its run time once the driver reads the mail catcher once per step. One undecided law: recovery
   for an unconfirmed registration mails a second verification instead of offering a password. The
-  code is on `spike/issue-407` and `spike/issue-407-faster-driver`, unadopted. Open it before
-  modelling the join again, or when ADR-0004 or ADR-0005 changes what an arrival or a recovery
-  does.
+  code is unadopted, on `spike/issue-407-faster-driver`; resume from that branch, which holds all of
+  `spike/issue-407`. Open it before modelling the join again, or when ADR-0004 or ADR-0005 changes
+  what an arrival or a recovery does.
 - **Tooling for the staging deploy** (`2026-12-08-deploy-tooling.md`) — the team demo takes neither
   Ansible nor Terraform. The host exists already, so Terraform would provision nothing. Ansible would widen the CI key past its
   forced command, print secrets into a public log unless every task is `no_log`, and leave about
