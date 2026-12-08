@@ -164,6 +164,15 @@ describe("a rule on the composition", () => {
     ).toContain("geonity-worker's SECRET_KEY is not GEONITY_SECRET_KEY");
   });
 
+  it("refuses an application signing in against another issuer", () => {
+    expect(
+      compositionWith((c) => {
+        c.services["openred-api"].environment.IBERCIVIS_ACCOUNT_ISSUER =
+          "https://elsewhere.example.org/realms/citsci";
+      }),
+    ).toContain("openred-api's IBERCIVIS_ACCOUNT_ISSUER is not BROKER_ISSUER");
+  });
+
   it("refuses a service that lost the checkout it runs", () => {
     expect(
       compositionWith((c) => {

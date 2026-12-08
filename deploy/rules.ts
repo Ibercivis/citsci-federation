@@ -214,6 +214,7 @@ export function compositionProblems(
     expected[`keycloak ${p}_CLIENT_SECRET`] = `${p}_CLIENT_SECRET`;
     if (app.kind !== "composition") continue;
     expected[`${app.name}-db POSTGRES_PASSWORD`] = `${p}_DB_PASSWORD`;
+    expected[`${app.django[0]} IBERCIVIS_ACCOUNT_ISSUER`] = "BROKER_ISSUER";
     expected[`${app.django[0]} IBERCIVIS_ACCOUNT_CLIENT_SECRET`] =
       `${p}_CLIENT_SECRET`;
     for (const service of app.django) {
