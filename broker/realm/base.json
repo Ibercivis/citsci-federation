@@ -120,7 +120,10 @@
       "name": "OpenRed",
       "description": "An application of the Brokered Composition: Ibercivis/OpenRed, on its federation branch. The consent screen names it.",
       "baseUrl": "${OPENRED_WEB_BASE_URL}",
-      "redirectUris": ["${OPENRED_WEB_BASE_URL}/auth/ibercivis/callback"]
+      "redirectUris": [
+        "${OPENRED_WEB_BASE_URL}/auth/ibercivis/callback",
+        "es.ibercivis.openred:/oauth2redirect"
+      ]
     },
     {
       "prefix": "CITSCISORT",
