@@ -18,7 +18,8 @@ section 7 names them.
   nobody types it, except in Django's own admin.
 - **Registration** is `POST /dj-rest-auth/registration/`. Since `issue #30` the React app no longer
   offers it. The Flutter client still does — `lib/api_service.dart` posts to it — and the endpoint
-  stays open for that.
+  stays open for that, although the client offers the Broker too on its `federation` branch
+  (`issue #245`).
 - **A Google provider of its own**: `POST /dj-rest-auth/google/`, with the application's own Google
   client. It does not pass through the Broker. A new Google login is connected to an existing
   account holding the same address (`users/adapters.py`,
@@ -36,6 +37,12 @@ section 7 names them.
   weighing ADR-0017's exception asks for rather than a case of the pin being immovable. `main`
   keeps 6.0.0, which is what production installs until the integration lands there; both lists on
   `federation` agree, so nothing deploying that branch is caught out (ADR-0017).
+- **An account with no usable password survives in the Flutter client, but not at its password
+  form.** That form posts to `/dj-rest-auth/login/`, which refuses such an account. A password is
+  read nowhere else in the client — registration aside — and once signed in it holds a DRF token and
+  nothing more, so the account arrives through the client's Broker button like any other. It can
+  also arrive through the client's Google button, when its address is a Google account's: that
+  route connects by address (above).
 - A Person's work hangs off Django's own user: devices, tracks, measurements, missions, campaigns
   and stations. Nothing is keyed on an email address, which is what makes a move possible at all.
 - Anonymous reading already exists and produces no account: `IsAuthenticatedOrReadOnly` serves the
@@ -131,18 +138,15 @@ What is not known, and the measurement that would settle each.
   R3 rests on the answer.
 - **How many staff and superusers are there, and does any of them sign in only at `/admin/`?** A
   count of `is_staff` rows and their last login.
-- **Does the Flutter client's sign-in survive a Broker-only account?** It posts an address and a
-  password to `/dj-rest-auth/login/`; what it does with an account that has neither is untested.
 
 Each of those is a measurement of a production database. Taken, the figures go to
 `docs/private/`, never here.
 
 ## 8. Status
 
-`not started` — nothing has been agreed with the maintainer. Written 2026-11-24 against
-`Ibercivis/OpenRed` at `561e7bf` and `Ibercivis/openred-react` at `74bae1c`, both on
-`ibercivis-account`, which is `issue #30`'s branch off `federation`, and `Ibercivis/openred-flutter`
-at `c57c117` on `main`.
+`not started` — nothing has been agreed with the maintainer. Written 2026-12-09 against
+`Ibercivis/OpenRed` at `1c3de09`, `Ibercivis/openred-react` at `cdc134e`, and
+`Ibercivis/openred-flutter` at `6cfc892`, all on `federation`.
 
 **What migration would not remove.** ADR-0007 keeps this application's own sign-in with no sunset
 date, so its password store stays whatever migration does. The exposure the Broker removes here is
