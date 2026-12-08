@@ -298,3 +298,13 @@ marker, because it returns lines rather than the file.
 - **Memory limits on staging** (`2026-12-09-staging-memory-limits.md`) — every service gets one, at least
   four times its idle use; they cap a runaway, they are no budget. OpenRed's front end idles at
   83% of its 3 GiB. Open it when a service is killed for memory or a new one needs a limit.
+- **Deploying to laptops, PRE and PRO** (`2026-12-08-deploy-local-pre-pro.md`) — Compose driven by
+  `deploy/deploy.ts` in all three; Kamal, Ansible and k3s each replace part of it and none removes
+  PRO's one unavoidable outage, because Keycloak rolls only between patch releases. PRE and PRO pull
+  the same `image@sha256` that our CI built from each `federation` checkout, which asks nothing of an
+  application repository and moves no pin. A laptop runs the same deploy.ts with a target that
+  builds, and `scripts/app-steps.sh` goes. Most of what PRO lacks is ours whatever the tool:
+  production images, backups with a rehearsed restore, realm changes without `--reset`, real mail.
+  It branches on four unknowns, the deciding one being whether PRO holds the whole composition or
+  the Broker alone. Open it before choosing how PRE or PRO is deployed, before moving the laptop
+  onto deploy.ts, or when Kamal, Ansible or Kubernetes is proposed for production.
