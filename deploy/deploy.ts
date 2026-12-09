@@ -300,7 +300,7 @@ function checkOutApplications(): string[] {
   const list = repositories
     .map(({ folder, remote }) => `${folder}|${remote}\n`)
     .join("");
-  if (!ok(cmd`./scripts/checkout-apps.sh --from /dev/stdin`, { input: list })) {
+  if (!ok(cmd`./scripts/checkout-apps.sh --stdin`, { input: list })) {
     die("the applications could not be checked out");
   }
   const all = repositories.map(({ folder }) => folder);

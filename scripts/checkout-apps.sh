@@ -20,11 +20,13 @@ set -eu
 
 BRANCH=federation
 
-# `--from FILE` reads the repositories from FILE, one `folder|remote` per line.
-# The staging deploy hands over every application's this way. Without it, the
+# `--stdin` reads the repositories from standard input, one `folder|remote`
+# per line. The staging deploy hands over every application's this way. It is
+# read as it is, never opened as /dev/stdin: on Linux, Node hands a child its
+# standard input as a socket, which /dev/stdin cannot open. Without it, the
 # list is the composition's, from deploy/apps.ts, which is what a laptop runs.
 usage() {
-  echo "usage: checkout-apps.sh [--from FILE]" >&2
+  echo "usage: checkout-apps.sh [--stdin]" >&2
   exit 2
 }
 
@@ -41,7 +43,7 @@ case "$#:${1-}" in
       }
     ' "$root/deploy/apps.ts")
     ;;
-  2:--from) APPS=$(cat -- "$2") || exit 2 ;;
+  1:--stdin) APPS=$(cat) ;;
   *) usage ;;
 esac
 

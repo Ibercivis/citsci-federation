@@ -162,7 +162,7 @@ beforeAll(async () => {
   // The checkouts are made below. The stub writes down what it was handed.
   writeFileSync(
     join(host, "scripts/checkout-apps.sh"),
-    '#!/bin/sh\n[ "$1" = --from ] || exit 2\ncat "$2" >"$CHECKOUT_LIST"\n',
+    '#!/bin/sh\n[ "$1" = --stdin ] || exit 2\ncat >"$CHECKOUT_LIST"\n',
   );
   chmodSync(join(host, "scripts/checkout-apps.sh"), 0o755);
   writeFileSync(

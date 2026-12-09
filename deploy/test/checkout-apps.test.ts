@@ -53,7 +53,7 @@ describe("checkout-apps.sh", () => {
 
   it("checks out what it is handed", () => {
     const list = listOf("outside");
-    expect(clonedBy(["--from", "/dev/stdin"], list)).toEqual({
+    expect(clonedBy(["--stdin"], list)).toEqual({
       status: 0,
       cloned: list,
     });
