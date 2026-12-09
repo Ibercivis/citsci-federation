@@ -21,6 +21,7 @@ name: citsci-staging-citscisort
 
 x-django: &django
   restart: unless-stopped
+  mem_limit: 1g
   environment:
     DJANGO_SETTINGS_MODULE: staging_citscisort
     PYTHONPATH: /staging-settings
@@ -42,6 +43,7 @@ x-django: &django
 services:
   db:
     restart: unless-stopped
+    mem_limit: 1g
     environment:
       POSTGRES_PASSWORD: ${CITSCISORT_DB_PASSWORD:?fill it in .env.staging}
     # Over TCP. On the socket the check passes while PostgreSQL is still
@@ -51,10 +53,12 @@ services:
 
   redis:
     restart: unless-stopped
+    mem_limit: 256m
 
   # Its mail stays here, unread: nothing routes to this inbox on staging.
   mailpit:
     restart: unless-stopped
+    mem_limit: 256m
     ports: !reset []
 
   api:
@@ -101,6 +105,7 @@ services:
         VITE_IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?fill it in .env.staging}
         VITE_IBERCIVIS_ACCOUNT_CLIENT_ID: ${CITSCISORT_CLIENT_ID:?fill it in .env.staging}
     restart: unless-stopped
+    mem_limit: 512m
     networks:
       edge:
         aliases:

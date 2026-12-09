@@ -84,6 +84,13 @@ function everyService(config: Config, say: (text: string) => void) {
     if (test.includes("pg_isready") && !test.includes("-h 127.0.0.1")) {
       say(`${name} is checked on its socket, not over TCP`);
     }
+
+    // The host is shared with services that are not ours. One that outgrows
+    // its limit is killed alone; one without a limit can take the others
+    // down with it.
+    if (!(Number(service.mem_limit ?? 0) > 0)) {
+      say(`${name} has no memory limit`);
+    }
   }
 }
 
@@ -233,23 +240,6 @@ export function compositionProblems(
         (volume) => volume.target === target && volume.source === source,
       );
       if (!kept) say(`${name} lost the checkout it runs at ${target}`);
-    }
-  }
-
-  // A front end compiling from its checkout can take the host's memory, and
-  // other services are killed with it. Keycloak is the other one that grows.
-  const django = new Set(apps.flatMap((app) => app.django));
-  for (const [name, service] of services) {
-    const compiles =
-      !django.has(name) &&
-      (service.volumes ?? []).some(
-        ({ type, source }) => type === "bind" && source?.includes("/apps/"),
-      );
-    if (
-      (compiles || name === "keycloak") &&
-      !(Number(service.mem_limit ?? 0) > 0)
-    ) {
-      say(`${name} has no memory limit`);
     }
   }
 

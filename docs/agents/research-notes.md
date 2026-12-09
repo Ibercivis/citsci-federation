@@ -295,3 +295,6 @@ marker, because it returns lines rather than the file.
   applications, written in about eight places. The remedy is to port `deploy.sh` to TypeScript under a
   dependency-free Node on the host, with a single `deploy/apps.ts`, the containers to recreate read
   off the rendered configuration, and the checks in vitest. Open it before proposing a deploy tool, or when a production deploy is designed.
+- **Memory limits on staging** (`2026-12-09-staging-memory-limits.md`) — every service gets one, at least
+  four times its idle use; they cap a runaway, they are no budget. OpenRed's front end idles at
+  83% of its 3 GiB. Open it when a service is killed for memory or a new one needs a limit.

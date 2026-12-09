@@ -183,13 +183,17 @@ describe("a rule on the composition", () => {
     ).toContain("lostatnight-worker lost the checkout it runs at /app");
   });
 
-  it("refuses a front end compiling with no memory limit", () => {
-    expect(
-      compositionWith((c) => {
-        delete c.services["geonity-admin"].mem_limit;
-      }),
-    ).toEqual(["geonity-admin has no memory limit"]);
-  });
+  // Every service, not only those that grow: which ones grow is a guess.
+  it.each(["geonity-admin", "keycloak", "openred-db", "proxy"])(
+    "refuses %s with no memory limit",
+    (name) => {
+      expect(
+        compositionWith((c) => {
+          delete c.services[name].mem_limit;
+        }),
+      ).toEqual([`${name} has no memory limit`]);
+    },
+  );
 
   it("refuses a Django service without its HTTPS settings", () => {
     expect(
@@ -263,6 +267,17 @@ describe("a rule on an application outside the composition", () => {
       `${app!.name}: worker cannot find the Broker through the host`,
     ]);
   });
+
+  it.each(["react", "api", "redis"])(
+    "refuses %s with no memory limit",
+    (name) => {
+      expect(
+        outsideWith((c) => {
+          delete c.services[name].mem_limit;
+        }),
+      ).toEqual([`${app!.name}: ${name} has no memory limit`]);
+    },
+  );
 
   it("refuses a Django service that is not there", () => {
     expect(

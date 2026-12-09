@@ -14,12 +14,14 @@ name: citsci-staging
 # certificate authority. Containers reach the Broker through the host's proxy.
 x-backend: &backend
   restart: unless-stopped
+  mem_limit: 1g
   extra_hosts:
     - "${BROKER_HOST:?fill it in .env.staging}:host-gateway"
 
 services:
   proxy:
     restart: unless-stopped
+    mem_limit: 256m
     ports: !override
       - "127.0.0.1:${STAGING_PROXY_PORT:-8088}:8080"
     volumes: !override
@@ -73,19 +75,23 @@ services:
 
   broker-db:
     restart: unless-stopped
+    mem_limit: 1g
     environment:
       POSTGRES_PASSWORD: ${BROKER_DB_PASSWORD:?fill it in .env.staging}
 
   mailpit:
     restart: unless-stopped
+    mem_limit: 256m
 
   lostatnight-db:
     restart: unless-stopped
+    mem_limit: 1g
     environment:
       POSTGRES_PASSWORD: ${LOSTATNIGHT_DB_PASSWORD:?fill it in .env.staging}
 
   lostatnight-redis:
     restart: unless-stopped
+    mem_limit: 256m
 
   lostatnight:
     <<: *backend
@@ -127,11 +133,13 @@ services:
 
   geonity-db:
     restart: unless-stopped
+    mem_limit: 1g
     environment:
       POSTGRES_PASSWORD: ${GEONITY_DB_PASSWORD:?fill it in .env.staging}
 
   geonity-redis:
     restart: unless-stopped
+    mem_limit: 256m
 
   geonity-api:
     <<: *backend
@@ -179,11 +187,13 @@ services:
 
   openred-db:
     restart: unless-stopped
+    mem_limit: 1g
     environment:
       POSTGRES_PASSWORD: ${OPENRED_DB_PASSWORD:?fill it in .env.staging}
 
   openred-redis:
     restart: unless-stopped
+    mem_limit: 256m
 
   openred-api:
     <<: *backend

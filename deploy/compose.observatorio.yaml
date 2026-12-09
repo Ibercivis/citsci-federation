@@ -17,6 +17,7 @@ name: citsci-staging-observatorio
 
 x-django: &django
   restart: unless-stopped
+  mem_limit: 1g
   environment:
     DJANGO_SETTINGS_MODULE: staging_observatorio
     PYTHONPATH: /staging-settings
@@ -35,6 +36,7 @@ x-django: &django
 services:
   db:
     restart: unless-stopped
+    mem_limit: 1g
     ports: !reset []
     environment:
       POSTGRES_PASSWORD: ${OBSERVATORIO_DB_PASSWORD:?fill it in .env.staging}
@@ -46,10 +48,12 @@ services:
 
   redis:
     restart: unless-stopped
+    mem_limit: 256m
 
   # Its mail stays here, unread: nothing routes to this inbox on staging.
   mailpit:
     restart: unless-stopped
+    mem_limit: 256m
     ports: !reset []
 
   web:
