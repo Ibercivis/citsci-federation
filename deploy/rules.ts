@@ -13,41 +13,8 @@ import {
   projectName,
   settingsModule,
 } from "./apps.ts";
+import type { Config } from "./config.ts";
 import type { Env } from "./env.ts";
-
-interface Volume {
-  readonly type?: string;
-  readonly source?: string;
-  readonly target?: string;
-}
-
-export interface Service {
-  readonly ports?: ReadonlyArray<{
-    readonly host_ip?: string;
-    readonly published?: string;
-    readonly target?: number;
-  }>;
-  readonly environment?: Readonly<Record<string, string | null>>;
-  readonly healthcheck?: Readonly<Record<string, unknown>> & {
-    readonly test?: readonly string[];
-  };
-  readonly volumes?: readonly Volume[];
-  readonly extra_hosts?: unknown;
-  readonly networks?: Readonly<
-    Record<string, { readonly aliases?: readonly string[] } | null>
-  >;
-  readonly restart?: string;
-  readonly mem_limit?: string | number;
-  readonly command?: readonly string[];
-}
-
-export interface Config {
-  readonly name: string;
-  readonly services: Readonly<Record<string, Service>>;
-  readonly networks?: Readonly<
-    Record<string, { readonly name?: string; readonly external?: boolean }>
-  >;
-}
 
 /** `config` prints each `$` as `$$`. */
 const valueOf = (config: Config, service: string, key: string): string =>

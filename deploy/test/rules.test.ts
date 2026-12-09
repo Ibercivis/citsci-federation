@@ -5,8 +5,8 @@ import { parseEnv } from "node:util";
 import { beforeAll, describe, expect, it } from "vitest";
 import { outsideApps } from "../apps.ts";
 import { names } from "../env.ts";
+import { type Config, isConfig } from "../config.ts";
 import {
-  type Config,
   caddyProblems,
   compositionProblems,
   outsideProblems,
@@ -48,6 +48,27 @@ beforeAll(async () => {
 const served = (address: string) => `http://${new URL(address).host}:8080`;
 
 describe("the staging configuration, rendered from the example env file", () => {
+  it("has the shape the rules read, in every project", () => {
+    const problems: string[] = [];
+    for (const config of [development, staging, ...outside]) {
+      isConfig(config, (problem) => problems.push(problem));
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("is refused in another shape, by where it is and not by its value", () => {
+    const problems: string[] = [];
+    const copy = changed(staging, (c) => {
+      c.services.proxy.volumes = ["secret-value:/x"];
+      c.services.proxy.mem_limit = ["secret-value"];
+    });
+    expect(isConfig(copy, (problem) => problems.push(problem))).toBe(false);
+    expect(problems).toEqual([
+      "the configuration.services.proxy.volumes[0] is not an object",
+      "the configuration.services.proxy.mem_limit is neither a string nor a number",
+    ]);
+  });
+
   it("breaks no rule in the composition", () => {
     expect(compositionProblems(development, staging, env)).toEqual([]);
   });

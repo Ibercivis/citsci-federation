@@ -36,8 +36,8 @@ import {
   required,
 } from "./env.ts";
 import { addresses, type Django, judge, migrateAndSeed } from "./steps.ts";
+import { type Config, isConfig } from "./config.ts";
 import {
-  type Config,
   caddyProblems,
   compositionProblems,
   outsideProblems,
@@ -362,7 +362,11 @@ function projectsToRun(): readonly Project[] {
 function render(args: readonly string[], label: string, run?: Run): Config {
   const text = read(cmd`docker ${args} ${compose.CONFIG}`, run);
   if (text === undefined) die(`the configuration of ${label} does not render`);
-  return JSON.parse(text) as Config;
+  const config: unknown = JSON.parse(text);
+  if (!isConfig(config, (problem) => say(`${label}: ${problem}`))) {
+    die(`the configuration of ${label} is not the shape the rules read`);
+  }
+  return config;
 }
 
 /**

@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { apps, folderOf, outsideApps } from "../apps.ts";
 import { bindMounting } from "../compose.ts";
-import type { Config } from "../rules.ts";
+import type { Config } from "../config.ts";
 import {
   goodEnv,
   goodEnvLines,
@@ -73,6 +73,7 @@ case "$*" in
     [ -n "$name" ] || name=development
     [ "\${PUBLISHED-}" != "$name" ] || name=$name-published
     [ "\${UNREADABLE-}" != "$name" ] || { printf '{"x": "%s" ' "$UNREADABLE_VALUE"; exit 0; }
+    [ "\${MISSHAPEN-}" != "$name" ] || { printf '{"name": "citsci-staging", "services": {"proxy": {"volumes": ["%s:/x"]}}}' "$UNREADABLE_VALUE"; exit 0; }
     cat "$DOCKER_STUB_CONFIGS/$name.json" ;;
   *" build") [ "\${FAIL_BUILD-0}" = 0 ] || exit 1 ;;
   *"network inspect"*) exit 1 ;;
@@ -610,6 +611,22 @@ describe("a deploy", () => {
     expect(out).not.toMatch(/SyntaxError|JSON/);
     expect(out).not.toContain(value.slice(0, 8));
     expect(newestLog()).toMatch(/SyntaxError/);
+  });
+
+  // A field rendered in another shape would read as missing, and a rule that
+  // finds nothing to refuse passes.
+  it("refuses a configuration rendered in a shape the rules do not read, before building", () => {
+    const value = goodEnv()["SEED_PASSWORD"]!;
+    const { status, out, docker } = deploy(["--env", good], {
+      MISSHAPEN: "staging",
+      UNREADABLE_VALUE: value,
+    });
+    expect(status).not.toBe(0);
+    expect(out).toContain(
+      "the composition: the configuration.services.proxy.volumes[0] is not an object",
+    );
+    expect(out).not.toContain(value.slice(0, 8));
+    expect(docker.filter((line) => BUILD.test(line))).toEqual([]);
   });
 
   it("that cannot reach the Broker from inside an application says so", () => {
