@@ -408,6 +408,20 @@ const TOP_LEVEL_FLOW = {
   topLevel: true,
 };
 
+/** A cycle through the top-level flow, which has no tree to draw. */
+const CYCLE = declaringFlows([
+  {
+    ...TOP_LEVEL_FLOW,
+    authenticationExecutions: [{ flowAlias: "citsci one", priority: 10 }],
+  },
+  {
+    alias: "citsci one",
+    authenticationExecutions: [
+      { flowAlias: TOP_LEVEL_FLOW.alias, priority: 10 },
+    ],
+  },
+]);
+
 describe("refusing a flow graph Keycloak would import anyway", () => {
   it("refuses a flow holding a subflow no flow declares", () => {
     const typo = declaringFlows([
@@ -490,20 +504,7 @@ describe("refusing a flow graph Keycloak would import anyway", () => {
   });
 
   it("refuses a top-level flow an execution holds, which is a cycle through it", () => {
-    const cycle = declaringFlows([
-      {
-        ...TOP_LEVEL_FLOW,
-        authenticationExecutions: [{ flowAlias: "citsci one", priority: 10 }],
-      },
-      {
-        alias: "citsci one",
-        authenticationExecutions: [
-          { flowAlias: TOP_LEVEL_FLOW.alias, priority: 10 },
-        ],
-      },
-    ]);
-
-    expect(() => derive("production", cycle)).toThrow(
+    expect(() => derive("production", CYCLE)).toThrow(
       'Flow "citsci first broker login" is topLevel and an execution holds it. A top-level flow is reached from none.',
     );
   });
@@ -519,6 +520,12 @@ describe("the first broker login flow, drawn", () => {
     const root = base["firstBrokerLoginFlow"] as string;
 
     expect(fencedTree(root)).toBe(renderFlowTree(base, root));
+  });
+
+  it("refuses to draw a cycle, where walking it would overflow the stack", () => {
+    expect(() => renderFlowTree(CYCLE.base, TOP_LEVEL_FLOW.alias)).toThrow(
+      'Flow "citsci first broker login" is topLevel and an execution holds it.',
+    );
   });
 });
 
