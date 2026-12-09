@@ -335,3 +335,14 @@ marker, because it returns lines rather than the file.
   ADR-0028 keeps the screen. Anonymous client registration is refused only by Keycloak's default
   Trusted Hosts policy, which nothing declares or tests. Open it before reopening ADR-0028, or
   before adding a redirect URI, a public client or `offline_access`, or opening client registration.
+- **Statistics and administration panels** (`2026-12-09-statistics-and-administration-panels.md`)
+  — a foundation-wide panel is worth building in its aggregate shape first. Its cost is a
+  `stats.json` contract that fixes who `participants` counts, names a unit per application and keeps
+  anonymous work apart; four applications already compute the figures and the Observatorio already
+  polls the file. The Person shape waits for ADR-0024, because only Broker arrivals carry a Person
+  Identifier and no application holds a consent that covers the join. A monthly mail is the one
+  third shape worth building. The Broker makes little dead and nearly every identity action
+  duplicated. Registration is still open through the API in Geonity, OpenRed and CitSciSort, and
+  through allauth's HTML sign-up in Geonity and OpenRed. Open it before writing the stats contract
+  or the ADR that places a shared panel, building a cross-application view of one Person, or closing
+  an application's identity routes.
