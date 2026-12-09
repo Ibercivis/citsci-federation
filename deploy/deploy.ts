@@ -142,8 +142,20 @@ function spawn(
   return spawnSync(command!, args, spawnOptions);
 }
 
-/** Whether the command succeeded. Its output goes to the private log. */
-const ok = (command: readonly string[], run: Run = {}): boolean =>
+/**
+ * Runs a step of the deploy, and ends the deploy with `failure` if it fails,
+ * as `set -e` did. Its output goes to the private log.
+ */
+function must(command: readonly string[], failure: string, run: Run = {}) {
+  if (spawn(command, run, logFd).status !== 0) die(failure);
+}
+
+/**
+ * Whether the command succeeded: a question, for the commands whose failure
+ * is an answer. A step of the deploy is a `must`. Its output goes to the
+ * private log.
+ */
+const succeeds = (command: readonly string[], run: Run = {}): boolean =>
   spawn(command, run, logFd).status === 0;
 
 /** Its standard output, or undefined when it failed. */
@@ -233,19 +245,23 @@ function environmentOf(values: Env): NodeJS.ProcessEnv {
 
 function checkOutAndRunAgain(): never {
   const refspec = "+refs/heads/*:refs/remotes/origin/*";
-  if (!ok(cmd`git fetch --quiet --prune origin ${refspec}`)) {
-    die("git could not fetch from origin");
-  }
+  must(
+    cmd`git fetch --quiet --prune origin ${refspec}`,
+    "git could not fetch from origin",
+  );
   const commit =
     git`rev-parse --verify --quiet refs/remotes/origin/${ref}^{commit}` ||
     git`rev-parse --verify --quiet ${ref}^{commit}` ||
     die("no such commit: the ref given");
   if (
-    !ok(cmd`git merge-base --is-ancestor ${commit} refs/remotes/origin/main`)
+    !succeeds(
+      cmd`git merge-base --is-ancestor ${commit} refs/remotes/origin/main`,
+    )
   ) {
     die("the ref given is not on main");
   }
-  const has = (file: string) => ok(cmd`git cat-file -e ${commit}:${file}`);
+  const has = (file: string) =>
+    succeeds(cmd`git cat-file -e ${commit}:${file}`);
   const typescript = has("deploy/deploy.ts");
   if (
     !has("deploy/ssh-command.sh") ||
@@ -253,9 +269,10 @@ function checkOutAndRunAgain(): never {
   ) {
     die("the ref given is from before deploy/ was complete");
   }
-  if (!ok(cmd`git checkout --quiet --detach ${commit}`)) {
-    die("git could not check it out");
-  }
+  must(
+    cmd`git checkout --quiet --detach ${commit}`,
+    "git could not check it out",
+  );
 
   // The checkout may have replaced this very file, so it starts again. A
   // commit from before deploy.ts, as a revert leaves, is deployed by its own
@@ -300,9 +317,11 @@ function checkOutApplications(): string[] {
   const list = repositories
     .map(({ folder, remote }) => `${folder}|${remote}\n`)
     .join("");
-  if (!ok(cmd`./scripts/checkout-apps.sh --stdin`, { input: list })) {
-    die("the applications could not be checked out");
-  }
+  must(
+    cmd`./scripts/checkout-apps.sh --stdin`,
+    "the applications could not be checked out",
+    { input: list },
+  );
   const all = repositories.map(({ folder }) => folder);
 
   // checkout-apps.sh leaves a changed checkout alone and succeeds.
@@ -386,9 +405,10 @@ function checkConfiguration(): Config[] {
 function build() {
   say("building");
   for (const { label, args } of projects) {
-    if (!ok(cmd`docker ${args} build`)) {
-      die(`the images of ${label} could not be built`);
-    }
+    must(
+      cmd`docker ${args} build`,
+      `the images of ${label} could not be built`,
+    );
   }
 }
 
@@ -396,9 +416,10 @@ function wipe() {
   say("reset: deleting every database");
   for (const { label, args } of projects.toReversed()) {
     const all = label === "the composition" ? ["--profile", "*"] : [];
-    if (!ok(cmd`docker ${args} ${all} down -v --remove-orphans`)) {
-      die(`the reset of ${label} failed`);
-    }
+    must(
+      cmd`docker ${args} ${all} down -v --remove-orphans`,
+      `the reset of ${label} failed`,
+    );
   }
 }
 
@@ -410,11 +431,11 @@ function wipe() {
 function start() {
   // The proxy reaches the applications outside the composition over this one
   // network. It outlives every project, so a reset leaves it.
-  if (
-    !ok(cmd`docker network inspect ${EDGE}`) &&
-    !ok(cmd`docker network create ${EDGE}`)
-  ) {
-    die(`the network ${EDGE} could not be made`);
+  if (!succeeds(cmd`docker network inspect ${EDGE}`)) {
+    must(
+      cmd`docker network create ${EDGE}`,
+      `the network ${EDGE} could not be made`,
+    );
   }
 
   say("starting");
@@ -422,17 +443,13 @@ function start() {
     // Named, because `--force-recreate` naming none makes every container
     // again. First, so that the second `up` finds them current.
     const mounting = compose.bindMounting(configs[index]!);
-    if (
-      mounting.length > 0 &&
-      !ok(
+    if (mounting.length > 0) {
+      must(
         cmd`docker ${args} up -d --no-build --force-recreate --wait ${mounting}`,
-      )
-    ) {
-      die(`${label} did not start`);
+        `${label} did not start`,
+      );
     }
-    if (!ok(cmd`docker ${args} up -d --no-build --wait`)) {
-      die(`${label} did not start`);
-    }
+    must(cmd`docker ${args} up -d --no-build --wait`, `${label} did not start`);
   });
 }
 
@@ -525,7 +542,7 @@ with urllib.request.urlopen(issuer + "/.well-known/openid-configuration", timeou
 sys.exit(0 if data.get("issuer") == issuer else 1)
 `;
   for (const app of apps) {
-    const reached = ok(
+    const reached = succeeds(
       cmd`docker ${argsOf(app)} exec -T ${app.django[0]} python -c ${discovery} ${issuer}`,
     );
     verdict(
