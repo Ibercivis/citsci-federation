@@ -1,7 +1,7 @@
 <!-- Research note, not a decision. Read on 8 December 2026 from main at 9733772 (compose.yaml,
      compose.apps.yaml, scripts/apps-up.sh, scripts/app-steps.sh, scripts/checkout-apps.sh) and from
-     PR #424's branch issue-421-deploy-ts at dd3d962 (deploy/, .github/workflows/deploy-staging.yaml).
-     Every web source was fetched on 8 December 2026. -->
+     PR #424's branch issue-421-deploy-ts at dd3d962 (deploy/, .github/workflows/deploy-staging.yaml),
+     and section 5 again at 6634bca. Every web source was fetched on 8 December 2026. -->
 
 # Deploying the composition to laptops, PRE and PRO
 
@@ -10,8 +10,9 @@ Ansible and k3s each replace part of what deploy.ts does, and none of them remov
 cannot avoid: Keycloak allows a rolling update only between patch releases, and any other upgrade
 shuts every node down.[^kc-update] For PRE and PRO, build once and promote by digest. Our own CI
 builds each application from its `federation` checkout and pushes to our registry, so no
-application repository is asked for anything. A laptop then runs the same deploy.ts, with a
-laptop target that builds instead of pulling, and `scripts/app-steps.sh` goes away. Most of what
+application repository is asked for anything. PR #424 already gives a laptop the deploy's list of
+applications and its steps, so `scripts/app-steps.sh` is gone. What `scripts/apps-up.sh` still does
+itself, the deploy.ts can take with a laptop target that builds instead of pulling. Most of what
 PRO needs that staging lacks does not depend on the tool: production images, backups with a tested
 restore, realm changes without `--reset`, real mail. Two unknowns can flip this. If PRO is a
 dedicated or cloud host, Ansible earns a place for provisioning it. If no registry is allowed,
@@ -89,24 +90,27 @@ rebuild PRO's secrets without logging in to it.
 
 ## 5. How a laptop shares the same code
 
-Today `apps-up.sh` sources `app-steps.sh`, and deploy.ts reimplements both its steps and its
-markers. Here is each deploy.ts step and whether a laptop can run it.
+Under PR #424 a laptop already shares the list and the steps. `checkout-apps.sh` reads
+`deploy/apps.ts`, and `scripts/app-steps.ts` runs the migrate, seed and address checks of
+`deploy/steps.ts`. `scripts/app-steps.sh` and the second list are gone. What `apps-up.sh` still does
+itself is the orchestration: read `.env`, wipe on `--reset`, `up`. Here is each deploy.ts step and
+whether a laptop can run it.
 
 | deploy.ts step | Runs on a laptop? | What differs |
 | --- | --- | --- |
 | Read and check the env file | Yes, with `.env` | The "no development secret" rule has to be skipped for the laptop target. So does `chmod 600`. |
 | Check out at a ref, then re-exec | No | A laptop runs its own working tree. |
-| Check out the applications | Yes | `checkout-apps.sh` leaves a changed checkout alone. The deploy refuses one. That refusal stays PRE/PRO only. Moving the composition's folders and remotes into `apps.ts` removes the second list. |
+| Check out the applications | Yes | `checkout-apps.sh` leaves a changed checkout alone. The deploy refuses one. That refusal stays PRE/PRO only. Both read the folders and remotes from `apps.ts` already. |
 | Render, then apply the rules | Partly | The staging rules compare against the laptop configuration, so they do not apply to it. The rules that hold everywhere (issuer, ports) can. |
 | Build, or pull by digest | Build | PRE and PRO pull. One switch. |
 | `up` | Yes | Without `--force-recreate`. The bind mounts are live. |
-| Migrate and seed | Yes | The same `migrateAndSeed`. A laptop prints the seed password. PRO has no seed: real accounts are never seeded. |
-| Smoke checks from `apps.ts` | Yes | The address and the CA. A laptop goes through `127.0.0.1:8080` and trusts `proxy/data/ca/root.crt`. The host goes through its proxy with `--resolve`. One parameter. |
+| Migrate and seed | Yes, already | The same `migrateAndSeed`. A laptop prints the seed password. PRO has no seed: real accounts are never seeded. |
+| Smoke checks from `apps.ts` | Yes, already | The address and the CA. A laptop goes through `127.0.0.1:8080` and trusts `proxy/data/ca/root.crt`. The host goes through its proxy with `--resolve`. One parameter. |
 
 What stays laptop-only lives in `compose.yaml` and `compose.apps.yaml`, not in code: bind mounts
 and dev servers for live reload, Mailpit, the Mock Identity Source, and Caddy's local authority. A
 laptop also runs the composition's three applications, never the two outside it (ADR-0026). Node
-is already a laptop requirement, so the built-ins-only rule costs a laptop nothing.
+24 is a laptop requirement under PR #424, so the built-ins-only rule costs a laptop nothing.
 
 ## What flips the verdict
 

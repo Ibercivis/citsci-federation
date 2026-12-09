@@ -302,9 +302,10 @@ marker, because it returns lines rather than the file.
   `deploy/deploy.ts` in all three; Kamal, Ansible and k3s each replace part of it and none removes
   PRO's one unavoidable outage, because Keycloak rolls only between patch releases. PRE and PRO pull
   the same `image@sha256` that our CI built from each `federation` checkout, which asks nothing of an
-  application repository and moves no pin. A laptop runs the same deploy.ts with a target that
-  builds, and keeps no steps of its own. Most of what PRO lacks is ours whatever the tool:
-  production images, backups with a rehearsed restore, realm changes without `--reset`, real mail.
+  application repository and moves no pin. A laptop already shares the deploy's list and steps
+  (PR #424); the same deploy.ts with a target that builds would take the rest of `apps-up.sh`. Most
+  of what PRO lacks is ours whatever the tool: production images, backups with a rehearsed restore,
+  realm changes without `--reset`, real mail.
   It branches on four unknowns, the deciding one being whether PRO holds the whole composition or
   the Broker alone. Open it before choosing how PRE or PRO is deployed, before moving the laptop
   onto deploy.ts, or when Kamal, Ansible or Kubernetes is proposed for production.
