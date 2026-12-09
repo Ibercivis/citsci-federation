@@ -6,7 +6,7 @@ feature by feature. What the composition *is* and how it is wired is in the
 
 ## Before you start
 
-Docker, `git`, `curl`, Node 24 or newer. No token, no `/etc/hosts` line, no credential to obtain: everything the
+Docker, `git`, `curl`. With no Node 24 or newer, the scripts download the one the deploy pins. No token, no `/etc/hosts` line, no credential to obtain: everything the
 composition needs is declared in [`.env`](../.env). Your browser has to trust the proxy's
 certificate authority once, after the first `pnpm apps:up`; the [README](../README.md) says how. Step 10 is the exception, and it is optional. pnpm is for the shortcuts below and
 the test suite; both scripts run without it.

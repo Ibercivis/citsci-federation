@@ -16,7 +16,8 @@ Real hostnames and addresses go in `docs/private/`, never here.
   pins. The first deploy downloads it into the deploy user's home and checks it against the pinned
   checksum. `deploy.ts` uses built-ins only: nothing is installed with `npm` or `pnpm` on the host.
   No `apt` updates this Node. A security release of Node 24 reaches the host when somebody raises
-  the pin in `deploy/node.sh`.
+  the pin in `deploy/node.sh`, with the checksums of all four archives: a laptop with no Node 24
+  gets the same one.
 - **Docker Compose 2.24.4 or newer.** Older ones do not know `!override`.
 - **Memory to spare.** OpenRed's front end alone takes over 2 GB while it compiles. When memory runs
   out, containers of other services can be killed too.

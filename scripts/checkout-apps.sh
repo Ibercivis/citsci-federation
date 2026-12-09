@@ -36,7 +36,8 @@ case "$#:${1-}" in
   0:)
     # The single quotes are deliberate: the template literal is JavaScript's.
     # shellcheck disable=SC2016
-    APPS=$(node --input-type=module -e '
+    node=$(sh "$root/deploy/node.sh" --any)
+    APPS=$("$node" --input-type=module -e '
       const { apps } = await import(process.argv[1]);
       for (const app of apps.filter((app) => app.kind === "composition")) {
         for (const { folder, remote } of app.repositories) {

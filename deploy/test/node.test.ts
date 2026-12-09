@@ -9,14 +9,18 @@ import {
   readdirSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { pinnedNodeHost, ROOT, scratch } from "./fixtures.ts";
 
-const pinnedNode = (env: NodeJS.ProcessEnv) =>
-  spawnSync("sh", [join(ROOT, "deploy/node.sh")], { env, encoding: "utf8" });
+const pinnedNode = (env: NodeJS.ProcessEnv, args: readonly string[] = []) =>
+  spawnSync("sh", [join(ROOT, "deploy/node.sh"), ...args], {
+    env,
+    encoding: "utf8",
+  });
 
 /** A command that only writes down that it ran. */
 function stub(bin: string, name: string, body: string) {
@@ -55,16 +59,44 @@ describe("the pinned Node", () => {
     expect(readdirSync(join(host.XDG_DATA_HOME, "citsci-deploy"))).toEqual([]);
   });
 
+  it("is passed over for a Node 24 or newer on the PATH, on a laptop", () => {
+    const dir = scratch();
+    const host = pinnedNodeHost(dir);
+    rmSync(host.XDG_DATA_HOME, { recursive: true });
+    const bin = join(dir, "bin");
+    mkdirSync(bin);
+    symlinkSync(process.execPath, join(bin, "node"));
+    const { status, stdout } = pinnedNode(
+      { ...host, PATH: `${bin}:${host.PATH}` },
+      ["--any"],
+    );
+    expect(status).toBe(0);
+    expect(stdout.trim()).toBe(join(bin, "node"));
+  });
+
+  it("is used on a laptop whose Node is older than 24", () => {
+    const dir = scratch();
+    const host = pinnedNodeHost(dir);
+    const bin = join(dir, "bin");
+    stub(bin, "node", "exit 1");
+    const { status, stdout } = pinnedNode(
+      { ...host, PATH: `${bin}:${host.PATH}` },
+      ["--any"],
+    );
+    expect(status).toBe(0);
+    expect(realpathSync(stdout.trim())).toBe(realpathSync(process.execPath));
+  });
+
   it("is refused on a platform with no pin", () => {
     const dir = scratch();
     const host = pinnedNodeHost(dir);
     const bin = join(dir, "bin");
-    stub(bin, "uname", "echo Darwin arm64");
+    stub(bin, "uname", "echo FreeBSD amd64");
     const { status, stderr } = pinnedNode({
       ...host,
       PATH: `${bin}:${host.PATH}`,
     });
     expect(status).not.toBe(0);
-    expect(stderr).toContain("no Node is pinned for Darwin arm64");
+    expect(stderr).toContain("no Node is pinned for FreeBSD amd64");
   });
 });

@@ -105,7 +105,8 @@ echo "== the composition"
 compose up -d --wait "$@"
 
 failed=0
-node scripts/app-steps.ts || failed=1
+node=$(sh deploy/node.sh --any)
+"$node" scripts/app-steps.ts || failed=1
 
 echo
 echo "The Broker's admin console: ${BROKER_ISSUER%/realms/*}/admin/ (admin / admin)"

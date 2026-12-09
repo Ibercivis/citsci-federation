@@ -16,7 +16,11 @@ import { ROOT, scratch } from "./fixtures.ts";
 /** What `git clone` was asked for, one `folder|remote` per line. */
 function clonedBy(args: string[], input = "") {
   const dir = scratch();
-  for (const file of ["scripts/checkout-apps.sh", "deploy/apps.ts"]) {
+  for (const file of [
+    "scripts/checkout-apps.sh",
+    "deploy/apps.ts",
+    "deploy/node.sh",
+  ]) {
     mkdirSync(join(dir, file, ".."), { recursive: true });
     copyFileSync(join(ROOT, file), join(dir, file));
   }
