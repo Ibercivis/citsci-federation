@@ -1,6 +1,7 @@
 // The Brokered Apps the staging deploy runs, and those of them a laptop runs.
-// The deploy, its tests, the rules on the rendered configuration and
-// scripts/checkout-apps.sh all read them from here.
+// The deploy, its tests, the rules on the rendered configuration, and the
+// laptop's scripts/checkout-apps.sh and scripts/app-steps.ts all read them
+// from here.
 //
 // Everything the deploy can read off the rendered configuration (ports,
 // network aliases, mounts) is read there, not written down here.

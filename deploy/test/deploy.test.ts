@@ -146,12 +146,12 @@ beforeAll(async () => {
   git(host, "checkout", "-q", "-b", "main");
   mkdirSync(join(host, "deploy"));
   mkdirSync(join(host, "scripts"));
+  // Every module deploy.ts imports, which is every one but itself.
+  const modules = readdirSync(join(ROOT, "deploy"))
+    .filter((name) => name.endsWith(".ts") && name !== "deploy.ts")
+    .map((name) => `deploy/${name}`);
   for (const file of [
-    "deploy/apps.ts",
-    "deploy/command.ts",
-    "deploy/compose.ts",
-    "deploy/env.ts",
-    "deploy/rules.ts",
+    ...modules,
     "deploy/ssh-command.sh",
     "deploy/Caddyfile.staging",
     ".env",

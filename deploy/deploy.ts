@@ -35,6 +35,7 @@ import {
   parse,
   required,
 } from "./env.ts";
+import { addresses, type Django, judge, migrateAndSeed } from "./steps.ts";
 import {
   type Config,
   caddyProblems,
@@ -180,7 +181,7 @@ build();
 if (reset) wipe();
 start();
 
-const seeded = apps.map(migrateAndSeed).every(Boolean);
+const seeded = apps.map(migrateAndSeedHere).every(Boolean);
 say(`migrations and seeds: ${seeded ? "ok" : "FAILED"}`);
 const answered = checkAnswers();
 
@@ -443,67 +444,22 @@ function argsOf(app: App): readonly string[] {
     : compose.composition(envFile);
 }
 
-function manage(app: App, ...args: string[]): string[] {
-  return cmd`docker ${argsOf(app)} exec -T ${app.django[0]} python manage.py ${args}`;
-}
-
-/**
- * The seed runs only when the application holds no account at all. The
- * password reaches it on standard input, never on a command line.
- *
- * The seeds of the composition take it. The seeds outside set a constant of
- * their own, and CitSciSort's is in its public repository, so every account
- * they made is given it in the transaction that made it: a failed password
- * change leaves no account, and the next deploy seeds again.
- */
-function migrateAndSeed(app: App): boolean {
-  const seed: Record<App["kind"], string> = {
-    composition:
-      'import sys; from django.core.management import call_command; call_command("seed_local", password=sys.stdin.read())',
-    outside: `
-import sys
-from django.contrib.auth import get_user_model
-from django.core.management import call_command
-from django.db import transaction
-password = sys.stdin.read()
-with transaction.atomic():
-    call_command("seed_local")
-    for user in get_user_model().objects.all():
-        user.set_password(password)
-        user.save(update_fields=["password"])
-`,
+/** deploy/steps.ts's, with their output in the private log. */
+function migrateAndSeedHere(app: App): boolean {
+  const django: Django = {
+    manage: (each) =>
+      cmd`docker ${argsOf(each)} exec -T ${each.django[0]} python manage.py`,
+    run: (command, { input, output }) => {
+      const result = spawn(
+        command,
+        input === undefined ? {} : { input },
+        output === "read" ? "pipe" : logFd,
+      );
+      return { status: result.status, stdout: String(result.stdout ?? "") };
+    },
+    note,
   };
-
-  note(`${app.name}: migrating`);
-  if (!ok(manage(app, "migrate", "--noinput"))) {
-    note(`${app.name}: migration failed, not seeding`);
-    return false;
-  }
-  const after = app.kind === "outside" ? app.afterMigrate : undefined;
-  if (after && !ok(manage(app, ...after))) return false;
-
-  const count =
-    "from django.contrib.auth import get_user_model; print(get_user_model().objects.count())";
-  const accounts = read(manage(app, "shell", "-c", count))
-    ?.replaceAll("\r", "")
-    .trim()
-    .split("\n")
-    .at(-1);
-  if (accounts === undefined || !/^\d+$/.test(accounts)) {
-    note(`${app.name}: could not read the account count, not seeding`);
-    return false;
-  }
-  if (accounts !== "0") {
-    note(`${app.name}: ${accounts} accounts already, not seeding`);
-    return true;
-  }
-  note(`${app.name}: seeding`);
-  // The seed prints its password, so its output is not kept.
-  const input = env["SEED_PASSWORD"]!;
-  return (
-    spawn(manage(app, "shell", "-c", seed[app.kind]), { input }, "pipe")
-      .status === 0
-  );
+  return migrateAndSeed(app, django, env["SEED_PASSWORD"]);
 }
 
 // ------------------------------------------------------------------ what answers
@@ -514,11 +470,8 @@ function resolveHere(url: string): string {
 }
 
 /**
- * Every address, by a marker only its application could have put in its
- * answer, not by the code: every marker was read off a running composition.
- * Each is asked of the host's own proxy, which does not depend on public DNS,
- * and with no redirect followed: a proxy serving the wrong routes once sent
- * every address to the Broker's 302.
+ * Every address of deploy/steps.ts, then what only staging has. Each is asked
+ * of the host's own proxy, which does not depend on public DNS.
  */
 function checkAnswers(): boolean {
   let failed = false;
@@ -529,12 +482,12 @@ function checkAnswers(): boolean {
 
   const check = (label: string, url: string, marker: string, user = "") => {
     // The password travels on standard input, not on the command line.
-    const answer =
-      read(
-        cmd`curl -sS --max-time 30 --config - --resolve ${resolveHere(url)} -w %{http_code} ${url}`,
-        { input: `${user}\n` },
-      ) || "000";
-    verdict(answer.slice(0, -3).includes(marker), answer.slice(-3), label);
+    const answer = read(
+      cmd`curl -sS --max-time 30 --config - --resolve ${resolveHere(url)} -w %{http_code} ${url}`,
+      { input: `${user}\n` },
+    );
+    const { passed, code } = judge(answer ?? "", marker);
+    verdict(passed, code, label);
   };
   const refused = (label: string, url: string) => {
     const code =
@@ -546,17 +499,8 @@ function checkAnswers(): boolean {
 
   const issuer = env["BROKER_ISSUER"]!;
   const mail = env["MAIL_BASE_URL"]!;
-  // The realm announces the issuer it was configured with (ADR-0001). No other
-  // realm can claim it.
-  check(
-    "broker",
-    `${issuer}/.well-known/openid-configuration`,
-    `"issuer":"${issuer}"`,
-  );
-  for (const app of apps) {
-    for (const { label, address, path, marker } of app.checks) {
-      check(label, `${env[address]}${path}`, marker);
-    }
+  for (const { label, url, marker } of addresses(apps, env)) {
+    check(label, url, marker);
   }
   check(
     "mail",

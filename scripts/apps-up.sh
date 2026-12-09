@@ -104,29 +104,8 @@ echo "== the composition"
 [ "$#" -gt 0 ] || set -- --build
 compose up -d --wait "$@"
 
-# What this run could not do, reported at the end rather than by stopping:
-# the addresses below are what somebody came for, and a seed that could not be
-# read is worth less than knowing whether the composition answers at all.
 failed=0
-
-# Where the shared steps get an address: straight through the proxy.
-#
-# `--cacert` because only the proxy's own authority (compose.yaml) vouches for
-# the Broker's certificate. Every other address is plain HTTP, which ignores it.
-fetch() {
-  curl -sS --max-time 15 --cacert proxy/data/ca/root.crt -w '%{http_code}' "$1"
-}
-
-# shellcheck source=scripts/app-steps.sh
-. ./scripts/app-steps.sh
-
-echo
-echo "== the data each application existed with before the Broker"
-migrate_and_seed || failed=1
-
-echo
-echo "== every address, read back through the proxy"
-check_addresses || failed=1
+node scripts/app-steps.ts || failed=1
 
 echo
 echo "The Broker's admin console: ${BROKER_ISSUER%/realms/*}/admin/ (admin / admin)"
