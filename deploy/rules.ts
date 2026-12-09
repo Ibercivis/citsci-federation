@@ -16,12 +16,15 @@ import {
 import type { Config } from "./config.ts";
 import { type Env, identityProviders } from "./env.ts";
 
+/** What a rule says when it is broken: a service and a variable, never a value. */
+type Say = (text: string) => void;
+
 /** `config` prints each `$` as `$$`. */
 const valueOf = (config: Config, service: string, key: string): string =>
   (config.services[service]?.environment?.[key] ?? "").replaceAll("$$", "$");
 
 /** What every service anywhere on staging has to be. */
-function everyService(config: Config, say: (text: string) => void) {
+function everyService(config: Config, say: Say) {
   for (const [name, service] of Object.entries(config.services)) {
     if (service.restart !== "unless-stopped") {
       say(`${name} does not restart unless stopped`);
@@ -62,12 +65,7 @@ function everyService(config: Config, say: (text: string) => void) {
 }
 
 /** What each Django service of an application has to be. */
-function djangoServices(
-  app: App,
-  config: Config,
-  env: Env,
-  say: (text: string) => void,
-) {
+function djangoServices(app: App, config: Config, env: Env, say: Say) {
   for (const name of app.django) {
     const service = config.services[name];
     if (!service) {
@@ -103,7 +101,7 @@ function expectedValues(
   config: Config,
   env: Env,
   expected: Readonly<Expected>,
-  say: (text: string) => void,
+  say: Say,
 ) {
   for (const [service, keys] of Object.entries(expected)) {
     for (const [key, variable] of Object.entries(keys)) {
@@ -122,21 +120,22 @@ function expectedValues(
 const sameName = (...names: string[]): Record<string, string> =>
   Object.fromEntries(names.map((name) => [name, name]));
 
-export function compositionProblems(
-  development: Config,
-  staging: Config,
-  env: Env,
-): string[] {
-  const problems: string[] = [];
-  const say = (text: string) => problems.push(text);
-  const services = Object.entries(staging.services);
+/** Staging's composition, rendered, and the laptop's it was made from. */
+interface Composition {
+  readonly staging: Config;
+  readonly development: Config;
+  readonly env: Env;
+}
 
+function projectIsNamed({ staging }: Composition, say: Say) {
   if (staging.name !== "citsci-staging") {
     say(`the project is called ${staging.name}, not citsci-staging`);
   }
+}
 
-  // One port, on the loopback address.
-  const ports = services.flatMap(([name, service]) =>
+/** One port, on the loopback address. */
+function onePortOnLoopback({ staging, env }: Composition, say: Say) {
+  const ports = Object.entries(staging.services).flatMap(([name, service]) =>
     (service.ports ?? []).map(
       (port) => `${name} ${port.host_ip} ${port.published}:${port.target}`,
     ),
@@ -145,11 +144,13 @@ export function compositionProblems(
   if (ports.join() !== `proxy 127.0.0.1 ${port}:8080`) {
     say(`published ports: ${ports.join(", ")}`);
   }
+}
 
-  everyService(staging, say);
-
-  // The image is built already, so a start that builds again costs minutes
-  // on the shared host.
+/**
+ * Keycloak's image is built already, so a start that builds again costs
+ * minutes on the shared host.
+ */
+function keycloakStartsOptimized({ staging }: Composition, say: Say) {
   if (
     !staging.services["keycloak"]?.command
       ?.join(" ")
@@ -157,30 +158,43 @@ export function compositionProblems(
   ) {
     say("keycloak builds again on every start");
   }
+}
 
-  // Staging gives Keycloak a longer grace period than a laptop. The rest of
-  // its check has to survive the merge: an `!override` would drop the test.
-  {
-    const { start_period: local, ...laptop } =
-      development.services["keycloak"]?.healthcheck ?? {};
-    const { start_period: staged, ...host } =
-      staging.services["keycloak"]?.healthcheck ?? {};
-    if (staged === local) say("keycloak has the local grace period on staging");
-    if (JSON.stringify(host) !== JSON.stringify(laptop)) {
-      say("keycloak's health check is not the one of compose.yaml");
-    }
+/**
+ * Staging gives Keycloak a longer grace period than a laptop. The rest of its
+ * check has to survive the merge: an `!override` would drop the test.
+ */
+function keycloakHealthCheck({ staging, development }: Composition, say: Say) {
+  const { start_period: local, ...laptop } =
+    development.services["keycloak"]?.healthcheck ?? {};
+  const { start_period: staged, ...host } =
+    staging.services["keycloak"]?.healthcheck ?? {};
+  if (staged === local) say("keycloak has the local grace period on staging");
+  if (JSON.stringify(host) !== JSON.stringify(laptop)) {
+    say("keycloak's health check is not the one of compose.yaml");
   }
+}
 
-  // Public on purpose, or filler that reaches nothing.
-  const notSecret = /^(VITE_|CLIENT_API_KEY_|NASA_API_KEY$|AWS_)/;
-  for (const [name, service] of services) {
+/** Public on purpose, or filler that reaches nothing. */
+const NOT_SECRET = /^(VITE_|CLIENT_API_KEY_|NASA_API_KEY$|AWS_)/;
+
+function noDevelopmentSecret({ staging, development }: Composition, say: Say) {
+  for (const [name, service] of Object.entries(staging.services)) {
     const before = development.services[name]?.environment ?? {};
     for (const [key, value] of Object.entries(service.environment ?? {})) {
-      if (!/PASSWORD|SECRET|_KEY$/.test(key) || notSecret.test(key)) continue;
+      if (!/PASSWORD|SECRET|_KEY$/.test(key) || NOT_SECRET.test(key)) continue;
       if (value === before[key]) say(`${name} keeps the development ${key}`);
     }
   }
+}
 
+function eachDjangoService({ staging, env }: Composition, say: Say) {
+  for (const app of apps) {
+    if (app.kind === "composition") djangoServices(app, staging, env, say);
+  }
+}
+
+function variablesFromTheEnvFile({ staging, env }: Composition, say: Say) {
   const expected: Expected = {
     "broker-db": { POSTGRES_PASSWORD: "BROKER_DB_PASSWORD" },
     keycloak: {
@@ -207,11 +221,12 @@ export function compositionProblems(
         SECRET_KEY: `${p}_SECRET_KEY`,
       });
     }
-    djangoServices(app, staging, env, say);
   }
   expectedValues(staging, env, expected, say);
+}
 
-  // A checkout a service runs on a laptop is what it runs here too.
+/** A checkout a service runs on a laptop is what it runs here too. */
+function checkoutsKept({ staging, development }: Composition, say: Say) {
   for (const [name, service] of Object.entries(development.services)) {
     for (const { type, source, target } of service.volumes ?? []) {
       if (type !== "bind" || !source?.includes("/apps/")) continue;
@@ -221,8 +236,10 @@ export function compositionProblems(
       if (!kept) say(`${name} lost the checkout it runs at ${target}`);
     }
   }
+}
 
-  // The proxy reaches the applications outside the composition here.
+/** The proxy reaches the applications outside the composition here. */
+function proxyOnTheEdge({ staging }: Composition, say: Say) {
   const edge = Object.entries(staging.networks ?? {}).find(
     ([, network]) => network.name === EDGE,
   );
@@ -231,7 +248,31 @@ export function compositionProblems(
   } else if (!(edge[0] in (staging.services["proxy"]?.networks ?? {}))) {
     say(`the proxy is not on ${EDGE}`);
   }
+}
 
+/** In the order their problems are said. */
+const COMPOSITION_RULES: ReadonlyArray<(c: Composition, say: Say) => void> = [
+  projectIsNamed,
+  onePortOnLoopback,
+  ({ staging }, say) => everyService(staging, say),
+  keycloakStartsOptimized,
+  keycloakHealthCheck,
+  noDevelopmentSecret,
+  eachDjangoService,
+  variablesFromTheEnvFile,
+  checkoutsKept,
+  proxyOnTheEdge,
+];
+
+export function compositionProblems(
+  development: Config,
+  staging: Config,
+  env: Env,
+): string[] {
+  const problems: string[] = [];
+  for (const rule of COMPOSITION_RULES) {
+    rule({ staging, development, env }, (text) => problems.push(text));
+  }
   return problems;
 }
 
@@ -246,27 +287,31 @@ function onEdge(config: Config): Array<[string, readonly string[]]> {
     .map(([name, service]) => [name, service.networks?.[edge]?.aliases ?? []]);
 }
 
-export function outsideProblems(
-  app: OutsideApp,
-  config: Config,
-  env: Env,
-): string[] {
-  const problems: string[] = [];
-  const say = (text: string) => problems.push(`${app.name}: ${text}`);
+/** An application outside the composition, rendered from its own compose file. */
+interface Outside {
+  readonly app: OutsideApp;
+  readonly config: Config;
+  readonly env: Env;
+}
 
+function outsideIsNamed({ app, config }: Outside, say: Say) {
   if (config.name !== projectName(app)) {
     say(`the project is called ${config.name}`);
   }
+}
 
-  // Its compose file is not ours to change, so what it publishes is read on
-  // every deploy. A port with no host side opens a random one on every
-  // interface, so any port at all is refused.
+/**
+ * Its compose file is not ours to change, so what it publishes is read on
+ * every deploy. A port with no host side opens a random one on every
+ * interface, so any port at all is refused.
+ */
+function publishesNothing({ config }: Outside, say: Say) {
   for (const [name, service] of Object.entries(config.services)) {
     if ((service.ports ?? []).length > 0) say(`${name} publishes a port`);
   }
+}
 
-  everyService(config, say);
-
+function itsVariables({ app, config, env }: Outside, say: Say) {
   const expected: Expected = {};
   for (const [service, keys] of Object.entries(app.environment)) {
     expected[service] = { ...keys };
@@ -275,8 +320,10 @@ export function outsideProblems(
     Object.assign((expected[service] ??= {}), app.djangoEnvironment);
   }
   expectedValues(config, env, expected, say);
-  djangoServices(app, config, env, say);
+}
 
+/** The proxy reaches it on the edge network, by an alias. */
+function reachableOnTheEdge({ config }: Outside, say: Say) {
   const edge = Object.values(config.networks ?? {}).find(
     (network) => network.name === EDGE,
   );
@@ -288,7 +335,27 @@ export function outsideProblems(
   for (const [name, aliases] of fronts) {
     if (aliases.length === 0) say(`${name} is on ${EDGE} with no alias`);
   }
+}
 
+/** In the order their problems are said. */
+const OUTSIDE_RULES: ReadonlyArray<(o: Outside, say: Say) => void> = [
+  outsideIsNamed,
+  publishesNothing,
+  ({ config }, say) => everyService(config, say),
+  itsVariables,
+  ({ app, config, env }, say) => djangoServices(app, config, env, say),
+  reachableOnTheEdge,
+];
+
+export function outsideProblems(
+  app: OutsideApp,
+  config: Config,
+  env: Env,
+): string[] {
+  const problems: string[] = [];
+  for (const rule of OUTSIDE_RULES) {
+    rule({ app, config, env }, (text) => problems.push(`${app.name}: ${text}`));
+  }
   return problems;
 }
 
