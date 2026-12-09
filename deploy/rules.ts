@@ -115,6 +115,13 @@ function expectedValues(
   }
 }
 
+/**
+ * Variables a service names as the env file does. Written as a list, a secret
+ * never stands as `NAME: "..."`, the shape a tracked value has.
+ */
+const sameName = (...names: string[]): Record<string, string> =>
+  Object.fromEntries(names.map((name) => [name, name]));
+
 export function compositionProblems(
   development: Config,
   staging: Config,
@@ -179,16 +186,15 @@ export function compositionProblems(
     keycloak: {
       KC_DB_PASSWORD: "BROKER_DB_PASSWORD",
       KC_BOOTSTRAP_ADMIN_PASSWORD: "KEYCLOAK_ADMIN_PASSWORD",
-      GOOGLE_CLIENT_ID: "GOOGLE_CLIENT_ID",
-      GOOGLE_CLIENT_SECRET: "GOOGLE_CLIENT_SECRET",
-      GITHUB_CLIENT_ID: "GITHUB_CLIENT_ID",
-      GITHUB_CLIENT_SECRET: "GITHUB_CLIENT_SECRET",
+      ...sameName(
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GITHUB_CLIENT_ID",
+        "GITHUB_CLIENT_SECRET",
+      ),
     },
-    proxy: {
-      MAILPIT_USER: "MAILPIT_USER",
-      // A bcrypt hash is full of `$`, which Compose would expand.
-      MAILPIT_PASSWORD_HASH: "MAILPIT_PASSWORD_HASH",
-    },
+    // A bcrypt hash is full of `$`, which Compose would expand.
+    proxy: sameName("MAILPIT_USER", "MAILPIT_PASSWORD_HASH"),
   };
   const of = (service: string) => (expected[service] ??= {});
   for (const app of apps) {
