@@ -18,7 +18,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { apps, outsideApps } from "../apps.ts";
+import { apps, folderOf, outsideApps } from "../apps.ts";
 import { bindMounting } from "../compose.ts";
 import type { Config } from "../rules.ts";
 import {
@@ -110,6 +110,7 @@ printf '%s\\n' "$*" "\${DEPLOY_LOG:+log}" >"$DEPLOY_SH_CALLS"
 rmdir deploy/logs/lock
 `;
 const deployShCalls = join(work, "deploy-sh-calls");
+const checkoutList = join(work, "checkout-list");
 
 let beforeDeploy: string;
 let beforeDeployTs: string;
@@ -158,10 +159,10 @@ beforeAll(async () => {
     copyFileSync(join(ROOT, file), join(host, file));
   }
   writeFileSync(join(host, "package.json"), '{ "type": "module" }\n');
-  // No application of the composition to check out: the stub names none.
+  // The checkouts are made below. The stub writes down what it was handed.
   writeFileSync(
     join(host, "scripts/checkout-apps.sh"),
-    '#!/bin/sh\n[ "${1-}" = --list ] && exit 0\ncat >/dev/null\n',
+    '#!/bin/sh\n[ "$1" = --from ] || exit 2\ncat "$2" >"$CHECKOUT_LIST"\n',
   );
   chmodSync(join(host, "scripts/checkout-apps.sh"), 0o755);
   writeFileSync(
@@ -194,14 +195,14 @@ beforeAll(async () => {
   git(host, "push", "-q", "origin", "side");
   git(host, "checkout", "-q", "main");
 
-  // The applications outside the composition, at their `federation`.
+  // Every application's repositories, at their `federation`.
   git(work, "init", "-q", "--bare", "-b", "federation", "app.git");
   git(work, "clone", "-q", join(work, "app.git"), "app");
   writeFileSync(join(work, "app", "README"), "an application\n");
   git(join(work, "app"), "add", "-A");
   git(join(work, "app"), "commit", "-q", "-m", "app");
   git(join(work, "app"), "push", "-q", "origin", "HEAD:federation");
-  for (const app of outsideApps) {
+  for (const { folder } of apps.flatMap((app) => app.repositories)) {
     git(
       work,
       "clone",
@@ -209,7 +210,7 @@ beforeAll(async () => {
       "--branch",
       "federation",
       join(work, "app.git"),
-      join(host, "apps", app.folder),
+      join(host, "apps", folder),
     );
   }
 });
@@ -241,6 +242,7 @@ function deploy(
       DOCKER_LOG: calls,
       DOCKER_STUB_CONFIGS: configs,
       DEPLOY_SH_CALLS: deployShCalls,
+      CHECKOUT_LIST: checkoutList,
       CURL_BODY,
       ...extra,
     },
@@ -374,11 +376,11 @@ describe("a deploy refuses, before docker runs anything,", () => {
 
   it("an application with local changes", () => {
     const [app] = outsideApps;
-    const file = join(host, "apps", app!.folder, "edited.txt");
+    const file = join(host, "apps", folderOf(app!), "edited.txt");
     writeFileSync(file, "left behind\n");
     try {
       expect(tried(["--env", good, "--reset"])).toEqual(
-        refusal(`${app!.folder} is not at origin/federation`),
+        refusal(`${folderOf(app!)} is not at origin/federation`),
       );
     } finally {
       rmSync(file);
@@ -468,6 +470,15 @@ describe("a deploy", () => {
         .flatMap((line) => line.match(RECREATE)?.[1]?.split(" ") ?? [])
         .filter((service) => /keycloak|db$|redis|mailpit/.test(service));
       expect(recreated).toEqual([]);
+    });
+
+    it("checks out every application's repositories, and only those", () => {
+      expect(readFileSync(checkoutList, "utf8")).toBe(
+        apps
+          .flatMap((app) => app.repositories)
+          .map(({ folder, remote }) => `${folder}|${remote}\n`)
+          .join(""),
+      );
     });
 
     it("makes the network the proxy joins before starting it", () => {

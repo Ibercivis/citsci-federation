@@ -1,7 +1,6 @@
-// The Brokered Apps the staging deploy runs. The deploy, its tests and the
-// rules on the rendered configuration all read them from here.
-// scripts/checkout-apps.sh names the folder and remote of those in the
-// composition, and scripts/app-steps.sh repeats their markers for a laptop.
+// The Brokered Apps the staging deploy runs, and those of them a laptop runs.
+// The deploy, its tests, the rules on the rendered configuration and
+// scripts/checkout-apps.sh all read them from here.
 //
 // Everything the deploy can read off the rendered configuration (ports,
 // network aliases, mounts) is read there, not written down here.
@@ -18,6 +17,16 @@ export interface SmokeCheck {
   readonly marker: string;
 }
 
+/** A repository checked out under apps/ at its `federation` branch. */
+export interface Repository {
+  /**
+   * Named after the repository rather than the application, because what
+   * lands in it is that repository and `git` is run in it by hand.
+   */
+  readonly folder: string;
+  readonly remote: string;
+}
+
 interface Common {
   /**
    * Lower case. Its upper case is the prefix of the application's variables in
@@ -29,6 +38,12 @@ interface Common {
   /** Its Django services. The migrations and the seed run in the first. */
   readonly django: readonly [string, ...string[]];
   readonly checks: readonly SmokeCheck[];
+  /**
+   * What it builds from. Those of the composition are the paths
+   * compose.apps.yaml builds from, and the two have to agree. One outside it
+   * has its compose file in the first.
+   */
+  readonly repositories: readonly [Repository, ...Repository[]];
 }
 
 /**
@@ -47,9 +62,6 @@ export interface ComposedApp extends Common {
  */
 export interface OutsideApp extends Common {
   readonly kind: "outside";
-  /** Under apps/, named after the repository. */
-  readonly folder: string;
-  readonly remote: string;
   /** Its own compose file, in its checkout. */
   readonly composeFile: string;
   /** A management command run after the migrations, before the seed. */
@@ -68,6 +80,12 @@ export const apps: readonly App[] = [
   {
     kind: "composition",
     name: "lostatnight",
+    repositories: [
+      {
+        folder: "gdalface",
+        remote: "https://github.com/Ibercivis/gdalface.git",
+      },
+    ],
     django: ["lostatnight", "lostatnight-worker"],
     checks: [
       {
@@ -81,6 +99,13 @@ export const apps: readonly App[] = [
   {
     kind: "composition",
     name: "geonity",
+    repositories: [
+      {
+        folder: "citsci-api",
+        remote: "https://github.com/Ibercivis/citsci-api.git",
+      },
+      { folder: "geonity", remote: "https://github.com/Ibercivis/Geonity.git" },
+    ],
     django: ["geonity-api", "geonity-worker"],
     checks: [
       // The schema carries the title the application set, and generating it
@@ -110,6 +135,13 @@ export const apps: readonly App[] = [
   {
     kind: "composition",
     name: "openred",
+    repositories: [
+      { folder: "openred", remote: "https://github.com/Ibercivis/OpenRed.git" },
+      {
+        folder: "openred-react",
+        remote: "https://github.com/Ibercivis/openred-react.git",
+      },
+    ],
     django: ["openred-api", "openred-worker"],
     checks: [
       {
@@ -129,8 +161,12 @@ export const apps: readonly App[] = [
   {
     kind: "outside",
     name: "citscisort",
-    folder: "citscisort",
-    remote: "https://github.com/Ibercivis/citscisort.git",
+    repositories: [
+      {
+        folder: "citscisort",
+        remote: "https://github.com/Ibercivis/citscisort.git",
+      },
+    ],
     composeFile: "docker-compose.local.yml",
     django: ["api", "worker", "scheduler"],
     environment: {
@@ -160,8 +196,12 @@ export const apps: readonly App[] = [
   {
     kind: "outside",
     name: "observatorio",
-    folder: "refactored_platform",
-    remote: "https://github.com/Ibercivis/refactored_platform.git",
+    repositories: [
+      {
+        folder: "refactored_platform",
+        remote: "https://github.com/Ibercivis/refactored_platform.git",
+      },
+    ],
     composeFile: "docker-compose.local.yml",
     django: ["web", "worker"],
     // The three placeholder images every card without a picture asks for. It
@@ -192,6 +232,9 @@ export const apps: readonly App[] = [
 export const outsideApps: readonly OutsideApp[] = apps.filter(
   (app): app is OutsideApp => app.kind === "outside",
 );
+
+/** Where the compose file of an application outside the composition is. */
+export const folderOf = (app: OutsideApp): string => app.repositories[0].folder;
 
 export const prefix = (app: App): string => app.name.toUpperCase();
 export const settingsModule = (app: App): string => `staging_${app.name}`;

@@ -52,7 +52,7 @@ checks it out and starts that compose file beside the composition, and the stagi
 hostname to it. Being on staging is not a reason to join the composition, and joining it is not the
 way onto staging.
 
-**`compose.apps.yaml`, the proxy's Caddyfile and `scripts/checkout-apps.sh` name three
+**`compose.apps.yaml`, the proxy's Caddyfile and `deploy/apps.ts` name three
 applications.** A fourth there is a change to this record, not to those files.
 
 **What would change our mind:** one of the three leaves the project, so the crossing needs another

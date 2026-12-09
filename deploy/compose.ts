@@ -1,6 +1,6 @@
 // The `docker compose` arguments of each project the deploy runs, from the
 // repository root. The tests render through these too.
-import { type OutsideApp, overlay } from "./apps.ts";
+import { folderOf, type OutsideApp, overlay } from "./apps.ts";
 import type { Config } from "./rules.ts";
 
 /** The composition: the laptop's two files, with deploy/'s changes on top. */
@@ -32,13 +32,13 @@ export const development = (): string[] => [
 export const outside = (
   envFile: string,
   app: OutsideApp,
-  composeFile = `apps/${app.folder}/${app.composeFile}`,
+  composeFile = `apps/${folderOf(app)}/${app.composeFile}`,
 ): string[] => [
   "compose",
   "--env-file",
   envFile,
   "--project-directory",
-  `apps/${app.folder}`,
+  `apps/${folderOf(app)}`,
   "-f",
   composeFile,
   "-f",

@@ -18,64 +18,33 @@
 
 set -eu
 
-# One line per repository the composition builds from: the folder under apps/,
-# then the remote. The folder is named after the repository rather than after
-# the application, because what lands in it is that repository and `git` is run
-# in it by hand afterwards.
-#
-# compose.apps.yaml builds from these paths, and the two lists have to agree:
-# a repository added here without a service there is a slow clone nobody uses.
-APPS="
-gdalface|https://github.com/Ibercivis/gdalface.git
-citsci-api|https://github.com/Ibercivis/citsci-api.git
-geonity|https://github.com/Ibercivis/Geonity.git
-openred|https://github.com/Ibercivis/OpenRed.git
-openred-react|https://github.com/Ibercivis/openred-react.git
-"
-
 BRANCH=federation
 
-# `--list` prints the folders and checks out nothing, for a caller that has to
-# say something about each one. deploy/deploy.ts reads it to assert every
-# application is at `origin/federation`.
-#
-# It lives here, and not as a `sed` over APPS above from the caller, because any
-# reformatting of that list — an indent, a comment between the lines, a remote
-# that is not `https:` — empties such a parse without failing, and the guard it
-# feeds then checks nothing. An argument this script does not know is refused
-# for the same reason: dropping `--list` has to break loudly rather than fall
-# through to cloning.
-#
-# `--from FILE` reads the list from FILE instead, in the same form. The staging
-# deploy checks out the applications outside the composition with it
-# (ADR-0026), which are not this list's to name.
+# `--from FILE` reads the repositories from FILE, one `folder|remote` per line.
+# The staging deploy hands over every application's this way. Without it, the
+# list is the composition's, from deploy/apps.ts, which is what a laptop runs.
 usage() {
-  echo "usage: checkout-apps.sh [--list] [--from FILE]" >&2
+  echo "usage: checkout-apps.sh [--from FILE]" >&2
   exit 2
 }
 
-list=no
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --list) list=yes; shift ;;
-    --from)
-      [ "$#" -ge 2 ] || usage
-      APPS=$(cat -- "$2") || exit 2
-      shift 2
-      ;;
-    *) usage ;;
-  esac
-done
-
-if [ "$list" = yes ]; then
-  echo "$APPS" | while IFS='|' read -r folder _; do
-    [ -n "$folder" ] || continue
-    printf '%s\n' "$folder"
-  done
-  exit 0
-fi
-
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+
+case "$#:${1-}" in
+  0:)
+    APPS=$(node --input-type=module -e '
+      const { apps } = await import(process.argv[1]);
+      for (const app of apps.filter((app) => app.kind === "composition")) {
+        for (const { folder, remote } of app.repositories) {
+          console.log(`${folder}|${remote}`);
+        }
+      }
+    ' "$root/deploy/apps.ts")
+    ;;
+  2:--from) APPS=$(cat -- "$2") || exit 2 ;;
+  *) usage ;;
+esac
+
 mkdir -p "$root/apps"
 
 echo "$APPS" | while IFS='|' read -r folder remote; do

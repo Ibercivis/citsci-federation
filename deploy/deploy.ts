@@ -295,25 +295,14 @@ function checkOutAndRunAgain(): never {
 
 /** Every application at its `federation` branch. Returns their folders. */
 function checkOutApplications(): string[] {
-  // The applications of the composition are the ones scripts/checkout-apps.sh
-  // checks out on a laptop. It names its own folders: read any other way, the
-  // list goes empty on a reformatting of that script and nothing is checked.
-  const checkout = "./scripts/checkout-apps.sh";
-  const outside = outsideApps
-    .map((app) => `${app.folder}|${app.remote}\n`)
+  const repositories = apps.flatMap((app) => app.repositories);
+  const list = repositories
+    .map(({ folder, remote }) => `${folder}|${remote}\n`)
     .join("");
-  if (
-    !ok([checkout]) ||
-    !ok(cmd`${checkout} --from /dev/stdin`, { input: outside })
-  ) {
+  if (!ok(cmd`./scripts/checkout-apps.sh --from /dev/stdin`, { input: list })) {
     die("the applications could not be checked out");
   }
-  const listed = read(cmd`${checkout} --list`);
-  if (listed === undefined) die("the application list could not be read");
-  const all = [
-    ...listed.split("\n").filter(Boolean),
-    ...outsideApps.map((app) => app.folder),
-  ];
+  const all = repositories.map(({ folder }) => folder);
 
   // checkout-apps.sh leaves a changed checkout alone and succeeds.
   for (const folder of all) {

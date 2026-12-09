@@ -47,9 +47,8 @@ pnpm apps:down    # keeps the data; `pnpm apps:reset` throws it away
 seeded accounts, what to click, what to have ready before running it in front of people, and what
 does not work yet.
 
-Docker, `git` and `curl` are what it needs; the scripts are POSIX shell and run
-without Node, so a machine with no pnpm on it calls
-[`scripts/apps-up.sh`](scripts/apps-up.sh) directly.
+Docker, `git`, `curl` and Node 24 or newer are what it needs. A machine with no
+pnpm on it calls [`scripts/apps-up.sh`](scripts/apps-up.sh) directly.
 
 The applications are **not** in this repository:
 [`scripts/checkout-apps.sh`](scripts/checkout-apps.sh) clones each one into
