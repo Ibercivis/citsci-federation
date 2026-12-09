@@ -100,6 +100,10 @@ node deploy/deploy.ts --env <path>   # another env file than .env.staging
 
 Only commits on `main` are accepted. Applications are always the latest `federation`.
 
+A commit from before `deploy.ts` is deployed by its own `deploy.sh`, so a revert deploys from the
+workflow like any other commit. `deploy/deploy.sh` only hands over to `deploy.ts`: it is what the
+`deploy.sh` of those commits finds and runs. Delete it once no such commit will be deployed again.
+
 Every deploy makes again each container that bind-mounts files from the checkout. Any other is made
 again only when its image or configuration changed, so the databases and Keycloak usually keep
 running, and sign-in with them.

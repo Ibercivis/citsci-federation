@@ -100,6 +100,16 @@ const CURL_BODY = [
   ...apps.flatMap((app) => app.checks.map((check) => check.marker)),
 ].join("");
 
+// The deploy.sh of a commit from before deploy.ts, once it has checked its
+// commit out: it writes down what it was given, and frees the lock at its end.
+const OLD_DEPLOY_SH = `#!/bin/sh
+cd "$(dirname -- "$0")/.."
+printf '%s\\n' "$*" "\${DEPLOY_LOG:+log}" >"$DEPLOY_SH_CALLS"
+rmdir deploy/logs/lock
+`;
+const deployShCalls = join(work, "deploy-sh-calls");
+
+let beforeDeploy: string;
 let beforeDeployTs: string;
 
 beforeAll(async () => {
@@ -157,10 +167,17 @@ beforeAll(async () => {
     ".env.staging\ndeploy/logs/\napps/\n",
   );
   git(host, "add", "-A");
-  // What a revert to deploy/deploy.sh would leave: no deploy/deploy.ts.
+  git(host, "commit", "-q", "-m", "before deploy/ was complete");
+  beforeDeploy = git(host, "rev-parse", "HEAD");
+  // What a revert past deploy.ts would leave: a deploy.sh, and no deploy.ts.
+  writeFileSync(join(host, "deploy/deploy.sh"), OLD_DEPLOY_SH);
+  chmodSync(join(host, "deploy/deploy.sh"), 0o755);
+  git(host, "add", "-A");
   git(host, "commit", "-q", "-m", "before deploy.ts");
   beforeDeployTs = git(host, "rev-parse", "HEAD");
-  copyFileSync(join(ROOT, "deploy/deploy.ts"), join(host, "deploy/deploy.ts"));
+  for (const file of ["deploy/deploy.ts", "deploy/deploy.sh"]) {
+    copyFileSync(join(ROOT, file), join(host, file));
+  }
   git(host, "add", "-A");
   git(host, "commit", "-q", "-m", "main");
   git(host, "push", "-q", "origin", "main");
@@ -199,24 +216,28 @@ interface Outcome {
   readonly docker: string[];
 }
 
-function deploy(args: string[], extra: Record<string, string> = {}): Outcome {
-  writeFileSync(calls, "");
-  const result = spawnSync(
+function deploy(
+  args: string[],
+  extra: Record<string, string> = {},
+  [command, ...entry]: readonly [string, ...string[]] = [
     process.execPath,
-    [join(host, "deploy/deploy.ts"), ...args],
-    {
-      cwd: work,
-      encoding: "utf8",
-      env: {
-        ...gitEnv(),
-        PATH: `${bin}:${process.env["PATH"]}`,
-        DOCKER_LOG: calls,
-        DOCKER_STUB_CONFIGS: configs,
-        CURL_BODY,
-        ...extra,
-      },
+    join(host, "deploy/deploy.ts"),
+  ],
+): Outcome {
+  writeFileSync(calls, "");
+  const result = spawnSync(command, [...entry, ...args], {
+    cwd: work,
+    encoding: "utf8",
+    env: {
+      ...gitEnv(),
+      PATH: `${bin}:${process.env["PATH"]}`,
+      DOCKER_LOG: calls,
+      DOCKER_STUB_CONFIGS: configs,
+      DEPLOY_SH_CALLS: deployShCalls,
+      CURL_BODY,
+      ...extra,
     },
-  );
+  });
   return {
     status: result.status,
     out: result.stdout + result.stderr,
@@ -329,9 +350,9 @@ describe("a deploy refuses, before docker runs anything,", () => {
     );
   });
 
-  it("a commit from before deploy/deploy.ts, as a revert would leave", () => {
-    expect(tried(["--env", good, "--ref", beforeDeployTs])).toEqual(
-      refusal("from before deploy/deploy.ts"),
+  it("a commit from before deploy/ was complete", () => {
+    expect(tried(["--env", good, "--ref", beforeDeploy])).toEqual(
+      refusal("from before deploy/ was complete"),
     );
   });
 
@@ -577,5 +598,62 @@ describe("a deploy", () => {
     const { status, out } = deploy(["--env", good], { FAIL_BROKER_EXEC: "1" });
     expect(status).not.toBe(0);
     expect(out).toMatch(/FAILED .*broker, from inside/);
+  });
+});
+
+// Each deploy.sh deploys only a commit with a deploy.sh, and each deploy.ts
+// only one it can hand to a deploy.ts or a deploy.sh. So the workflow can move
+// staging either way, and nobody has to on the host.
+describe("between deploy.sh and deploy.ts", () => {
+  const lock = join(host, "deploy/logs/lock");
+  const viaDeploySh = () => ["sh", join(host, "deploy/deploy.sh")] as const;
+
+  it("a revert past deploy.ts is deployed by its own deploy.sh", () => {
+    rmSync(deployShCalls, { force: true });
+    try {
+      const { status, docker } = deploy([
+        "--env",
+        good,
+        "--ref",
+        beforeDeployTs,
+        "--reset",
+      ]);
+      expect(status).toBe(0);
+      expect(readFileSync(deployShCalls, "utf8")).toBe(
+        `--env-file ${good} --ref ${beforeDeployTs} --reset\nlog\n`,
+      );
+      expect(docker).toEqual([]);
+      expect(existsSync(lock)).toBe(false);
+    } finally {
+      git(host, "checkout", "-q", "main");
+    }
+  });
+
+  // As the deploy.sh from before deploy.ts runs it, after its checkout.
+  it("the deploy.sh of a commit with deploy.ts deploys with deploy.ts", () => {
+    mkdirSync(lock, { recursive: true });
+    const { status, out, docker } = deploy(
+      ["--env-file", good, "--ref", "main"],
+      { DEPLOY_LOG: join(host, "deploy/logs/from-deploy-sh.log") },
+      viaDeploySh(),
+    );
+    expect(out).not.toContain("FAILED");
+    expect(status).toBe(0);
+    expect(docker.some((line) => BUILD.test(line))).toBe(true);
+    expect(existsSync(lock)).toBe(false);
+  });
+
+  it("deploy.sh run by hand leaves a lock it did not inherit", () => {
+    mkdirSync(lock, { recursive: true });
+    try {
+      expect(deploy(["--env-file", good], {}, viaDeploySh())).toMatchObject({
+        status: 1,
+        out: expect.stringContaining("another deploy is running"),
+        docker: [],
+      });
+      expect(existsSync(lock)).toBe(true);
+    } finally {
+      rmSync(lock, { recursive: true });
+    }
   });
 });

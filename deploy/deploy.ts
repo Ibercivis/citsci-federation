@@ -242,21 +242,40 @@ function checkOutAndRunAgain(): never {
   ) {
     die("the ref given is not on main");
   }
-  for (const file of ["deploy/deploy.ts", "deploy/ssh-command.sh"]) {
-    if (!ok(cmd`git cat-file -e ${commit}:${file}`)) {
-      die("the ref given is from before deploy/deploy.ts");
-    }
+  const has = (file: string) => ok(cmd`git cat-file -e ${commit}:${file}`);
+  const typescript = has("deploy/deploy.ts");
+  if (
+    !has("deploy/ssh-command.sh") ||
+    !(typescript || has("deploy/deploy.sh"))
+  ) {
+    die("the ref given is from before deploy/ was complete");
   }
   if (!ok(cmd`git checkout --quiet --detach ${commit}`)) {
     die("git could not check it out");
   }
 
-  // The checkout may have replaced this very file, so it starts again.
-  const again = spawnSync(
-    process.execPath,
-    cmd`deploy/deploy.ts --env ${envFile} --ref ${commit} ${reset ? ["--reset"] : []}`,
-    { stdio: "inherit", env: { ...process.env, DEPLOY_LOG: log } },
-  );
+  // The checkout may have replaced this very file, so it starts again. A
+  // commit from before deploy.ts, as a revert leaves, is deployed by its own
+  // deploy.sh, which frees the lock when it ends.
+  const resetting = reset ? ["--reset"] : [];
+  const environment = { ...process.env, DEPLOY_LOG: log };
+  let again;
+  if (typescript) {
+    again = spawnSync(
+      process.execPath,
+      cmd`deploy/deploy.ts --env ${envFile} --ref ${commit} ${resetting}`,
+      { stdio: "inherit", env: environment },
+    );
+  } else {
+    holdsLock = false;
+    again = spawnSync(
+      "sh",
+      cmd`deploy/deploy.sh --env-file ${envFile} --ref ${commit} ${resetting}`,
+      { stdio: "inherit", env: environment },
+    );
+    // It never started, so the lock is still this run's.
+    if (again.error) holdsLock = true;
+  }
   // A run killed by a signal, or never started, reported nothing itself.
   if (again.status === null) {
     note(`the run after the checkout: ${again.error ?? again.signal}`);
