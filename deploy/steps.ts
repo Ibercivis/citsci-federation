@@ -5,6 +5,7 @@
 //
 // Run by Node on the host with its types stripped: see deploy/README.md.
 import type { App } from "./apps.ts";
+import { cmd } from "./command.ts";
 
 /** Runs a command: its standard output hidden, read, or shown. */
 export type Runner = (
@@ -112,6 +113,8 @@ export interface Address {
   readonly label: string;
   readonly url: string;
   readonly marker: string;
+  /** `user:password`, handed to curl on standard input, never on its command line. */
+  readonly user?: string;
 }
 
 /**
@@ -149,10 +152,36 @@ export function addresses(
  * Reads what `curl -w %{http_code}` printed: the body, then three digits. A
  * curl that printed nothing answered 000.
  */
-export function judge(
+function judge(
   answer: string,
   marker: string,
 ): { passed: boolean; code: string } {
   const text = answer || "000";
   return { passed: text.slice(0, -3).includes(marker), code: text.slice(-3) };
 }
+
+/**
+ * Reads an address back with curl, which reaches it the way `options` say:
+ * through the host's proxy on staging, trusting the proxy's own authority on
+ * a laptop. A curl that failed answered 000.
+ */
+export function readBack(
+  address: Address,
+  run: Runner,
+  options: readonly string[],
+): { passed: boolean; code: string } {
+  const config =
+    address.user === undefined ? "\n" : `user = "${address.user}"\n`;
+  const answer = run(
+    cmd`curl -sS --config - ${options} -w %{http_code} ${address.url}`,
+    { input: config, output: "read" },
+  );
+  return judge(answer.status === 0 ? answer.stdout : "", address.marker);
+}
+
+/** `ok      200  label`, or `FAILED  000  label`. */
+export const verdictLine = (
+  passed: boolean,
+  code: string,
+  label: string,
+): string => `${(passed ? "ok" : "FAILED").padEnd(7)} ${code}  ${label}`;

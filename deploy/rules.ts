@@ -14,7 +14,7 @@ import {
   settingsModule,
 } from "./apps.ts";
 import type { Config } from "./config.ts";
-import type { Env } from "./env.ts";
+import { type Env, identityProviders } from "./env.ts";
 
 /** `config` prints each `$` as `$$`. */
 const valueOf = (config: Config, service: string, key: string): string =>
@@ -186,12 +186,7 @@ export function compositionProblems(
     keycloak: {
       KC_DB_PASSWORD: "BROKER_DB_PASSWORD",
       KC_BOOTSTRAP_ADMIN_PASSWORD: "KEYCLOAK_ADMIN_PASSWORD",
-      ...sameName(
-        "GOOGLE_CLIENT_ID",
-        "GOOGLE_CLIENT_SECRET",
-        "GITHUB_CLIENT_ID",
-        "GITHUB_CLIENT_SECRET",
-      ),
+      ...sameName(...identityProviders),
     },
     // A bcrypt hash is full of `$`, which Compose would expand.
     proxy: sameName("MAILPIT_USER", "MAILPIT_PASSWORD_HASH"),

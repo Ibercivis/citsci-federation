@@ -1,13 +1,21 @@
 // What the env file has to be before anything is fetched, built or wiped.
 // Every problem names a variable and never shows its value: the deploy's
 // output is a public workflow log.
-import { statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { apps, prefix } from "./apps.ts";
 
 export type Env = Readonly<Record<string, string>>;
 
 const unique = (names: readonly string[]) => [...new Set(names)];
+
+/** Keycloak's own, named the same in the env file as in its environment. */
+export const identityProviders = [
+  "GOOGLE_CLIENT_ID",
+  "GOOGLE_CLIENT_SECRET",
+  "GITHUB_CLIENT_ID",
+  "GITHUB_CLIENT_SECRET",
+] as const;
 
 /** The variables the deploy requires, by the checks each kind is given. */
 export const names = {
@@ -36,10 +44,7 @@ export const names = {
     ...apps.map((app) => `${prefix(app)}_CLIENT_ID`),
     "MAILPIT_USER",
     "MAILPIT_PASSWORD_HASH",
-    "GOOGLE_CLIENT_ID",
-    "GOOGLE_CLIENT_SECRET",
-    "GITHUB_CLIENT_ID",
-    "GITHUB_CLIENT_SECRET",
+    ...identityProviders,
   ],
 } as const;
 
@@ -126,4 +131,55 @@ export function envProblems(
     );
   }
   return problems;
+}
+
+/**
+ * The env file's values, and every reason it cannot be used. `development`
+ * is the repository's own .env.
+ */
+export function readEnvFile(
+  path: string,
+  development = ".env",
+): { values: Env; problems: string[] } {
+  if (!existsSync(path)) {
+    return {
+      values: {},
+      problems: ["no env file. deploy/README.md says how to make one"],
+    };
+  }
+  if (!isPrivate(path)) {
+    return {
+      values: {},
+      problems: ["the env file is not private: chmod 600 it"],
+    };
+  }
+  const values = parse(readFileSync(path, "utf8"));
+  return {
+    values,
+    problems: envProblems(
+      values,
+      developmentValues(readFileSync(development, "utf8")),
+    ),
+  };
+}
+
+/**
+ * The environment the deploy's commands run in. Compose prefers the
+ * environment's values to the file's. Clearing them, and handing it the
+ * file's, leaves the file as the only source.
+ */
+export function environmentOf(values: Env): NodeJS.ProcessEnv {
+  const fromTheFile = new Set([
+    ...required,
+    ...Object.keys(values),
+    "STAGING_PROXY_PORT",
+  ]);
+  return {
+    ...Object.fromEntries(
+      Object.entries(process.env).filter(
+        ([name]) => !name.startsWith("COMPOSE_") && !fromTheFile.has(name),
+      ),
+    ),
+    ...values,
+  };
 }
