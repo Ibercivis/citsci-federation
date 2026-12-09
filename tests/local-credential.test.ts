@@ -48,7 +48,7 @@ import {
  * The walk itself lives in `registering.ts`, because three other suites need
  * it: the cases about the join need a registration nobody answers,
  * `way-back.test.ts` needs one finished in a second browser, and
- * `e2e/geonity-mobile-sign-in.test.ts` needs only the Person at the end of it.
+ * `e2e/mobile-sign-in.test.ts` needs only the Person at the end of it.
  * What is here is what the credential is held to once the walk is done.
  *
  * Each case registers at an address of its own: the suite shares one Broker,

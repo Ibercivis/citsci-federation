@@ -500,12 +500,14 @@ services:
       # Where its mail links send a Person: the front end's own address.
       FRONTEND_URL: ${OPENRED_WEB_BASE_URL:?declare it in .env}
       # The Broker, under the names OpenRed's integration gives it (`issue #30`),
-      # the same three Geonity reads. Only the API holds the secret: the React
-      # app brings the code back to its own callback page and this side redeems
-      # it, naming that same page.
+      # the same four Geonity reads. Only the API holds the secret: the React
+      # app and the Flutter client bring the code back to their own callbacks
+      # and this side redeems it, naming the one it came back to. The two are
+      # the list the Broker holds for this client (broker/realm/base.json).
       IBERCIVIS_ACCOUNT_CLIENT_ID: ${OPENRED_CLIENT_ID:?declare it in .env}
       IBERCIVIS_ACCOUNT_CLIENT_SECRET: ${OPENRED_CLIENT_SECRET:?declare it in .env}
       IBERCIVIS_ACCOUNT_REDIRECT_URI: ${OPENRED_WEB_BASE_URL:?declare it in .env}/auth/ibercivis/callback
+      IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI: es.ibercivis.openred:/oauth2redirect
       # Session authentication off, as in its own local stack: with it on, a
       # signed-in admin session makes DRF demand a CSRF token the
       # token-authenticated front end never sends.

@@ -118,6 +118,7 @@ case that taught it is a comment in Geonity's `react/vite.config.ts`.
 
 - [`Ibercivis/OpenRed`](https://github.com/Ibercivis/OpenRed) · `federation` · `LOCAL-DEV.md` — API, data
 - [`Ibercivis/openred-react`](https://github.com/Ibercivis/openred-react) · `federation` · `LOCAL-DEV.md` — web app
+- [`Ibercivis/openred-flutter`](https://github.com/Ibercivis/openred-flutter) · `federation` · `LOCAL-DEV.md` — mobile app
 
 Django REST + PostGIS, Redis, **three** `rq` queues and a scheduler. The first one where the
 environment had to be **built rather than reused**: there was no Dockerfile and no compose file, so
@@ -166,8 +167,15 @@ The lock file gained one package with the integration (`issue #30`), written wit
 `--package-lock-only` so no other version moved; it is not a file to regenerate. The dev server
 proxies to the API `setupProxy.js` names, which defaults to the local one and warns on a non-local
 target; `master` keeps `package.json`'s proxy to production. Maps need a Mapbox
-token; everything else works without one. The Flutter client was not exercised: it talks to the
-devices over BLE and needs hardware.
+token; everything else works without one.
+
+The **Flutter client** has an Ibercivis sign-in (`issue #245`), on the same terms as Geonity's: the
+same `--dart-define`s, the same SDK line, the same three things before a phone reaches the
+composition. Its `LOCAL-DEV.md` says what differs, above all that `lib/config.dart` is gitignored
+with no tracked example, so a fresh clone does not build until somebody writes one, and that an
+Android build needs JDK 21 for Gradle and exactly 17 for the app. The sign-in has been run on an
+Android 17 phone; iOS has not been built, and its devices talk BLE and need hardware and were not
+exercised.
 
 **Four production addresses stay in that front end's own code, where no configuration reaches
 them**, so an environment built from this branch is not free of them and cannot be made so from

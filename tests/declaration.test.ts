@@ -137,8 +137,8 @@ describe(`the running Broker is the ${MODE} declaration`, () => {
     // reachable at each of them separately: Keycloak refuses an authorization
     // request naming an address the client is not registered at, so a URI
     // added to the declaration and not to the Broker shows up here and in no
-    // other case. Geonity is registered at two, its web app's callback page
-    // and its mobile app's (ADR-0022).
+    // other case. Geonity and OpenRed are each registered at two, their web
+    // app's callback page and their mobile app's (ADR-0022).
     //
     // Read as Keycloak imported them, so a client the layer references by
     // `${NAME}` is looked for under the id and the address `.env` declares.
