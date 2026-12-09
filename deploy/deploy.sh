@@ -27,5 +27,15 @@ if [ -n "${DEPLOY_LOG-}" ]; then
   unset DEPLOY_LOG
 fi
 
-node=$(sh deploy/node.sh)
+# What node.sh says names the deploy user's home, and this output is a public
+# workflow log, so it goes to a private log of its own, as deploy.ts's does.
+mkdir -p deploy/logs
+chmod 700 deploy/logs
+node_log=deploy/logs/$(date -u +%Y%m%dT%H%M%SZ)-$$-node.log
+(umask 077 && : >>"$node_log")
+if ! node=$(sh deploy/node.sh 2>>"$node_log"); then
+  echo "deploy: FAILED. The full output is in $node_log on the server"
+  exit 1
+fi
+[ -s "$node_log" ] || rm -f "$node_log"
 exec "$node" deploy/deploy.ts "$@"

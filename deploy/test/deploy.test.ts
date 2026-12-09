@@ -661,6 +661,23 @@ describe("between deploy.sh and deploy.ts", () => {
     expect(existsSync(lock)).toBe(false);
   });
 
+  // The first deploy from the workflow installs Node here, and what node.sh
+  // says names the deploy user's home.
+  it("deploy.sh keeps what the Node install says in the private log", () => {
+    const home = join(work, "no-node-home");
+    writeFileSync(home, "a file, so nothing can be made under it\n");
+    const { status, out, docker } = deploy(
+      ["--env-file", good],
+      { XDG_DATA_HOME: home },
+      viaDeploySh(),
+    );
+    expect(status).not.toBe(0);
+    expect(docker).toEqual([]);
+    expect(out).toContain("deploy: FAILED. The full output is in deploy/logs/");
+    expect(out).not.toContain(home);
+    expect(newestLog()).toContain(home);
+  });
+
   it("deploy.sh run by hand leaves a lock it did not inherit", () => {
     mkdirSync(lock, { recursive: true });
     try {
