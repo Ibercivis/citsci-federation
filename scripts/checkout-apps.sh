@@ -34,9 +34,9 @@ root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 
 case "$#:${1-}" in
   0:)
+    node=$(sh "$root/deploy/node.sh" --any)
     # The single quotes are deliberate: the template literal is JavaScript's.
     # shellcheck disable=SC2016
-    node=$(sh "$root/deploy/node.sh" --any)
     APPS=$("$node" --input-type=module -e '
       const { apps } = await import(process.argv[1]);
       for (const app of apps.filter((app) => app.kind === "composition")) {
