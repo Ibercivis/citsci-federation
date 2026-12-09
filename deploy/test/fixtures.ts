@@ -1,5 +1,12 @@
 import { execFile } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseEnv, promisify } from "node:util";
@@ -75,6 +82,23 @@ export async function docker(
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The variables of a Linux host that has the Node deploy/node.sh pins already
+ * installed: `uname` answers Linux, and the pinned Node is this one.
+ */
+export function pinnedNodeHost(dir: string) {
+  const version = /^version=(\S+)$/m.exec(read("deploy/node.sh"))?.[1];
+  const bin = join(dir, "linux-bin");
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(join(bin, "uname"), "#!/bin/sh\necho Linux x86_64\n");
+  chmodSync(join(bin, "uname"), 0o755);
+  const data = join(dir, "data");
+  const node = join(data, "citsci-deploy", `node-${version}-linux-x64`, "bin");
+  mkdirSync(node, { recursive: true });
+  symlinkSync(process.execPath, join(node, "node"));
+  return { PATH: `${bin}:${process.env["PATH"]}`, XDG_DATA_HOME: data };
 }
 
 /** The stand-in for an application's own compose file. */

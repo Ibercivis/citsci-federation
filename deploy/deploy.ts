@@ -1,6 +1,8 @@
 // Deploys the composition on this host (deploy/README.md).
 //
-//     node deploy/deploy.ts [--env PATH] [--ref BRANCH-OR-SHA] [--reset]
+//     deploy/deploy.sh [--env PATH] [--ref BRANCH-OR-SHA] [--reset]
+//
+// deploy.sh runs this file on the Node that deploy/node.sh pins.
 //
 // --reset deletes every database first. Without it, data is kept.
 //
@@ -261,8 +263,14 @@ function checkOutAndRunAgain(): never {
   const environment = { ...process.env, DEPLOY_LOG: log };
   let again;
   if (typescript) {
+    // On the Node that commit pins, which may not be this one. The commits
+    // that brought deploy.ts in pin none.
+    const node = has("deploy/node.sh")
+      ? read(cmd`sh deploy/node.sh`)?.trim() ||
+        die("the Node that commit pins could not be installed")
+      : process.execPath;
     again = spawnSync(
-      process.execPath,
+      node,
       cmd`deploy/deploy.ts --env ${envFile} --ref ${commit} ${resetting}`,
       { stdio: "inherit", env: environment },
     );

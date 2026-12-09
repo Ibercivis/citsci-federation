@@ -4,14 +4,14 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ROOT, scratch } from "./fixtures.ts";
+import { pinnedNodeHost, ROOT, scratch } from "./fixtures.ts";
 
 const key = scratch();
 mkdirSync(join(key, "deploy"));
-copyFileSync(
-  join(ROOT, "deploy/ssh-command.sh"),
-  join(key, "deploy/ssh-command.sh"),
-);
+for (const file of ["ssh-command.sh", "deploy.sh", "node.sh"]) {
+  copyFileSync(join(ROOT, "deploy", file), join(key, "deploy", file));
+}
+const nodeHost = pinnedNodeHost(key);
 writeFileSync(join(key, "package.json"), '{ "type": "module" }\n');
 writeFileSync(
   join(key, "deploy/deploy.ts"),
@@ -20,7 +20,7 @@ writeFileSync(
 
 const asked = (request: string) =>
   spawnSync(join(key, "deploy/ssh-command.sh"), {
-    env: { PATH: process.env["PATH"], SSH_ORIGINAL_COMMAND: request },
+    env: { ...nodeHost, SSH_ORIGINAL_COMMAND: request },
     encoding: "utf8",
   }).stdout;
 

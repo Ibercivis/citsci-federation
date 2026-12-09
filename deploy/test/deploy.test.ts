@@ -24,6 +24,7 @@ import type { Config } from "../rules.ts";
 import {
   goodEnv,
   goodEnvLines,
+  pinnedNodeHost,
   renderAll,
   ROOT,
   scratch,
@@ -38,6 +39,7 @@ const configs = join(work, "configs");
 const calls = join(work, "docker-calls");
 const env = goodEnv();
 const good = writeEnv(join(work, "good.env"), goodEnvLines());
+const nodeHost = pinnedNodeHost(work);
 
 /** The variables of the sandbox's git, and none of the checkout's own. */
 const gitEnv = (): NodeJS.ProcessEnv => ({
@@ -175,7 +177,11 @@ beforeAll(async () => {
   git(host, "add", "-A");
   git(host, "commit", "-q", "-m", "before deploy.ts");
   beforeDeployTs = git(host, "rev-parse", "HEAD");
-  for (const file of ["deploy/deploy.ts", "deploy/deploy.sh"]) {
+  for (const file of [
+    "deploy/deploy.ts",
+    "deploy/deploy.sh",
+    "deploy/node.sh",
+  ]) {
     copyFileSync(join(ROOT, file), join(host, file));
   }
   git(host, "add", "-A");
@@ -230,7 +236,8 @@ function deploy(
     encoding: "utf8",
     env: {
       ...gitEnv(),
-      PATH: `${bin}:${process.env["PATH"]}`,
+      ...nodeHost,
+      PATH: `${bin}:${nodeHost.PATH}`,
       DOCKER_LOG: calls,
       DOCKER_STUB_CONFIGS: configs,
       DEPLOY_SH_CALLS: deployShCalls,

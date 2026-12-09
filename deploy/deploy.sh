@@ -1,13 +1,10 @@
 #!/bin/sh
-# Hands a deploy over to deploy.ts. Nothing else.
+# Runs deploy.ts on the Node that deploy/node.sh pins, installing it first if
+# this host does not have it yet. Arguments are deploy.ts's (deploy/README.md).
 #
-# The deploy.sh of a commit from before deploy.ts deploys only a commit that
-# has a deploy/deploy.sh. Once it has checked one out, it runs that commit's
-# deploy/deploy.sh as `--env-file PATH --ref SHA [--reset]`, with DEPLOY_LOG
-# set and the lock held. This file is what it finds, so the workflow can deploy
-# the first commit with deploy.ts, and every commit after a revert past it.
-#
-# Delete it once no commit from before deploy.ts will be deployed again.
+# It is also what the deploy.sh of a commit from before deploy.ts runs, once it
+# has checked out a commit with deploy.ts: `--env-file PATH --ref SHA
+# [--reset]`, with DEPLOY_LOG set and the lock held.
 
 set -eu
 
@@ -22,6 +19,7 @@ for arg do
   esac
 done
 
+# Only the deploy.sh from before deploy.ts runs this with DEPLOY_LOG set.
 # deploy.ts takes the lock itself, so the one inherited is given back, and it
 # starts the way a deploy starts: in a log of its own, fetching the ref again.
 if [ -n "${DEPLOY_LOG-}" ]; then
@@ -29,4 +27,5 @@ if [ -n "${DEPLOY_LOG-}" ]; then
   unset DEPLOY_LOG
 fi
 
-exec node deploy/deploy.ts "$@"
+node=$(sh deploy/node.sh)
+exec "$node" deploy/deploy.ts "$@"

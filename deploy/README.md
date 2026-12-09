@@ -12,11 +12,11 @@ Real hostnames and addresses go in `docs/private/`, never here.
 
 ## What the host needs
 
-- **Node, at the version `engines.node` in `package.json` asks for.** `deploy/deploy.ts` runs on it
-  with built-ins only: nothing is installed with `npm` or `pnpm` on the host. Somebody with `sudo`
-  installs it once, from Ubuntu's own `nodejs` package if it is recent enough, otherwise from
-  NodeSource's apt repository, so security updates arrive through `apt`. The deploy user stays
-  without `sudo`.
+- **Nothing for Node.** `deploy/deploy.sh` runs `deploy/deploy.ts` on the Node that `deploy/node.sh`
+  pins. The first deploy downloads it into the deploy user's home and checks it against the pinned
+  checksum. `deploy.ts` uses built-ins only: nothing is installed with `npm` or `pnpm` on the host.
+  No `apt` updates this Node. A security release of Node 24 reaches the host when somebody raises
+  the pin in `deploy/node.sh`.
 - **Docker Compose 2.24.4 or newer.** Older ones do not know `!override`.
 - **Memory to spare.** OpenRed's front end alone takes over 2 GB while it compiles. When memory runs
   out, containers of other services can be killed too.
@@ -92,17 +92,16 @@ current list.
 ## Deploying by hand
 
 ```sh
-node deploy/deploy.ts                # the latest main; the data stays
-node deploy/deploy.ts --ref <sha>    # an older commit on main
-node deploy/deploy.ts --reset        # deletes every database and starts again
-node deploy/deploy.ts --env <path>   # another env file than .env.staging
+./deploy/deploy.sh                # the latest main; the data stays
+./deploy/deploy.sh --ref <sha>    # an older commit on main
+./deploy/deploy.sh --reset        # deletes every database and starts again
+./deploy/deploy.sh --env <path>   # another env file than .env.staging
 ```
 
 Only commits on `main` are accepted. Applications are always the latest `federation`.
 
 A commit from before `deploy.ts` is deployed by its own `deploy.sh`, so a revert deploys from the
-workflow like any other commit. `deploy/deploy.sh` only hands over to `deploy.ts`: it is what the
-`deploy.sh` of those commits finds and runs. Delete it once no such commit will be deployed again.
+workflow like any other commit, and so does the commit after it.
 
 Every deploy makes again each container that bind-mounts files from the checkout. Any other is made
 again only when its image or configuration changed, so the databases and Keycloak usually keep
