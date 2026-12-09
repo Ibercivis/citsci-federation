@@ -96,10 +96,11 @@ process.on("uncaughtException", (error) => {
   process.exit(1);
 });
 
-// One deploy at a time. The run after the checkout is started by the one
-// holding the lock, which frees it when that run ends.
+// One deploy at a time. A run started with DEPLOY_LOG is the run after a
+// checkout, by this file or by a deploy.sh from before it: it holds the lock
+// the run before it took, and frees it when it ends.
 const lock = "deploy/logs/lock";
-let holdsLock = false;
+let holdsLock = parentLog !== undefined;
 let reported = false;
 process.on("exit", (code) => {
   if (holdsLock) rmdirSync(lock);
@@ -274,11 +275,12 @@ function checkOutAndRunAgain(): never {
     "git could not check it out",
   );
 
-  // The checkout may have replaced this very file, so it starts again. A
-  // commit from before deploy.ts, as a revert leaves, is deployed by its own
-  // deploy.sh, which frees the lock when it ends.
+  // The checkout may have replaced this very file, so it starts again, and
+  // the lock goes with it. A commit from before deploy.ts, as a revert leaves,
+  // is deployed by its own deploy.sh.
   const resetting = reset ? ["--reset"] : [];
   const environment = { ...process.env, DEPLOY_LOG: log };
+  holdsLock = false;
   let again;
   if (typescript) {
     // On the Node that commit pins, which may not be this one. The commits
@@ -293,15 +295,14 @@ function checkOutAndRunAgain(): never {
       { stdio: "inherit", env: environment },
     );
   } else {
-    holdsLock = false;
     again = spawnSync(
       "sh",
       cmd`deploy/deploy.sh --env-file ${envFile} --ref ${commit} ${resetting}`,
       { stdio: "inherit", env: environment },
     );
-    // It never started, so the lock is still this run's.
-    if (again.error) holdsLock = true;
   }
+  // It never started, so the lock is still this run's.
+  if (again.error) holdsLock = true;
   // A run killed by a signal, or never started, reported nothing itself.
   if (again.status === null) {
     note(`the run after the checkout: ${again.error ?? again.signal}`);

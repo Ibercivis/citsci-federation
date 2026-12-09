@@ -667,14 +667,18 @@ describe("between deploy.sh and deploy.ts", () => {
   // As the deploy.sh from before deploy.ts runs it, after its checkout.
   it("the deploy.sh of a commit with deploy.ts deploys with deploy.ts", () => {
     mkdirSync(lock, { recursive: true });
+    const parentLog = join(host, "deploy/logs/from-deploy-sh.log");
     const { status, out, docker } = deploy(
       ["--env-file", good, "--ref", "main"],
-      { DEPLOY_LOG: join(host, "deploy/logs/from-deploy-sh.log") },
+      { DEPLOY_LOG: parentLog },
       viaDeploySh(),
     );
     expect(out).not.toContain("FAILED");
     expect(status).toBe(0);
     expect(docker.some((line) => BUILD.test(line))).toBe(true);
+    // The deploy.sh before it checked the commit out: nothing fetches it again,
+    // and the deploy stays in the log that one started.
+    expect(readFileSync(parentLog, "utf8")).toContain("deployed: federation");
     expect(existsSync(lock)).toBe(false);
   });
 
