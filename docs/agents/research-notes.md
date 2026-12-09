@@ -295,3 +295,11 @@ marker, because it returns lines rather than the file.
   applications, written in about eight places. The remedy is to port `deploy.sh` to TypeScript under a
   dependency-free Node on the host, with a single `deploy/apps.ts`, `--force-recreate`, and the
   checks in vitest. Open it before proposing a deploy tool, or when a production deploy is designed.
+- **Post-quantum readiness** (`2026-12-09-post-quantum-readiness.md`) — nothing to change in the
+  Broker or the applications. Key exchange is the only part exposed to harvest-now-decrypt-later.
+  The staging proxy already negotiates `X25519MLKEM768`. Production's terminator has to as well, and
+  certbot's Apache options from 5.0 pin classical groups. No Keycloak release signs with ML-DSA, and
+  all five Brokered Apps verify RS256 alone, so the realm's algorithm is pinned by them. JEP 527 is
+  backported to JDK 25.0.5 and 21.0.14, so the Broker does not need JDK 27. Six of `issue #372`'s
+  details are wrong, corrected in a table. Open it before designing production TLS, moving the
+  Keycloak pin or its JDK, or changing or adding a realm signing key.
