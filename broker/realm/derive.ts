@@ -139,6 +139,9 @@ const personIdentifier = (claim: string) => ({
   },
 });
 
+/** The client id a Brokered App is registered under: `.env` holds it. */
+const clientIdOf = (prefix: string) => `\${${prefix}_CLIENT_ID}`;
+
 /** The client one Brokered App is registered as: confidential, code flow with
  *  PKCE, consent required, and the audience of its own tokens and no others.
  *  Its sign-out settings are ADR-0025's, and `broker/README.md` says why. */
@@ -150,7 +153,7 @@ function brokeredAppClient({
   redirectUris,
   backchannelLogoutUrl,
 }: BrokeredApp): Realm {
-  const clientId = `\${${prefix}_CLIENT_ID}`;
+  const clientId = clientIdOf(prefix);
   return {
     clientId,
     name,
@@ -291,6 +294,17 @@ export function expandBrokeredApps(layer: Realm): Realm {
     }
     firstAt.set(prefix, at);
   }
+  const appAt = new Map(apps.map(({ prefix }, at) => [clientIdOf(prefix), at]));
+  for (const [at, block] of blocks.entries()) {
+    const clientId = (block as Record<string, unknown>)["clientId"];
+    if (typeof clientId !== "string") continue;
+    const app = appAt.get(clientId);
+    if (app !== undefined) {
+      throw new Error(
+        `The base declares clients[${at}] under clientId "${clientId}", which ${BROKERED_APPS}[${app}] is registered as. A Brokered App's client is written from its entry, so it is not declared as a block too.`,
+      );
+    }
+  }
   const expanded = { ...layer };
   delete expanded[BROKERED_APPS];
   expanded["clients"] = [...apps.map(brokeredAppClient), ...blocks];
@@ -360,10 +374,9 @@ function appendLayer(field: string, base: unknown, layer: unknown): unknown[] {
  * No list in the layer holds two entries with one `clientId`, `alias` or
  * `username`.
  *
- * Checked per layer, since `appendLayer` already refuses a key in both. A
- * block client spelling a Brokered App's client id lands here. What Keycloak's
- * import makes of a duplicate was never checked, and at best it says so at
- * start-up, after the build. `name` is left out: an identity provider's
+ * Checked per layer, since `appendLayer` already refuses a key in both. What
+ * Keycloak's import makes of a duplicate was never checked, and at best it
+ * says so at start-up, after the build. `name` is left out: an identity provider's
  * mappers are known by one, and two providers may each have a mapper of the
  * same name.
  */

@@ -326,7 +326,7 @@ describe("a Brokered App's client, assembled from the values that differ", () =>
     expect(() =>
       derive("production", { base, testing: TESTING, userProfile: PROFILE }),
     ).toThrow(
-      'The base declares clients "${LOSTATNIGHT_CLIENT_ID}" twice. An entry is declared once.',
+      'The base declares clients[0] under clientId "${LOSTATNIGHT_CLIENT_ID}", which brokeredApps[0] is registered as. A Brokered App\'s client is written from its entry, so it is not declared as a block too.',
     );
   });
 
