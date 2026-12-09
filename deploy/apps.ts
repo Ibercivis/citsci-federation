@@ -68,11 +68,14 @@ export interface OutsideApp extends Common {
   /** A management command run after the migrations, before the seed. */
   readonly afterMigrate?: readonly string[];
   /**
-   * The env file variable each of its own variables has to hold. `service KEY`
-   * is one service's; a bare `KEY` is every Django service's. Its names are
-   * the application's, so they are written down.
+   * The env file variable each variable of every Django service has to hold.
+   * Its names are the application's, so they are written down.
    */
-  readonly environment: Readonly<Record<string, string>>;
+  readonly djangoEnvironment: Readonly<Record<string, string>>;
+  /** The same, for its other services, by service. */
+  readonly environment: Readonly<
+    Record<string, Readonly<Record<string, string>>>
+  >;
 }
 
 export type App = ComposedApp | OutsideApp;
@@ -170,8 +173,8 @@ export const apps: readonly App[] = [
     ],
     composeFile: "docker-compose.local.yml",
     django: ["api", "worker", "scheduler"],
-    environment: {
-      "db POSTGRES_PASSWORD": "CITSCISORT_DB_PASSWORD",
+    environment: { db: { POSTGRES_PASSWORD: "CITSCISORT_DB_PASSWORD" } },
+    djangoEnvironment: {
       DB_PASSWORD: "CITSCISORT_DB_PASSWORD",
       SECRET_KEY: "CITSCISORT_SECRET_KEY",
       IBERCIVIS_ACCOUNT_ISSUER: "BROKER_ISSUER",
@@ -208,8 +211,8 @@ export const apps: readonly App[] = [
     // The three placeholder images every card without a picture asks for. It
     // skips the ones the media volume has already.
     afterMigrate: ["local_media_placeholders"],
-    environment: {
-      "db POSTGRES_PASSWORD": "OBSERVATORIO_DB_PASSWORD",
+    environment: { db: { POSTGRES_PASSWORD: "OBSERVATORIO_DB_PASSWORD" } },
+    djangoEnvironment: {
       DATABASE_PASSWORD: "OBSERVATORIO_DB_PASSWORD",
       SECRET_KEY: "OBSERVATORIO_SECRET_KEY",
       SOCIAL_AUTH_IBERCIVIS_OIDC_ENDPOINT: "BROKER_ISSUER",

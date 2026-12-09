@@ -129,18 +129,21 @@ function djangoServices(
   }
 }
 
-/** Each `service KEY` and the env file variable its value has to be. */
+/** The env file variables each service's variables have to hold, by service. */
+type Expected = Record<string, Record<string, string>>;
+
 function expectedValues(
   config: Config,
   env: Env,
-  expected: Readonly<Record<string, string>>,
+  expected: Readonly<Expected>,
   say: (text: string) => void,
 ) {
-  for (const [where, variable] of Object.entries(expected)) {
-    const [service = "", key = ""] = where.split(" ");
-    const value = valueOf(config, service, key);
-    if (value === "" || value !== env[variable]) {
-      say(`${service}'s ${key} is not ${variable}`);
+  for (const [service, keys] of Object.entries(expected)) {
+    for (const [key, variable] of Object.entries(keys)) {
+      const value = valueOf(config, service, key);
+      if (value === "" || value !== env[variable]) {
+        say(`${service}'s ${key} is not ${variable}`);
+      }
     }
   }
 }
@@ -204,29 +207,37 @@ export function compositionProblems(
     }
   }
 
-  const expected: Record<string, string> = {
-    "broker-db POSTGRES_PASSWORD": "BROKER_DB_PASSWORD",
-    "keycloak KC_DB_PASSWORD": "BROKER_DB_PASSWORD",
-    "keycloak KC_BOOTSTRAP_ADMIN_PASSWORD": "KEYCLOAK_ADMIN_PASSWORD",
-    "keycloak GOOGLE_CLIENT_ID": "GOOGLE_CLIENT_ID",
-    "keycloak GOOGLE_CLIENT_SECRET": "GOOGLE_CLIENT_SECRET",
-    "keycloak GITHUB_CLIENT_ID": "GITHUB_CLIENT_ID",
-    "keycloak GITHUB_CLIENT_SECRET": "GITHUB_CLIENT_SECRET",
-    "proxy MAILPIT_USER": "MAILPIT_USER",
-    // A bcrypt hash is full of `$`, which Compose would expand.
-    "proxy MAILPIT_PASSWORD_HASH": "MAILPIT_PASSWORD_HASH",
+  const expected: Expected = {
+    "broker-db": { POSTGRES_PASSWORD: "BROKER_DB_PASSWORD" },
+    keycloak: {
+      KC_DB_PASSWORD: "BROKER_DB_PASSWORD",
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "KEYCLOAK_ADMIN_PASSWORD",
+      GOOGLE_CLIENT_ID: "GOOGLE_CLIENT_ID",
+      GOOGLE_CLIENT_SECRET: "GOOGLE_CLIENT_SECRET",
+      GITHUB_CLIENT_ID: "GITHUB_CLIENT_ID",
+      GITHUB_CLIENT_SECRET: "GITHUB_CLIENT_SECRET",
+    },
+    proxy: {
+      MAILPIT_USER: "MAILPIT_USER",
+      // A bcrypt hash is full of `$`, which Compose would expand.
+      MAILPIT_PASSWORD_HASH: "MAILPIT_PASSWORD_HASH",
+    },
   };
+  const of = (service: string) => (expected[service] ??= {});
   for (const app of apps) {
     const p = prefix(app);
-    expected[`keycloak ${p}_CLIENT_SECRET`] = `${p}_CLIENT_SECRET`;
+    of("keycloak")[`${p}_CLIENT_SECRET`] = `${p}_CLIENT_SECRET`;
     if (app.kind !== "composition") continue;
-    expected[`${app.name}-db POSTGRES_PASSWORD`] = `${p}_DB_PASSWORD`;
-    expected[`${app.django[0]} IBERCIVIS_ACCOUNT_ISSUER`] = "BROKER_ISSUER";
-    expected[`${app.django[0]} IBERCIVIS_ACCOUNT_CLIENT_SECRET`] =
-      `${p}_CLIENT_SECRET`;
+    of(`${app.name}-db`)["POSTGRES_PASSWORD"] = `${p}_DB_PASSWORD`;
+    Object.assign(of(app.django[0]), {
+      IBERCIVIS_ACCOUNT_ISSUER: "BROKER_ISSUER",
+      IBERCIVIS_ACCOUNT_CLIENT_SECRET: `${p}_CLIENT_SECRET`,
+    });
     for (const service of app.django) {
-      expected[`${service} DB_PASSWORD`] = `${p}_DB_PASSWORD`;
-      expected[`${service} SECRET_KEY`] = `${p}_SECRET_KEY`;
+      Object.assign(of(service), {
+        DB_PASSWORD: `${p}_DB_PASSWORD`,
+        SECRET_KEY: `${p}_SECRET_KEY`,
+      });
     }
     djangoServices(app, staging, env, say);
   }
@@ -288,12 +299,12 @@ export function outsideProblems(
 
   everyService(config, say);
 
-  // A bare key is every Django service's.
-  const expected: Record<string, string> = {};
-  for (const [where, variable] of Object.entries(app.environment)) {
-    for (const service of where.includes(" ") ? [""] : app.django) {
-      expected[service ? `${service} ${where}` : where] = variable;
-    }
+  const expected: Expected = {};
+  for (const [service, keys] of Object.entries(app.environment)) {
+    expected[service] = { ...keys };
+  }
+  for (const service of app.django) {
+    Object.assign((expected[service] ??= {}), app.djangoEnvironment);
   }
   expectedValues(config, env, expected, say);
   djangoServices(app, config, env, say);

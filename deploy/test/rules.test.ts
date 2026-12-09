@@ -257,6 +257,17 @@ describe("a rule on an application outside the composition", () => {
     ]);
   });
 
+  it("refuses a value of a service that is not Django, wired wrong", () => {
+    expect(
+      outsideWith((c) => {
+        c.services.db.environment.POSTGRES_PASSWORD =
+          env["CITSCISORT_SECRET_KEY"];
+      }),
+    ).toEqual([
+      `${app!.name}: db's POSTGRES_PASSWORD is not CITSCISORT_DB_PASSWORD`,
+    ]);
+  });
+
   it("refuses the laptop's Broker name", () => {
     expect(
       outsideWith((c) => {
