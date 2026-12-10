@@ -313,3 +313,14 @@ marker, because it returns lines rather than the file.
   consent text. Deletion is hard and cascading, rows change without a trail, and no id is a stable
   external one. STAplus fits OpenRed and the attribution rule, not the core. Open it before writing
   that contract version, or when a sixth application's contributions would join the Catalogue.
+- **What else the applications hold** (`2026-12-10-what-else-the-applications-hold.md`) — beyond
+  contributions and panels, almost everything the five hold stays in its application. Presence,
+  likes, debates, challenge and team participation are Measures. The new group is shared reference
+  entities — scientific unit and campaign, organisation, team, instrument, vocabulary term, external
+  object — and no two applications share a set, so one generic record (namespaced id, closed type
+  list, parent, `sameAs`, extension) maps each type onto PPSR Core, STAplus, SensorThings, SKOS or
+  DCAT-AP. Profile fields belong to a Profile service. Hidden means something different in each
+  application, three of five record consent and none keeps its history, and only CitSciSort records a
+  Broker arrival's. Keys change on reload, entities are hard-deleted with cascades, and some carry a
+  third party's or a home's data. Open it before the contract version that adds reference entities,
+  before sizing a Profile service, or when integrating a sixth application.
