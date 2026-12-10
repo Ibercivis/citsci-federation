@@ -303,3 +303,13 @@ marker, because it returns lines rather than the file.
   backported to JDK 25.0.5 and 21.0.14, so the Broker does not need JDK 27. Six of `issue #372`'s
   details are wrong, corrected in a table. Open it before designing production TLS, moving the
   Keycloak pin or its JDK, or changing or adding a realm signing key.
+- **Contribution data models** (`2026-12-10-contribution-data-models.md`) — the Catalogue can go
+  below a Measure, but the core every contribution shares is thin: a namespaced id, a kind, the
+  Person Identifier or its absence, the server's record time and the application's own project.
+  Place, event time, target and quality are optional or per application, and each application's
+  substance stays with it as a JSON extension behind a link, which is what lets the grain keep the
+  spec's story 66. No application holds a licence or consent that covers publishing contributions
+  under a cross-application identifier, so no contract version for this grain comes before that
+  consent text. Deletion is hard and cascading, rows change without a trail, and no id is a stable
+  external one. STAplus fits OpenRed and the attribution rule, not the core. Open it before writing
+  that contract version, or when a sixth application's contributions would join the Catalogue.
