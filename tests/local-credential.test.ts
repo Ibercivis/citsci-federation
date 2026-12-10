@@ -24,7 +24,7 @@ import {
   verifyIdToken,
 } from "./brokered-app.ts";
 import { ISSUER, PERSON_IDENTIFIER } from "./broker.ts";
-import { linkMailedTo, mailsSince, mailsTo } from "./mailbox.ts";
+import { linkMailedTo, mailRead, mailsSince, mailsTo } from "./mailbox.ts";
 import {
   A_PASSWORD,
   type Registering,
@@ -386,8 +386,8 @@ describe("recovering a forgotten password", () => {
     expect(throughTheSource.claims.sub).toBe(first.claims.sub);
   });
 
-  // ADR-0005: the pages read as setting a first password, not only changing one.
-  it("words both pages for a first password as well as a changed one", async () => {
+  // ADR-0005: recovery reads as setting a first password, not only changing one.
+  it("words both pages and the mail between them for a first password as well as a changed one", async () => {
     const newcomer = aNewcomerWhoseAddressIsAffirmed();
     await authenticate(
       CONFIDENTIAL_CLIENT,
@@ -396,19 +396,39 @@ describe("recovering a forgotten password", () => {
     const mailsBefore = await mailsTo(newcomer.address);
 
     const { browser, page: asking } = await askForRecovery(newcomer.address);
+    const link = await linkMailedTo(newcomer.address, mailsBefore);
+    const [mailed] = await mailsSince(newcomer.address, mailsBefore);
+    const mail = await mailRead(mailed ?? "");
     const choosing = await pageOf(
       browser,
-      await browser.get(await linkMailedTo(newcomer.address, mailsBefore)),
+      await browser.get(link),
       CONFIDENTIAL_CLIENT,
     );
 
-    const { emailInstruction, updatePasswordTitle, resetPasswordMessage } =
-      base.localizationTexts.en;
-    expect(readableTextOf(asking.html)).toContain(emailInstruction);
-    expect(readableTextOf(choosing.html)).toContain(updatePasswordTitle);
-    expect(readableTextOf(choosing.html)).toContain(resetPasswordMessage);
+    const texts = base.localizationTexts.en;
+    expect(readableTextOf(asking.html)).toContain(texts.emailInstruction);
+    expect(mail.Subject).toBe(texts.passwordResetSubject);
+    // Mail travels with CRLF line ends, and the catcher adds attributes to a
+    // link, so each body is held to its words rather than its bytes.
+    const text = mail.Text.replaceAll("\r\n", "\n");
+    for (const part of between(texts.passwordResetBody)) {
+      expect(text).toContain(part);
+    }
+    for (const part of between(readableTextOf(texts.passwordResetBodyHtml))) {
+      expect(readableTextOf(mail.HTML)).toContain(part);
+    }
+    expect(readableTextOf(choosing.html)).toContain(texts.updatePasswordTitle);
+    expect(readableTextOf(choosing.html)).toContain(texts.resetPasswordMessage);
   });
 });
+
+/** The fixed words of a mail template: what remains between the `{n}` the
+ *  Broker fills in with a link, a realm name or a lifetime. */
+const between = (template: string): string[] =>
+  template
+    .split(/\{\d\}/)
+    .map((part) => part.trim())
+    .filter(Boolean);
 
 /** Authorization at the Account Console, in a browser of the Person's. */
 async function toTheConsole(

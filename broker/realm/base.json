@@ -13,7 +13,10 @@
       "emailInstruction": "Enter your email address and we will send you a link to set a password. If you have only signed in through another account, such as Google, this is also how you add a password.",
       "updatePasswordTitle": "Set your password",
       "updatePasswordMessage": "Choose a password to sign in with your email address.",
-      "resetPasswordMessage": "Choose a password to sign in with your email address. If you already have one, this one replaces it."
+      "resetPasswordMessage": "Choose a password to sign in with your email address. If you already have one, this one replaces it.",
+      "passwordResetSubject": "Set your password",
+      "passwordResetBody": "Someone asked to set a password for your {2} account. If this was you, follow the link below to choose one. If you already have a password, the new one replaces it.\n\n{0}\n\nThis link will expire within {3}.\n\nIf you did not ask for this, ignore this message and nothing will change.",
+      "passwordResetBodyHtml": "<p>Someone asked to set a password for your {2} account. If this was you, follow the link below to choose one. If you already have a password, the new one replaces it.</p><p><a href=\"{0}\">Set your password</a></p><p>This link will expire within {3}.</p><p>If you did not ask for this, ignore this message and nothing will change.</p>"
     }
   },
   "smtpServer": {

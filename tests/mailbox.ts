@@ -100,6 +100,13 @@ export async function mailsSince(
   );
 }
 
+/** A mail as the catcher holds it: its subject, and its body as text and as
+ *  HTML. For a case that holds the Broker to what a mail says. */
+export const mailRead = (id: string) =>
+  json<{ Subject: string; Text: string; HTML: string }>(
+    `/api/v1/message/${id}`,
+  );
+
 /**
  * The link to the Broker in the newest mail `address` holds that is not in
  * `mailsAlreadyThere`, waiting for one to arrive.
@@ -121,9 +128,7 @@ export async function linkMailedTo(
     // Newest first, as the catcher lists them.
     const newest = messages.find(({ ID }) => !mailsAlreadyThere.includes(ID));
     if (newest) {
-      const { Text } = await json<{ Text: string }>(
-        `/api/v1/message/${newest.ID}`,
-      );
+      const { Text } = await mailRead(newest.ID);
       const link = Text.match(/https?:\/\/\S+/g)?.find((url) =>
         url.startsWith(ISSUER),
       );
