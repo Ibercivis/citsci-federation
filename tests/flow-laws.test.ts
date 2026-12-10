@@ -9,15 +9,10 @@ import { checkFlows, renderFlowTree } from "../broker/realm/flows.ts";
  * show each broken graph refused; only a generator shows every sound one
  * accepted and drawn, in any order.
  *
- * Both laws come from an oracle spike on the derivation (issue #425), run with
- * `@tanstack/oracles`. It held eight laws, all still on
- * `spike/issue-425-realm-laws`. Only these two stay, in plain `fast-check`.
- * Issue #431 runs the oracles again.
- *
  * The rest of the derivation is held to worked examples alone. Laws over
  * generated declarations found the gaps those examples now pin, and were
  * dropped: they restated the examples, and their generator had to follow
- * every change to the declaration's shape.
+ * every change to the declaration's shape. Issue #431 runs them again.
  *
  * Both laws were calibrated by breaking `flows.ts` by hand, which a test file
  * cannot keep. Each break below has to meet its own refusal, so a graph
