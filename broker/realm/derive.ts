@@ -139,9 +139,6 @@ const personIdentifier = (claim: string) => ({
   },
 });
 
-/** The client id a Brokered App is registered under: `.env` holds it. */
-const clientIdOf = (prefix: string) => `\${${prefix}_CLIENT_ID}`;
-
 /** The client one Brokered App is registered as: confidential, code flow with
  *  PKCE, consent required, and the audience of its own tokens and no others.
  *  Its sign-out settings are ADR-0025's, and `broker/README.md` says why. */
@@ -153,7 +150,7 @@ function brokeredAppClient({
   redirectUris,
   backchannelLogoutUrl,
 }: BrokeredApp): Realm {
-  const clientId = clientIdOf(prefix);
+  const clientId = `\${${prefix}_CLIENT_ID}`;
   return {
     clientId,
     name,
@@ -283,31 +280,12 @@ export function expandBrokeredApps(layer: Realm): Realm {
       `"${BROKERED_APPS}" is not a list of Brokered Apps. Each entry declares one application's prefix, name, description, base URL and redirect URIs.`,
     );
   }
-  const apps = entries.map(brokeredApp);
-  const firstAt = new Map<string, number>();
-  for (const [at, { prefix }] of apps.entries()) {
-    const first = firstAt.get(prefix);
-    if (first !== undefined) {
-      throw new Error(
-        `The base declares ${BROKERED_APPS} prefix "${prefix}" at ${BROKERED_APPS}[${first}] and ${BROKERED_APPS}[${at}]. A prefix is one application's client id, so it is declared once.`,
-      );
-    }
-    firstAt.set(prefix, at);
-  }
-  const appAt = new Map(apps.map(({ prefix }, at) => [clientIdOf(prefix), at]));
-  for (const [at, block] of blocks.entries()) {
-    const clientId = (block as Record<string, unknown>)["clientId"];
-    if (typeof clientId !== "string") continue;
-    const app = appAt.get(clientId);
-    if (app !== undefined) {
-      throw new Error(
-        `The base declares clients[${at}] under clientId "${clientId}", which ${BROKERED_APPS}[${app}] is registered as. A Brokered App's client is written from its entry, so it is not declared as a block too.`,
-      );
-    }
-  }
   const expanded = { ...layer };
   delete expanded[BROKERED_APPS];
-  expanded["clients"] = [...apps.map(brokeredAppClient), ...blocks];
+  expanded["clients"] = [
+    ...entries.map((entry, at) => brokeredAppClient(brokeredApp(entry, at))),
+    ...blocks,
+  ];
   return expanded;
 }
 
