@@ -109,8 +109,8 @@ Everything specific to one application travels as one JSON object per contributi
 | Application | The extension | Notes |
 |---|---|---|
 | LostAtNight | The control-point list `[{id, x_px, y_px, lat, lon}]` plus image width and height; NASA photo id, image URL, `taken`, focal length; NASA's centre, ML centre and nadir; work seconds and `numberTries`. The footprint as an optional GeoJSON link | The staff export already has this shape (`georeferencing/export.py:30-88`). A GDAL `-gcp` file is rebuilt from it. Which map layer each point was read from is not recorded |
-| Geonity | The form snapshot (questions by id, type, multilingual text, choices) with the answers keyed by question id; media URLs; public coordinator annotations | **The schema must travel with each export.** Forms are not versioned and question text and choices can change after answers exist (`field_forms/api/views.py:47-55`) |
-| OpenRed | Per track: device model, observed properties with units, summary statistics, and a link to its readings. Readings in SensorThings form or in OpenRed's compact column format | The closest of the four to OGC SensorThings (section 4) |
+| Geonity | The form snapshot (questions by id, type, multilingual text, choices) with the answers keyed by question id; media URLs; public coordinator annotations. A second, coordinator-only layer stays: `ProjectObservationField.public` defaults to False (`markers/models.py:105`) | **The schema must travel with each export.** Forms are not versioned and question text and choices can change after answers exist (`field_forms/api/views.py:47-55`) |
+| OpenRed | Per track: device model, observed properties with units, summary statistics, its gamma spectra (calibration coefficients and channel counts per segment), and a link to its readings. Readings in SensorThings form or in OpenRed's compact column format | The closest of the four to OGC SensorThings (section 4) |
 | CitSciSort | A label set: the main code, aspect codes, volunteer-coined aspect and infrastructure names, `mentions_infrastructure`; the target DOI; a vocabulary version | The vocabulary must be snapshotted: categories are deleted and recreated, with no version (`populate_categories.py:26`). The abstract's text must not travel (section 3) |
 
 The Observatorio adds no extension to a contribution. Its project entry would resolve a reference
@@ -380,7 +380,7 @@ reading. `makemigrations --check` was not run. `markers/0002` dropped the earlie
 `Ibercivis/OpenRed` at `1c3de09` and `openred-react` at `cdc134e`. Volunteers record radiation and
 light with portable instruments along tracks; fixed stations report on their own.
 
-**Unit.** `RadiationMeasurement` (`measures/models.py:551`) and `LightPollutionMeasurement` (`:668`),
+**Unit.** `RadiationMeasurement` (`measures/models.py:372`) and `LightPollutionMeasurement` (`:564`),
 both on the abstract `BaseMeasurement` (`:164-359`). Parent `Track` (`measures_track`), one upload or
 one auto-grouped session, up to 20,000 readings. `Spectrum` (`:1026-1109`): a gamma histogram over a
 track segment, with calibration coefficients. `Station` (`:1144-1203`): a fixed source bound 1:1 to a
@@ -476,9 +476,13 @@ Challenges are filters by keyword, journal or WoS category.
 
 **Quality.** `is_valid`, admin only, filters every count. `consensus_reached` is set when the count of
 valid classifications reaches the requirement. Nothing computes a majority label. `GoldStandard` is
-filled in the admin and read by nothing.
+filled in the admin and read by nothing. Re-running `import_abstracts` over a DOI already held resets
+`current_classifications_count`, `consensus_reached` and `is_gold_standard`: its comment says
+"creation only", but `update_or_create` applies those defaults on update too
+(`management/commands/import_abstracts.py:105-121`).
 
-**Visibility, licence and consent.** A volunteer sees only their own rows; staff see all. No licence.
+**Visibility, licence and consent.** A volunteer sees only their own rows; staff see all. No licence
+per row; the terms grant one for contributions (`react-code/src/pages/About.jsx:722-723`).
 `HasAcceptedLegal` compares accepted terms and privacy versions per profile.
 
 **Identifiers.** Integer keys; no UUID. The DOI is optional and not unique.
@@ -499,12 +503,12 @@ entry is a contribution in this note's sense. The Project entry is the candidate
 languages. Status from a vocabulary with codes; topic, participation task, tags, difficulty and
 geographic extent from staff vocabularies loaded from fixtures that carry no primary keys, so their
 ids depend on load order. Place as MultiPolygon 4326, ISO countries with centroids, Spanish
-provinces by INE code, and free text. `start_date` and `end_date` are dates stored as UTC midnight.
+provinces by INE code, and free text. `start_date` and `end_date` are datetimes (`:192-193`).
 `approved` is three-valued (pending, approved, rejected) and `hidden` nullable. The page emits
 schema.org `ResearchProject` JSON-LD (`themes/spain/templates/projects/project.html:32-46`).
 
-**Others.** `Resource` carries a free-text `license`, a DOI and an M2M to projects. `Event` has a
-required project (CASCADE) and a `timezone` field nothing applies. Reviews come from
+**Others.** `Resource` carries a free-text `license`, a DOI and an M2M to projects. `Event` has an
+optional project, CASCADE when set (`events/models.py:102-109`), and a `timezone` field nothing applies. Reviews come from
 `django-rated-reviews`: a 1–5 rating on any object, `user` SET_NULL, so they can be Anonymous
 Contributions and survive account deletion. Community posts have no project link.
 
