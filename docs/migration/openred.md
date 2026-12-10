@@ -4,8 +4,8 @@ OpenRed's half of `docs/specs/spec-cutover.md`: what differs for this applicatio
 (ADR-0027), and the state of its checklist. What the spec already says is not repeated here. See
 `docs/agents/migration-requirements.md` for how to read and extend it.
 
-No figure appears here. The counts taken so far are in `docs/private/migration-measurements.md`;
-section 7 names the rest.
+No figure appears here, and no finding read from a production database; section 7 names the
+measurements still to take.
 
 ## 1. Identity today
 
@@ -161,8 +161,9 @@ The spec's per-application checklist:
 - [ ] **The closure is a switch.** Not built.
 - [ ] **The per-application step.** Not built, in either client.
 - [ ] **The local guard** (R4). Not built.
-- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses and case-insensitive duplicates (`docs/private/migration-measurements.md`).
-- [ ] **Duplicates resolved** (R3). Addresses collide on case; none resolved.
+- [ ] **Measured in production.** Waits until it is settled whether reading a production database
+      is lawful.
+- [ ] **Duplicates resolved** (R3). Waits on the measurement.
 - [ ] **Revocation is ready.** Not built.
 - [ ] **Staff reviewed** (R5). Open.
 - [ ] **Mobile** (R6). The Broker sign-in exists (`issue #245`); the release without the old ways in

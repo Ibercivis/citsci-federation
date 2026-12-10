@@ -4,8 +4,8 @@ The Observatorio's half of `docs/specs/spec-cutover.md`: what differs for this a
 Cutover (ADR-0027), and the state of its checklist. What the spec already says is not repeated here.
 See `docs/agents/migration-requirements.md` for how to read and extend it.
 
-No figure appears here. Section 2 draws on read-only counts from the production database, kept in
-`docs/private/migration-measurements.md`; section 7 names the measurements still to take.
+No figure appears here, and no finding read from a production database; section 7 names the
+measurements still to take.
 
 ## 1. Identity today
 
@@ -210,8 +210,9 @@ The spec's per-application checklist:
 - [ ] **The closure is a switch.** Registration only (R4); the rest not built.
 - [ ] **The per-application step.** Not built.
 - [ ] **The local guard** (R2). Not built; the refusal from `issue #326` compares case-insensitively.
-- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses and case-insensitive duplicates (`docs/private/migration-measurements.md`).
-- [ ] **Duplicates resolved** (R3). A case-variant pair exists; not resolved.
+- [ ] **Measured in production.** Waits until it is settled whether reading a production database
+      is lawful.
+- [ ] **Duplicates resolved** (R3). Waits on the measurement.
 - [ ] **Revocation is ready.** Not built.
 - [ ] **Staff reviewed** (R7). Open.
 - [x] **Mobile.** None.

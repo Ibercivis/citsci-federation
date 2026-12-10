@@ -4,9 +4,8 @@ LostAtNight's half of `docs/specs/spec-cutover.md`: what differs for this applic
 Cutover (ADR-0027), and the state of its checklist. What the spec already says is not repeated here.
 See `docs/agents/migration-requirements.md` for how to read and extend it.
 
-Measured figures are deliberately absent: they are in `docs/private/security-findings.md` (INT-001,
-INT-002) and `docs/private/migration-measurements.md`. What follows are the conclusions drawn from
-them.
+No figure appears here, and no finding read from a production database; section 7 names the
+measurements still to take.
 
 ## 1. Identity today
 
@@ -46,9 +45,9 @@ Role as identity provider to third parties: none.
 
 Described by what each kind of account **has**, because that is what decides its steps:
 
-- **A password and a verified address.** The ordinary case, and the largest. Links on arrival
-  after the Cutover.
-- **A password and an address nobody ever confirmed.** Small. Whether it links at the Cutover is the
+- **A password and a verified address.** The ordinary case. Links on arrival after the
+  Cutover.
+- **A password and an address nobody ever confirmed.** Whether it links at the Cutover is the
   production measurement's (spec). Before the Cutover it is the population ADR-0018 excludes.
 - **A Google provider account and no usable password.** Created through the app's own Google button;
   Django records an unusable password for a social-only signup. **These accounts have no other way
@@ -92,7 +91,7 @@ The team performs every step. These touch the production database:
 
 | Step | Kind |
 |---|---|
-| The counts behind INT-001 and INT-002, and the new ones in section 7 | read |
+| The counts in section 7 | read |
 | Resolving a shared address (R3) | write, authorised when taken |
 | Revocation on the day: ending every session and marking every `ApiToken` revoked | write, authorised when taken |
 
@@ -123,8 +122,9 @@ The spec's per-application checklist:
 - [ ] **The closure is a switch.** Registration is closed by its adapter; nothing else is.
 - [ ] **The per-application step.** Not built.
 - [ ] **The local guard** (R1). Not built.
-- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses and case-insensitive duplicates (`docs/private/migration-measurements.md`).
-- [x] **Duplicates resolved** (R3). None found.
+- [ ] **Measured in production.** Waits until it is settled whether reading a production database
+      is lawful.
+- [ ] **Duplicates resolved** (R3). Waits on the measurement.
 - [ ] **Revocation is ready.** Not built.
 - [ ] **Staff reviewed** (R6). Open.
 - [x] **Mobile.** None known.
