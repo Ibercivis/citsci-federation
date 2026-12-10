@@ -38,6 +38,7 @@ import {
 import {
   AFFIRMING_SOURCE_A,
   AFFIRMING_SOURCE_B,
+  aNewcomerWhoseAddressIsAffirmed,
   arriving,
 } from "./mock-identity-source.ts";
 
@@ -329,6 +330,29 @@ describe("recovering a forgotten password", () => {
     );
     expect(claims.sub).toMatch(PERSON_IDENTIFIER);
     expect(claims).toMatchObject({ email: address, email_verified: true });
+  });
+
+  // ADR-0005: how a Person who arrived through a source adds a password.
+  it("gives a Person who arrived through a source a Local Credential, under the same Person Identifier", async () => {
+    const newcomer = aNewcomerWhoseAddressIsAffirmed();
+    const first = await authenticate(
+      CONFIDENTIAL_CLIENT,
+      newcomer.through(AFFIRMING_SOURCE_A),
+    );
+
+    await recover(newcomer.address, "a first password, chosen by mail");
+
+    const withPassword = await authenticate(
+      CONFIDENTIAL_CLIENT,
+      signingIn(newcomer.address, "a first password, chosen by mail"),
+    );
+    const throughTheSource = await authenticate(
+      CONFIDENTIAL_CLIENT,
+      newcomer.through(AFFIRMING_SOURCE_A),
+    );
+    expect(first.claims.sub).toMatch(PERSON_IDENTIFIER);
+    expect(withPassword.claims.sub).toBe(first.claims.sub);
+    expect(throughTheSource.claims.sub).toBe(first.claims.sub);
   });
 });
 
