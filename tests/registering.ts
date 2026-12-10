@@ -81,6 +81,8 @@ export interface Registering {
   browser: Browser;
   pkce: Pkce;
   form: HtmlForm;
+  /** The page the form is on, for a case that reads what it says. */
+  page: Page;
 }
 
 /**
@@ -110,7 +112,12 @@ export async function offeredOnSignIn(
   if (!offer) throw new Error(`The sign-in page offers no ${what}.`);
 
   const page = await pageOf(browser, await browser.get(offer.href), client);
-  return { browser, pkce, form: formAsking(page, field, `form to ${what}`) };
+  return {
+    browser,
+    pkce,
+    form: formAsking(page, field, `form to ${what}`),
+    page,
+  };
 }
 
 /** The Broker's registration form. */

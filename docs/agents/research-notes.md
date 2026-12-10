@@ -60,8 +60,8 @@ marker, because it returns lines rather than the file.
   (`2026-11-23-adding-a-local-credential-to-a-brokered-person.md`) — recovery mints one: "Forgot
   password?" sets a password where the Person held none, and the Identity link and the Person
   Identifier both survive. The Account Console offers the same from the Person's own session. A
-  Person holding no address is reachable by neither. Open it before ADR-0005 says what a Person's
-  second Identity is, or to cost closing either path — `issue #124` holds the decision.
+  Person holding no address is reachable by neither, and ADR-0005 keeps both paths. Open it to cost
+  closing either path, or before reopening ADR-0005's choice.
 - **`trustEmail` and userinfo** (`2026-11-23-trust-email-and-userinfo.md`) — the reported advisory
   was real up to Keycloak 26.7.1 and is fixed from 26.8.0; our condition needs 26.8.0 too. When a
   trusted source's userinfo omits `email_verified`, Keycloak would store the Person verified, and only
@@ -108,15 +108,15 @@ marker, because it returns lines rather than the file.
   short of disabling `UPDATE_PASSWORD` for everybody, `resetPasswordAllowed: false` withdraws what
   ADR-0005 promises, and no shipped condition can see whether a Person holds a password or arrived
   through a source. Open it before declaring a reset-credentials flow in `broker/realm/`, before
-  costing a condition or required action of our own, or to write the case `issue #124` asks for.
+  costing a condition or required action of our own, or before reopening ADR-0005's choice.
 - **A CONDITIONAL `reset-password`**
   (`2026-11-25-a-conditional-reset-password-turns-recovery-into-a-mail-link-sign-in.md`) — measured,
   and the note above was right: the import keeps CONDITIONAL while the Admin API still refuses to
   offer it, and recovery for a Person holding no password then serves no page and sends them back to
   the application signed in, writing nothing to the Person at all. Recovery for a Person who holds a
   password is unchanged. So the lever converts the path to a Local Credential into a passwordless
-  sign-in by mail link rather than closing it. Open it for the declaration to transcribe, or to write
-  the case `issue #124` asks for.
+  sign-in by mail link rather than closing it, which ADR-0005 rejected. Open it for the declaration
+  to transcribe, or before reopening that choice.
 - **Two factories under one provider id**
   (`2026-11-25-two-provider-factories-under-one-id.md`) — the collision is settled and documented,
   and ours wins on two independent grounds, so an override is not a race. `issue #225` registered

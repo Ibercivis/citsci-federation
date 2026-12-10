@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import base from "../broker/realm/base.json" with { type: "json" };
 import {
   ACCOUNT_CONSOLE,
   CLIENT_TYPES,
@@ -23,7 +24,7 @@ import {
   verifyIdToken,
 } from "./brokered-app.ts";
 import { ISSUER, PERSON_IDENTIFIER } from "./broker.ts";
-import { linkMailedTo, mailsSince, mailsTo } from "./mailbox.ts";
+import { linkMailedTo, mailRead, mailsSince, mailsTo } from "./mailbox.ts";
 import {
   A_PASSWORD,
   type Registering,
@@ -38,6 +39,7 @@ import {
 import {
   AFFIRMING_SOURCE_A,
   AFFIRMING_SOURCE_B,
+  aNewcomerWhoseAddressIsAffirmed,
   arriving,
 } from "./mock-identity-source.ts";
 
@@ -183,6 +185,29 @@ describe("registering a Local Credential", () => {
     // `tests/verified-email-join.test.ts` is where that half is read.
     expect(claims).toMatchObject({ email: address, email_verified: true });
   });
+
+  // ADR-0005: a first password is set, not changed.
+  it("words the password page the confirmation leads to for a first password", async () => {
+    const address = freshAddress();
+    const { browser } = await register(address);
+
+    const choosing = await pageOf(
+      browser,
+      await browser.get(await linkMailedTo(address)),
+      CONFIDENTIAL_CLIENT,
+    );
+
+    const texts = base.localizationTexts.en;
+    expect(readableTextOf(choosing.html)).toContain(texts.updatePasswordTitle);
+    expect(readableTextOf(choosing.html)).toContain(
+      texts.updatePasswordMessage,
+    );
+    // Recovery's message opens with the same words; this page has no
+    // password to replace.
+    expect(readableTextOf(choosing.html)).not.toContain(
+      texts.resetPasswordMessage,
+    );
+  });
 });
 
 /** What a Brokered App reads in each place: the claims it finds there, by name. */
@@ -253,17 +278,24 @@ async function personWithALocalCredential(password = A_PASSWORD) {
 
 /**
  * Asks the Broker to recover the password for an address, from the link its
- * sign-in page offers, and hands back the browser that asked.
+ * sign-in page offers, and hands back the browser that asked and the page it
+ * asked on.
  */
-async function askForRecovery(address: string): Promise<Browser> {
-  const { browser, form: ask } = await offeredOnSignIn(
+async function askForRecovery(
+  address: string,
+): Promise<{ browser: Browser; page: Page }> {
+  const {
+    browser,
+    form: ask,
+    page,
+  } = await offeredOnSignIn(
     CONFIDENTIAL_CLIENT,
     /forgot/i,
     "username",
     "recovery",
   );
   await browser.postForm(ask.action, { ...ask.fields, username: address });
-  return browser;
+  return { browser, page };
 }
 
 /**
@@ -272,7 +304,7 @@ async function askForRecovery(address: string): Promise<Browser> {
  */
 async function recover(address: string, password: string): Promise<void> {
   const mailsAlreadyThere = await mailsTo(address);
-  const browser = await askForRecovery(address);
+  const { browser } = await askForRecovery(address);
   await choosePassword(
     browser,
     await confirmationForm(browser, address, mailsAlreadyThere),
@@ -304,7 +336,7 @@ describe("recovering a forgotten password", () => {
     await linkMailedTo(address);
     const mailsBeforeRecovery = await mailsTo(address);
 
-    const browser = await askForRecovery(address);
+    const { browser } = await askForRecovery(address);
     const recoveryLink = await linkMailedTo(address, mailsBeforeRecovery);
     const mailsBeforeFollowingIt = await mailsTo(address);
     const reached = await pageOf(
@@ -330,7 +362,73 @@ describe("recovering a forgotten password", () => {
     expect(claims.sub).toMatch(PERSON_IDENTIFIER);
     expect(claims).toMatchObject({ email: address, email_verified: true });
   });
+
+  // ADR-0005: how a Person who arrived through a source adds a password.
+  it("gives a Person who arrived through a source a Local Credential, under the same Person Identifier", async () => {
+    const newcomer = aNewcomerWhoseAddressIsAffirmed();
+    const first = await authenticate(
+      CONFIDENTIAL_CLIENT,
+      newcomer.through(AFFIRMING_SOURCE_A),
+    );
+
+    await recover(newcomer.address, "a first password, chosen by mail");
+
+    const withPassword = await authenticate(
+      CONFIDENTIAL_CLIENT,
+      signingIn(newcomer.address, "a first password, chosen by mail"),
+    );
+    const throughTheSource = await authenticate(
+      CONFIDENTIAL_CLIENT,
+      newcomer.through(AFFIRMING_SOURCE_A),
+    );
+    expect(first.claims.sub).toMatch(PERSON_IDENTIFIER);
+    expect(withPassword.claims.sub).toBe(first.claims.sub);
+    expect(throughTheSource.claims.sub).toBe(first.claims.sub);
+  });
+
+  // ADR-0005: recovery reads as setting a first password, not only changing one.
+  it("words both pages and the mail between them for a first password as well as a changed one", async () => {
+    const newcomer = aNewcomerWhoseAddressIsAffirmed();
+    await authenticate(
+      CONFIDENTIAL_CLIENT,
+      newcomer.through(AFFIRMING_SOURCE_A),
+    );
+    const mailsBefore = await mailsTo(newcomer.address);
+
+    const { browser, page: asking } = await askForRecovery(newcomer.address);
+    const link = await linkMailedTo(newcomer.address, mailsBefore);
+    const [mailed] = await mailsSince(newcomer.address, mailsBefore);
+    const mail = await mailRead(mailed ?? "");
+    const choosing = await pageOf(
+      browser,
+      await browser.get(link),
+      CONFIDENTIAL_CLIENT,
+    );
+
+    const texts = base.localizationTexts.en;
+    expect(readableTextOf(asking.html)).toContain(texts.emailInstruction);
+    expect(mail.Subject).toBe(texts.passwordResetSubject);
+    // Mail travels with CRLF line ends, and the catcher adds attributes to a
+    // link, so each body is held to its words rather than its bytes.
+    const text = mail.Text.replaceAll("\r\n", "\n");
+    for (const part of between(texts.passwordResetBody)) {
+      expect(text).toContain(part);
+    }
+    for (const part of between(readableTextOf(texts.passwordResetBodyHtml))) {
+      expect(readableTextOf(mail.HTML)).toContain(part);
+    }
+    expect(readableTextOf(choosing.html)).toContain(texts.updatePasswordTitle);
+    expect(readableTextOf(choosing.html)).toContain(texts.resetPasswordMessage);
+  });
 });
+
+/** The fixed words of a mail template: what remains between the `{n}` the
+ *  Broker fills in with a link, a realm name or a lifetime. */
+const between = (template: string): string[] =>
+  template
+    .split(/\{\d\}/)
+    .map((part) => part.trim())
+    .filter(Boolean);
 
 /** Authorization at the Account Console, in a browser of the Person's. */
 async function toTheConsole(
