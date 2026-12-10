@@ -38,9 +38,9 @@ are meant to come up together.
 ## What these environments are for, and what not to spend time on
 
 The project's claim is **one Person, several applications, no second sign-in** (ADR-0009). What has
-to work in a local environment is therefore signing in, and the profile that follows the Person
-from one application to the next. Everything else is scenery: it exists so the screens are not
-empty while you click through a sign-in.
+to work in a local environment is therefore signing in, and arriving as the same Person in the
+next application without signing in again. Everything else is scenery: it exists so the screens
+are not empty while you click through a sign-in.
 
 So, concretely: **a blank map is not a defect and is not worth a minute.** Most of these
 applications draw their maps with Mapbox, which needs an access token nobody has locally; every
