@@ -9,13 +9,14 @@
 **Verdict.** A foundation-wide panel is worth building in its aggregate shape first, and what it
 costs is a contract, not computation: four applications already compute the figures and the
 Observatorio already polls `stats.json`, but no two count `participants` the same way. The Person
-shape waits for ADR-0024's decision, because only an account that arrived through the Broker carries
-a Person Identifier and no application holds a consent that covers the join. A monthly mail is the
+shape waits for the Cutover (ADR-0027) and for the legal basis `spec-legal-basis.md` sets, because
+only an account linked to a Person carries a Person Identifier and no application holds a consent
+that covers the join. A monthly mail is the
 one third shape worth building. The Broker makes little in the panels dead and nearly every identity
 action duplicated; registration, the duplicate ADR-0007 closes, is still open in Geonity, OpenRed and
 CitSciSort.
 
-**Read on only if** you are writing the stats contract or the ADR that places a shared panel,
+**Read on only if** you are writing the Catalogue's contract or the ADR that places a shared panel,
 building a cross-application view of one Person, or closing an application's identity routes.
 
 ## Decision 1: a foundation-wide panel
@@ -25,8 +26,10 @@ building a cross-application view of one Person, or closing an application's ide
 Four of the five already compute what a per-application panel needs, two serve it as
 `/.well-known/stats.json`, and the Observatorio already polls that file from any project that names
 one. What does not exist is a contract anyone owns: the two servers mean different things by the same
-field. The contract has to fix four things before a figure from one application can stand beside
-another's:
+field. The contract is the Catalogue's (`spec-data-aggregation.md`, issue #236), drafted from its
+own schema: `stats.json` is evidence of what the applications compute today, not the contract's
+shape. Whatever the contract is, it has to fix four things before a figure from one application can
+stand beside another's:
 
 - **Who `participants` counts.** The five follow five rules (the Population row). The rule the
   reading supports is distinct accounts with at least one contribution in the period, deleted
@@ -49,13 +52,13 @@ What each application would expose:
 
 | Application | Against that contract |
 |---|---|
-| LostAtNight | Serves it. Add anonymous contributions, which `metrics.py` already computes, and move `participants` to the contract's rule |
+| LostAtNight | Computes most of it, and serves part as `stats.json`. Add anonymous contributions, which `metrics.py` already computes, and move `participants` to the contract's rule |
 | Geonity | A public view over the staff-only `stats/metrics.py`. Anonymous browser ids leave `participants` and become anonymous volume |
-| OpenRed | Serve `stats.json` from what `/api/stats/global/` computes; add active users; stop counting null-user readings as one contributor |
-| CitSciSort | Add `contributions_total` (valid classifications) and active users, both computed for its overview; `participants` becomes classifiers, not accounts |
-| Observatorio | Nothing: it has no contribution unit. It is the contract's only consumer. Its catalogue figures — entries by topic and place, search demand — are a different shape, and only it has them |
+| OpenRed | Serve the contract from what `/api/stats/global/` computes; add active users; stop counting null-user readings as one contributor |
+| CitSciSort | Add valid classifications as contributions, and active users, both computed for its overview; `participants` becomes classifiers, not accounts |
+| Observatorio | Nothing: it has no contribution unit. It is the only consumer of `stats.json` today, and would read the contract through a mapper onto that file. Its catalogue figures — entries by topic and place, search demand — are a different shape, and only it has them |
 
-### The Person shape: worth building after ADR-0024's decision
+### The Person shape: worth building after the Cutover
 
 The join is the same in all five: Person Identifier, to the `uid` of the account's `ibercivis`
 social login, to the Django `User`. Each application already computes the Person's own figures, for
@@ -71,16 +74,18 @@ the Person's own session:
 
 Three things stop it now:
 
-- **Reach.** Only an account that arrived through the Broker carries a Person Identifier. Every
-  existing account, and every account the open registration routes still create (decision 2), is
-  invisible to it. How many accounts that leaves out is a production count nobody has taken in any
-  of the five.
+- **Reach.** Only an account linked to a Person carries a Person Identifier. Until the Cutover
+  (ADR-0027), that is an account that arrived through the Broker, and every account the open
+  registration routes create (decision 2) is invisible. After it, an existing account carries one
+  once its owner comes back and links it on arrival; an account nobody returns to never does. How
+  many accounts that leaves out is a production count nobody has taken in any of the five.
 - **A service endpoint in five applications.** Today's Person figures answer the Person's own
   session. A panel needs each application to answer a service, keyed by Person Identifier: new
   authenticated surface in five codebases, which is the cost `docs/agents/brokered-app-integration.md`
   weighs.
 - **No consent basis.** Three applications keep three different local consent records, two keep
-  none, and none of them covers joining one Person's activity across applications.
+  none, and none of them covers joining one Person's activity across applications. Knowing one
+  Person across applications is a purpose of its own, whose basis `spec-legal-basis.md` sets.
 
 Two lesser costs come with it: four clocks (server time in LostAtNight and CitSciSort, UTC in the
 Observatorio, client time in Geonity, device time in OpenRed), and five meanings of deletion (the
