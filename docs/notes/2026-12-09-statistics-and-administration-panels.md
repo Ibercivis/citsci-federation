@@ -419,7 +419,8 @@ No admin: `SignInToken`, `ProjectStatusLog`, `ProjectMembership`, `IbercivisAcco
   and web (`series_by_platform`).
 - Dead beyond the shared list: `TokenProxy`, since `SignInToken` replaced DRF's `Token`.
 - Registration through the API (`users/api/urls.py:20`) is kept for the Flutter app
-  (`services/auth_service.dart:114-122`); allauth's sign-up is mounted with no account adapter
+  (`services/auth_service.dart:114-122`), beside password sign-in (`:22`), Google (`:23`) and
+  password reset (`:26-28`). allauth's sign-up is mounted with no account adapter
   (`citsci-api/urls.py:35`).
 - `IbercivisAccountLoginView` is a dj-rest-auth `SocialLoginView`, and allauth signs the account in
   to Django, so `/admin/` accepts a Broker sign-in's session. Read from the code, not walked.
