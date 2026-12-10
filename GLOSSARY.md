@@ -97,7 +97,13 @@ The association a Brokered App records between an account it already held and a 
 Identifier stored beside that account, with nothing re-keyed. It lives in the application, which is
 the only place that can see both sides, and it is not an Identity Link — that one is the Broker's,
 between a Person and one of their Identities.
-_Avoid_: migration, merge, claiming an account, vinculación de cuentas
+In Spanish, _enlazar_ a cuenta.
+_Avoid_: migration, merge, fusionar, claiming an account, vinculación de cuentas
+
+**Cutover**:
+The moment a Brokered App stops accepting every way in of its own — registration and sign-in, on
+every client — so that the Broker is the only one left. In Spanish, _el corte_.
+_Avoid_: migration (that is the programme, not the moment), switch-off, sunset, apagado
 
 ## Attributes
 

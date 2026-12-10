@@ -167,3 +167,19 @@ see it is a browser: ADR-0010 took the registration closure off the unverifiable
 driving the application's own front end, and an arrival at an address the application already holds
 is a case of the same shape. It belongs in this repository's suite (ADR-0010) the day an application
 enables the link, and until then there is nothing to assert.
+
+## Amended on 2026-12-10
+
+ADR-0027 sets the Cutover, and three things above change with it.
+
+- **The switch is thrown for every application on one date.** No application enables the link
+  alone, and the cost ADR-0007 named ends for every account whose address can link.
+- **An address the application never confirmed links too, after the Cutover.** The risk above was a
+  squatter who still knew the password. After the Cutover that password opens nothing and its
+  sessions are revoked. A production measurement per application comes first, and it can keep these
+  accounts excluded.
+- **There is no detaching.** No way in remains that does not pass through the Broker. An Account Link
+  ends only when the account is deactivated or deleted.
+
+The page that asks stays, and carries the application's own terms as well. The procedure is
+`docs/specs/spec-cutover.md`.

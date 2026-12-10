@@ -106,3 +106,9 @@ procedure, no application takes a step, whatever the answer turns out to be.
 - The word stays split, deliberately: `docs/migration/` is the programme — what existing accounts
   would need — while `GLOSSARY.md` asks that the per-account act be called an **Account Link** and
   never a migration.
+
+## Amended on 2026-12-10
+
+The decision is taken: ADR-0027. Every application's existing accounts move at the Cutover, on one
+date, and each application's own sign-in closes then. How it is carried out is
+`docs/specs/spec-cutover.md`, which is what `issue #351` asked for.

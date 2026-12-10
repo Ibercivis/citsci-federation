@@ -38,8 +38,9 @@ application.
 The Broker and the Brokered Apps that show the crossing run as **one Docker composition**, brought
 up with a single command (ADR-0009); the applications integrated after them are tested in their own
 repositories (ADR-0026). The composition runs on a laptop and is published for the team (ADR-0023).
-Accounts that already exist in the applications keep their current per-application sign-in, untouched
-and with no sunset date; the Broker serves accounts created from now on. The first phase closes at the end of January.
+Accounts that already exist in the applications keep their per-application sign-in until the
+Cutover: the date the Broker starts serving production, on which every application closes every way
+in of its own and existing accounts link to a Person on arrival (ADR-0027, `spec-cutover.md`). The first phase closes at the end of January.
 
 **This is built in phases, and every phase goes to production.** The code written now will change a
 great deal and does not yet satisfy specifications and standards that a later phase needs — EOSC-node
@@ -92,9 +93,9 @@ discarded.
 
 ### An existing account holder
 
-29. As a person who already had an account in an application before the Broker, I want my existing sign-in to keep working exactly as before, so that the Broker does not lock me out.
-30. As an existing account holder, I want not to be forced into a migration I did not ask for, so that nothing I rely on breaks as the Broker is rolled out.
-31. As an existing account holder, I want to be told at the point of choice what signing in through the Broker does: I am turned away while my address is held here, and I get a separate account under any other. That way I am not surprised to find my old contributions missing.
+29. As a person who already had an account in an application before the Broker, I want to reach that same account through the Broker after the Cutover, so that my contributions are still mine.
+30. As an existing account holder, I want to be told well before the Cutover what changes and when, so that losing my old sign-in does not take me by surprise.
+31. As an existing account holder, I want the step that links my account to say what accepting does and what declining leaves me with, so that I choose knowing the consequences.
 32. As a person new to an application, I want one place to get an account rather than two, so that I am not offered a choice whose consequences I cannot see.
 
 ### A Brokered App maintainer
@@ -198,9 +199,9 @@ discarded.
 
 ### Integration with the Brokered Apps
 
-- Integration is **additive on the way in and subtractive in one place**: each Brokered App gains delegated sign-in, keeps its existing sign-in for accounts that already exist with no sunset date, and **closes its own registration path** (ADR-0007).
+- Integration is **additive on the way in and subtractive in two steps**: each Brokered App gains delegated sign-in and **closes its own registration path** (ADR-0007), and at the Cutover it **closes every other way in of its own** (ADR-0027). An application integrated after the Cutover takes both steps in one release.
 - What an integration asks of a Brokered App's repository is **the authentication hook, the registration link and a container recipe**, each asked for rather than assumed. The recipe runs the application in the composition or, outside it, in its local environment and on staging (ADR-0026). All of it lands on the `federation` branch: `main` is never touched, and the way those applications are deployed today does not change (ADR-0009).
-- **The closure reaches the web front end, not the API endpoint.** Where a Flutter client shares an application's API, the registration endpoint stays alive while that client depends on it. Exposure therefore falls on the web and not on mobile, and ADR-0007 states that limit rather than implying otherwise.
+- **Before the Cutover, the closure reaches the web front end, not the API endpoint.** Where a Flutter client shares an application's API, the registration endpoint stays alive until the Cutover closes it. Exposure therefore falls on the web and not on mobile, and ADR-0007 states that limit rather than implying otherwise.
 
 ### Deployment
 
@@ -298,7 +299,7 @@ hand, and it stays the part on which the project's claim to reduce exposure rest
 ## Out of Scope
 
 - **Inviting anybody outside the team to the demo.** ADR-0023 names it as a reason to revisit that record.
-- **Migration of existing users.** What happens to existing accounts is decided once, for every application, before production (ADR-0024); how that answer is carried out is `issue #351`.
+- **Moving an existing account to a Person under another address.** The Cutover links an account only to a Person arriving at its own address (ADR-0027); the procedure is `spec-cutover.md`.
 - **A merge flow for two Persons.** Two different Verified Emails stay two Persons (ADR-0004).
 - **Deployment to OVH**, containerising the existing applications **in production**, and any backup work. The containers written for the composition run the applications there and nothing else, and they live on the `federation` branch (ADR-0009). The existing policies are inherited and will be followed when that work arrives; none of it is designed or declared here.
 - **ORCID as an Identity Source at launch.** Deferred on a finding, not on credentials — see Further Notes.

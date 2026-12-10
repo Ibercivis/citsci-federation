@@ -313,3 +313,17 @@ marker, because it returns lines rather than the file.
   consent text. Deletion is hard and cascading, rows change without a trail, and no id is a stable
   external one. STAplus fits OpenRed and the attribution rule, not the core. Open it before writing
   that contract version, or when a sixth application's contributions would join the Catalogue.
+- **What the law asks of a strict sign-in cutover**
+  (`2026-12-10-what-the-law-asks-of-a-strict-sign-in-cutover.md`) — no law names a migration, but
+  the GDPR sets a protocol. The Broker's terms are a contract, 6(1)(b), never consent, because a
+  take-it-or-leave-it acceptance cannot be free (Art. 7(4), LOPDGDD Art. 6.3). Recognising one
+  person across projects is a separate purpose. It needs its own basis and cannot be a condition
+  of access. A refuser's account kept unreachable forever is the likeliest breach: once the
+  contract ends processing stops (EDPB 2/2019 §41), so such accounts get an end date and their
+  holders keep access, export and erasure without signing in. A dedicated Art. 13(3) notice goes out
+  a reasonable period ahead. The DPIA is all but required by the AEPD's list. Geonity's notice
+  names consent as the account's basis and has to re-base openly. An Art. 26 arrangement is needed
+  wherever an application has another controller. The announcement mail is not commercial under
+  LSSI Art. 21 if it promotes nothing. Whether consumer law applies is a lawyer's call. Not legal
+  advice. Open it before writing the cutover announcement, the Broker's terms or a privacy notice,
+  before deciding what happens to accounts that never link, or when scoping the DPIA.
