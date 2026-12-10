@@ -17,7 +17,7 @@ CitSciSort.
 
 **Read on only if** you are writing the stats contract or the ADR that places a shared panel,
 building a cross-application view of one Person, or closing an application's identity routes. The
-two decisions follow, then what the five say together, the matrix, and one section per application
+two decisions follow, then the matrix, and one section per application
 with file references and the questions only production can settle.
 
 ## Decision 1: a foundation-wide panel
@@ -84,8 +84,9 @@ Three things stop it now:
 - **No consent basis.** Three applications keep three different local consent records, two keep
   none, and none of them covers joining one Person's activity across applications.
 
-Two lesser costs come with it: four clocks (server time, UTC, client time, device time), and five
-meanings of deletion (the Erasure row).
+Two lesser costs come with it: four clocks (server time in LostAtNight and CitSciSort, UTC in the
+Observatorio, client time in Geonity, device time in OpenRed), and five meanings of deletion (the
+Erasure row).
 
 ### Third shapes: a monthly mail; the rest stay in their application
 
@@ -131,7 +132,8 @@ application drifts from the Broker's.
 Each such account is one the Person shape of decision 1 cannot see.
 
 **Deletion and the admin treat a Person who arrived through the Broker unevenly.** What the
-password routes do for that Person is recorded privately.
+password routes do for that Person, and the data-loss path account deletion has in LostAtNight and
+Geonity, are recorded privately. A deletion the Broker triggers would inherit that path.
 
 | | LostAtNight | Geonity | OpenRed | CitSciSort | Observatorio |
 |---|---|---|---|---|---|
@@ -146,103 +148,6 @@ whatever dj-rest-auth's `SESSION_LOGIN` says. Whether a browser carries the API'
 
 **Not duplicated:** each application's own profile fields, privacy switches and mail preferences.
 The Broker's Profile carries none of them.
-
-## What the five say together
-
-The evidence behind the verdict, across the five applications.
-
-**Decision 1**
-
-- **Population differs in all five, so "participants" cannot be summed as served.** LostAtNight
-  counts accounts with a verified address and keeps anonymous work apart. Geonity counts every
-  account and adds anonymous browser ids into contributors. OpenRed never counts accounts: it counts
-  distinct users over measurements, and every deleted account's work is one more of them.
-  CitSciSort's `stats.json` counts every active account, whether or not it ever classified; its own
-  overview counts distinct users over classifications, with the deleted as one, as OpenRed does. The
-  Observatorio counts every active account with a profile, placeholder accounts that own imported
-  entries included, and counts no contributors at all. A shared contract fixes its own rule.
-- **Contributions cannot be summed either: the unit differs, and one app has none.** A LostAtNight
-  task, a Geonity observation and a CitSciSort classification are made by hand. An OpenRed
-  contribution is a sensor reading, about one a second. CitSciSort wants five classifications per
-  abstract, so its total measures redundancy as well as work. The Observatorio is a catalogue: its
-  figures are attention to entries (visits, likes, bookmarks, clicks, searches), and no work for a
-  project happens there. A shared contract names a unit per app, or counts what a Person does:
-  tracks, sessions, active days.
-- **The stats contract is served twice, means two things, and already has a consumer.** LostAtNight
-  and CitSciSort serve `/.well-known/stats.json`, schema 1.0. LostAtNight's carries seven metrics on
-  a verified-address Population; CitSciSort's carries `participants` alone, on every active account.
-  OpenRed serves its own `/api/stats/global/`, which maps onto the contract except for active users
-  and a fixed Population. Geonity computes the same kind of figures behind a staff-only view;
-  exposing them is a view, not new work. The Observatorio serves no `stats.json`, but polls the one
-  any project names, hourly, and shows its `participants` on the project card. It reads no other
-  metric, and each number it shows carries its source's Population rule. This repository fetches
-  none.
-- **One Person across apps joins the same way in all five**: Person Identifier to the provider
-  `ibercivis` link's `uid` to the Django `User`. Four use allauth's `SocialAccount`; the Observatorio
-  uses python-social-auth's `UserSocialAuth`. In all five, an account that signs in with a password
-  carries no Person Identifier, and anonymous work or visits never join a Person. Each app's Person
-  figures run on a different clock: server time in LostAtNight and CitSciSort (Europe/Madrid days),
-  UTC in the Observatorio, client time in Geonity, device time in OpenRed.
-- **History backfills events in all five, state in LostAtNight only.** Geonity, OpenRed, CitSciSort
-  and the Observatorio have no state snapshot of their own and hard-delete. CitSciSort's per-person
-  daily presence starts the day its table started collecting. The Observatorio's attention figures
-  exist only as daily counters, so they can be summed and never recomputed; its one snapshot is
-  another app's figure.
-- **Presence is recorded in two apps, apart from contributions and the last sign-in.** CitSciSort
-  writes one `DailyActivity` row per Person per day of token-authenticated requests. The
-  Observatorio records sign-ins with their method, active days, time on site and every chat
-  question. LostAtNight, Geonity and OpenRed count a Person as active only by contributing. A shared
-  "active users" means contributors, or rests on a record three apps lack.
-- **The coordinator across apps** is a third shape only where a coordinator level exists, and two
-  have one. Geonity's is a project's creator plus administrators by invitation. The Observatorio's is
-  the fullest: a creator and editors per entry, invitation by email, creator transfer, and a manager
-  per country. Its grant follows an email address, not a Person Identifier. LostAtNight, OpenRed and
-  CitSciSort have none. In OpenRed `created_by` is where one would attach; in CitSciSort the only
-  scoped power is a debate's initiator over that debate.
-- **Mail is a shape already written in four apps.** Geonity mails platform and per-project digests
-  to coordinators and staff. OpenRed has a monthly digest addressed to the Person, their month
-  against the project's, with no opt-out. CitSciSort mails the Person milestones and reminders, with
-  a one-click unsubscribe. The Observatorio mails whoever runs an entry that entry's monthly
-  figures, on by default with an opt-out; its monthly content digest is drafted on a schedule and
-  sent by staff. OpenRed's and CitSciSort's are off by default.
-- **Corpus progress is a shape two apps share**: work remaining, pace and days to finish.
-  LostAtNight's work queue and CitSciSort's staff overview both compute it, for staff only.
-- **Physical coverage is a shape only OpenRed has**: where volunteers have measured, by H3 cell, with
-  km covered. The Observatorio's geography is the catalogue's: entries by country and Spanish
-  province.
-- **Consent is recorded in three apps, and gates in one.** CitSciSort refuses every screen until the
-  current terms are accepted. Geonity records terms and privacy acceptance and checks it nowhere.
-  LostAtNight records privacy acceptance only from its closed sign-up form, so a Broker arrival has
-  none. OpenRed and the Observatorio record none. A Person view across apps meets three consent
-  records, none of them the Broker's.
-- **Three apps leave something out of their figures.** LostAtNight refuses a too-fast submission and
-  counts it as a cheating flag. CitSciSort's figures count valid classifications only, and validity
-  is set by hand in the admin. The Observatorio's public figures count entries staff approved. No
-  app measures agreement between volunteers: CitSciSort's "consensus" is a count reaching five.
-
-**Decision 2**
-
-- All five keep local password and email routes live beside the Broker. Registration is open
-  through the API in Geonity, OpenRed and CitSciSort, through allauth's HTML sign-up in Geonity and
-  OpenRed, and closed in LostAtNight and the Observatorio. In the Observatorio the Broker is the only
-  route that creates an account. What the password routes do for a Broker-created account is recorded privately. In the Observatorio self-deletion wants a
-  password, so a Person who arrived through the Broker cannot delete their account there.
-- No app receives anything from the Broker: no back-channel sign-out, no provisioning. Geonity's,
-  OpenRed's and CitSciSort's sign-outs pass the Broker's sign-out URL to the client; the
-  Observatorio redirects to it from the server.
-- Geonity's coordinators' panel, a second client, has no Broker sign-in. The Django admin's form
-  takes a password in every app, but a Broker sign-in opens a Django session the admin accepts: one
-  session for site and admin in LostAtNight and the Observatorio, the API's session in Geonity,
-  OpenRed and CitSciSort. The Observatorio's DRF token login takes a password.
-- Sessions: OpenRed, CitSciSort and the Observatorio have a screen, the admin's token list.
-  Geonity's tokens have none. Only CitSciSort's tokens expire, 10 h after issue.
-- A Person the Broker sends with `email_verified` not true is refused by CitSciSort, left out of the
-  counts in LostAtNight, and barred from the community in the Observatorio.
-- Deletion means something different in each (the Erasure row). LostAtNight and Geonity have a
-  deletion path recorded privately; OpenRed deletes a Person's stations with them; CitSciSort deletes
-  the debates a Person opened, other people's comments with them; the Observatorio deletes every
-  entry a Person created, other editors' work with it, and through an organisation other people's
-  projects and events. A deletion the Broker triggers would inherit a different consequence in each.
 
 ## Matrix
 
@@ -361,50 +266,20 @@ Added from LostAtNight's schema. Each is filled for every application read after
   no scoped role between Person and staff, so ADR-0011's scoped grant has nothing to attach to here
   today.
 
-### The two decisions, from LostAtNight
+### What it adds to the two decisions
 
-**1. What it could expose to a foundation-wide panel**
-
-- **Aggregates: it already publishes them.** `/.well-known/stats.json` (`frontend/views.py:431-445`,
-  `georeferencing/stats.py:1-69`) is public, CORS-open, `schema_version` 1.0, and its docstring
-  calls it a shape uniform "from every project". It carries `participants`, `contributions_total`,
-  `control_points_total`, `images_georeferenced`, `tasks_pending`, `active_users_7d` and
-  `active_users_30d`. It is written to a file daily and computed live when the file is missing. It
-  does not separate anonymous contributions, though `metrics.py:90` computes `anonymous_done`. Its
-  `participants` follows the Population rule. CitSciSort serves the same contract with
-  `participants` alone, on another rule. Geonity's API, OpenRed's API and the Observatorio do not;
-  OpenRed has public figures of its own shape.
-- **One Person across apps: no endpoint, but cheap.** The join runs from the Person Identifier
-  through `SocialAccount.uid` (provider `ibercivis`) to the Django `User`, then to the `UserProfile`
-  counters (tasks, CP, seconds) and `GeoAttemptsByUserByDay` (a daily series). Accounts that sign in
-  with a password carry no Person Identifier. The staff export keys on the local id.
-- **Third shapes:**
-  - Dated series with event markers: `DailyMetric` plus `StatsEvent`. This is the campaign-impact
-    view the control panel is built around.
-  - Group aggregates: teams (classrooms, clubs) and countries. A classroom may run on several apps.
-  - Checkable achievements: diplomas with public `/verify/<code>/` pages. The page checks the code
-    and recomputes the diploma as of today, so what a diploma said when issued is recorded nowhere.
-
-**2. What the Broker makes dead or duplicated**
-
-- **Dead:** the local sign-up form (`gdalface/adapters.py:47-49`); the SocialApp and SocialToken
-  admins, which are empty; the Group admin, which is unused; `purge_unverified_users`, for any
-  account created from now on, since it targeted bot sign-ups through the form.
-- **Duplicated and still live:**
-  - Admin: create an account, set a password, edit the email or username, `make_verified`,
-    deactivate.
-  - Person-side allauth: manage addresses, passwords and connected providers. Google is still a second door of its own.
-  - Delete account, which removes the local row only.
-
-  None of these reaches the Broker, and nothing comes back from it: no back-channel sign-out, no
-  provisioning. A deactivation or deletion at the Broker is not seen here.
-- **Account deletion has a known data-loss path**, recorded privately. Any deletion the Broker
-  triggers in future would inherit it.
-- **Deleted accounts' work becomes anonymous.** `delete_account` nulls `assignedUser`
-  (`user_profile/views.py:778`), so that work is then counted as anonymous. LostAtNight's anonymous
-  volume (ADR-0006) includes the work of deleted accounts, and the two cannot be told apart.
-- **The app's own, not duplicated:** bio, picture, country, city, `visible` and newsletter consent.
-  They are local `UserProfile` fields, not the Broker's Profile.
+- `/.well-known/stats.json` (`frontend/views.py:431-445`, `georeferencing/stats.py:1-69`) carries
+  `participants`, `contributions_total`, `control_points_total`, `images_georeferenced`,
+  `tasks_pending`, `active_users_7d` and `active_users_30d`. It leaves out anonymous contributions,
+  which `metrics.py:90` already computes as `anonymous_done`.
+- The Person's figures are the `UserProfile` counters and `GeoAttemptsByUserByDay`. The staff export
+  keys on the local id, not the Person Identifier.
+- Third shapes only it has: a dated series with event markers (`DailyMetric` plus `StatsEvent`),
+  aggregates by team and by country, and diplomas checkable at `/verify/<code>/`. That page
+  recomputes the diploma as of today, so what a diploma said when issued is recorded nowhere.
+- Dead beyond the shared list: the local sign-up form (`gdalface/adapters.py:47-49`), and
+  `purge_unverified_users` for any account created from now on. Google is still a sign-in route of
+  its own.
 
 ### Questions the code could not settle
 
@@ -427,12 +302,10 @@ Added from LostAtNight's schema. Each is filled for every application read after
 
 ### How it was read
 
-Every URL's gate was checked against the local environment for an anonymous visitor, a volunteer, a
-staff account without permissions and a superuser. `/stats/`, the personal area, `/accounts/email/`
-and the admin registry render. Blank locally and passed: the review map (no overlays built), diploma
-PDFs (the local image lacks WeasyPrint's system libraries), the public stats file (it predates the
-seed). From the code alone: everything on the Broker route, since that stack runs no Broker; the
-token export; the scheduler.
+Walked locally as an anonymous visitor, a volunteer, staff without permissions and a superuser.
+Blank locally: the review map (no overlays built), diploma PDFs (no WeasyPrint libraries) and the
+public stats file (older than the seed). From the code alone: the Broker route, the token export and
+the scheduler.
 
 ## Geonity
 
@@ -535,54 +408,23 @@ No admin: `SignInToken`, `ProjectStatusLog`, `ProjectMembership`, `IbercivisAcco
   or export. Locally the superuser got 403 on all four and the project's creator 200. A staff member
   who needs a project's data must be made one of its administrators.
 
-### The two decisions, from Geonity
+### What it adds to the two decisions
 
-**1. What it could expose to a foundation-wide panel**
-
-- **Aggregates: none public, but already computed.** No `/.well-known/stats.json`. The only public
-  figures are per-project `contributions` and `total_likes`. The figures a stats contract needs sit in
-  pure functions in `stats/metrics.py` behind a staff-only view: contributions total, anonymous
-  contributions, contributors and projects active over 30 days need only a public view. `participants`
-  needs a Population rule first: the contributor count mixes accounts with browser ids, and the user
-  count includes unverified accounts.
-- **One Person across apps: no endpoint, but cheap.** The join runs from the Person Identifier
-  through `SocialAccount.uid` (provider `ibercivis`) to the Django `User`, then to observations,
-  memberships, projects created and administered, and likes. `/api/users/me/impact/` already computes
-  the Person's figures, but on client time. Accounts that sign in with a password or Google carry no
-  Person Identifier. QR contributions are keyed by a browser id and never join a Person.
-- **Third shapes:**
-  - The coordinator across apps. `/api/stats/me/` with its per-project table is that shape for one
-    app: a coordinator's projects, each with observations and contributors.
-  - Digests pushed by email: monthly platform and per-project reports, and milestone notices. A
-    foundation panel could be a monthly mail rather than a page.
-  - Contribution channel: observations split by mobile and web (`series_by_platform`).
-
-**2. What the Broker makes dead or duplicated**
-
-- **Dead:** the SocialApp and SocialToken admins, which are empty; `TokenProxy`, since `SignInToken`
-  replaced DRF's `Token`; the Group admin, which is unused.
-- **Duplicated and still live:**
-  - API: registration (`users/api/urls.py:20`), kept for the Flutter app
-    (`services/auth_service.dart:114-122`); email and password sign-in (`:22`); Google sign-in (`:23`);
-    password reset (`:26-28`); delete account, which removes the local row only; allauth's screens
-    under `/accounts/`, an open sign-up included (`citsci-api/urls.py:35`, no account adapter).
-  - Admin: create an account, set a password, edit the email or username, `make_verified`,
-    deactivate, delete.
-
-  None of these reaches the Broker, and nothing comes back from it: no back-channel sign-out, no
-  provisioning.
-- **The coordinators' admin panel cannot be reached through the Broker.** Its sign-in offers email
-  and password, or Google. A coordinator who arrived through the Broker has neither until they take
-  one of the duplicated routes above.
-- **The Django admin's form takes a password, but a Broker sign-in opens a Django session.**
-  `IbercivisAccountLoginView` is a dj-rest-auth `SocialLoginView`, and allauth signs the account in to
-  Django; `/admin/` accepts that session. Read from the code, not walked.
-- **Account deletion destroys more than the Person's own work**, recorded privately. Any deletion
-  the Broker triggers in future would inherit it.
-- **Sessions have no screen.** `SignInToken` has no expiry and no admin. The web sign-out revokes its
-  own token and follows the Broker's sign-out URL (`react/src/api/auth.ts:43`, `Navbar.tsx:41`).
-- **The app's own, not duplicated:** biography, country, language, cover, visibility, newsletter and
-  terms consent. They are local `Profile` fields, not the Broker's Profile.
+- What a stats contract needs is computed by pure functions in `stats/metrics.py`, behind a
+  staff-only view: contributions, anonymous contributions, contributors, projects active over 30
+  days. The only public figures are per-project `contributions` and `total_likes`.
+- QR contributions are keyed by a browser id and never join a Person.
+- Third shapes: `/api/stats/me/` already shows the coordinator shape for one application, a
+  coordinator's projects each with observations and contributors; and observations split by mobile
+  and web (`series_by_platform`).
+- Dead beyond the shared list: `TokenProxy`, since `SignInToken` replaced DRF's `Token`.
+- Registration through the API (`users/api/urls.py:20`) is kept for the Flutter app
+  (`services/auth_service.dart:114-122`); allauth's sign-up is mounted with no account adapter
+  (`citsci-api/urls.py:35`).
+- `IbercivisAccountLoginView` is a dj-rest-auth `SocialLoginView`, and allauth signs the account in
+  to Django, so `/admin/` accepts a Broker sign-in's session. Read from the code, not walked.
+- `SignInToken` has no expiry and no admin. The web sign-out revokes its own token and follows the
+  Broker's sign-out URL (`react/src/api/auth.ts:43`, `Navbar.tsx:41`).
 
 ### Questions the code could not settle
 
@@ -599,12 +441,9 @@ No admin: `SignInToken`, `ProjectStatusLog`, `ProjectMembership`, `IbercivisAcco
 
 ### How it was read
 
-Checked against the local environment, as an anonymous visitor, a volunteer, a project creator with
-`is_staff` and a superuser: every stats, home, manage, activity, account-listing, observation-listing,
-download, administrative-values and export endpoint; the Django admin registry, rendered as the
-superuser; the public project list; a password reset, up to the mail;
-sign-out revoking the request's token. From the code alone: the web pages as rendered, the admin
-panel, the Flutter app, the scheduler and digests, and what account deletion removes.
+Every endpoint walked locally as an anonymous visitor, a volunteer, a project creator with
+`is_staff` and a superuser. From the code alone: the web pages as rendered, the admin panel, the
+Flutter app, the scheduler and digests, and account deletion.
 
 ## OpenRed
 
@@ -709,60 +548,24 @@ from the command line: `monthly_report` and `activity_digest` (send or preview),
   superuser. `created_by` on projects, missions and campaigns is where ADR-0011's scoped grant would
   attach, and it opens nothing today.
 
-### The two decisions, from OpenRed
+### What it adds to the two decisions
 
-**1. What it could expose to a foundation-wide panel**
-
-- **Aggregates: it publishes its own shape, not the contract.** No `/.well-known/stats.json` (404
-  locally). `GET /api/stats/global/?type=radiation|light_pollution`
-  (`measures/views_stats.py:109-237`) is `AllowAny` (`:44`) and uncached. It carries measurements,
-  completed tracks, projects and contributors; first and last date and days active; bounding box,
-  total km and longest track; highest and lowest dose, or darkest and brightest sky. Also public: the
-  H3 heatmap (`:338-506`), per-project `measurements_count` and `last_measurement_date` in
-  `/api/projects/`, and the radiation PDF. Against the contract: `contributions_total` maps to
-  measurements; `participants` needs the Population rule fixed first; `active_users_7d` and
-  `active_users_30d` are absent but computable from either clock; anonymous contributions are zero
-  by construction.
-- **One Person across apps: no endpoint, but cheap.** The join runs from the Person Identifier
-  through `SocialAccount.uid` (provider `ibercivis`) to the Django `User`, then to measurements,
-  tracks, devices and stations. `/api/users/me/stats/` already computes the Person's lifetime
-  figures, on device time. Accounts that sign in with a password or Google carry no Person
-  Identifier.
-- **Third shapes:**
-  - Physical coverage: dose, light and km covered, by H3 cell. A foundation map of where volunteers
-    have measured.
-  - A digest addressed to the Person: their own month against the project's.
-  - Milestones on a project's running total, computed from live counts by the monthly report
-    (`measures/monthly_report.py:324-341`). `ContributionMilestone` (`measures/models.py:1230`) is
-    frozen: its detection task was removed.
-
-**2. What the Broker makes dead or duplicated**
-
-- **Dead:** the web app's `/register` route, which redirects to `/login` (`src/App.tsx`); the `Group`
-  admin, which is unused.
-- **Dead already, Broker aside:** the profile's email form (404); the client's calls to
-  `/api/stats/activity/`, `/api/stats/records/` and to mission and campaign creation.
-- **Duplicated and still live:**
-  - API: registration (open); email and password sign-in; Google sign-in, which creates accounts and
-    links to existing ones by address; password reset; password change; email change; delete
-    account, which removes the local row only and has no web screen.
-  - allauth's HTML screens under `/accounts/`, an open sign-up included.
-  - Admin: create an account, set a password, edit the email, `make_verified`, deactivate, delete,
-    delete a token.
-
-  None of these reaches the Broker, and nothing comes back from it: no back-channel sign-out, no
-  provisioning.
-- **What the password routes do for a Broker-created account** is recorded privately.
-- **The admin's form takes a password, but a Broker sign-in opens a Django session.** allauth
-  opens it at the API whatever dj-rest-auth's `SESSION_LOGIN` says, and `/admin/` accepts it.
-- **Sign-out passes the Broker's sign-out URL to the client.** The API deletes the token and answers
-  with the URL kept per token in `IbercivisAccountSignOut` (`users/ibercivis_account.py:244-260`).
-- **Sessions have a screen.** `TokenProxy` lists and deletes each account's one token.
-- **Deletion keeps the work by default** (the Erasure row). Deleting an owner deletes their stations,
-  which a station run for a project would lose with them.
-- **The app's own, not duplicated:** nothing. OpenRed has no profile model. Google sign-up fills
-  `User.first_name` and `last_name`, which name the Person in four mailings, and keeps name, picture
-  and locale in `SocialAccount.extra_data`, unused.
+- `GET /api/stats/global/?type=radiation|light_pollution` (`measures/views_stats.py:109-237`) is
+  `AllowAny` (`:44`) and uncached. It carries measurements, completed tracks, projects and
+  contributors; first and last date and days active; bounding box, total km and longest track;
+  highest and lowest dose, or darkest and brightest sky. The H3 heatmap is `:338-506`.
+  `/.well-known/stats.json` answers 404.
+- Third shapes: physical coverage by H3 cell; milestones on a project's running total, computed from
+  live counts by the monthly report (`measures/monthly_report.py:324-341`). `ContributionMilestone`
+  (`measures/models.py:1230`) is frozen: its detection task was removed.
+- Dead beyond the shared list: the web app's `/register`, which redirects to `/login`
+  (`src/App.tsx`). Dead already, Broker aside: the profile's email form (404), and the client's calls
+  to `/api/stats/activity/`, `/api/stats/records/` and to mission and campaign creation.
+- Google sign-in creates accounts and links to existing ones by address.
+- Sign-out deletes the token and answers with the Broker's sign-out URL, kept per token in
+  `IbercivisAccountSignOut` (`users/ibercivis_account.py:244-260`).
+- It has no profile model. Google sign-up fills `User.first_name` and `last_name`, which name the
+  Person in four mailings, and keeps name, picture and locale in `SocialAccount.extra_data`, unused.
 
 ### Questions the code could not settle
 
@@ -781,15 +584,9 @@ from the command line: `monthly_report` and `activity_digest` (send or preview),
 
 ### How it was read
 
-Checked against the composition as an anonymous visitor, a volunteer, a staff account without
-permissions that had created every project, and a superuser: every stats, profile, track, export,
-device, station, project, mission, campaign and report endpoint; the user-listing endpoints; the
-allauth screens; the admin registry, rendered as the superuser; `/django-rq/`; the profile and
-statistics pages as the volunteer; both password resets, each up to the mail; the password-change
-and user-details fields, read through `OPTIONS`. Blank locally and passed: the map (no Mapbox
-token) and Google sign-in (not configured). From the code alone: the Broker route end to end (no
-Broker account in the seed), account deletion, the scheduler and both email series, the upload
-notice, and the Flutter app.
+Walked in the composition as an anonymous visitor, a volunteer, staff without permissions and a
+superuser. Blank locally: the map (no Mapbox token) and Google sign-in. From the code alone: the
+Broker route end to end, account deletion, the scheduler and both mail series, and the Flutter app.
 
 ## CitSciSort
 
@@ -900,63 +697,28 @@ the command line: `send_engagement_emails` (with a dry run), `send_newsletter`, 
   are the objects ADR-0011's scoped grant could attach to; only the debate initiator holds anything,
   over one debate.
 
-### The two decisions, from CitSciSort
+### What it adds to the two decisions
 
-**1. What it could expose to a foundation-wide panel**
-
-- **Aggregates: it serves the contract, nearly empty.** `/.well-known/stats.json`
-  (`classifications/well_known.py:20-40`) is public, with CORS open, cached 3600 s. Its schema is 1.0.
-  Its only metric is `participants`, all active accounts (`stats.py:46-62`). A daily job writes a
-  snapshot file (`jobs.py:16-20`; cron in `schedule_stats`); with no file the view builds the
-  figure live. Locally there was no file. The app's own `/api/stats/overview/` (`views.py:1020-1216`)
-  is `AllowAny` and cached 300 s. It carries abstracts total, completed and in progress;
-  classifications done against needed; classifiers, active today and this week; distributions by
-  category and meta-aspect; a cumulative daily series. `/api/stats/abstracts/` covers the corpus.
-  Against the contract: `contributions_total` maps to valid classifications; `active_users_7d` is
-  served already; anonymous contributions are zero by construction.
-- **One Person across apps: no endpoint, but cheap.** The join runs from the Person Identifier
-  through `SocialAccount.uid` (provider `ibercivis`) to the Django `User`, then to classifications.
-  `/api/stats/me/` already computes the Person's figures, on server time. Accounts that sign in with
-  a password or Google carry no Person Identifier.
-- **Third shapes:**
-  - Corpus progress: work remaining, pace and estimated finish (staff overview).
-  - Per-person daily presence (`DailyActivity`), recorded on every token-authenticated request.
-  - Email effect: classifications before and after each send.
-  - Challenges as lenses over one corpus, each with its own progress and leaderboard.
-
-**2. What the Broker makes dead or duplicated**
-
-- **Dead:** the web registration page, which now sends a newcomer to the Broker
-  (`react-code/src/pages/Register.jsx`); the `Group` admin, unused; `IsGoldUserOrReadOnly`, applied
-  nowhere.
-- **Dead already, Broker aside:** `pages/AccountSettings.jsx`, not routed; `/my-stats`, routed but
-  unlinked; `/api/profiles/stats/` and `/api/profiles/leaderboard/`, which no client calls.
-- **Duplicated and still live:**
-  - API: registration (open, `REGISTER_PERMISSION_CLASSES` AllowAny, `settings.py:339-347`); email
-    and password sign-in; Google sign-in, which creates accounts and signs in to an existing one at
-    the same address (`settings.py:395`, `:427-428`); password reset; password change, with no web
-    screen; username and name change; delete account.
-  - Admin: create an account, set a password, edit the email, `make_verified`, deactivate, delete,
-    delete a token.
-
-  None of these reaches the Broker, and nothing comes back from it: no back-channel sign-out, no
-  provisioning.
-- **What the password routes do for a Broker-created account** is recorded privately.
-- **The Broker sign-in refuses an address already held locally** (`ibercivis_account.py:219-253`),
-  and refuses any ID token whose `email_verified` is not true (`:144`).
-- **The admin's form takes a password, but a Broker sign-in opens a Django session.** allauth
-  opens it at the API whatever dj-rest-auth's `SESSION_LOGIN` says, and `/admin/` accepts it.
-- **Sign-out passes the Broker's sign-out URL to the client.** `IbercivisAccountLogoutView`
-  (`ibercivis_account.py:355-382`) answers with an end-session URL built from the ID token kept per
-  API token (`IbercivisIdToken`).
-- **Sessions have a screen.** `TokenProxy` lists and deletes each account's one token. Tokens expire
-  10 h after issue, and a middleware ends Django sessions 10 h after sign-in
-  (`authentication/session_lifetime.py`).
-- **Deletion keeps the classifications by default** (the Erasure row). It always deletes the debates
-  the Person opened, other people's comments with them.
-- **The app's own, not duplicated:** the profile (names, country, institution, background, public
-  switch, acknowledgment and co-authorship opt-ins, newsletter and activity emails) and the record of
-  terms acceptance.
+- `/.well-known/stats.json` (`classifications/well_known.py:20-40`) is CORS-open and cached 3600 s.
+  `participants` counts every active account (`stats.py:46-62`), from a daily snapshot file
+  (`jobs.py:16-20`, cron in `schedule_stats`), or live when the file is missing.
+  `/api/stats/overview/` (`views.py:1020-1216`) is `AllowAny`, cached 300 s, and already serves
+  `active_users_7d`.
+- Third shapes only it has: the effect of each mail (classifications before and after the send), and
+  challenges as lenses over one corpus, each with its own progress and leaderboard.
+- Dead beyond the shared list: the web registration page, which sends a newcomer to the Broker
+  (`react-code/src/pages/Register.jsx`); `IsGoldUserOrReadOnly`, applied nowhere. Dead already,
+  Broker aside: `pages/AccountSettings.jsx`, not routed; `/my-stats`, routed but unlinked;
+  `/api/profiles/stats/` and `/api/profiles/leaderboard/`, which no client calls.
+- Registration is open through `REGISTER_PERMISSION_CLASSES` (`settings.py:339-347`). Google
+  sign-in creates accounts and signs in to an existing one at the same address (`settings.py:395`,
+  `:427-428`).
+- The Broker sign-in refuses an address already held locally (`ibercivis_account.py:219-253`), and
+  any ID token whose `email_verified` is not true (`:144`).
+- `IbercivisAccountLogoutView` (`ibercivis_account.py:355-382`) answers with an end-session URL built
+  from the ID token kept per API token (`IbercivisIdToken`).
+- Tokens expire 10 h after issue, and a middleware ends Django sessions 10 h after sign-in
+  (`authentication/session_lifetime.py`). No other application's tokens expire.
 
 ### Questions the code could not settle
 
@@ -975,17 +737,10 @@ the command line: `send_engagement_emails` (with a dry run), `send_newsletter`, 
 
 ### How it was read
 
-Checked against the app's local stack as an anonymous visitor, a volunteer, an account that had not
-accepted the terms, a staff account without permissions, and a superuser. Covered: every stats,
-profile, ranking, feed, challenge, staff and identity endpoint; the user listings; debate moderation
-and abstract writes, each tried as a volunteer and as staff; the admin registry, rendered as staff and
-as the superuser; `/django-rq/`; `stats.json` with its headers. Read through `OPTIONS`: the
-password-change, user-details, profile-update and classification fields. Also checked locally: an
-account made to look Broker-created (an `ibercivis` `SocialAccount` and no usable password), and the
-password reset up to the send. Blank and passed: Google sign-in (not configured) and the Broker
-sign-in (`IBERCIVIS_ACCOUNT_ISSUER` unset, answering 404). From the code alone: the Broker route end
-to end, account deletion, the scheduler and both mail series. The web pages were read from source,
-not rendered.
+Walked locally as an anonymous visitor, a volunteer, an account without the current terms, staff
+without permissions and a superuser, plus an account made to look Broker-created. Blank locally:
+Google and the Broker sign-in (`IBERCIVIS_ACCOUNT_ISSUER` unset). From the code alone: the Broker
+route end to end, account deletion, the scheduler and both mail series. Web pages read from source.
 
 ## Observatorio de la Ciencia Ciudadana
 
@@ -1109,64 +864,29 @@ commands and the country loaders; `seed_local`.
   country manager per country. This is the shape ADR-0011's scoped grant describes, and here it
   already exists.
 
-### The two decisions, from the Observatorio
+### What it adds to the two decisions
 
-**1. What it could expose to a foundation-wide panel**
-
-- **Aggregates: its own shape, not the contract.** `/.well-known/stats.json` answers 404.
-  `/estadisticas/data/` is public, cached 2 h and warmed every 30 min (`stats.py:38-58`). It counts
-  approved entries by topic, status, difficulty, country, Spanish province, organisation, funder,
-  duration and month; users per month, by interest, country and province, active against passive,
-  visible against hidden; and search demand by term, topic, month and signed-in state.
-- **It already consumes the contract.** Any project may set a `stats_endpoint`. The app polls it
-  hourly, stores `metrics.participants` per day and shows it on the project card
-  (`projects/services_stats.py:33-101`). It reads no other metric.
-- **One Person across apps: no endpoint, but the join exists.** It runs from the Person Identifier
-  through `UserSocialAuth(provider='ibercivis', uid=sub)` to the Django `User`, then to the entries
-  the Person created or edits, their stats, and the profile visits. Accounts that sign in with a
-  password, Google or JOGL carry no Person Identifier.
-- **Third shapes:**
-  - Catalogue composition: entries by topic, country and Spanish province.
-  - Search demand: top and empty searches.
-  - Click-through from an entry to the project's own site.
-  - Per-entry figures mailed monthly to whoever runs the entry.
-  - Moderation queue age.
-  - Monthly cohort retention.
-
-**2. What the Broker makes dead or duplicated**
-
-- **Dead:** the `/signup/` form, whose GET is still counted as a form view; djoser `user_create`;
-  account creation through Google and JOGL; `/admin/django-rq/`, shadowed by the admin.
-- **Dead already, Broker aside:** `my_stats.html` and `generateProjectStatsAjax`, which no view or
-  page uses.
-- **Duplicated and still live:**
-  - Password sign-in, on the web, at `/api-auth/`, and as a DRF token at `/api/auth/token/login/`.
-  - Google and JOGL sign-in for existing accounts.
-  - Password change and reset; djoser `set_password`, `set_email`, `reset_password`, activation and
-    resend.
-  - Account deletion.
-  - Admin User editing.
-
-  None of these reaches the Broker, and nothing comes back from it: no back-channel sign-out, no
-  provisioning.
-- **A second identity provider is mounted:** django-oauth-toolkit at `/o/` and django-oidc-provider
-  at `/openid/` (`core_code/urls.py:52`, `:123`). It is dead: no client has ever signed in through
-  either (`2026-12-01-the-observatorio-runs-spanish-platform-and-commits-no-migrations.md`).
-- **Self-deletion skips a Broker-created account**, because it wants a password. What the password
-  routes do for such an account is recorded privately.
-- **The Broker sign-in refuses an address already held locally** (`ibercivis_account.py:159-255`).
-  **It does not refuse `email_verified: false`.** It leaves `Profile.email_verified` false, which
-  blocks only community posting and private messages.
-- **Sign-out redirects to the Broker's end-session address** on the server, after the local session
-  ends.
-- **The admin's form takes a password, but a Broker sign-in reaches it.** social_django signs the
-  Person in to Django, and the stock admin in the same process accepts that session.
-- **Sessions have a screen:** `TokenProxy`. Tokens do not expire; sessions end after 10 h.
-- **Deletion cascades through entries other people edit**, and through an organisation to other
-  people's projects and events (the Erasure row).
-- **The app's own, not duplicated:** the profile (bio, picture, interests, country and province,
-  organisations), the privacy switches and mail opt-outs, editor grants and creator transfer, and
-  the country manager.
+- `/estadisticas/data/` (`stats.py:38-58`) counts approved entries by topic, status, difficulty,
+  country, Spanish province, organisation, funder, duration and month; users per month, by interest,
+  country and province, active against passive, visible against hidden; and searches by term, topic,
+  month and signed-in state.
+- It polls each project's `stats_endpoint` hourly and stores `metrics.participants` per day
+  (`projects/services_stats.py:33-101`).
+- The join runs through `UserSocialAuth(provider='ibercivis', uid=sub)`. Accounts that sign in with
+  a password, Google or JOGL carry no Person Identifier.
+- Third shapes only it has: click-through from an entry to the project's own site, the age of the
+  moderation queue, and monthly cohort retention.
+- Dead beyond the shared list: `/admin/django-rq/`, shadowed by the admin; the `/signup/` form,
+  whose GET is still counted as a form view. Dead already, Broker aside: `my_stats.html` and
+  `generateProjectStatsAjax`.
+- Live duplicates beyond the shared list: password sign-in at `/api-auth/` and as a DRF token at
+  `/api/auth/token/login/`; djoser `set_password`, `set_email`, `reset_password`, activation and
+  resend. The OAuth2 and OIDC providers are mounted at `core_code/urls.py:52` and `:123`.
+- The Broker sign-in refuses an address already held locally (`ibercivis_account.py:159-255`). It
+  does not refuse `email_verified: false`: it leaves `Profile.email_verified` false, which blocks
+  only community posting and private messages.
+- Sign-out redirects to the Broker's end-session address from the server. Tokens do not expire;
+  sessions end after 10 h.
 
 ### Questions the code could not settle
 
@@ -1183,16 +903,9 @@ commands and the country loaders; `seed_local`.
 
 ### How it was read
 
-Checked against the app's local stack as an anonymous visitor, a member, a staff account without
-permissions (created locally) and a superuser. Covered: the public stats data and `/about/`; the
-health panel and its data; the stats APIs of a project, resource, organisation and profile, each as
-a non-owner, the owner, staff and the superuser; a hidden profile and the submissions page; the
-directory; digests, both exports, the djoser account list; the admin index, the User and EmailLog
-changelists, chat statistics and the queue dashboard; the chat quota and API; the review, contact
-and delete-account pages; `/.well-known/stats.json`. Also checked locally: an account made to look
-Broker-created (an `ibercivis` `UserSocialAuth` and no usable password) trying to delete itself and
-to reset its password; the admin registry, read from Django. Blank and passed: the Broker sign-in
-(`SOCIAL_AUTH_IBERCIVIS_OIDC_ENDPOINT` unset), Google and JOGL, the chat answer (503, no
-`DEEPSEEK_API_KEY`), the maps. From the code alone: the Broker pipeline end to end, the scheduler
-and both mail series, moderation writes, editor invitations and transfer. Pages were read from
-source, apart from the hidden profile and the submissions page.
+Walked locally as an anonymous visitor, a member, staff without permissions and a superuser, plus
+an account made to look Broker-created deleting itself and resetting its password. Blank locally:
+the Broker sign-in (`SOCIAL_AUTH_IBERCIVIS_OIDC_ENDPOINT` unset), Google, JOGL, the chat answer and
+the maps. From the code alone: the Broker pipeline end to end, the scheduler and both mail series,
+moderation writes, editor invitations and transfer. Pages read from source, apart from the hidden
+profile and the submissions page.
