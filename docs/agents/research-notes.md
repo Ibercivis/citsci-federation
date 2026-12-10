@@ -327,3 +327,11 @@ marker, because it returns lines rather than the file.
   LSSI Art. 21 if it promotes nothing. Whether consumer law applies is a lawyer's call. Not legal
   advice. Open it before writing the cutover announcement, the Broker's terms or a privacy notice,
   before deciding what happens to accounts that never link, or when scoping the DPIA.
+- **Dropping the grant screen** (`2026-12-10-dropping-the-grant-screen-for-first-party-apps.md`) —
+  what `consentRequired: false` would open, client by client. Nothing new where every redirect URI
+  is an `https` page of the application's own: Keycloak's remembered grant already auto-approves
+  from the second visit. A silent token for an impersonating app where a custom scheme is
+  registered, because Geonity's API redeems a code and verifier from any caller (RFC 8252 §8.6).
+  ADR-0028 keeps the screen. Anonymous client registration is refused only by Keycloak's default
+  Trusted Hosts policy, which nothing declares or tests. Open it before reopening ADR-0028, or
+  before adding a redirect URI, a public client or `offline_access`, or opening client registration.

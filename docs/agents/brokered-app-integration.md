@@ -6,8 +6,8 @@ writing the integration, not while reviewing it.
 ## Three criteria, and the order they are weighed in
 
 1. **Security.** The Broker's refusals hold: code flow with PKCE S256, no implicit grant, every
-   confidential client authenticated, consent on every client. No integration relaxes one of these
-   for its own convenience.
+   confidential client authenticated, consent on every client (ADR-0028). No integration relaxes
+   one of these for its own convenience.
 2. **Extensibility.** The fourth Identity Source and the fourth Brokered App cost what the third
    did. A change that adds a step per application, or per source, is the thing to argue against.
 3. **The cost to the application.** The spec's promise is that adding a Brokered App is *adding
