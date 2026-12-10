@@ -52,9 +52,8 @@ Two things survive:
    `docs/specs/spec-legal-basis.md`, and the page says how to ask for access, export or erasure
    without signing in.
 
-The Broker's per-application "Grant Access" screen is removed only once it is shown to be safe for
-each kind of client: `docs/notes/2026-12-10-dropping-the-grant-screen-for-first-party-apps.md`. A
-client whose redirect comes back at a custom scheme keeps it.
+Before step 2, the Broker's grant screen names the application and what it will receive, once per
+application. Every client keeps it (ADR-0028).
 
 ## The Account Link
 
@@ -80,8 +79,6 @@ for all of them.
 - [ ] The Broker's terms screen exists and records acceptance.
 - [ ] The text of the per-application step and of the announcement is agreed, as a template.
 - [ ] The announcement has gone to every existing account, the period agreed ahead of the date.
-- [ ] Removing "Grant Access" for a kind of client happens only after that note's conditions are met
-      and the result has been validated as a security change in its own right.
 - [ ] The Broker is ready to serve production on the date.
 
 ### Per application
