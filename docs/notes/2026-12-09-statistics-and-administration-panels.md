@@ -189,10 +189,10 @@ The evidence behind the verdict, across the five applications.
   exist only as daily counters, so they can be summed and never recomputed; its one snapshot is
   another app's figure.
 - **Presence is recorded in two apps, apart from contributions and the last sign-in.** CitSciSort
-  writes one `DailyActivity` row per Person per day of token-authenticated requests. The Observatorio records sign-ins with their method, active
-  days, time on site and every chat question. LostAtNight, Geonity and OpenRed count a Person as
-  active only by contributing. A shared "active users" means contributors, or rests on a record
-  three apps lack.
+  writes one `DailyActivity` row per Person per day of token-authenticated requests. The
+  Observatorio records sign-ins with their method, active days, time on site and every chat
+  question. LostAtNight, Geonity and OpenRed count a Person as active only by contributing. A shared
+  "active users" means contributors, or rests on a record three apps lack.
 - **The coordinator across apps** is a third shape only where a coordinator level exists, and two
   have one. Geonity's is a project's creator plus administrators by invitation. The Observatorio's is
   the fullest: a creator and editors per entry, invitation by email, creator transfer, and a manager
@@ -327,9 +327,9 @@ action. No model has an export.
 
 No admin: `ApiToken` (so no screen revokes another staff member's token), `DailyMetric`,
 `NasaPhoto`, `Expedition`, `AttemptOverlay`, `AttemptReview`, `ChallengeParticipant` (inline only).
-Staff tooling off the panels, from the command line: `send_bulk_email` (to every local verified address
-except those that unsubscribed, whatever the newsletter flag says), `purge_unverified_users` (skips accounts with a social account),
-`reconcile_counters`, `diploma_stats`, `nasa_catalog_report`.
+Staff tooling off the panels, from the command line: `send_bulk_email` (to every local verified
+address except those that unsubscribed, whatever the newsletter flag says), `purge_unverified_users`
+(skips accounts with a social account), `reconcile_counters`, `diploma_stats`, `nasa_catalog_report`.
 
 ### Added columns
 
