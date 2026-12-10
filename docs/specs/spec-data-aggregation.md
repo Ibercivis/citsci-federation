@@ -196,12 +196,13 @@ criterion the design was chosen against.
 - **Two capabilities, independently grantable: Brokered App and Data Contributor.** An application may hold either without the other. This is what keeps ADR-0007's promise intact for an application that only wants sign-on, and what lets an application with no Broker client at all contribute data.
 - **An application is keyed by its own stable slug, never by the Broker `client_id`.** A `client_id` moves, and a Data Contributor that is not a Brokered App has none. Same reasoning as ADR-0001: a configuration value that becomes load-bearing data is a value you can no longer change.
 - **One service now. Two later is kept possible and is not this phase's decision.** The halves could want to separate: a dataset catalogue is public and meant to be harvested, a participation store is role-filtered and audited. Nothing yet says which way is better, so the split is kept cheap instead of chosen — three things do that, and each is wanted for its own reason anyway. Both halves key on the same application slug, so separating re-keys nothing. The read API groups its paths by half, so separating is a routing change and not new URLs for every consumer. And neither half's ingest is a precondition of the other's, so either can be served by its own process against its own tables.
-- **Adding an application requires no change to the Catalogue.** The scope it is sized for is the five Ibercivis applications, plus Observatorio and CitSciSort, plus applications we do not control. Anything that would need a code change per application is the wrong design here, and this is the test to apply to a proposal.
+- **Adding an application requires no change to the Catalogue.** The scope it is sized for is the five Brokered Apps, the Ibercivis applications integrated after them, and applications we do not control. Anything that would need a code change per application is the wrong design here, and this is the test to apply to a proposal.
 
 ### Who adapts to whom
 
 - **The Catalogue publishes a schema; each application maps its internals onto it.** We do not read their databases. The friction this puts on an integrating application is accepted knowingly, in exchange for not modelling five internal schemas — and for not breaking when one of them changes.
 - **The contract stays coarse. This is the thing to protect when somebody proposes enriching it.** ADR-0011's argument transfers exactly: something coarse can be consumed by an application whose model we have never seen; something fine-grained requires them to adopt our vocabulary, which is the friction this programme exists to remove, and it gets worse with every application added. The flexibility is bought by asking for less, not by building more.
+- **The contract is not `stats.json`.** Two of the applications serve `/.well-known/stats.json`, and the Observatorio reads it from any project that names one (`docs/notes/2026-12-09-statistics-and-administration-panels.md`). The Catalogue is meant to hold far more than that file can say, from applications not yet written, so taking the shape its one consumer reads today would make that file's fields ours. If the Observatorio is to read from the Catalogue, a mapper projects the Catalogue's public data onto the file it reads, as the DCAT-AP projection does for portals. An application keeps serving its own `stats.json` for as long as it likes; nothing in the contract depends on it.
 - **The schema is drafted first; the per-application study comes after.** The study's job is to find what each application can map onto the schema, never to tell us what the schema should contain. Designing from the five applications yields the union of what five particular applications happen to have, which is the vocabulary that grows with every integration.
 
 ### The contract
@@ -219,12 +220,14 @@ criterion the design was chosen against.
   | name | from the borrowed vocabulary, so two applications' figures are of the same kind or visibly are not |
   | value | the figure itself |
   | as-of date | what period or instant the value describes |
-  | `definition` | free text: what this application actually counted. PPSR Core itself refuses to define "active" and delegates it to each project |
+  | `definition` | free text: what this application actually counted, or the name of the reference rule it follows. PPSR Core itself refuses to define "active" and delegates it to each project |
   | clock | which clock the definition was counted against — server time, or a contributor-supplied timestamp |
   | includes anonymous | whether **Anonymous Contributions** are inside the figure |
 
   A count without its definition is not a datum. A bare integer is rejected at ingest.
 - **The two first measures are `projectParticipantsTotalRegistered` and `projectParticipantsNumberOfActive`**, borrowed verbatim from PPSR Core. Each application declares in `definition` which of the two it can actually count. **No third measure of our own**: inventing one at the very first datum would abandon the borrowed vocabulary before it has been used once.
+- **`projectParticipantsNumberOfActive` has a reference rule, and the rule is not a gate.** The rule: distinct accounts with at least one contribution in the period, deleted accounts left out, anonymous contributions apart. It is the one all five Brokered Apps can compute (`docs/notes/2026-12-09-statistics-and-administration-panels.md`). `definition` either names the reference rule or states the application's own. A figure counted another way is accepted and shown as not comparable, never refused: an application integrated later may mean something else by a contribution, or have none, and the rule is revised in a new contract version once enough of them do. A figure stays in its application's unit, and figures in different units are never summed.
+- **A total of people counts Persons, never accounts.** Deduplication keys on the Person Identifier, and only an account linked to a Person carries one: after the Cutover (ADR-0027), an account whose owner comes back. An account nobody returns to stays in its application's own figures and in no total of people, so that total is never read as the sum of the applications' figures.
 - **Field names come from PPSR Core where it has one, and are extended where it does not. No conformance is claimed, and nothing is validated against its JSON Schema** — the reasons are in Further Notes, and they are specific to that artefact rather than general scepticism. The vocabulary is provisional and may be replaced when the schema goes fine-grained.
 - **A typology is preserved where it can be mapped onto one somebody else maintains** (Darwin Core, for instance), with free text as the fallback. A typology we invent is the trap the coarseness rule exists to avoid: we would then maintain it.
 - **The Application entity carries what that application's cession permits**: nothing / anonymous aggregate / named attribution. So "may we attribute this?" is a field lookup rather than four legal documents re-read each time.
@@ -250,6 +253,7 @@ criterion the design was chosen against.
 - **One role-aware read API, filtered server-side.** The response never contains what the caller may not see, rather than returning it flagged for the client to hide. Frontends implement no permission logic: the moment two of them filter independently, one is wrong and the leak appears in no test.
 - **The `public` case is reachable without a credential.** An anonymous caller gets the public projection and nothing else. This is what the visitor stories already assume, and it is also what any later external harvester needs, because a crawler presents no token.
 - **No public exposure of a Person's Measures by default.** A control that publishes them is a later decision, and **its consent text is written before its code**. The reasoning rests on an entry in the private findings register; the rule it motivates is stated here without it.
+- **Hidden is read at its strictest.** Each application's Hidden hides something different from a different audience, and each that has one ignores it somewhere (`docs/notes/2026-12-10-what-else-the-applications-hold.md`). A Person hidden in any application is hidden in every read of their Measures but their own and a Steward's. A Hidden held by the Broker, as a Profile attribute, would replace this rule.
 - **No `Achievement` entity.** A badge or a level is a **reading** of the Measures, not a stored row; two sources of truth for "your level" is a recalculation every time the rule changes. The Catalogue also never restates an application's own badge or tier — it links to it. One application already has a full tier, medal and diploma system, and a second scale for the same thing would contradict a diploma somebody already holds.
 
 ### Rights
@@ -374,7 +378,9 @@ Two of the five carry a collision, and both were found by reading the checkouts 
 
 Established by reading the three Django applications on 2026-11-26, and recorded here so that it is
 not re-litigated. The per-application detail stays out of this public document; what matters is that
-the conclusion is uniform rather than a judgement about any one of them.
+the conclusion is uniform rather than a judgement about any one of them. Reading all five on
+2026-12-10 found the same: deletion hard and cascading, rows that change without a trail
+(`docs/notes/2026-12-10-contribution-data-models.md`).
 
 - **No application has an audit table, a soft-delete flag or an outbox.** Every contribution delete is a hard delete with no tombstone. A consumer that cached identifiers cannot learn they vanished except by re-reading the full set — which is the snapshot approach.
 - **One application has no change timestamp at all** on either of its measurement models, while scheduled jobs on minute-scale intervals rewrite contribution rows.
@@ -388,7 +394,8 @@ its own words to let external dashboards pull a uniform shape from every project
 application's code says event-like metrics are recomputed from their own timestamps *so that a data
 correction corrects the charts*, with a weekly reconciliation job that exists because the team expect
 incremental counters to drift. **The delivery pattern is worth copying; the metrics inside it are
-that application's own domain and must not shape ours.**
+that application's own domain and must not shape ours.** A second application now serves the
+same file, and the Observatorio reads it; the contract still does not take its shape.
 
 ### Why PPSR Core is a vocabulary and not a schema
 
@@ -500,9 +507,9 @@ path logging continuously, and one application has just opened one.
 
 | | Owner | Condition |
 |---|---|---|
-| Two levels in the schema — the Application, and the scientific unit PPSR Core would describe. That unit is the destination's central entity, and it has no name here: *project* is the one word ADR-0011 forbids | us | when the schema goes fine-grained; a new contract version, not a migration |
+| Two levels in the schema — the Application, and the scientific unit PPSR Core would describe. That unit is the destination's central entity, and it has no name here: *project* is the one word ADR-0011 forbids | us | when the schema goes fine-grained; a new contract version, not a migration. `docs/notes/2026-12-10-what-else-the-applications-hold.md` drafts one generic reference-entity record for it, with a Sensitivity Label of its own and a tombstone the Catalogue keeps, because other records point at its id |
 | Where the Catalogue's source lives, and how it is released | us | its own ticket, before the first line is written |
-| Whether participants have ceded data to a central system, or need a consent step first | stakeholders | a conversation, not a design question |
+| The legal basis for knowing one Person across applications, which a Person-keyed Measure needs before it is ingested | `docs/specs/spec-legal-basis.md` | that spec's decision on the purpose |
 | Pull versus push, in firm | us | after all five are integrated and the friction is known |
 | What these roles are actually called at Ibercivis | us | a research ticket, before the policy table is written |
 | Export and named attribution | us | the phase after this one, and blocked on each application's terms of use |
