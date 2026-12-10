@@ -1,11 +1,11 @@
 # Migration — OpenRed
 
-What OpenRed's existing accounts would need in order to move onto the Broker. Migration is outside
-the committed scope; this record exists so that it is cheap if time allows. It is not a
-commitment. See `docs/agents/migration-requirements.md` for how to read and extend it.
+OpenRed's half of `docs/specs/spec-cutover.md`: what differs for this application at the Cutover
+(ADR-0027), and the state of its checklist. What the spec already says is not repeated here. See
+`docs/agents/migration-requirements.md` for how to read and extend it.
 
-No figure here was measured. The counts that would decide the populations below do not exist yet;
-section 7 names them.
+No figure appears here. The counts taken so far are in `docs/private/migration-measurements.md`;
+section 7 names the rest.
 
 ## 1. Identity today
 
@@ -48,82 +48,84 @@ section 7 names them.
 - Anonymous reading already exists and produces no account: `IsAuthenticatedOrReadOnly` serves the
   map, the aggregations and the reports to anybody. **Nothing about it needs migrating** (ADR-0006).
 
+### Inventory for the Cutover
+
+Read from this record's own sources at the commits in section 8. A row marked "not read" is an open
+question, not an absence.
+
+| Way in | Clients | What closes it |
+|---|---|---|
+| Registration, `POST /dj-rest-auth/registration/` | Flutter | Nothing yet; open for the Flutter client. |
+| Password sign-in, `POST /dj-rest-auth/login/` | web, Flutter | Nothing yet. |
+| Password reset | not read | Nothing yet. |
+| The application's own Google, `POST /dj-rest-auth/google/` | Flutter; the web not read | Nothing yet. |
+| Django's admin, `/admin/`, by username | staff | Nothing yet. |
+| DRF tokens | web, Flutter | Revocation: every row deleted. |
+
+Machine credentials: one ingest token per `Device`, authenticating an upload with no session. What
+happens to them at the Cutover is pending in the spec. Role as identity provider to third parties:
+none known.
+
 ## 2. Populations
 
 Described by what each kind of account **has**, because that is what decides its steps:
 
-- **A password and a confirmed address.** The ordinary case. Can move, and can also stay where it
-  is: ADR-0007 keeps this sign-in with no sunset date.
+- **A password and a confirmed address.** The ordinary case. Links on arrival after the Cutover.
 - **A password and an address nobody confirmed.** Registered and never activated. It holds the
-  address, so the Broker route is refused for it, and since `issue #30` the web offers no second
-  registration — so this population has no self-service way forward at all. The confirmation mail
-  it was already sent still works.
-- **A Google account of the application's own**, with no password. Moving it means the Person
-  signing in through the Broker *with Google*, which is a different Identity and so a different
-  Person Identifier: nothing matches the two but the address, which ADR-0018 makes enough once both
-  sides have confirmed it and the Person says so. Closing the application's Google route before such
-  an account is linked locks it out.
-- **An account that is also a device owner.** Every `Device` has an ingest token that authenticates
-  a measurement upload without a session. Moving the account does not touch the token, which is what
-  makes the move safe for data collection in the field — but see section 5.
-- **Staff and superusers.** They sign in at `/admin/` with a **username**, not an address, and the
-  Broker sends no username. Whatever happens to the rest, these keep a local password or lose
-  `/admin/`.
+  address, so until the Cutover the Broker route is refused for it, and since `issue #30` the web
+  offers no second registration. Whether it links at the Cutover is the production measurement's
+  (spec).
+- **A Google account of the application's own**, with no password. Its address was affirmed by
+  Google, so it links on arrival like the first kind. **It has no other way in**, so it depends on
+  the per-application step being in place on the date.
+- **An account that is also a device owner.** Linking the account does not touch the `Device` or its
+  ingest token. Whether the token is revoked on the day is pending (spec), and section 5 says what
+  revoking costs.
+- **Staff and superusers.** They sign in at `/admin/` with a **username**, which the Broker does not
+  send. They arrive through the Broker like anyone else, and one emergency account survives (spec).
 
 ## 3. Requirements
 
-One line each, each one testable.
+Beyond what the spec requires of every application. One line each, each one testable.
 
-- **R1** — Every account that is to move has an address the Broker holds as a Verified Email.
-- **R2** — No account moves while it has neither a usable password nor a `SocialAccount` of this
-  application's own: it would have no way in at all.
 - **R3** — No two `auth_user` rows share an address. allauth enforces uniqueness on its own
   `EmailAddress` table, not on `auth_user.email`, so rows created outside allauth can collide — and
   this application's `CustomRegisterSerializer` checks `User.objects.filter(email=...)` rather than
   `EmailAddress`, so the two tables can disagree.
-- **R4** — An account links only on ADR-0018's two conditions, and locally that is a verified
-  `account_emailaddress` row. `dj-rest-auth` refuses the link outright, so the switch is code on the
-  `ibercivis` path rather than a setting.
-- **R5** — `/admin/` keeps a way in for at least one account before any of this application's own
-  passwords is removed.
-- **R6** — The Flutter client signs in through the Broker before `POST /dj-rest-auth/registration/`
-  closes. Until then the closure is the web's only.
-- **R7** — A device's ingest token survives the move, or every device in the field is reflashed.
+- **R4** — The local guard (ADR-0018) reads a verified `account_emailaddress` row. `dj-rest-auth`
+  refuses the link outright, so it is code on the `ibercivis` path rather than a setting, and the
+  per-application step is a page neither the web nor the Flutter client has yet.
+- **R5** — Staff reach `/admin/` after the Cutover, which takes a username the Broker does not send.
+- **R6** — A Flutter release that signs in only through the Broker, without its own registration,
+  password form or Google button, is published before the date.
+- **R7** — The treatment of device ingest tokens is agreed before the date: they survive, or every
+  device in the field is given a new one.
 
 ## 4. Order
 
-With the consequence of the wrong order, which is the part that is forgettable.
+The order of the day is the spec's. What is particular here:
 
-1. **Link before closing anything.** An account with no password and only the application's own
-   Google route is locked out the moment that route closes, and nothing but the address would
-   suggest which Person it is.
-2. **Close the Flutter client's registration after the Flutter client can sign in through the
-   Broker**, not before. The other way round leaves mobile with no way to create an account.
-3. **Decide `/admin/` before removing local passwords.** Django's admin takes a username; a Person
-   arriving from the Broker has none, and the staff who administer the platform would lose the
-   screen they administer it from.
-4. **The `dj-rest-auth` move travels with the integration**, which is why both of `federation`'s
-   lists carry it. Separated, the first sign-in through the Broker raises rather than answers.
+- **The Flutter release (R6) ships early enough to be installed before the date.** Every build still
+  calling the registration, password or Google endpoint stops working at the Cutover.
+- **The `dj-rest-auth` move travels with the integration**, which is why both of `federation`'s
+  lists carry it. Separated, the first sign-in through the Broker raises rather than answers.
 
 ## 5. Irreversible steps
 
-- **Removing a local password.** Done before R1 holds, it strands the account.
-- **Rotating a device's ingest token.** The token is shown once, and a device in the field carries
-  the old one; a Person who has lost theirs reflashes the device. Nothing in migration needs to
-  touch these, and that is the point of saying so.
-- **Connecting two accounts.** Undoing it means knowing which rows belonged to which account before,
-  and nothing records that.
+- **Revoking a device's ingest token.** The token is shown once and a device in the field carries
+  it. Revoked, every device needs a new one, and a Person who cannot reach theirs reflashes it.
+- **Installed Flutter builds.** A build that calls the application's own endpoints cannot be
+  withdrawn. What is done about it is pending in the spec.
 
 ## 6. Who acts
 
-| Step | Owner |
+The team performs every step. These touch the production database:
+
+| Step | Kind |
 |---|---|
-| Confirming an address the Broker will hold | the Person, from their own mailbox |
-| Linking an existing account to a Person | the Person, answering on arrival (ADR-0018) |
-| The `requirements.txt` pin | the application maintainer, in a pull request against `main` |
-| Closing the registration endpoint | the application maintainer, once R6 holds |
-| Deciding `/admin/`'s way in | the application maintainer |
-| Anything read from the production database | a human with access to it, never an agent (CLAUDE.md) |
+| The counts in section 7 | read |
+| Resolving a shared address (R3) | write, authorised when taken |
+| Revocation on the day: deleting every DRF token row, and ingest tokens if R7 says so | write, authorised when taken |
 
 ## 7. Open questions
 
@@ -134,12 +136,17 @@ What is not known, and the measurement that would settle each.
   by provider.
 - **How many accounts were registered and never confirmed?** A count of `account_emailaddress` rows
   with `verified = false`, and how old they are.
-- **Do `auth_user.email` and `account_emailaddress.email` agree?** A row count where they do not.
-  R3 rests on the answer.
+- **Do `auth_user.email` and `account_emailaddress.email` agree, and does any address repeat when
+  compared case-insensitively?** R3 rests on the answer.
 - **How many staff and superusers are there, and does any of them sign in only at `/admin/`?** A
   count of `is_staff` rows and their last login.
+- **How many devices upload, and how often?** It sizes what revoking ingest tokens would cost (R7).
+- **Does the web offer the application's own Google button, and where is password reset served?**
+  Settled by reading `openred-react` and the API's URL configuration.
+- **Which Flutter versions are installed, and which call the endpoints that close?** Settled by the
+  release history and the stores' version distribution.
 
-Each of those is a measurement of a production database. Taken, the figures go to
+Each of those is a measurement of a production database or a store. Taken, the figures go to
 `docs/private/`, never here.
 
 ## 8. Status
@@ -148,8 +155,21 @@ Each of those is a measurement of a production database. Taken, the figures go t
 `Ibercivis/OpenRed` at `1c3de09`, `Ibercivis/openred-react` at `cdc134e`, and
 `Ibercivis/openred-flutter` at `6cfc892`, all on `federation`.
 
-**What migration would not remove.** ADR-0007 keeps this application's own sign-in with no sunset
-date, so its password store stays whatever migration does. The exposure the Broker removes here is
-the *new* registrations the web no longer takes — and not the mobile ones, which continue. The
-decision that would actually remove the password store is the one to close local sign-in, and
-nobody has made it.
+The spec's per-application checklist:
+
+- [ ] **Inventory.** Drafted in section 1; password reset and the web's Google button not read.
+- [ ] **The closure is a switch.** Not built.
+- [ ] **The per-application step.** Not built, in either client.
+- [ ] **The local guard** (R4). Not built.
+- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses and case-insensitive duplicates (`docs/private/migration-measurements.md`).
+- [ ] **Duplicates resolved** (R3). Addresses collide on case; none resolved.
+- [ ] **Revocation is ready.** Not built.
+- [ ] **Staff reviewed** (R5). Open.
+- [ ] **Mobile** (R6). The Broker sign-in exists (`issue #245`); the release without the old ways in
+      does not.
+- [ ] **Machine credentials** (R7). Inventoried; their treatment is pending.
+- [x] **Third-party clients.** Not an identity provider, as far as known.
+- [ ] **Verified.** Waits on the switch.
+
+**What the Cutover does not remove.** Every password hash stays until the deletion step the spec
+schedules after the date. Device ingest tokens stay too, unless R7 revokes them.

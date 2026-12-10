@@ -62,6 +62,13 @@ requires to keep working exactly as before. Nothing scopes it to arrivals throug
 The cost: someone with an existing account cannot use the Broker at that application until migration
 links the two. ADR-0018 holds what that linking is, and no application has enabled it.
 
+## Amended on 2026-12-10
+
+ADR-0027 ends the sign-in this record keeps. On the Cutover date every Brokered App closes its own
+sign-in as well as its registration, on every client, and the Broker is the only way in. The
+arithmetic above is the reason: closing registration stops a password store from growing, and only
+closing sign-in removes it. Until that date, everything above holds.
+
 ## Amended on 2026-11-24
 
 OpenRed's integration (issue #30) turned up a population the ADR had not named: an account
