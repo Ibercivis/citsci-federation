@@ -15,55 +15,26 @@ one of them is new to the Catalogue.
 - **Measures.** Presence, participation in challenges and teams, likes, debates and comments,
   skip reasons, entry attention, search counts. Each is a dated count per Person, per entity or per
   application, so it fits the spec's six-field Measure unchanged.
-- **Shared reference entities.** This is the new group: the things contributions and Measures point
-  at.
-  - the scientific unit and its subdivisions: campaign, mission, challenge;
-  - organisations and teams;
-  - instruments: an instrument model, a device, a fixed station;
-  - controlled vocabularies;
-  - third-party objects: a NASA photo, a DOI.
-
-  Every application has some, and no two have the same set. Only a handful carry an identifier
-  that is stable outside the application: NASA's photo id, the DOI, the INE province code, a device
-  serial.
+- **Shared reference entities**, the new group: the things contributions and Measures point at. The
+  scientific unit and its subdivisions (campaign, mission, challenge), organisations and teams,
+  instruments (a model, a device, a fixed station), controlled vocabularies, and third-party objects
+  (a NASA photo, a DOI). Every application has some, and no two have the same set. Only NASA's photo
+  id, the DOI, the INE province code and a device serial are stable outside their application.
 - **Profile attributes.** Display name, country, language, affiliation, biography, avatar, ORCID,
   province. They belong to a Profile service under ADR-0002, not to the Catalogue.
 
-Because the shapes are not homogeneous, a Catalogue structure that holds for any Brokered App cannot
-model each kind. It needs **one generic reference-entity record**:
+Because no two sets match, a record per type would fit two applications and contradict three. The
+Catalogue needs **one generic reference-entity record**: a namespaced id, a type from a short closed
+list, a name with its language declared, an optional parent, external identifiers as `sameAs`, and
+an extension the application owns. Each type maps one to one onto a class in PPSR Core, STAplus,
+SensorThings, SKOS or DCAT-AP (section 3), so a sixth application adds rows, not types.
 
-- a namespaced id;
-- a type from a short closed list;
-- a name with its language declared;
-- an optional parent;
-- external identifiers as `sameAs`;
-- an extension the application owns.
-
-Each type maps one to one onto a class in a live or borrowed standard:
-
-| Catalogue type | Standard class |
-|---|---|
-| The scientific unit | PPSR Core's project model |
-| A campaign | STAplus `Campaign` |
-| An organisation | STAplus `Party` (institutional) and the W3C Organization Ontology |
-| An instrument | SensorThings `Sensor` and `Thing` |
-| A term | a SKOS `Concept` |
-
-A sixth application adds rows, not types. A DCAT-AP projection and a STAplus endpoint read off the
-same record.
-
-Visibility choices and consent records stay in their applications:
-
-- Each application's Hidden hides something different, from a different audience.
-- Of the five, only CitSciSort records a Broker arrival's consent.
-- No application stores consent with a history.
-
-Reference entities are blocked by less than contributions are, but they are blocked:
-
-- keys that change when data is reloaded;
-- hard deletes that cascade;
-- personal data inside entities: a named contact, a station at a home, a device's owner;
-- third-party rights on the Web of Science records.
+Visibility choices and consent records stay in their applications. Each application's Hidden hides
+something different, from a different audience; only CitSciSort records a Broker arrival's consent;
+no application stores consent with a history. Reference entities are blocked by less than
+contributions are, but they are blocked: keys that change when data is reloaded, hard deletes that
+cascade, personal data inside entities, and third-party rights on the Web of Science records
+(section 4).
 
 **Read on only if** you are designing the contract version that adds reference entities, sizing a
 Profile service, mapping the Catalogue onto DCAT-AP or STAplus, or integrating a sixth application.
@@ -75,11 +46,10 @@ here.
 
 - **Story 66 holds.** A reference entity is not an observation. A Measure is what the spec already
   ingests.
-- **No `Achievement` entity.** The spec rules one out, and nothing found here argues against that:
-  - LostAtNight computes its tiers and stores only diploma codes.
-  - CitSciSort keeps `points`, `level` and a `badges` JSON list set in the admin, with no dates.
-  - Nobody else stores achievements per Person.
-  - The Catalogue links to them.
+- **No `Achievement` entity.** The spec rules one out, and nothing found here argues against that.
+  LostAtNight computes its tiers and stores only diploma codes. CitSciSort keeps `points`, `level`
+  and a `badges` JSON list set in the admin, with no dates. Nobody else stores achievements per
+  Person. The Catalogue links to them.
 - **The Sensitivity Label is defined for a Measure.** A reference entity needs one too, because some
   carry personal data: a station's point, a named contact.
 - **The scientific unit has no name** in the spec, because *project* is the word ADR-0011 forbids.
@@ -307,375 +277,240 @@ Each needs a Sensitivity Label of its own and, for a station, blurring at ingest
 
 `gdalface` at `e347808`. Packages read: django-allauth 65.15.0, django-rq 2.10.2.
 
-**Covered.**
-
-- `GeoAttempt`, `Image`: contribution note.
-- `GeoAttemptsByUserByDay`: panels note, Person and Presence.
-- `EmailAddress`, `SocialAccount`: panels note, Population and Attribution.
-- `SocialApp` and `SocialToken` are empty; `EmailConfirmation` is unused.
-- Stock tables. `django_rq.Queue` has no table.
+**Covered.** `GeoAttempt` and `Image`: contribution note. `GeoAttemptsByUserByDay`: panels note,
+Person and Presence. `EmailAddress` and `SocialAccount`: panels note, Population and Attribution.
+`SocialApp` and `SocialToken` are empty; `EmailConfirmation` is unused. Stock tables;
+`django_rq.Queue` has no table.
 
 **New.**
 
-- **`SkipReason`** (`models.py:661-687`): a volunteer's reason for skipping a photo.
-  - `reason`: one of `not_night`, `no_city`, `too_hard`, `bad_image`, `none`.
-  - The image is CASCADE; the attempt and the user are SET_NULL, so an anonymous skip and a
-    deleted account's skip look the same.
-  - Staff-only statistics.
-  - `park_by_votes` counts rows, not people.
-  - Fit: **Extension**, a dated label on a photo.
+- **`SkipReason`** (`models.py:661-687`): a volunteer's reason for skipping a photo, one of
+  `not_night`, `no_city`, `too_hard`, `bad_image`, `none`. The image is CASCADE; the attempt and the
+  user are SET_NULL, so an anonymous skip and a deleted account's skip look the same. Its statistics
+  are staff-only, and `park_by_votes` counts rows, not people. Fit: **Extension**, a dated label on
+  a photo.
 - **`AttemptReview`** (`review/models.py:41-58`): a staff verdict, ok or not ok, unique per attempt
   and reviewer, updated in place. Staff-only, despite a docstring that says volunteer. Fit:
   **Extension**.
 - **`AttemptOverlay`** (`review/models.py:15-38`): a derived footprint per attempt, rebuilt by a job
   every 15 minutes. It holds a polygon, a bounding box and `area_km2`. Fit: **Extension**, a
   derived *where*.
-- **`NasaPhoto`** (`models.py:595-658`): NASA's catalogue, synced by command.
-  - The key changes on every resync (`sync_nasa_catalog.py:146-150`).
-  - NASA's `mission-roll-frame` id is unique and stable (`:638`).
-  - Staff only.
-  - Fit: **Shared reference entity**, by NASA id.
+- **`NasaPhoto`** (`models.py:595-658`): NASA's catalogue, synced by command, staff only. The key
+  changes on every resync (`sync_nasa_catalog.py:146-150`); NASA's `mission-roll-frame` id is unique
+  and stable (`:638`). Fit: **Shared reference entity**, by NASA id.
 - **`Expedition`** (`models.py:198-203`): number and crew names. Public. Fit: **Stays**.
 - **`Batch`, `FailedImage`** (`models.py:137-196`, `:509-536`): the staff import queue. Deleting a
   batch nulls `Challenge.batch`, which widens that challenge to every batch (`:222-226`,
   `:306-307`). Fit: **Stays**.
-- **`Challenge`** (`models.py:219-364`): made by staff.
-  - Fields: name, description, optional batch, `start_at` before `end_at`, bronze, silver and gold
-    targets in CP, pause, bounding box.
-  - Status is derived, not stored. Public.
-  - Fit: **Shared reference entity**, a campaign.
-- **`ChallengeParticipant`, `ChallengeEnrollmentPeriod`** (`models.py:367-454`):
-  - user CASCADE; one active enrolment per account;
-  - one period per stint; backfilled periods are flagged;
-  - a `verify_code`.
-  - Deleting an account lowers the challenge's total and tier.
-  - Fit: **Measure** (participants and CP per challenge); rows **Stay**.
-- **`Team`** (`teams/models.py:22-77`): made by any volunteer.
-  - Name unique, slug stable, free description, open or by invite code.
-  - Deleted by its owner when alone, cascading memberships.
-  - Public. The privacy text says 14 and over, and a team may name a school.
-  - Fit: **Shared reference entity**.
-- **`TeamMembership`** (`teams/models.py:80-165`):
-  - user CASCADE; owner or member;
-  - one row reused, so only the last stint's dates survive;
-  - baselines and banked counters;
-  - an owner who leaves passes the team to the longest member.
-
-  Fit: **Measure**; rows **Stay**.
+- **`Challenge`** (`models.py:219-364`): made by staff, public. Name, description, optional batch,
+  `start_at` before `end_at`, bronze, silver and gold targets in CP, pause, bounding box. Status is
+  derived, not stored. Fit: **Shared reference entity**, a campaign.
+- **`ChallengeParticipant`, `ChallengeEnrollmentPeriod`** (`models.py:367-454`): user CASCADE, one
+  active enrolment per account, one period per stint with backfilled periods flagged, and a
+  `verify_code`. Deleting an account lowers the challenge's total and tier. Fit: **Measure**
+  (participants and CP per challenge); rows **Stay**.
+- **`Team`** (`teams/models.py:22-77`): made by any volunteer, public. Unique name, stable slug, free
+  description, open or by invite code. Its owner deletes it when alone, cascading memberships. The
+  privacy text says 14 and over, and a team may name a school. Fit: **Shared reference entity**.
+- **`TeamMembership`** (`teams/models.py:80-165`): user CASCADE, owner or member, baselines and
+  banked counters. One row is reused, so only the last stint's dates survive. An owner who leaves
+  passes the team to the longest member. Fit: **Measure**; rows **Stay**.
 - **Achievements.** Tiers, medals, badges and streaks are computed, not stored (`diplomas.py:26-33`,
-  `:71-85`). What is stored:
-  - `UserProfile.diploma_code` (`user_profile/models.py:65`);
-  - `ChallengeParticipant.verify_code`;
-  - `DiplomaDownload` rows: kind, challenge, date.
-
+  `:71-85`). Stored: `UserProfile.diploma_code` (`user_profile/models.py:65`),
+  `ChallengeParticipant.verify_code`, and `DiplomaDownload` rows (kind, challenge, date).
   `/verify/<code>/` recomputes live and dates the result today (`diplomas.py:128`), so what a
   diploma said when issued is recorded nowhere. Fit: **Measure** for downloads; the achievement
   **Stays**.
 - **`DailyMetric`** (`models.py:574-592`): one value per date and key, thirteen keys
   (`timeseries.py:126-140`). Backfilled days are indistinguishable. Fit: **Measure**.
-- **`TutorialEvent`** (`models.py:485-506`): tutorial steps.
-  - Open to anonymous visitors, for whom it creates a database session.
-  - Fit: **Measure**; rows **Stay**.
+- **`TutorialEvent`** (`models.py:485-506`): tutorial steps, open to anonymous visitors, for whom it
+  creates a database session. Fit: **Measure**; rows **Stay**.
 - **`StatsEvent`** (`models.py:539-571`): staff chart markers. Fit: **Stays**.
 - **`ApiToken`** (`user_profile/models.py:88-117`): a staff export token. Fit: **Stays**.
-- **Presence.** Recorded in three places:
-  - `auth_user.last_login` and `date_joined`;
-  - `SocialAccount.last_login`, which also stores the decoded ID-token claims in `extra_data`
-    (`settings.py:370`);
-  - sessions of 10 hours (`settings.py:261`).
-
-  Only the last value is kept. Fit: **Stays**.
+- **Presence**, in three places: `auth_user.last_login` and `date_joined`; `SocialAccount.last_login`,
+  which also stores the decoded ID-token claims in `extra_data` (`settings.py:370`); sessions of 10
+  hours (`settings.py:261`). Only the last value is kept. Fit: **Stays**.
 
 **Person-describing.** `UserProfile` (`user_profile/models.py:38-65`).
 
-- Profile attributes:
-  - `bio`, private to the Person;
-  - `profile_pic`, public unless Hidden;
-  - `country`, public, and still scored in the country ranking when Hidden (`views.py:584-594`);
-  - `location`, a city, private.
-- The display name is `auth_user.username`. The Person does not choose it. A Broker arrival gets
+- Profile attributes: `bio`, private to the Person; `profile_pic`, public unless Hidden; `country`,
+  public, and still scored in the country ranking when Hidden (`views.py:584-594`); `location`, a
+  city, private.
+- The display name is `auth_user.username`, which the Person does not choose. A Broker arrival gets
   the address's local part unless the token carries `preferred_username`; the scope is
   `openid email` (`settings.py:341`).
-- Visibility: `visible`, default on (`models.py:47`).
-  - It anonymises the username, picture and country, and the Person is still counted and ranked.
-  - The help text says a hidden Person "will not appear in public rankings" (`forms.py:37`), which
-    the code does not do.
-  - It is ignored in places recorded privately.
-- Consent:
-  - `privacy_accepted_at` and `privacy_policy_version` (`models.py:50-51`) point at
-    `legal/privacy.html`, version `2026-05-02` (`settings.py:471`). `terms.html` has no version.
-  - Only the closed sign-up form writes them (`forms.py:57-69`), so a Broker arrival has none.
-    `privacy.html:74` promises to ask again, and nothing does.
-  - The newsletter flag defaults to off, but `send_bulk_email` mails every verified address except
-    explicit unsubscribers (`send_bulk_email.py:128-155`). Broker arrivals are included.
-  - Cookie consent is stored (`:58-60`).
-  - The privacy text's data list (`privacy.html:18-22`) leaves out:
-    - teams;
-    - skip reasons;
-    - review votes;
-    - tutorial events;
-    - diploma downloads;
-    - the Broker link.
-  - The terms grant a perpetual research licence, attributable to the username unless Hidden
-    (`terms.html:17`).
+- Visibility: `visible`, default on (`models.py:47`). It anonymises the username, picture and
+  country, and the Person is still counted and ranked. The help text says a hidden Person "will not
+  appear in public rankings" (`forms.py:37`), which the code does not do. It is ignored in places
+  recorded privately.
+- Consent: `privacy_accepted_at` and `privacy_policy_version` (`models.py:50-51`) point at
+  `legal/privacy.html`, version `2026-05-02` (`settings.py:471`); `terms.html` has no version. Only
+  the closed sign-up form writes them (`forms.py:57-69`), so a Broker arrival has none, and nothing
+  asks again though `privacy.html:74` promises to. Cookie consent is stored (`:58-60`).
+- The newsletter flag defaults to off, but `send_bulk_email` mails every verified address except
+  explicit unsubscribers, Broker arrivals included (`send_bulk_email.py:128-155`).
+- The privacy text's data list (`privacy.html:18-22`) leaves out teams, skip reasons, review votes,
+  tutorial events, diploma downloads and the Broker link.
+- The terms grant a perpetual research licence, attributable to the username unless Hidden
+  (`terms.html:17`).
 
 ## Geonity
 
-`citsci-api` at `5d006da`, `Geonity` at `3abaad6`. Packages read:
+`citsci-api` at `5d006da`, `Geonity` at `3abaad6`. Packages read: Django 5.2.12,
+djangorestframework 3.14.0, django-allauth 65.15.0, dj-rest-auth 7.2.0, django-rq 2.10.2, rq 1.16.2,
+rq-scheduler 0.13.1, django-db-logger 0.1.13, django-countries 7.6.1, drf-spectacular 0.29.0.
 
-- Django 5.2.12
-- djangorestframework 3.14.0
-- django-allauth 65.15.0
-- dj-rest-auth 7.2.0
-- django-rq 2.10.2, rq 1.16.2, rq-scheduler 0.13.1
-- django-db-logger 0.1.13
-- django-countries 7.6.1
-- drf-spectacular 0.29.0
-
-**Covered.**
-
-- `Observation`, its images and audio, `FieldForm`, `Question`: contribution note.
-- `ProjectStatusLog`, `ProjectMembership`, `Project.administrators`, `NotificationLog`,
-  `SignInToken`: panels note.
-- `SocialAccount`: panels note, Attribution.
+**Covered.** `Observation`, its images and audio, `FieldForm` and `Question`: contribution note.
+`ProjectStatusLog`, `ProjectMembership`, `Project.administrators`, `NotificationLog` and
+`SignInToken`: panels note. `SocialAccount`: panels note, Attribution.
 
 **New.**
 
-- **`Project` as a reference entity** (`project/models.py`):
-  - topics, tags and organisations, as M2M;
-  - countries, or global;
-  - a cover image;
-  - `anonymous_token`: a shareable capability for Anonymous Contribution, rotated on demand, so it
-    **Stays** as a credential.
-
-  Fit: **Shared reference entity**.
+- **`Project` as a reference entity** (`project/models.py`): topics, tags and organisations as M2M;
+  countries, or global; a cover image. Its `anonymous_token` is a shareable capability for Anonymous
+  Contribution, rotated on demand, so it **Stays** as a credential. Fit: **Shared reference entity**.
 - **Likes** (`Project.likes`, `project/models.py:42`): a toggled M2M with no timestamp, listed on
   the Person's profile. Fit: **Measure** per scientific unit; rows **Stay**.
-- **Vocabularies.**
-  - `Topic` (`project/models.py:15-21`): 29 rows, labels in six languages from migrations `0028` and
-    `0035`, which assume keys 1 to 29.
-  - `HasTag` (`:23-27`), 5 rows, and organisation `Type` (`organizations/models.py:9-13`), 6 rows.
-  - All are fixtures, and no API writes them.
-
-  Fit: **Shared reference entity**. The Observatorio has a `Topic` list of the same length
+- **Vocabularies.** `Topic` (`project/models.py:15-21`): 29 rows, labels in six languages from
+  migrations `0028` and `0035`, which assume keys 1 to 29. `HasTag` (`:23-27`), 5 rows, and
+  organisation `Type` (`organizations/models.py:9-13`), 6 rows. All are fixtures, and no API writes
+  them. Fit: **Shared reference entity**. The Observatorio has a `Topic` list of the same length
   (section 5).
-- **`Organization`** (`organizations/models.py:15-31`):
-  - name, URL, multilingual description, type, logo, cover, countries;
-  - a named contact (`contactName`, `contactMail`);
-  - creator (CASCADE), administrators, members;
-  - `Invitation` (`:33-66`): an email, a role, a status, valid for 30 days.
-
-  Made by any signed-in account. Public. There is no external identifier.
-
-  Fit: **Shared reference entity**. Membership **Stays**. The contact stays: it is a third party.
+- **`Organization`** (`organizations/models.py:15-31`): name, URL, multilingual description, type,
+  logo, cover, countries; a named contact (`contactName`, `contactMail`); creator (CASCADE),
+  administrators and members. `Invitation` (`:33-66`) holds an email, a role and a status, valid for
+  30 days. Any signed-in account can make one; it is public, with no external identifier. Fit:
+  **Shared reference entity**. Membership **Stays**, and so does the contact, a third party.
 - **Project administration by invitation** (`ProjectInvitation`, `project/models.py:183-210`):
   pending, accepted, rejected or expired; never deleted except by cascade. Fit: **Stays**, as a
   membership record.
 - **Coordinator annotations, private layer** (`ProjectObservationField`,
-  `markers/models.py:66-119`; `ObservationFieldValue`, `:122-135`):
-  - `public` defaults to False (`:105`);
-  - values record their editor, with no history;
-  - `required` is stored and not enforced.
-
+  `markers/models.py:66-119`; `ObservationFieldValue`, `:122-135`): `public` defaults to False
+  (`:105`), values record their editor with no history, and `required` is stored and not enforced.
   The public layer is in the contribution note. Fit: **Stays**.
 - **`ObservationEmailLog`** (`markers/models.py:138-162`): a coordinator's mail to a contributor,
   with its full body. It is never pruned. Fit: **Stays**.
-- **System.**
-  - `StatusLog` at ERROR level, with no pruning.
-  - rq and rq-scheduler state in Redis.
-  - Caches and throttle counters keyed by IP and anonymous id.
-  - Two per-client API keys in settings, which identify a platform, not a Person.
-  - allauth `EmailAddress`. For a Broker arrival, `verified` is copied from the claim.
-  - `django_session` rows, one per API sign-in (`REST_SESSION_LOGIN`).
-
-  Fit: **Stays**.
-- **Device stores.**
-  - Web: the token, the anonymous id (never cleared, and no flow claims anonymous contributions at
-    sign-in), the language.
-  - Flutter: an offline SQLite database of projects and pending contributions
-    (`flutter/lib/services/offline_service.dart:34-103`), media copies, preferences, map tiles.
-
-  A queued contribution's time and attribution are those of its upload, not its capture. Fit:
+- **System**: `StatusLog` at ERROR level, never pruned; rq and rq-scheduler state in Redis; caches
+  and throttle counters keyed by IP and anonymous id; two per-client API keys in settings, which
+  identify a platform, not a Person; allauth `EmailAddress`, whose `verified` is copied from the
+  claim for a Broker arrival; one `django_session` row per API sign-in (`REST_SESSION_LOGIN`). Fit:
+  **Stays**.
+- **Device stores.** The web client keeps the token, the language and the anonymous id, which is
+  never cleared; no flow claims anonymous contributions at sign-in. The Flutter app keeps an offline
+  SQLite database of projects and pending contributions
+  (`flutter/lib/services/offline_service.dart:34-103`), media copies, preferences and map tiles. A
+  queued contribution's time and attribution are those of its upload, not its capture. Fit:
   **Stays**, on the device.
 
 **Person-describing.** `Profile` (`users/models.py:11-59`), made for every account by a signal.
 
-- Profile attributes:
-  - `biography`;
-  - `country`;
-  - `language` (from `Accept-Language` at registration; groups digests);
-  - `cover`;
-  - `auth_user` names.
-- A Broker arrival gets none of them; names only if the claims carry them, and they do not.
-- Visibility: `visibility`, default on (`:14`).
-  - It filters one listing and shows hidden organisation members as "Anonymous".
-  - A Broker arrival gets it on without being asked.
-- Consent:
-  - `terms_accepted_at`, `terms_version`, `privacy_accepted_at`, `privacy_version` (`:22-25`).
-  - The version is whatever the client posts (`users/api/serializers.py:227-239`); the clients send
-    `2025-04`.
-  - The web and Flutter clients prompt when `terms_accepted_at` is null. That covers Broker arrivals,
-    but cancelling leaves the account created with no consent, and a new version never prompts.
-  - The terms address project creators, not volunteers (`en.json:403`).
-  - The privacy text says no marketing mail is sent (`en.json:346`), yet a newsletter exists:
-    - Migration `users/0007` set `newsletter_accepted_at` to its own run time on every profile that
-      existed then; its docstring says that is not a consent.
-    - A Broker arrival is not asked.
-- Membership:
-  - organisation administrator or member;
-  - project co-administrator;
-  - private-project member (`ProjectMembership`, which records only that the password was entered).
+- Profile attributes: `biography`, `country`, `language` (from `Accept-Language` at registration;
+  it groups digests), `cover`, and `auth_user`'s names. A Broker arrival gets none of them; names
+  only if the claims carry them, and they do not.
+- Visibility: `visibility`, default on (`:14`). It filters one listing and shows hidden organisation
+  members as "Anonymous". A Broker arrival gets it on without being asked.
+- Consent: `terms_accepted_at`, `terms_version`, `privacy_accepted_at`, `privacy_version`
+  (`:22-25`). The version is whatever the client posts (`users/api/serializers.py:227-239`); the
+  clients send `2025-04`. The web and Flutter clients prompt when `terms_accepted_at` is null. That
+  covers Broker arrivals, but cancelling leaves the account created with no consent, and a new
+  version never prompts. The terms address project creators, not volunteers (`en.json:403`).
+- The privacy text says no marketing mail is sent (`en.json:346`), yet a newsletter exists.
+  Migration `users/0007` set `newsletter_accepted_at` to its own run time on every profile that
+  existed then; its docstring says that is not a consent. A Broker arrival is not asked.
+- Membership: organisation administrator or member, project co-administrator, private-project
+  member (`ProjectMembership`, which records only that the password was entered).
 
 ## OpenRed
 
-`OpenRed` at `1c3de09`, `openred-react` at `cdc134e`. Packages read:
+`OpenRed` at `1c3de09`, `openred-react` at `cdc134e`. Packages read: Django 4.2.17,
+django-allauth 65.0.2, djangorestframework 3.15.2, dj-rest-auth 7.2.0, django-rq 3.0.0,
+rq-scheduler 0.14.0, django-ses 4.2.0. Which version is deployed stays open.
 
-- Django 4.2.17
-- django-allauth 65.0.2
-- djangorestframework 3.15.2
-- dj-rest-auth 7.2.0
-- django-rq 3.0.0
-- rq-scheduler 0.14.0
-- django-ses 4.2.0
-
-Which version is deployed stays open.
-
-**Covered.**
-
-- `RadiationMeasurement` (`measures/models.py:372`), `LightPollutionMeasurement` (`:564`), `Track`
-  as the parent unit: contribution note.
-- Project and station pages, digests, monthly report: panels note.
+**Covered.** `RadiationMeasurement` (`measures/models.py:372`), `LightPollutionMeasurement`
+(`:564`) and `Track` as the parent unit: contribution note. Project and station pages, digests and
+the monthly report: panels note.
 
 **New.**
 
 - **`Project`, `Mission`, `Campaign`** (`missions/models.py:4`, `:88`, `:160`): a three-level
-  context.
-  - Made by staff in the admin; the API is read-only.
-  - `Project`: type (radiation or light), `is_active`, `is_public`, settings JSON.
-  - `Mission` and `Campaign`: required start and end dates, which gate nothing; names are unique
-    within their parent.
-  - A campaign may carry a password for uploads.
-  - Deleting a project cascades to its missions, campaigns, stations and readings.
-  - Fit: **Shared reference entity**.
-- **Campaign participants** (`missions/models.py:209-215`):
-  - an M2M with no date, role or status;
-  - written by staff only;
-  - uploading into a campaign does not add anyone.
-
-  Fit: **Stays**.
-- **`DeviceModel`** (`devices/models.py:19-61`):
-  - name, manufacturer, version, technology, picture, maximum range with no unit;
-  - `validatedByOpenRed`.
-  - Made by staff, or auto-created unvalidated on upload.
-  - Fit: **Shared reference entity**.
-- **`Device`** (`devices/models.py:63-190`):
-  - fields: model, unique serial, a hash of the serial, owner (SET_NULL), purchase and calibration
-    dates, ingest token hash;
-  - an existing serial is reused whoever uploads, so a device can be shared;
-  - an upload without a serial lands on one shared unknown device;
-  - deletion is refused while readings exist.
-  - Fit: **Extension** (model and hash); the owner and the dates **Stay**.
-- **`Station`** (`measures/models.py:1112-1228`): a fixed source bound one to one to a device.
-  - Owner CASCADE, project, coordinates to 8 decimals, expected interval.
-  - `status` is written every two minutes by a watchdog and stored on the row; transitions are only
-    logged.
-  - Its readings survive its deletion.
-  - Fit: **Shared reference entity**, blurred.
-- **`Spectrum`** (`measures/models.py:1026-1109`): a gamma histogram per track segment.
-  - Calibration polynomial and channel counts.
-  - Keys change on every reprocess; the track and index together are steadier.
-  - Fit: **Extension**; it is now in the contribution note's extension row.
-- **`Track` as an upload job.**
-  - Fields: status, error, sync fields, a client id unique per creator, the stored original file.
-  - Fit: **Stays**.
+  context, made by staff in the admin; the API is read-only. A project has a type (radiation or
+  light), `is_active`, `is_public` and a settings JSON. Missions and campaigns have required start
+  and end dates, which gate nothing, and names unique within their parent. A campaign may carry a
+  password for uploads. Deleting a project cascades to its missions, campaigns, stations and
+  readings. Fit: **Shared reference entity**.
+- **Campaign participants** (`missions/models.py:209-215`): an M2M with no date, role or status,
+  written by staff only; uploading into a campaign does not add anyone. Fit: **Stays**.
+- **`DeviceModel`** (`devices/models.py:19-61`): name, manufacturer, version, technology, picture,
+  a maximum range with no unit, and `validatedByOpenRed`. Made by staff, or auto-created unvalidated
+  on upload. Fit: **Shared reference entity**.
+- **`Device`** (`devices/models.py:63-190`): model, unique serial, a hash of the serial, owner
+  (SET_NULL), purchase and calibration dates, ingest token hash. An existing serial is reused
+  whoever uploads, so a device can be shared; an upload without a serial lands on one shared unknown
+  device. Deletion is refused while readings exist. Fit: **Extension** (model and hash); the owner
+  and the dates **Stay**.
+- **`Station`** (`measures/models.py:1112-1228`): a fixed source bound one to one to a device, with
+  owner (CASCADE), project, coordinates to 8 decimals and an expected interval. A watchdog writes
+  `status` to the row every two minutes; transitions are only logged. Its readings survive its
+  deletion. Fit: **Shared reference entity**, blurred.
+- **`Spectrum`** (`measures/models.py:1026-1109`): a gamma histogram per track segment, with its
+  calibration polynomial and channel counts. Keys change on every reprocess; the track and index
+  together are steadier. Fit: **Extension**; it is now in the contribution note's extension row.
+- **`Track` as an upload job**: status, error, sync fields, a client id unique per creator, the
+  stored original file. Fit: **Stays**.
 - **`WeatherCache`** (`measures/models.py:7-160`): Open-Meteo weather per H3 cell and hour. It
   outlives the readings that created it. Fit: **Stays**.
 - **`ContributionMilestone`** (`measures/models.py:1230-1270`): frozen history. Its detection task
   was removed. The monthly report computes milestones from live counts
   (`monthly_report.py:324-341`). Fit: **Stays**.
-- **`EmailRun`, `EmailLog`** (`measures/models.py:1273-1340`): one run per kind and month, and one
-  mail per address.
-  - The digest payload holds the Person's own figures, usual hour and best reading's place
-    (`activity_digest.py:473-559`).
-  - Never deleted.
-  - Both mailings are off by default.
+- **`EmailRun`, `EmailLog`** (`measures/models.py:1273-1340`): one run per kind and month, one mail
+  per address, never deleted. The digest payload holds the Person's own figures, usual hour and best
+  reading's place (`activity_digest.py:473-559`). Both mailings are off by default. Fit: **Stays**.
+- **System**: the admin log and the SES tables (`BlacklistedEmail` is never written); Redis queues,
+  the scheduler and the throttle cache; the geocoding cache file (`data/geocache.json`); media; the
+  token and filters in the browser; `IbercivisAccountSignOut`, which keeps the Broker's sign-out
+  address per token. Fit: **Stays**.
 
-  Fit: **Stays**.
-- **System.**
-  - The admin log and the SES tables (`BlacklistedEmail` is never written).
-  - Redis queues, the scheduler and the throttle cache.
-  - The geocoding cache file (`data/geocache.json`).
-  - Media.
-  - In the browser, the token and filters.
-  - `IbercivisAccountSignOut` keeps the Broker's sign-out address per token.
-
-  Fit: **Stays**.
-
-**Person-describing.**
-
-- There is no profile model. `auth_user.first_name` and `last_name` are filled only by Google
-  sign-up, and they name the Person in four mailings.
-- Google accounts also carry name, picture and locale in `SocialAccount.extra_data`, unused.
-- The language lives only in the browser.
-- There is no visibility choice.
-- No consent is recorded; the texts are accepted by use (`legal.json:113`).
-- The privacy text promises data used "in an aggregated and anonymous form" (`legal.json:142`),
-  while readings are kept and served one by one.
-- Mail has no per-Person switch: the two mailings are switched for the whole deployment
-  (`settings.py:659-661`).
-- Presence beyond `last_login`: `SocialAccount.last_login` and `Token.created`.
+**Person-describing.** There is no profile model. `auth_user.first_name` and `last_name` are filled
+only by Google sign-up, and they name the Person in four mailings. Google accounts also carry name,
+picture and locale in `SocialAccount.extra_data`, unused. The language lives only in the browser.
+There is no visibility choice. No consent is recorded; the texts are accepted by use
+(`legal.json:113`). The privacy text promises data used "in an aggregated and anonymous form"
+(`legal.json:142`), while readings are kept and served one by one. Mail has no per-Person switch:
+the two mailings are switched for the whole deployment (`settings.py:659-661`). Presence beyond
+`last_login`: `SocialAccount.last_login` and `Token.created`.
 
 ## CitSciSort
 
-`citscisort` at `e5d2b5e`. Packages read:
+`citscisort` at `e5d2b5e`. Packages read: Django 4.2.7, djangorestframework 3.16.1,
+django-allauth 0.57.0, dj-rest-auth 5.0.2, django-ses 3.5.2, django-db-logger 0.1.13,
+django-rq 3.0.0, rq-scheduler 0.14.0, django-countries 7.6.1. Paths below are under
+`api/apps/classifications/` unless named.
 
-- Django 4.2.7
-- djangorestframework 3.16.1
-- django-allauth 0.57.0
-- dj-rest-auth 5.0.2
-- django-ses 3.5.2
-- django-db-logger 0.1.13
-- django-rq 3.0.0
-- rq-scheduler 0.14.0
-- django-countries 7.6.1
-
-Paths below are under `api/apps/classifications/` unless named.
-
-**Covered.**
-
-- `Abstract`, `Classification`, its M2M links, `GoldStandard`: contribution note.
-- `DailyActivity`: panels note, Presence. It is written only on requests authenticated by token
-  (`authentication.py:29-37`); session requests leave no row.
-- Challenge pages and consent gate: panels note.
+**Covered.** `Abstract`, `Classification`, its M2M links and `GoldStandard`: contribution note.
+`DailyActivity`: panels note, Presence. It is written only on requests authenticated by token
+(`authentication.py:29-37`); session requests leave no row. Challenge pages and the consent gate:
+panels note.
 
 **New.**
 
-- **`Category`** (`models.py:11-98`):
-  - code, type, parent;
-  - mappings to Ioannidis pillars and RRI keys;
-  - conditional display.
-
-  `populate_categories` deletes every row and recreates them, so the keys change on every reload.
-  Fit: **Shared reference entity** for its external mappings; the codes **travel** with each
-  label.
+- **`Category`** (`models.py:11-98`): code, type, parent, mappings to Ioannidis pillars and RRI
+  keys, conditional display. `populate_categories` deletes every row and recreates them, so the keys
+  change on every reload. Fit: **Shared reference entity** for its external mappings; the codes
+  **travel** with each label.
 - **`Infrastructure`, `MetaAspectSuggestion`** (`models.py:101-234`): names coined by volunteers or
-  seeded.
-  - Fields: unique name, slug, type, URL, aliases, `is_verified`, usage count, creator.
-  - `--reset` deletes verified rows and the labels that used them.
-  - Fit: verified infrastructures are a **Shared reference entity**, since platforms and apps are
-    what other Brokered Apps are. Unverified names are **Extension**.
+  seeded, with a unique name, slug, type, URL, aliases, `is_verified`, a usage count and a creator.
+  `--reset` deletes verified rows and the labels that used them. Fit: verified infrastructures are a
+  **Shared reference entity**, since platforms and apps are what other Brokered Apps are. Unverified
+  names are **Extension**.
 - **`Keyword`, `WosCategory`** (`models.py:894-994`): derived from the licensed corpus and never
   deleted. Fit: **Stays**.
-- **`Challenge`, `ChallengeParticipation`** (`models.py:997-1173`):
-  - A challenge is a stored filter: general, keyword, journal or WoS category.
-  - Made by `populate_challenges` (`populate_challenges.py:32-75`) as well as in the admin.
-  - Undated.
-  - Participation is joined and left by the Person, and a leave deletes the row.
-  - Fit: the challenge is a **Shared reference entity**; participation **Stays**.
-- **`AbstractDebate`, `DebateComment`** (`models.py:653-754`): a thread on an abstract.
-  - Moderated by its initiator and staff.
-  - Comments are soft-deleted and keep their text.
-  - Fit: **Measure** of counts; text **Stays**.
+- **`Challenge`, `ChallengeParticipation`** (`models.py:997-1173`): a challenge is a stored, undated
+  filter (general, keyword, journal or WoS category), made by `populate_challenges`
+  (`populate_challenges.py:32-75`) as well as in the admin. The Person joins and leaves, and a leave
+  deletes the row. Fit: the challenge is a **Shared reference entity**; participation **Stays**.
+- **`AbstractDebate`, `DebateComment`** (`models.py:653-754`): a thread on an abstract, moderated by
+  its initiator and staff. Comments are soft-deleted and keep their text. Fit: **Measure** of
+  counts; text **Stays**.
 - **`Notification`** (`models.py:757-832`): debate activity for one recipient. Fit: **Stays**.
 - **`SavedAbstract`, `FollowedDebate`** (`models.py:487-564`): bookmarks with private notes and
   tags, and follows. Fit: **Stays**; counts per abstract could be a Measure.
@@ -687,74 +522,45 @@ Paths below are under `api/apps/classifications/` unless named.
   **Stays**.
 - **`IbercivisIdToken`** (`authentication/models.py:5-20`): the Broker's ID token, kept for sign-out.
   Fit: **Stays**.
-- **System.**
-  - `StatusLog` at WARNING and above, with no pruning.
-  - `SESStat`.
-  - The admin log.
-  - rq in Redis.
-  - `media/stats.json`, which is the Measure source.
-
-  Fit: **Stays**.
+- **System**: `StatusLog` at WARNING and above, never pruned; `SESStat`; the admin log; rq in Redis;
+  `media/stats.json`, which is the Measure source. Fit: **Stays**.
 
 **Person-describing.** `UserProfile` (`models.py:237-362`), made by a signal for every account.
 
-- Profile attributes:
-  - `first_name` and `last_name`, a second store beside `auth_user`'s;
-  - `country`;
-  - `institution`, free text;
-  - `background`, a field of study.
-- `wants_in_acknowledgments` and `wants_paper_collaboration` are stored and read by nothing.
+- Profile attributes: `first_name` and `last_name`, a second store beside `auth_user`'s; `country`;
+  `institution`, free text; `background`, a field of study. `wants_in_acknowledgments` and
+  `wants_paper_collaboration` are stored and read by nothing.
 - `points`, `level` and `badges` are the only achievement storage. They are set in the admin, with
   no dates.
-- Visibility: `is_profile_public`, default off (`:297`).
-  - A private Person shows as "Anonymous", and still counts and ranks.
-  - It is enforced per serializer; the exceptions are recorded privately.
+- Visibility: `is_profile_public`, default off (`:297`). A private Person shows as "Anonymous", and
+  still counts and ranks. It is enforced per serializer; the exceptions are recorded privately.
 - Consent: `terms_version_accepted`, `terms_accepted_at`, `privacy_version_accepted`,
-  `privacy_accepted_at` (`:335-344`), one current pair and no history.
-  - The version `04-26` lives in settings and the client. The texts sit in the JavaScript bundle with
-    no version string; no old text is kept.
-  - A Broker arrival is gated until it accepts (`permissions.py:19-45`).
-  - The privacy text names Google sign-in and not the Broker (`react-code/src/pages/About.jsx:779-780`).
-- Mail:
-  - The newsletter defaults to off.
-  - Activity emails default to **on** (`models.py:319`) and are never asked about.
+  `privacy_accepted_at` (`:335-344`), one current pair and no history. The version `04-26` lives in
+  settings and the client; the texts sit in the JavaScript bundle with no version string, and no old
+  text is kept. A Broker arrival is gated until it accepts (`permissions.py:19-45`). The privacy text
+  names Google sign-in and not the Broker (`react-code/src/pages/About.jsx:779-780`).
+- Mail: the newsletter defaults to off; activity emails default to **on** (`models.py:319`) and are
+  never asked about.
 - Membership: challenges only.
 
 ## Observatorio de la Ciencia Ciudadana
 
-`refactored_platform` at `0d85487`. Packages read:
+`refactored_platform` at `0d85487`. Packages read: django-authtools 2.0.1, django-rated-reviews
+1.0.1, social-auth-app-django 5.6.0, django-oauth-toolkit 3.0.1, django-oidc-provider 0.8.3,
+djangorestframework 3.16.1, djoser 2.3.1, django-summernote 0.8.20.0, easy-thumbnails 2.10.1,
+django-db-logger 0.1.13, django-rq 4.1.0, django-cookie-law 2.2.0, django-extensions 3.2.3. The last
+five the application imports are pinned only in `requirements-local.txt`. Paths below are under
+`src/`.
 
-- django-authtools 2.0.1
-- django-rated-reviews 1.0.1
-- social-auth-app-django 5.6.0
-- django-oauth-toolkit 3.0.1
-- django-oidc-provider 0.8.3
-- djangorestframework 3.16.1
-- djoser 2.3.1
-- django-summernote 0.8.20.0
-- easy-thumbnails 2.10.1
-- django-db-logger 0.1.13
-- django-rq 4.1.0
-- django-cookie-law 2.2.0
-- django-extensions 3.2.3
-
-The last five the application imports are pinned only in `requirements-local.txt`. Paths below are
-under `src/`.
-
-**Covered.**
-
-- `Project`, `Resource`, `Event`, `Publicacion`, `Review`, `ProjectCountry`, provinces: contribution
-  note.
-- Approval, stats tabs, digests, the email log in the admin: panels note.
+**Covered.** `Project`, `Resource`, `Event`, `Publicacion`, `Review`, `ProjectCountry` and
+provinces: contribution note. Approval, stats tabs, digests and the email log in the admin: panels
+note.
 
 **New.**
 
-- **Catalogue entries as reference entities.** `Project`, `Resource`, `Event`, `Organisation`,
-  `Platform` share one ownership model (`core_code/api/collaboration.py:1-25`):
-  - one creator, editors, emailed invitations valid for 7 days;
-  - a creator transfer for all but events.
-
-  Identity, contacts and lifecycle:
+- **Catalogue entries as reference entities.** `Project`, `Resource`, `Event`, `Organisation` and
+  `Platform` share one ownership model (`core_code/api/collaboration.py:1-25`): one creator, editors,
+  emailed invitations valid for 7 days, and a creator transfer for all but events.
   - **Keys.** Integer keys and `/project/<pk>`. `originUID` is free text: one importer dedupes on
     origin and `originUID`, the other on `originUID` alone.
   - **Contacts.** `Project.author` and `author_email` (`projects/models.py:215-216`) and an
@@ -766,89 +572,49 @@ under `src/`.
   Fit: **Shared reference entity** for `Project` and `Organisation`. `Resource`, `Event` and
   `Platform` qualify too, once another application points at one. Editors, invitations and
   transfers **Stay**.
-- **Vocabularies.**
-  - Staff fixtures:
-    - `Status` with a stable `status_code`;
-    - `Topic` (29);
-    - `HasTag`;
-    - `DifficultyLevel`;
-    - `ParticipationTask` (20);
-    - `GeographicExtend`;
-    - the resource vocabularies;
-    - `OrganisationType`;
-    - `SpanishProvince` by INE code.
-
-    Most fixtures carry no primary keys.
-  - Coined by creators: `Keyword`, `FundingBody`, `Author`, `InterestArea`.
-  - Deleting a status, difficulty, category or organisation type cascades into entries.
-
-  Fit: **Shared reference entity** for topic, participation task, status, organisation type and
-  province. The rest **Stays**.
-- **Presence.**
-  - `LoginEvent` (`profiles/models.py:185`): one row per sign-in with its method. `ibercivis` is
-    written but not among the declared choices.
-  - `ActiveDay` (`:221`): written by middleware or rebuilt by a command.
-  - `Profile.total_time_seconds` and `last_activity` (`:134-135`).
-  - `ProfileStats`: visits to a profile.
-  - `VisitaDia`: community visits.
-
-  Fit: **Measure**; rows **Stay**.
+- **Vocabularies.** Staff fixtures, most carrying no primary keys: `Status` with a stable
+  `status_code`, `Topic` (29), `HasTag`, `DifficultyLevel`, `ParticipationTask` (20),
+  `GeographicExtend`, the resource vocabularies, `OrganisationType`, and `SpanishProvince` by INE
+  code. Coined by creators: `Keyword`, `FundingBody`, `Author`, `InterestArea`. Deleting a status,
+  difficulty, category or organisation type cascades into entries. Fit: **Shared reference entity**
+  for topic, participation task, status, organisation type and province. The rest **Stays**.
+- **Presence.** `LoginEvent` (`profiles/models.py:185`), one row per sign-in with its method, where
+  `ibercivis` is written but not among the declared choices; `ActiveDay` (`:221`), written by
+  middleware or rebuilt by a command; `Profile.total_time_seconds` and `last_activity`
+  (`:134-135`); `ProfileStats`, visits to a profile; `VisitaDia`, community visits. Fit:
+  **Measure**; rows **Stay**.
 - **Entry attention.** Daily accesses, likes, bookmarks and external clicks per entry, staff
   excluded (`core_code/utils.py:60-90`). Fit: **Measure**.
 - **Likes and bookmarks**, per entry kind and in the community. Mostly untimed. `projects.Likes` has
   no uniqueness, though a docstring claims one (`core_code/api/engagement.py:4-6`). Fit: **Stays**.
 - **Search logs** (`projects/models.py:407-429` and siblings): the text, topic, place and count, plus
   the IP address and user agent. Fit: **Measure** for counts; IP and agent **Stay**.
-- **Community** (`comunidad/models.py`):
-  - posts;
-  - notifications;
-  - private messages: conversations and messages;
-  - blocks;
-  - reports with name snapshots.
-
-  Messages and resolved reports are purged after 365 days; unresolved reports stay. Fit: **Stays**;
-  `VisitaDia` is a **Measure**.
-- **Chat** (`embeddings/models.py:82-140`):
-  - every question and answer, with tokens and timings;
-  - anonymous sessions included;
-  - each question sent to an external language-model service.
-
-  Deleting a thread blanks the texts and keeps the row. Fit: **Stays**.
+- **Community** (`comunidad/models.py`): posts, notifications, private conversations and messages,
+  blocks, and reports with name snapshots. Messages and resolved reports are purged after 365 days;
+  unresolved reports stay. Fit: **Stays**; `VisitaDia` is a **Measure**.
+- **Chat** (`embeddings/models.py:82-140`): every question and answer with tokens and timings,
+  anonymous sessions included, each question sent to an external language-model service. Deleting a
+  thread blanks the texts and keeps the row. Fit: **Stays**.
 - **`ProjectStatsSnapshot`** (`projects/models.py:380-404`): another application's `participants`,
   polled hourly. Fit: **Measure**, held as a reading of someone else's figure.
-- **Mail.**
-  - `EmailLog`, every outgoing mail, never purged.
-  - `Digest`, `DigestContent`.
-  - `OutreachRecipient`: project contacts mailed on weekdays, which outlive their projects.
-  - `ProjectRenewalToken`.
-
-  Fit: **Stays**.
+- **Mail**: `EmailLog`, every outgoing mail, never purged; `Digest` and `DigestContent`;
+  `OutreachRecipient`, project contacts mailed on weekdays, which outlive their projects;
+  `ProjectRenewalToken`. Fit: **Stays**.
 - **Site content and system.** Pages, posts, help texts, attachments, thumbnails, `StatusLog`, the
   embeddings index, the admin log, OAuth2 and OIDC provider tables. Fit: **Stays**.
 
 **Person-describing.** `Profile` (`profiles/models.py:128`), about 35 fields, plus `UserProvince`.
 
-- Profile attributes:
-  - `user.name`, `surname`;
-  - `picture`;
-  - `handle`, changeable once;
-  - `title`;
-  - `bio` in five languages;
-  - interest areas;
-  - `organisation`, self-declared, unconfirmed;
-  - `country` and province;
-  - four social links;
-  - `orcid`, unverified;
-  - `preferred_language`.
-- A Broker arrival brings no name.
+- Profile attributes: `user.name` and `surname`, `picture`, `handle` (changeable once), `title`,
+  `bio` in five languages, interest areas, `organisation` (self-declared, unconfirmed), `country` and
+  province, four social links, `orcid` (unverified), `preferred_language`. A Broker arrival brings no
+  name.
 - Visibility: `profileVisible`, default off (`:108`), and `contentVisible`, default on (`:109`).
 - Five mail switches, all default on.
 - No consent is recorded. The terms and privacy texts are dated only in their page text. The Broker
   button carries no terms notice (`themes/spain/templates/accounts/login.html:42-51`).
-- Membership:
-  - editor grants by email;
-  - the country manager, set in the admin;
-  - self-declared organisation.
+- Membership: editor grants by email, the country manager set in the admin, and a self-declared
+  organisation.
 
 ## 5. Questions the code could not settle
 
@@ -858,10 +624,8 @@ under `src/`.
 - **Organisation overlap.** Whether the Observatorio's organisations and Geonity's overlap, and
   under which names. Neither carries a ROR id.
 - **Keys of fixture-loaded vocabularies in production**, for both applications.
-- **Consent populations.**
-  - How many accounts hold each consent version.
-  - How many Geonity Broker arrivals cancelled the prompt.
-  - How many Geonity profiles carry migration `0007`'s newsletter date.
+- **Consent populations.** How many accounts hold each consent version; how many Geonity Broker
+  arrivals cancelled the prompt; how many Geonity profiles carry migration `0007`'s newsletter date.
 - **Mail runs.** Whether LostAtNight's `send_bulk_email` has run, and whether CitSciSort's
   engagement mail is on.
 - **Achievement rows.** How many CitSciSort profiles have `points`, `level` or `badges` set at all.
