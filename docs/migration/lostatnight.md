@@ -96,12 +96,12 @@ The team performs every step. These touch the production database:
 | Resolving a shared address (R3) | write, authorised when taken |
 | Revocation on the day: ending every session and marking every `ApiToken` revoked | write, authorised when taken |
 
-**Last sign of use**, read for the measurement in section 8: the latest of `last_login`,
+**Last sign of use**, when it is measured: the latest of `last_login`,
 `GeoAttempt.assignedDateTime` and `finishedDateTime`, skips, tutorial steps, diploma downloads,
 challenge enrolment, team membership and creation, review votes, `ApiToken.last_used`, cookie
 consent, newsletter unsubscription, the `SocialAccount`, the admin log, and sessions. `last_login`
-misses requests to the API and export tokens. Not `newsletter_subscribed_at`, which carries a bulk
-write no code in the tree performs, nor `GeoAttempt.createdDateTime`, the empty slot's creation.
+misses requests to the API and export tokens. Not `GeoAttempt.createdDateTime`, the empty slot's
+creation.
 
 ## 7. Open questions
 
@@ -130,9 +130,7 @@ The spec's per-application checklist:
 - [ ] **The closure is a switch.** Registration is closed by its adapter; nothing else is.
 - [ ] **The per-application step.** Not built.
 - [ ] **The local guard** (R1). Not built.
-- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses, case-insensitive
-      duplicates, and the unconfirmed accounts' last sign of use (section 6)
-      (`docs/private/migration-measurements.md`). No unconfirmed account shows a sign of use.
+- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses and case-insensitive duplicates (`docs/private/migration-measurements.md`).
 - [x] **Duplicates resolved** (R3). None found.
 - [ ] **Revocation is ready.** Not built.
 - [ ] **Staff reviewed** (R6). Open.

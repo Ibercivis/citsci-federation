@@ -108,7 +108,7 @@ The team performs every step. These touch the production database:
 | Resolving a shared address (R3) | write, authorised when taken |
 | Revocation on the day: deleting every `SignInToken` row | write, authorised when taken |
 
-**Last sign of use**, read for the measurement in section 8: the latest of `last_login`,
+**Last sign of use**, when it is measured: the latest of `last_login`,
 `authtoken_token.created`, the `SocialAccount`'s `last_login`, observations created or edited by
 their `creator`, coordinator annotations and mails, projects created, status changes not marked
 `estimated`, memberships joined, invitations sent, the admin log, and consents given after sign-up.
@@ -144,10 +144,7 @@ The spec's per-application checklist:
 - [ ] **The closure is a switch.** Not built.
 - [ ] **The per-application step.** Not built, in any of the three clients.
 - [ ] **The local guard** (R1). Not built.
-- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses, case-insensitive
-      duplicates, and the unconfirmed accounts' last sign of use (section 6)
-      (`docs/private/migration-measurements.md`). Most unconfirmed accounts show no sign of use in
-      the last year. Some hold observations.
+- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses and case-insensitive duplicates (`docs/private/migration-measurements.md`).
 - [ ] **Duplicates resolved** (R3). Addresses collide on case; none resolved.
 - [ ] **Revocation is ready.** Not built.
 - [ ] **Staff reviewed** (R6). Open.

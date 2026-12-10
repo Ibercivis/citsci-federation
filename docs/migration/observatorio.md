@@ -100,10 +100,9 @@ Described by what each kind of account **has**, because that is what decides its
   `is_active` is true, so a never-confirmed address does not imply an inactive account. Some of
   these have signed in; some have no usable password and no provider link. Unlike the inactive kind
   they can sign in, so excluding them from the link at the Cutover locks out working
-  accounts. R2 is what decides it. Three paths made them:
+  accounts. R2 is what decides it. Three paths in the code make them:
   - activation by the mailed link before `fe56c27` (2026-05-24), which set `is_active` and not
-    `email_verified`. A later bulk write marked most of those accounts verified, with no
-    `activated_at`, and missed some;
+    `email_verified`;
   - the Django admin, because `authtools.User.is_active` defaults to true and
     `Profile.email_verified` to false;
   - `import_fecyt` and `import_candidatos`, below.
@@ -195,7 +194,7 @@ The team performs every step. These touch the production database:
 | Resolving a case-variant pair (R3) | write, authorised when taken |
 | Revocation on the day: DRF tokens and the provider's tokens | write, authorised when taken |
 
-**Last sign of use**, read for the measurement in section 8: the latest of `last_login`,
+**Last sign of use**, when it is measured: the latest of `last_login`,
 `profiles_loginevent.created_at`, `profiles_profile.last_activity`, `profiles_activeday` rows with
 `source = 'middleware'`, `comunidad_visitadia`, community posts, likes, messages and reads,
 `embeddings_chatusage`, social links, and catalogue entries created. `last_activity` covers a
@@ -208,6 +207,8 @@ remembered session, which runs up to 30 days without a sign-in. Not `activeday` 
   '' OR password LIKE '!%'` against production. It sizes the population that depends entirely on
   the per-application step. Measured locally the seed has none, which says nothing about
   production.
+- **Which of the three paths in section 2 made the accounts that exist?** Settled by comparing the
+  dates these accounts joined against 2026-05-24 and the admin log.
 - **What is registered at `/openid/` and `/o/`?** `oidc_provider_client` and
   `oauth2_provider_application`. Empty in the local environment, which is a property of the seed.
   R6 depends on the answer, and so does whether the provider role stays.
@@ -228,10 +229,7 @@ The spec's per-application checklist:
 - [ ] **The closure is a switch.** Registration only (R4); the rest not built.
 - [ ] **The per-application step.** Not built.
 - [ ] **The local guard** (R2). Not built; the refusal from `issue #326` compares case-insensitively.
-- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses, case-insensitive
-      duplicates, and the unconfirmed accounts' last sign of use (section 6)
-      (`docs/private/migration-measurements.md`). Few unconfirmed accounts show any sign of use, and
-      the inactive ones none at all.
+- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses and case-insensitive duplicates (`docs/private/migration-measurements.md`).
 - [ ] **Duplicates resolved** (R3). A case-variant pair exists; not resolved.
 - [ ] **Revocation is ready.** Not built.
 - [ ] **Staff reviewed** (R7). Open.

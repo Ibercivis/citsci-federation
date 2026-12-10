@@ -162,7 +162,7 @@ The team performs every step. These touch the production database:
 | Resolving a duplicate or case-colliding address (R3) | write, authorised when taken |
 | Revocation on the day: deleting every `authtoken_token` and `django_session` row | write, authorised when taken |
 
-**Last sign of use**, read for the measurement in section 8: the latest of
+**Last sign of use**, when it is measured: the latest of
 `authtoken_token.created`, the `SocialAccount`'s `last_login`, classifications,
 `dailyactivity.first_seen_at` (recorded since 2026-11-17), saved, followed and shared abstracts and
 debates, debates and comments, notifications read, challenge participation, suggested
@@ -178,6 +178,9 @@ What is not known, and the measurement that would settle each.
 - **How many accounts hold a password, and how many only the application's own Google route?** A
   count of `auth_user` rows with an unusable password, joined against `socialaccount_socialaccount`
   by provider.
+- **How many accounts were registered and never confirmed, and how old are they?** A count of
+  `account_emailaddress` rows with `verified = false`, by age. It is the population whose linking
+  the spec's measurement decides.
 - **Do `auth_user.email` and `account_emailaddress.email` agree, and does any pair of rows collide
   on case?** A row count for each. R3 rests on both answers.
 - **How many accounts have not accepted the current legal versions?** A count of `UserProfile` rows
@@ -205,9 +208,7 @@ The spec's per-application checklist:
 - [ ] **The closure is a switch.** Not built.
 - [ ] **The per-application step.** Not built.
 - [ ] **The local guard** (R4). Not built.
-- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses, case-insensitive
-      duplicates, and the unconfirmed accounts' last sign of use (section 6)
-      (`docs/private/migration-measurements.md`).
+- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses and case-insensitive duplicates (`docs/private/migration-measurements.md`).
 - [x] **Duplicates resolved** (R3). None found.
 - [ ] **Revocation is ready.** Not built.
 - [ ] **Staff reviewed** (R5). Open.
