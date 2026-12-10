@@ -198,10 +198,10 @@ recording one, or reporting one to its owner: `docs/agents/security-findings.md`
 
 ### Migration requirements
 
-What an integrated Brokered App's **existing** accounts would need to move onto the Broker is
-recorded per app in `docs/migration/<app>.md`, as the integration turns it up. Migration is outside
-the committed scope and a record is not a commitment. Requirements are public, measurements
-taken from a production database are not: `docs/agents/migration-requirements.md`.
+What an integrated Brokered App's existing accounts need at the Cutover (ADR-0027) is recorded per
+app in `docs/migration/<app>.md`, as that application's half of `docs/specs/spec-cutover.md`.
+Requirements are public, measurements taken from a production database are not:
+`docs/agents/migration-requirements.md`.
 
 ### Production databases
 

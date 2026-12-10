@@ -1,11 +1,11 @@
 # Migration — CitSciSort
 
-What CitSciSort's existing accounts would need in order to move onto the Broker. Migration is
-outside the committed scope; this record exists so that it is cheap if time allows. It is not a
-commitment. See `docs/agents/migration-requirements.md` for how to read and extend it.
+CitSciSort's half of `docs/specs/spec-cutover.md`: what differs for this application at the Cutover
+(ADR-0027), and the state of its checklist. What the spec already says is not repeated here. See
+`docs/agents/migration-requirements.md` for how to read and extend it.
 
-No figure here was measured. The counts that would decide the populations below do not exist yet;
-section 7 names them.
+No figure appears here. The counts taken so far are in `docs/private/migration-measurements.md`;
+section 7 names the rest.
 
 One requirement below rests on a finding reported privately rather than on anything in this file.
 It is stated as the requirement it is, and the finding is not described here
@@ -49,8 +49,8 @@ It is stated as the requirement it is, and the finding is not described here
   not needed here, unlike OpenRed's.
 - **One API token per account, never expiring** (`rest_framework.authtoken`, wrapped by
   `ActivityTokenAuthentication`, which also records one `DailyActivity` row per account per day).
-  The token is not derived from the password, so it survives a move untouched — and it survives a
-  password change too.
+  The token is not derived from the password, so a password change leaves it working. Only
+  deleting the row ends it, which is what revocation at the Cutover has to do.
 - **Legal acceptance is a gate on everything.** `HasAcceptedLegal` is a project-wide default
   permission class beside `IsAuthenticated`: an account whose `UserProfile` does not hold the
   current `CURRENT_TERMS_VERSION` and `CURRENT_PRIVACY_VERSION` gets 403 from every endpoint except
@@ -64,97 +64,103 @@ It is stated as the requirement it is, and the finding is not described here
   but for account deletion rather than for anonymous work — so there is **no Anonymous Contribution
   here to migrate** (ADR-0006), and the glossary's term describes nothing in this application.
 
+### Inventory for the Cutover
+
+Read in `api/config/urls.py` and `api/config/settings.py` at `0e4a3e8` on `federation`. One
+client, the web front end; the API is reachable by anyone who calls it.
+
+| Way in | What closes it |
+|---|---|
+| Registration, `POST /api/auth/registration/` | The web page no longer offers it (`issue #242`). Nothing closes the endpoint yet. |
+| Password sign-in, `POST /api/auth/login/` | Nothing yet. |
+| Password reset, dj-rest-auth's under `/api/auth/password/reset/` | Nothing yet. |
+| The application's own Google, `POST /api/auth/google/` | Nothing yet. |
+| Django's admin, `/admin/`, by username; the RQ dashboard at `/django-rq/` rides on its session | Nothing yet. See R5. |
+| DRF tokens, one per account, never expiring | Revocation: every `authtoken_token` row deleted. |
+| Web sessions (`SessionAuthentication`, bounded by `session_lifetime.py`) | Revocation: every `django_session` row deleted. |
+
+Machine credentials: none known. Role as identity provider to third parties: none.
+
 ## 2. Populations
 
 Described by what each kind of account **has**, because that is what decides its steps:
 
-- **A password and a confirmed address.** The ordinary case. Can move, and can also stay where it
-  is: ADR-0007 keeps this sign-in with no sunset date.
+- **A password and a confirmed address.** The ordinary case. Links on arrival after the Cutover.
 - **A password and an address nobody confirmed.** Registered and never activated. It holds the
-  address, so the Broker route is refused for it, and after `issue #242` the web offers no second
-  registration — so this population has no self-service way forward. Its confirmation mail still
-  works. **This is the population R4 excludes**, and the one a human has to decide about.
-- **A Google account of the application's own**, with no password. Moving it means the Person
-  signing in through the Broker *with Google*, which is a different Identity and so a different
-  Person Identifier: nothing matches the two but the address, which ADR-0018 makes enough once both
-  sides have confirmed it and the Person says so. Closing the application's Google route before such
-  an account is linked locks it out.
+  address, so the Broker route is refused for it until the Cutover, and since `issue #242` the web
+  offers no second registration. Its confirmation mail still works. Whether it links at the Cutover
+  is the measurement's (R4).
+- **A Google account of the application's own**, with no password. It links when the Person arrives
+  through the Broker at the same address, with Google or any other Identity: the address is the only
+  thing that matches the two. If the per-application step is not in place on the date, closing the
+  Google route locks it out.
 - **An account that has not accepted the current legal versions.** It exists and can reach two
-  endpoints. It moves like any other, and whoever moves it must not read "403 everywhere" as a
-  broken migration.
+  endpoints. It links like any other, and whoever verifies the Cutover must not read "403
+  everywhere" as a broken link.
 - **An account holding a newsletter or activity-mail consent.** `newsletter_opt_in_at` and
   `activity_emails_opt_out_at` on the profile are **proof of consent with a date**. They are not
-  identity, and they are the thing most easily dropped by a move that rebuilds profiles.
+  identity, and they are the thing most easily dropped by a step that rebuilds profiles.
 - **Staff and superusers.** They sign in at `/admin/` with a **username**, and the username is
-  machine-generated and shown nowhere. The Broker sends no username. Whatever happens to the rest,
-  these keep a local password or lose `/admin/` — and unlike the other applications, a staff member
-  here may not know what their username is.
+  machine-generated and shown nowhere. The Broker sends no username. Unlike the other applications,
+  a staff member here may not know what their username is, which matters for the emergency account.
 
 ## 3. Requirements
 
-One line each, each one testable.
+Beyond what the spec requires of every application. One line each, each one testable.
 
-- **R1** — Every account that is to move has an address the Broker holds as a Verified Email.
-- **R2** — No account moves while it has neither a usable password nor a `SocialAccount` of this
-  application's own: it would have no way in at all.
+- **R1** — Withdrawn: the Broker's Verified Email is the arriving half for every application, and
+  the spec says so.
+- **R2** — Withdrawn: after the Cutover no account keeps a way in of its own, so "a way in" is the
+  Broker for all of them.
 - **R3** — No two `auth_user` rows share an address, and none differs from another only by case.
   allauth enforces uniqueness on its own `account_emailaddress` table, not on `auth_user.email`,
   and `EmailBackend` resolves a sign-in with `.first()` on a case-sensitive match — so two rows
   that collide do not fail, they pick one.
-- **R4** — An account links only on ADR-0018's two conditions, and the local condition is a
-  `verified = true` row in `account_emailaddress` for that account, **read from that table**. That
-  the account signs in is not evidence of it, and must not be used as evidence of it. This is the
-  requirement that rests on the private finding.
-- **R5** — `/admin/` keeps a way in for at least one account before any of this application's own
-  passwords is removed, and whoever holds it knows its generated username.
-- **R6** — A moved account keeps its `UserProfile` row rather than getting a fresh one, so the
+- **R4** — The local guard reads the address's confirmation from a `verified = true` row in
+  `account_emailaddress` for that account, **read from that table**. That the account signs in is
+  not evidence of it, and must not be used as evidence of it. Whether an unconfirmed address links
+  at the Cutover is the production measurement's; either way the guard reads this table. This is
+  the requirement that rests on the private finding.
+- **R5** — Staff reach `/admin/` after the Cutover, and the emergency account's holder knows its
+  generated username.
+- **R6** — A linked account keeps its `UserProfile` row rather than getting a fresh one, so the
   legal acceptance and the two dated mail consents survive.
-- **R7** — A moved account keeps its `authtoken` row, or every client holding one re-authenticates.
-  Only the web front end holds one today, in `localStorage`, so this is cheap here — and it is
-  cheap **because** there is no mobile client, which is the thing that makes CitSciSort the
-  easiest of the four to move.
+- **R7** — The per-application step records the application's terms. `accept-legal` already records
+  a versioned acceptance on the profile; whether the step builds on it is open (section 7).
 
 ## 4. Order
 
-With the consequence of the wrong order, which is the part that is forgettable.
+The order of the day is the spec's. What is particular here:
 
-1. **Link before closing anything.** An account with no password and only the application's own
-   Google route is locked out the moment that route closes, and nothing but the address would
-   suggest which Person it is.
-2. **Resolve R3 before linking anybody.** Linking under a duplicate address attaches the Person to
-   whichever row `.first()` returned, silently, and section 5 says why that is not undoable.
-3. **Decide the unconfirmed-address population before closing registration**, not after. After the
-   closure those accounts have no route of their own left to re-register with, and the decision
-   turns into a support request per account.
-4. **Decide `/admin/` before removing local passwords.** Django's admin takes a username; a Person
-   arriving from the Broker has none, and the staff who administer the platform would lose the
-   screen they administer it from.
+1. **Resolve R3 before the date.** A link under a duplicate address attaches the Person to whichever
+   row `.first()` returned, silently, and section 5 says why that is not undoable.
+2. **Decide `/admin/` before the date.** Django's admin takes a username; a Person arriving from the
+   Broker has none, and the staff who administer the platform would lose the screen they administer
+   it from.
 
 ## 5. Irreversible steps
 
-- **Removing a local password.** Done before R1 holds, it strands the account.
-- **Connecting two accounts.** Undoing it means knowing which rows belonged to which account before,
-  and nothing records that — the work hangs off one user row either way.
+- **Linking under a colliding address.** Undoing it means knowing which rows belonged to which
+  account before, and nothing records that — the work hangs off one user row either way. There is
+  no detaching (ADR-0027).
 - **Deleting an account through `DELETE /api/auth/delete-account/`.** It takes a
   `delete_classifications` flag: false preserves the classifications with `user = NULL`, true
   deletes them. Either way the profile and the account go, and **the preserved rows can never be
-  reattached**, because the only thing that pointed at the Person was the column just nulled. Not a
-  migration step, and named here because it is the one destructive endpoint a Person can reach
-  themselves while a migration is half done.
+  reattached**, because the only thing that pointed at the Person was the column just nulled. It
+  is the one destructive endpoint a Person can reach themselves, and after the Cutover it is how an
+  Account Link ends.
 - **Rebuilding a `UserProfile`.** The two consent timestamps are the record that consent was given;
   recreated, the row says consent with no date, which is worse than no row.
 
 ## 6. Who acts
 
-| Step | Owner |
+The team performs every step. These touch the production database:
+
+| Step | Kind |
 |---|---|
-| Confirming an address the Broker will hold | the Person, from their own mailbox |
-| Linking an existing account to a Person | the Person, answering on arrival (ADR-0018) |
-| Resolving a duplicate or case-colliding address (R3) | a human with database access |
-| Deciding the unconfirmed-address population | the application maintainer |
-| Closing the registration path | the application maintainer |
-| Deciding `/admin/`'s way in | the application maintainer |
-| Anything read from the production database | a human with access to it, never an agent (CLAUDE.md) |
+| The counts in section 7 | read |
+| Resolving a duplicate or case-colliding address (R3) | write, authorised when taken |
+| Revocation on the day: deleting every `authtoken_token` and `django_session` row | write, authorised when taken |
 
 ## 7. Open questions
 
@@ -164,27 +170,44 @@ What is not known, and the measurement that would settle each.
   count of `auth_user` rows with an unusable password, joined against `socialaccount_socialaccount`
   by provider.
 - **How many accounts were registered and never confirmed, and how old are they?** A count of
-  `account_emailaddress` rows with `verified = false`, by age. R4 excludes all of them, so this is
-  the size of the population needing a human.
+  `account_emailaddress` rows with `verified = false`, by age. It is the population whose linking
+  the spec's measurement decides.
 - **Do `auth_user.email` and `account_emailaddress.email` agree, and does any pair of rows collide
   on case?** A row count for each. R3 rests on both answers.
 - **How many accounts have not accepted the current legal versions?** A count of `UserProfile` rows
   whose two version fields differ from the current settings. It says how many accounts would appear
-  broken to whoever tests a migration.
+  broken to whoever verifies the Cutover.
 - **How many staff and superusers are there, and does any of them sign in only at `/admin/`?** A
-  count of `is_staff` rows and their last login.
+  count of `is_staff` rows and their last login. It settles who holds the emergency account.
+- **How does `/admin/` recognise a staff member who arrives through the Broker?** Settled by trying
+  it against the local environment with the switch closed.
+- **Does the per-application step build on `accept-legal`?** Settled by the template the spec asks
+  for, once agreed.
 
-Each of those is a measurement of a production database. Taken, the figures go to
-`docs/private/`, never here.
+Each count is a measurement of a production database. Taken, the figures go to `docs/private/`,
+never here.
 
 ## 8. Status
 
 `not started` — nothing has been agreed with the maintainer. Written 2026-11-28 against
-`Ibercivis/citscisort` at `6adcbce` on `main`, read for `issue #242`.
+`Ibercivis/citscisort` at `6adcbce` on `main`, read for `issue #242`. The inventory was read at
+`0e4a3e8` on `federation`.
 
-**What migration would not remove.** ADR-0007 keeps this application's own sign-in with no sunset
-date, so its password store stays whatever migration does. What the Broker removes here is the
-*new* registrations the web no longer takes — all of them, because this application has no mobile
-client and no second registration path, which is more than the closure buys at OpenRed or Geonity.
-The decision that would actually remove the password store is the one to close local sign-in, and
-nobody has made it.
+The spec's per-application checklist:
+
+- [ ] **Inventory.** Drafted in section 1; `/admin/` is open.
+- [ ] **The closure is a switch.** Not built.
+- [ ] **The per-application step.** Not built.
+- [ ] **The local guard** (R4). Not built.
+- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses and case-insensitive duplicates (`docs/private/migration-measurements.md`).
+- [x] **Duplicates resolved** (R3). None found.
+- [ ] **Revocation is ready.** Not built.
+- [ ] **Staff reviewed** (R5). Open.
+- [x] **Mobile.** None.
+- [x] **Machine credentials.** None known.
+- [x] **Third-party clients.** Not an identity provider.
+- [ ] **Verified.** Waits on the switch.
+
+**What the Cutover does not remove.** Every password hash stays in `auth_user` until the deletion
+step the spec schedules after the date. The tokens never expire, so revocation on the day is the
+only thing that ends the ones already issued.

@@ -63,8 +63,8 @@ Persons**, and the Broker offers no merge. A later merge must add an alias, neve
 | | |
 |---|---|
 | Added | delegated sign-in against the Broker; one `person_identifier` column; a Dockerfile |
-| Removed | its own registration path on the web front end — not the API endpoint a mobile client shares (ADR-0007) |
-| Untouched | its own session, its own roles, and the existing per-application sign-in, with no sunset date |
+| Removed | its own registration path on the web front end (ADR-0007); at the Cutover, every other way in of its own, on every client (ADR-0027) |
+| Untouched | its own session and its own roles |
 
 All of it lands on that application's `federation` branch; `main` is never touched (ADR-0009).
 

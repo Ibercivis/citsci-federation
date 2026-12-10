@@ -1,11 +1,12 @@
 # Migration — LostAtNight
 
-What LostAtNight's existing accounts would need in order to move onto the Broker. Migration is
-outside the committed scope; this record exists so that it is cheap if time allows. It is
-not a commitment. See `docs/agents/migration-requirements.md` for how to read and extend it.
+LostAtNight's half of `docs/specs/spec-cutover.md`: what differs for this application at the
+Cutover (ADR-0027), and the state of its checklist. What the spec already says is not repeated here.
+See `docs/agents/migration-requirements.md` for how to read and extend it.
 
 Measured figures are deliberately absent: they are in `docs/private/security-findings.md` (INT-001,
-INT-002). What follows are the conclusions drawn from them.
+INT-002) and `docs/private/migration-measurements.md`. What follows are the conclusions drawn from
+them.
 
 ## 1. Identity today
 
@@ -23,87 +24,113 @@ INT-002). What follows are the conclusions drawn from them.
 - Anonymous participation already exists and already behaves as ADR-0006 requires: the attempt's
   user is left null when nobody is authenticated. **Nothing about it needs migrating.**
 
+### Inventory for the Cutover
+
+Read in `gdalface/urls.py`, `gdalface/adapters.py` and `user_profile/` at `e347808` on
+`federation`. One client, the server-rendered web site; no mobile client is known.
+
+| Way in | What closes it |
+|---|---|
+| Registration, `/accounts/signup/` | Closed: `AccountAdapter.is_open_for_signup` answers no. |
+| A first arrival through the application's own Google button | Not closed: `SocialAccountAdapter.is_open_for_signup` answers yes for every provider, so it still makes accounts. |
+| Password sign-in, `/accounts/login/` | Nothing yet. |
+| Password reset, `/accounts/password/reset/` | Nothing yet. |
+| The application's own Google button | Nothing yet. |
+| Django's admin, `/admin/` | Nothing yet. |
+| Web sessions | Revocation: every session ended. |
+| The staff export token (`ApiToken`, a Bearer token on `/api/v1/export/images/`, issued at `/user-profile/api-access/`) | Revocation, unless it is a machine credential; section 7. |
+
+Role as identity provider to third parties: none.
+
 ## 2. Populations
 
 Described by what each kind of account **has**, because that is what decides its steps:
 
-- **A password and a verified address.** The ordinary case, and the largest. Can move, and can also
-  stay exactly as it is — ADR-0007 keeps its sign-in working with no sunset date.
-- **A password and an address nobody ever confirmed.** Small. The only population that is *unsafe*
-  to link automatically, and the reason requirement R2 exists.
+- **A password and a verified address.** The ordinary case, and the largest. Links on arrival
+  after the Cutover.
+- **A password and an address nobody ever confirmed.** Small. Whether it links at the Cutover is the
+  production measurement's (spec). Before the Cutover it is the population ADR-0018 excludes.
 - **A Google provider account and no usable password.** Created through the app's own Google button;
   Django records an unusable password for a social-only signup. **These accounts have no other way
-  in**, which makes the order in section 4 load-bearing.
-- **A Google provider account and a password.** Already holds two ways in; gains a third. No special
-  handling.
-- **Staff and superuser accounts.** Keep local sign-in regardless: administrative access should not
-  depend on a route outside the application.
+  in**, so they depend on the per-application step being in place on the date.
+- **A Google provider account and a password.** Holds two ways in; both close on the date. No
+  special handling.
+- **Staff and superuser accounts.** They arrive through the Broker like anyone else. One emergency
+  account survives (spec). Staff also hold the export token above.
 
 ## 3. Requirements
 
-- **R1** — No account is linked unless both of ADR-0018's conditions hold for it, and here the
-  local one is `EmailAddress.verified`. Sign-in here is allauth's own browser flow, which is the
-  cheaper of the two application shapes ADR-0018 costs.
-- **R2** — Every local account whose address was never confirmed is confirmed or disabled **before**
-  automatic linking is enabled. Unconfirmed means nobody ever demonstrated control of that mailbox,
-  so linking to it would hand an arriving person an account somebody else holds the password to.
-- **R3** — No two accounts share an address. If that ever stops being true, linking has to choose,
-  and it must not choose on its own.
-- **R4** — Each migrated account keeps its `UserProfile`, its attempts and its statistics. The
-  Person Identifier is added beside the existing user; nothing is re-keyed.
+Beyond what the spec requires of every application.
+
+- **R1** — The local guard (ADR-0018) reads `EmailAddress.verified`. Sign-in here is allauth's own
+  browser flow, which is the cheaper of the two application shapes ADR-0018 costs: the
+  per-application step is a page in this site's own templates.
+- **R3** — No two accounts share an address, compared case-insensitively. If that ever stops being
+  true, linking has to choose, and it must not choose on its own.
+- **R4** — Each linked account keeps its `UserProfile`, its attempts and its statistics. The Person
+  Identifier is added beside the existing user; nothing is re-keyed.
 - **R5** — Anonymous participation is untouched and still reaches no Broker route.
-- **R6** — Staff and superuser sign-in stays local.
+- **R6** — Staff reach `/admin/` and the export API after the Cutover through the Broker, or through
+  the emergency account.
 
 ## 4. Order
 
-1. **R2 first**: resolve the unconfirmed addresses.
-2. **Then enable linking** (R1).
-3. **Only then close the app's own Google button.**
+The order of the day is the spec's. What is particular here:
 
-> **The consequence of getting 3 before 2 wrong**: everyone who signed in with the app's own Google
-> button and never set a password is **locked out of their own contributions**. They have no password
-> to fall back on. Done in the right order, the same people arrive through the Broker at the address
-> Google already affirmed, are asked whether this is their account, and land in it.
-
-Closing registration (ADR-0007) is independent of this sequence and can happen at any point after
-step 2.
+- **The security fixes this app needs first** (tracked privately; not Cutover work): one of them
+  signs every user out when it is applied, and invalidates outstanding password-reset links.
+  Deployed before the date, it is announced rather than discovered. Deployed on the day, it is part
+  of the revocation and costs nothing extra.
 
 ## 5. Irreversible steps
 
-- **Closing the app's own Google provider**: reversible in configuration, but not in effect — anyone
-  locked out in the meantime has to be recovered by hand.
-- **Disabling an unconfirmed account under R2**: reversible, but tell the person first; from their
-  side it is indistinguishable from being banned.
-- **The security fixes this app needs first** (tracked privately; not migration work): one of them
-  signs every user out when it is applied, and invalidates outstanding password-reset links. Sequence
-  it before anything that depends on a live session, and announce it rather than let people discover
-  it.
+None known beyond the spec's.
 
 ## 6. Who acts
 
-| Step | Owner |
+The team performs every step. These touch the production database:
+
+| Step | Kind |
 |---|---|
-| R1 — the link (ADR-0018) | app maintainer |
-| R2 — resolve unconfirmed addresses | a human with database access, plus whoever can mail those people |
-| R3 — confirm no shared addresses | a human with database access (a read-only check) |
-| Close the app's own Google button | app maintainer |
-| Close registration (ADR-0007) | app maintainer; **verified by hand**, the Broker cannot check it |
+| The counts behind INT-001 and INT-002, and the new ones in section 7 | read |
+| Resolving a shared address (R3) | write, authorised when taken |
+| Revocation on the day: ending every session and marking every `ApiToken` revoked | write, authorised when taken |
 
 ## 7. Open questions
 
-- **Does the app's own Google client registration get retired, or kept dormant?** Retiring it is the
-  point of the exercise — one fewer secret to hold — but it cannot be undone quickly if the Broker
-  route fails. Settled by deciding how long to keep the Broker route under observation first.
-- **Do the people with both a password and a Google account want the password kept?** Settled by
-  asking them, not by inspecting the database.
+- **Is the app's own Google client registration retired, or kept dormant?** Retiring it is one
+  fewer secret to hold, but it cannot be undone quickly if the Cutover is reversed. Settled by the
+  spec's pending question on reversal.
 - **Does anything outside the web front end authenticate against this app?** No mobile client is
-  known, which is what makes LostAtNight simpler than Geonity (#31). Settled by searching for API
-  consumers before closing any route.
+  known. Settled by searching for API consumers before the date.
+- **Does anything automated hold an export token?** Settled by `last_used` on the rows not yet
+  revoked. If something does, it is a machine credential and the spec's pending question applies.
+- **How does `/admin/` recognise a staff member who arrives through the Broker?** Settled by trying
+  it against the local environment with the switch closed.
 
 ## 8. Status
 
 `not started` — nothing has been agreed with the maintainer. Written 2026-11-11 against
-`Ibercivis/gdalface` at commit `99c560a09` on `main`.
+`Ibercivis/gdalface` at commit `99c560a09` on `main`. The inventory was read at `e347808` on
+`federation`.
 
 Blocked on the security findings recorded privately for this app: two of them should be fixed before
 its accounts are worth moving anywhere.
+
+The spec's per-application checklist:
+
+- [ ] **Inventory.** Drafted in section 1; the export token is open.
+- [ ] **The closure is a switch.** Registration is closed by its adapter; nothing else is.
+- [ ] **The per-application step.** Not built.
+- [ ] **The local guard** (R1). Not built.
+- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses and case-insensitive duplicates (`docs/private/migration-measurements.md`).
+- [x] **Duplicates resolved** (R3). None found.
+- [ ] **Revocation is ready.** Not built.
+- [ ] **Staff reviewed** (R6). Open.
+- [x] **Mobile.** None known.
+- [ ] **Machine credentials.** Waits on the export-token question.
+- [x] **Third-party clients.** Not an identity provider.
+- [ ] **Verified.** Waits on the switch.
+
+**What the Cutover does not remove.** Every password hash stays until the deletion step the spec
+schedules after the date.
