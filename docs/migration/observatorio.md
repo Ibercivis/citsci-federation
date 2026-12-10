@@ -99,7 +99,7 @@ Described by what each kind of account **has**, because that is what decides its
 - **An address this site never confirmed, active.** `Profile.email_verified` is false but
   `is_active` is true, so a never-confirmed address does not imply an inactive account. Some of
   these have signed in; some have no usable password and no provider link. Unlike the inactive kind
-  they are using the site, so excluding them from the link at the Cutover locks out working
+  they can sign in, so excluding them from the link at the Cutover locks out working
   accounts. R2 is what decides it. Three paths made them:
   - activation by the mailed link before `fe56c27` (2026-05-24), which set `is_active` and not
     `email_verified`. A later bulk write marked most of those accounts verified, with no
@@ -108,10 +108,8 @@ Described by what each kind of account **has**, because that is what decides its
     `Profile.email_verified` to false;
   - `import_fecyt` and `import_candidatos`, below.
 - **An import command's account.** `import_fecyt.py:181` and `import_candidatos.py:87` each create
-  one active account with an unusable password and no provider link, as the `creator` of every entry
-  they import. No Person stands behind it and nobody can sign in with it. `Project.creator` and
-  `Organisation.creator` are `CASCADE` (`projects/models.py:162`, `organisations/models.py:21`), so
-  deleting it deletes the imported catalogue. R8 is about it.
+  one, active, with an unusable password and no provider link, as the `creator` of every entry they
+  import. No Person stands behind it. R8 is about it.
 - **No password, an address a provider affirmed.** Made by the Google or JOGL button. Its
   `Profile.email_verified` is set by the shared pipeline on the provider's word, so it links on
   arrival. **It has no other way in**, so it depends on the per-application step being in place on
@@ -163,16 +161,10 @@ Described by what each kind of account **has**, because that is what decides its
 - **R7 — staff reach the Django admin after the Cutover.** The admin authenticates with
   `ModelBackend`; a staff member arriving through the Broker needs a session the admin accepts.
 - **R8 — an import command's account is neither linked nor erased.** Nobody arrives for it, so the
-  spec's erasure of accounts nobody links would reach it, and through `CASCADE` take every imported
-  project and organisation with it. It is excluded from that erasure by name, or its entries are
-  given another creator first. Its unusable password already keeps it out of every sign-in.
-- **R9 — whether an account is in use is read from its last sign of life, not `last_login` alone.**
-  The latest of `last_login`, `profiles_loginevent.created_at`, `profiles_profile.last_activity`,
-  `profiles_activeday` rows with `source = 'middleware'`, `comunidad_visitadia`, community posts,
-  likes, messages and reads, `embeddings_chatusage`, social links, and catalogue entries created.
-  `last_login` moves on every sign-in, but a remembered session can run for 30 days without one;
-  `last_activity` covers it. `activeday` rows with another `source` are rebuilt by a command from
-  other columns, and an import command's entries are not a sign of a Person (R8).
+  spec's erasure of accounts nobody links would reach it. `Project.creator` and
+  `Organisation.creator` are `CASCADE` (`projects/models.py:162`, `organisations/models.py:21`), so
+  every imported project and organisation would go with it. It is excluded from that erasure by
+  name, or its entries are given another creator first.
 
 ## 4. Order
 
@@ -203,6 +195,13 @@ The team performs every step. These touch the production database:
 | Resolving a case-variant pair (R3) | write, authorised when taken |
 | Revocation on the day: DRF tokens and the provider's tokens | write, authorised when taken |
 
+**Last sign of use**, read for the measurement in section 8: the latest of `last_login`,
+`profiles_loginevent.created_at`, `profiles_profile.last_activity`, `profiles_activeday` rows with
+`source = 'middleware'`, `comunidad_visitadia`, community posts, likes, messages and reads,
+`embeddings_chatusage`, social links, and catalogue entries created. `last_activity` covers a
+remembered session, which runs up to 30 days without a sign-in. Not `activeday` rows of another
+`source`, which a command rebuilds from other columns, nor an import command's entries (R8).
+
 ## 7. Open questions
 
 - **How many accounts hold no usable password?** `SELECT count(*) FROM auth_user WHERE password =
@@ -230,7 +229,7 @@ The spec's per-application checklist:
 - [ ] **The per-application step.** Not built.
 - [ ] **The local guard** (R2). Not built; the refusal from `issue #326` compares case-insensitively.
 - [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses, case-insensitive
-      duplicates, and the unconfirmed accounts' last sign of life (R9)
+      duplicates, and the unconfirmed accounts' last sign of use (section 6)
       (`docs/private/migration-measurements.md`). Few unconfirmed accounts show any sign of use, and
       the inactive ones none at all.
 - [ ] **Duplicates resolved** (R3). A case-variant pair exists; not resolved.

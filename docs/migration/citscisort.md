@@ -127,14 +127,6 @@ Beyond what the spec requires of every application. One line each, each one test
   legal acceptance and the two dated mail consents survive.
 - **R7** — The per-application step records the application's terms. `accept-legal` already records
   a versioned acceptance on the profile; whether the step builds on it is open (section 7).
-- **R8** — Whether an account is in use is read from its last sign of life, not `last_login`.
-  `REST_AUTH['SESSION_LOGIN']` is `False` and `CustomLoginSerializer` calls `authenticate()` alone,
-  so the front end's password sign-in never moves `last_login`: only Google and the admin do. Read
-  the latest of `authtoken_token.created`, the `SocialAccount`'s `last_login`, classifications,
-  `dailyactivity.first_seen_at` (recorded since 2026-11-17), saved, followed and shared abstracts and
-  debates, debates and comments, notifications read, challenge participation, suggested
-  infrastructures and meta-aspects, and the profile's consent and mail-preference timestamps. Not
-  `userprofile.updated_at`: every save and every classification moves it.
 
 ## 4. Order
 
@@ -169,6 +161,15 @@ The team performs every step. These touch the production database:
 | The counts in section 7 | read |
 | Resolving a duplicate or case-colliding address (R3) | write, authorised when taken |
 | Revocation on the day: deleting every `authtoken_token` and `django_session` row | write, authorised when taken |
+
+**Last sign of use**, read for the measurement in section 8: the latest of
+`authtoken_token.created`, the `SocialAccount`'s `last_login`, classifications,
+`dailyactivity.first_seen_at` (recorded since 2026-11-17), saved, followed and shared abstracts and
+debates, debates and comments, notifications read, challenge participation, suggested
+infrastructures and meta-aspects, and the profile's consent and mail-preference timestamps.
+`CustomLoginSerializer` calls `authenticate()` alone and `SESSION_LOGIN` is `False`, so `last_login`
+moves only on Google and admin sign-ins. Not `userprofile.updated_at`, which every save and every
+classification moves.
 
 ## 7. Open questions
 
@@ -205,7 +206,7 @@ The spec's per-application checklist:
 - [ ] **The per-application step.** Not built.
 - [ ] **The local guard** (R4). Not built.
 - [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses, case-insensitive
-      duplicates, and the unconfirmed accounts' last sign of life (R8)
+      duplicates, and the unconfirmed accounts' last sign of use (section 6)
       (`docs/private/migration-measurements.md`).
 - [x] **Duplicates resolved** (R3). None found.
 - [ ] **Revocation is ready.** Not built.

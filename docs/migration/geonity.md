@@ -82,13 +82,6 @@ Beyond what the spec requires of every application.
   send.
 - **R7** — A mobile release that signs in only through the Broker, without its own sign-up screen,
   password form or Google button, is in both stores before the date.
-- **R8** — Whether an account is in use is read from its last sign of life, not `last_login`.
-  A client keeps its token between sign-ins, so work done under it does not move `last_login`. Read
-  the latest of `last_login`, `authtoken_token.created`, the `SocialAccount`'s `last_login`,
-  observations created or edited by their `creator`, coordinator annotations and mails, projects
-  created, status changes not marked `estimated`, memberships joined, invitations sent, the admin
-  log, and consents given after sign-up. Not the newsletter acceptance written in bulk by migration
-  `users/0007`, and not `Observation.timestamp`, which the client sets.
 
 ## 4. Order
 
@@ -114,6 +107,13 @@ The team performs every step. These touch the production database:
 | The counts in section 7 | read |
 | Resolving a shared address (R3) | write, authorised when taken |
 | Revocation on the day: deleting every `SignInToken` row | write, authorised when taken |
+
+**Last sign of use**, read for the measurement in section 8: the latest of `last_login`,
+`authtoken_token.created`, the `SocialAccount`'s `last_login`, observations created or edited by
+their `creator`, coordinator annotations and mails, projects created, status changes not marked
+`estimated`, memberships joined, invitations sent, the admin log, and consents given after sign-up.
+`last_login` alone misses work done under a token kept between sign-ins. Not the newsletter
+acceptance migration `users/0007` wrote in bulk, nor `Observation.timestamp`, which the client sets.
 
 ## 7. Open questions
 
@@ -145,8 +145,9 @@ The spec's per-application checklist:
 - [ ] **The per-application step.** Not built, in any of the three clients.
 - [ ] **The local guard** (R1). Not built.
 - [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses, case-insensitive
-      duplicates, and the unconfirmed accounts' last sign of life (R8)
-      (`docs/private/migration-measurements.md`). Most unconfirmed accounts show no sign of use in the last year. Some hold observations.
+      duplicates, and the unconfirmed accounts' last sign of use (section 6)
+      (`docs/private/migration-measurements.md`). Most unconfirmed accounts show no sign of use in
+      the last year. Some hold observations.
 - [ ] **Duplicates resolved** (R3). Addresses collide on case; none resolved.
 - [ ] **Revocation is ready.** Not built.
 - [ ] **Staff reviewed** (R6). Open.
