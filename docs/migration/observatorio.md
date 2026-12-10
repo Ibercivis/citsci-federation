@@ -97,9 +97,8 @@ Described by what each kind of account **has**, because that is what decides its
   it is refused, and closing registration removes the only way it could be made again. Whether it
   links at the Cutover is the production measurement's (spec, R2).
 - **An address this site never confirmed, active.** `Profile.email_verified` is false but
-  `is_active` is true, so a never-confirmed address does not imply an inactive account. Some of
-  these have signed in; some have no usable password and no provider link. Unlike the inactive kind
-  they can sign in, so excluding them from the link at the Cutover locks out working
+  `is_active` is true, so a never-confirmed address does not imply an inactive account. Unlike the
+  inactive kind they can sign in, so excluding them from the link at the Cutover locks out working
   accounts. R2 is what decides it. Three paths in the code make them:
   - activation by the mailed link before `fe56c27` (2026-05-24), which set `is_active` and not
     `email_verified`;
