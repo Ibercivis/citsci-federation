@@ -70,3 +70,39 @@ whose own source affirms it takes it off that registration (ADR-0004, `issue #14
 
 Revisit this if the extra mail becomes a real support cost, or if Keycloak starts confirming the
 address on a recovery link itself.
+
+## Signed in with Google, and now wanting a password
+
+**A Person who arrived through an Identity Source adds a Local Credential through "Forgot
+password?"** on the sign-in page. They type the address the Broker holds for them, follow the mailed
+link and choose a password. Signed in already, they can use the Account Console's "Set up password"
+instead, which asks for their session rather than their mailbox. Either way the Person Identifier
+stays the same and every Identity stays joined to it. Registration is no way in: the address is
+already a username, and it refuses it.
+
+What this accepts: a mailbox is enough to give a password to a Person who never chose one. ADR-0004
+already makes the mailbox the root of recovery, so the reach is not new. What is new is that a Local
+Credential is no longer only an Identity Source somebody chose; any Person with an address can be
+handed one. The Broker's pages and its recovery mail say so, in realm `localizationTexts`, so that
+recovery reads as setting a password as well as changing one.
+
+A Person holding no address reaches neither path. Their source is their only way in until they
+confirm one (ADR-0004).
+
+Rejected:
+
+- **`reset-password` on CONDITIONAL.** Recovery then signs a passwordless Person in from the mail link
+  with no page and nothing written to their record, at the same mailbox reach. The Admin Console
+  cannot show that requirement, so saving the flow there would lose it.
+- **`resetPasswordAllowed: false`.** Realm-wide: it takes recovery from Local Credential holders too,
+  which this ADR promises them.
+- **A condition or required action of our own.** Java carried across every upgrade, and a forked
+  recovery flow, without narrowing what a mailbox can do.
+
+The measurements are in `docs/notes/2026-11-23-adding-a-local-credential-to-a-brokered-person.md`,
+`docs/notes/2026-11-24-what-would-turn-off-adding-a-local-credential.md` and
+`docs/notes/2026-11-25-a-conditional-reset-password-turns-recovery-into-a-mail-link-sign-in.md`.
+
+Revisit this if a per-action assurance check (ADR-0003) needs to tell a chosen Local Credential from
+one handed over by recovery, or if Keycloak starts treating a first password differently from a
+reset one.
