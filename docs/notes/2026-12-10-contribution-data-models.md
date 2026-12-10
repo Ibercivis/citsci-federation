@@ -36,7 +36,7 @@ no public exposure before a consent text apply to it unchanged. Darwin Core, whi
 beside STAplus, was not read.
 
 The aggregate figures are `2026-12-09-statistics-and-administration-panels.md`'s. Its Population,
-Unit, Attribution and Erasure rows hold here and are not repeated.
+Unit and Erasure rows, and the join in its Person shape, hold here and are not repeated.
 
 ## 1. The common core
 
@@ -109,7 +109,7 @@ Everything specific to one application travels as one JSON object per contributi
 | Application | The extension | Notes |
 |---|---|---|
 | LostAtNight | The control-point list `[{id, x_px, y_px, lat, lon}]` plus image width and height; NASA photo id, image URL, `taken`, focal length; NASA's centre, ML centre and nadir; work seconds and `numberTries`. The footprint as an optional GeoJSON link | The staff export already has this shape (`georeferencing/export.py:30-88`). A GDAL `-gcp` file is rebuilt from it. Which map layer each point was read from is not recorded |
-| Geonity | The form snapshot (questions by id, type, multilingual text, choices) with the answers keyed by question id; media URLs; public coordinator annotations. A second, coordinator-only layer stays: `ProjectObservationField.public` defaults to False (`markers/models.py:105`) | **The schema must travel with each export.** Forms are not versioned and question text and choices can change after answers exist (`field_forms/api/views.py:47-55`) |
+| Geonity | The form snapshot (questions by id, type, multilingual text, choices) with the answers keyed by question id; media URLs; public coordinator annotations. The coordinator-only layer stays (`2026-12-10-what-else-the-applications-hold.md`, Geonity) | **The schema must travel with each export.** Forms are not versioned and question text and choices can change after answers exist (`field_forms/api/views.py:47-55`) |
 | OpenRed | Per track: device model, observed properties with units, summary statistics, its gamma spectra (calibration coefficients and channel counts per segment), and a link to its readings. Readings in SensorThings form or in OpenRed's compact column format | The closest of the four to OGC SensorThings (section 4) |
 | CitSciSort | A label set: the main code, aspect codes, volunteer-coined aspect and infrastructure names, `mentions_infrastructure`; the target DOI; a vocabulary version | The vocabulary must be snapshotted: categories are deleted and recreated, with no version (`populate_categories.py:26`). The abstract's text must not travel (section 3) |
 
@@ -508,9 +508,9 @@ provinces by INE code, and free text. `start_date` and `end_date` are datetimes 
 schema.org `ResearchProject` JSON-LD (`themes/spain/templates/projects/project.html:32-46`).
 
 **Others.** `Resource` carries a free-text `license`, a DOI and an M2M to projects. `Event` has an
-optional project, CASCADE when set (`events/models.py:102-109`), and a `timezone` field nothing applies. Reviews come from
-`django-rated-reviews`: a 1–5 rating on any object, `user` SET_NULL, so they can be Anonymous
-Contributions and survive account deletion. Community posts have no project link.
+optional project, CASCADE when set (`events/models.py:102-109`), and a `timezone` field nothing
+applies. Reviews come from `django-rated-reviews`: a 1–5 rating on any object, `user` SET_NULL, so
+they can be Anonymous Contributions and survive account deletion. Community posts have no project link.
 
 **`stats.json`.** One `ProjectStatsSnapshot` per project and day, holding `participants`,
 `generated_at`, `fetched_at`, `ok` and `error` (`projects/models.py:382-404`). It is read only by

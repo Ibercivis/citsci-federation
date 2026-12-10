@@ -16,9 +16,7 @@ action duplicated; registration, the duplicate ADR-0007 closes, is still open in
 CitSciSort.
 
 **Read on only if** you are writing the stats contract or the ADR that places a shared panel,
-building a cross-application view of one Person, or closing an application's identity routes. The
-two decisions follow, then the matrix, and one section per application
-with file references and the questions only production can settle.
+building a cross-application view of one Person, or closing an application's identity routes.
 
 ## Decision 1: a foundation-wide panel
 
@@ -104,8 +102,6 @@ Erasure row).
 
 ## Decision 2: what the Broker makes dead or duplicated
 
-Little is dead; nearly every identity action is duplicated.
-
 **Dead.** Admin screens with nothing behind them: allauth's SocialApp and SocialToken where allauth
 is used, the unused Group admin, Geonity's `TokenProxy`. Closed sign-up routes: LostAtNight's form,
 OpenRed's web `/register`, CitSciSort's web registration page, and the Observatorio's form, djoser
@@ -121,15 +117,10 @@ sign-in for existing accounts with no end date, so these are duplicates by desig
 Broker and nothing comes back from it (ADR-0025 builds no back channel): an address edited in an
 application drifts from the Broker's.
 
-**Registration is the duplicate ADR-0007 asked to close, and it is still open in three:**
-
-- Geonity, through the API for its Flutter client, which ADR-0007 allows; and through allauth's HTML
-  sign-up at `/accounts/`, a web route ADR-0007 closes. Google sign-in creates accounts too.
-- OpenRed, the same two ways. Google sign-in creates accounts too.
-- CitSciSort, through the API, with no mobile client to justify it. Google sign-in creates accounts
-  too.
-
-Each such account is one the Person shape of decision 1 cannot see.
+**Registration is the duplicate ADR-0007 asked to close, and it is still open in three**, Google
+sign-in included in each: Geonity and OpenRed through the API for their Flutter clients, which
+ADR-0007 allows, and through allauth's HTML sign-up at `/accounts/`, a web route ADR-0007 closes;
+CitSciSort through the API, with no mobile client to justify it. Each such account is one the Person shape of decision 1 cannot see.
 
 **Deletion and the admin treat a Person who arrived through the Broker unevenly.** What the
 password routes do for that Person, and the data-loss path account deletion has in LostAtNight and
@@ -156,11 +147,9 @@ The Broker's Profile carries none of them.
 | **Person** | Personal area with counters, ranks, streaks, heatmap, badges, PDF diplomas | Home impact card: observations, projects, month against last, streak in weeks. Flutter profile counters. "My stats" shows only projects the Person runs | Profile counters: measurements, tracks, missions, campaigns, highest dose, first and last date. Own tracks with a ZIP export; devices and stations. A personal monthly digest by email, off by default | Dashboard counters: total, today, streak, average and fastest time. A fuller personal-stats API (by category, 30-day series, community percentile) behind an unlinked page. Hall of fame, activity feed and challenge ranks. Milestone and reminder emails, off by default | Own profile visits, total and per day, shown to the Person and to staff. Own submissions, pending included; bookmarks; privacy switches; community posts and private messages; chat threads |
 | **Coordinator** | Absent. Team owner is the only scoped role, and a Person takes it by creating a team | Present, the richest level. Project creator plus administrators by invitation: stats, activity feed, private download, administrative columns, email to contributors, the admin panel, a monthly digest | Absent. `created_by` on projects, missions and campaigns, and campaign participants, open nothing. Only the admin creates or edits them | Absent. A debate's initiator may close, reopen or delete that debate. Challenges are filters anyone joins. `is_gold_user` is set in the admin and opens nothing | Present, the fullest grant: a creator and editors per entry, editors by emailed invitation, on projects, resources, organisations, platforms and events, with creator transfer on all but events. A country manager edits a country's projects. Stats tabs (accesses, likes, bookmarks, clicks), seeking participation, a `stats.json` source, a monthly stats email on by default |
 | **Staff** | `is_staff`: control panel `/stats/`, review map, export token, queue dashboard. `is_superuser`: the whole admin | `is_staff`: platform stats and instance-wide listings of accounts and observations, no project scope, no moderation. `is_superuser`: the whole admin | `is_staff`: `/django-rq/` and an empty admin, nothing in the API or the web app. `is_superuser`: the whole admin, the only place projects, missions and campaigns are made | `is_staff`: a daily-activity screen naming who was active each day, a funnel, and the effect of emails; every profile and classification with emails in the API; abstract writes and debate moderation, API only; `/django-rq/`; an empty admin. `is_superuser`: the whole admin | `is_staff`: a health panel naming the last 20 sign-ins with their email; every stats tab; approve, hide, feature and delete everything; digests; CSV exports; every account with its email in the API; chat statistics; the queue dashboard; an empty admin. `is_superuser`: the whole admin |
-| **Stock admin** | Identity, contributions, campaigns, telemetry; custom status and recompute actions | Identity, projects (`draft` and `public_map` editable in the list), observations, organisations, notification log. No session model | Identity with every account's API token (the only session screen so far); measurements and tracks with no user column; a track recount action; projects, missions, campaigns; devices; milestones | Identity with every account's API token, and the profile flags that feed rank and quality; classifications with a user column and the only `is_valid` switch; abstracts, vocabularies, challenges; debate and comment moderation actions; the email log | Identity with every account's API token, plus the OAuth and OIDC provider models; the catalogue with bulk approval; reviews; community reports; the email log; the chat log, read-only. No admin for sign-ins, active days or the daily counter tables |
+| **Stock admin** | Identity, contributions, campaigns, telemetry; custom status and recompute actions | Identity, projects (`draft` and `public_map` editable in the list), observations, organisations, notification log. No session model | Identity with every account's API token; measurements and tracks with no user column; a track recount action; projects, missions, campaigns; devices; milestones | Identity with every account's API token, and the profile flags that feed rank and quality; classifications with a user column and the only `is_valid` switch; abstracts, vocabularies, challenges; debate and comment moderation actions; the email log | Identity with every account's API token, plus the OAuth and OIDC provider models; the catalogue with bulk approval; reviews; community reports; the email log; the chat log, read-only. No admin for sign-ins, active days or the daily counter tables |
 | **Export** | CSV and JSON of the staff series; staff JSON export of attempts by token; PDF diplomas | Observations as TSV named `.csv`, XLSX, ODS, with no creator column; admin-panel CSV with administrative values; project configuration as JSON. No stats export | The Person's own tracks as a ZIP of CSVs plus the uploads; radiation PDF report (public) and light PDF report (signed in). No stats export | None. No file of any kind; JSON APIs only | Staff CSV of every project and every resource, with no creator column. No stats export |
 | **Source** | Live counters; 300 s Redis cache; a daily `DailyMetric` snapshot; a 15 min overlay job | Live queries over pure metric functions, cached 600 s; monthly email digests from rq-scheduler; no snapshot | Live queries, uncached; monthly report and personal digest from rq-scheduler, both off by default; no snapshot | Live queries; the public overview cached 300 s; `stats.json` from a daily snapshot file overwritten in place, live when the file is missing; `DailyActivity` written per token-authenticated request; engagement emails from rq-scheduler, off by default | Live queries over daily counter tables; public stats cached 2 h and warmed every 30 min; `ProjectStatsSnapshot` from an hourly poll of each project's `stats.json`; the stats email from rq-scheduler, on by default; the monthly digest drafted on a schedule and sent by staff |
-| **Identity actions** | allauth email and password screens and admin User editing all work, and all duplicate the Broker | API registration (open, for mobile), allauth screens with an open sign-up, password and Google sign-in, password reset, delete account, admin User editing: all work, all duplicate the Broker. The coordinators' panel has no Broker sign-in; the admin's form takes a password, and a Broker sign-in's session reaches it | API registration (open), password and Google sign-in, password change, email change, delete account (API only, no web screen); allauth screens with an open sign-up; admin User and token editing. All duplicate the Broker. The admin's form takes a password; a Broker sign-in's session reaches it | API registration (open), password and Google sign-in, password reset, password change (no web screen), username change, delete account; admin User, address and token editing. No allauth screens. All duplicate the Broker. The admin's form takes a password; a Broker sign-in's session reaches it | Registration closed on every route; the Broker alone creates accounts. Password, Google and JOGL sign-in; password change and reset; address change through djoser; delete account; admin User editing. All duplicate the Broker. Self-deletion skips a Broker-created account. The admin's form takes a password; a Broker sign-in's session reaches it. The app is an OAuth and OIDC provider itself |
-| **Attribution** | Django `User`; Person Identifier only through `SocialAccount.uid`; anonymous counted apart | Django `User`; Person Identifier only through `SocialAccount.uid`; anonymous counted apart by browser id; exports carry no creator | Django `User`; Person Identifier only through `SocialAccount.uid`; no anonymous contributions, since every upload needs an account | Django `User`; Person Identifier only through `SocialAccount.uid`; no anonymous contributions; a deleted account's classifications keep a null user | Django `User`; Person Identifier only through `UserSocialAuth.uid`; anonymous visits, searches and chat counted apart; imported entries owned by placeholder accounts |
 | **Population** | Accounts with a verified `EmailAddress` | Every account, unverified included. Contributors are accounts plus anonymous browser ids. No volunteer ranked | Distinct accounts over measurements, with every deleted account's work counted as one; accounts never counted; no verification rule; no volunteer ranked | `stats.json`: every active account, whatever its state. Public overview: distinct users over classifications, with every deleted account's work counted as one. Ranks: every profile with a valid classification, private ones as "Anonymous". No verification rule | Every active account with a profile, unverified and placeholder accounts included. "Active" means created an approved project or resource. No contributor count; a project's participants are its own `stats.json` figure |
 | **Hidden** | `UserProfile.visible`: anonymised, still counted | `Profile.visibility`, default on: filters one listing and organisation member names, ignored elsewhere, never changes a count | No switch. No username or email is shown publicly | `is_profile_public`, off by default: private profiles show as "Anonymous" in ranks and feeds, and are still counted and ranked | `profileVisible`, off by default: out of the directory, the API and organisation member lists, still counted, split out on the public page. One exception recorded privately |
 | **History** | Event series can be recomputed; state series start at the daily snapshot | Event series can be recomputed; likes and roles carry no timestamp; no snapshot; hard deletes rewrite the past | Event series can be recomputed, on two clocks: device capture and server receipt. Campaign participation untimed; station status current only; no snapshot; hard deletes rewrite the past | Classifications, sign-ups and debates can be recomputed on the server clock. Daily presence exists only from `DailyActivity`'s start. Challenge leaves delete the row. Profile counters are current only. The snapshot file is overwritten | Accesses, clicks and likes only as daily counters, never recomputable. Searches, sign-ins, registrations and entries recomputable. Active days partly rebuilt. One snapshot: another site's participants. UTC |
@@ -170,6 +159,9 @@ The Broker's Profile carries none of them.
 | **Quality** | A submission under 10 s is refused and counted as a cheating flag. Review and skip votes feed no figure. Accuracy against NASA's centre is a staff figure | None: an observation has no validation or moderation state. A coordinator can delete only anonymous ones | `data_quality` per reading (excellent to poor, default good), set on upload, filtered in the admin and exported. No figure reads it | Consensus is a count reaching five. Gold standard, reliability, points and badges are set only in the admin. `is_valid` is set only in the admin, and Person figures count valid classifications only | Staff approval per entry (pending, approved, rejected; organisations and platforms are born approved), plus hidden and featured; public figures count approved entries only |
 | **Presence** | The last sign-in only, overwritten; active users are counted from daily attempts. Tutorial events and diploma downloads are logged | None apart from contributions | The last sign-in and the token's creation only, overwritten | `DailyActivity`: one row per Person per day of any token-authenticated request | Sign-ins with their method, one active day per Person per day, time on site, community visits per day, every chat question |
 | **Public aggregates** | `/.well-known/stats.json`, stats standard v1.0 | None. Per-project contributions and likes in the public project list only | Its own shape: `/api/stats/global/`, the H3 heatmap, per-project counts, the radiation PDF. No `stats.json` | `/.well-known/stats.json`, stats standard v1.0, `participants` only. Plus its own `/api/stats/overview/` and `/api/stats/abstracts/` | Its own `/estadisticas/data/` and the `/about/` counts. No `stats.json` of its own; it reads other sites' `participants`, hourly |
+
+In all five, every admin model has `delete_selected` and none has an export. Whether production
+staff hold per-model admin permissions, or only the two flags, is open in all five.
 
 ## LostAtNight
 
@@ -182,9 +174,6 @@ a grant scoped to a batch or a challenge. `Batch.user` (`georeferencing/models.p
 `Challenge.created_by` (`georeferencing/models.py:235`) are records and open nothing. The only scoped
 role is **team owner**, which a Person takes by creating a team; no project hands it out. Every other
 privilege hangs on `is_staff` or `is_superuser`. The app checks no Django permission or group.
-
-Some figures are public and belong to no level: the homepage totals, `/ranking/` and
-`/.well-known/stats.json`. They are recorded under decision 1.
 
 ### Person
 
@@ -218,10 +207,6 @@ Custom screens:
 | API token page `/user-profile/api-access/` (`user_profile/views.py:963-981`) and export API `/api/v1/export/images/[<id>/]` (`georeferencing/export.py:96-145`) | Page: `is_staff`. API: bearer token whose owner must still be `is_staff` (`user_profile/api_auth.py:43-47`). | none | Generate a token, which revokes the previous one | **JSON**: per image, its DONE attempts with control points (pixel and lat/lon), paginated, `updated_since` | Live, throttled to 60/min | none | `user_id` is the Django id, not the Person Identifier (`export.py:68`) |
 | Queue dashboard `/django-rq/` (`gdalface/urls.py:43`) | `is_staff` (django-rq's `staff_member_required`) | Jobs per queue and state, workers, scheduled jobs | Empty a queue; delete, requeue or enqueue jobs; stop a job | JSON stats | Redis | none | — |
 
-Stock Django admin `/admin/` opens with `is_staff`. A staff member without per-model permissions sees
-nothing in it; `is_superuser` sees everything. Every model has the built-in `delete_selected`
-action. No model has an export.
-
 | Models registered | Level and gate | Figures | Actions, filters | Export | Source | Identity actions | Attribution |
 |---|---|---|---|---|---|---|---|
 | **Identity:** `auth.User`, `auth.Group`; allauth `EmailAddress`, `SocialAccount`, `SocialApp`, `SocialToken`; `sites.Site`; `user_profile.UserProfile` (`user_profile/admin.py:17`, plain `ModelAdmin`) | Superuser, or per-model permissions | none | User: filters is_staff, is_superuser, is_active, groups. EmailAddress: action **make_verified**; filters primary, verified. SocialAccount: filter by provider. SocialToken: filters app, provider, expiry. | none | Live | **User:** create (works, and bypasses the closed sign-up), set password (works), edit email or username (works locally; nothing syncs to the Broker), deactivate (works; allauth refuses an inactive account on the Broker route too), delete (works). **EmailAddress make_verified** works, and also decides who counts in the Population. **SocialAccount** edit or delete works; deleting it cuts the Account Link, and the next Broker arrival at the same address is refused. **SocialApp** is empty (both providers are configured in settings, `gdalface/settings.py:309-374`). **SocialToken** is empty (allauth's `STORE_TOKENS` defaults to False). **Group** is unused. | — |
@@ -236,35 +221,24 @@ Staff tooling off the panels, from the command line: `send_bulk_email` (to every
 address except those that unsubscribed, whatever the newsletter flag says), `purge_unverified_users`
 (skips accounts with a social account), `reconcile_counters`, `diploma_stats`, `nasa_catalog_report`.
 
-### Added columns
-
-Added from LostAtNight's schema. Each is filled for every application read after it.
+### Further columns
 
 | Column | Why | LostAtNight |
 |---|---|---|
 | **Population**: who counts as a participant and who is ranked | A shared panel that adds "participants" across apps adds unlike things unless each app's denominator is named | Django accounts with a verified allauth `EmailAddress` (`georeferencing/metrics.py:8-11`, `:38-56`). For a Broker arrival, `verified` copies the Broker's `email_verified` claim; if it is false, that Person is outside every rank and count. "Registered" on `/stats/` is all Django accounts. Contributors are counted separately (`metrics.py:91`). |
 | **Hidden**: the Person's own visibility switch | Whether a cross-app view of one Person may show their name depends on each app's switch | `UserProfile.visible` (`user_profile/models.py:47`), set in the personal area. Hidden profiles stay in every count and rank and are anonymised where shown (`user_profile/views.py:516-525`, `teams/views.py:207-209`). |
 | **History**: recomputable from timestamps, or snapshot only | Says whether a shared panel can backfill or has to start collecting on day one | Contributions, sign-ups, joins and active users are recomputable. Pending tasks, newsletter subscribers, team size and open challenges have history only from the daily `DailyMetric` snapshot, reconstructed backwards where derivable (`georeferencing/timeseries.py:1-13`, `:163-219`). |
-| **Erasure**: what deleting an account does to the Person's contributions | A shared panel's totals, and a Person's view across apps, change meaning when a deleted Person's work is renamed, dropped or re-counted. Added from Geonity. | `delete_account` nulls `GeoAttempt.assignedUser` (`user_profile/views.py:778`). The work is then counted as anonymous and cannot be told apart from it. |
-| **Unit**: what one contribution is, and who makes it | Totals add unlike things unless each app's unit is named. Added from OpenRed. | A task: one image georeferenced by hand, through control points. Control points and time spent are second units. |
-| **Consent**: what the app records of a Person's acceptance of its terms, and what that gates | A Person view across apps meets each app's own consent record, and a contribution may be blocked by it. Added from CitSciSort. | Privacy acceptance, with a version, recorded only by the local sign-up form (`user_profile/forms.py:45-61`, `user_profile/models.py:50-51`), which is closed. It gates nothing. A Broker arrival records none. Cookie consent is kept apart. |
-| **Quality**: what leaves a contribution out of the figures, and whether agreement is measured | Totals mean different things if one app counts everything and another only what passed a check. Added from CitSciSort. | A submission under 10 s is refused before any counter moves, and adds to the Person's `cheating` count (`georeferencing/views.py:447-459`). Staff review votes and skip votes feed no figure; skip votes can park an image (`park_by_votes`). Accuracy against NASA's centre is a staff figure. |
-| **Presence**: what the app records of a Person being there, apart from contributions | A shared "active users" either means contributors in every app or rests on a record some apps lack; a Person view across apps that shows presence shows a different record from each. Added from the Observatorio. | The last sign-in only, in `auth_user.last_login` and `SocialAccount.last_login`, each overwritten. Active users are counted from daily attempts (`georeferencing/metrics.py:59-64`). `TutorialEvent` logs tutorial steps per user or anonymous session (`georeferencing/models.py:494`), and `DiplomaDownload` each diploma download. |
+| **Erasure**: what deleting an account does to the Person's contributions | A shared panel's totals, and a Person's view across apps, change meaning when a deleted Person's work is renamed, dropped or re-counted. | `delete_account` nulls `GeoAttempt.assignedUser` (`user_profile/views.py:778`). The work is then counted as anonymous and cannot be told apart from it. |
+| **Unit**: what one contribution is, and who makes it | Totals add unlike things unless each app's unit is named. | A task: one image georeferenced by hand, through control points. Control points and time spent are second units. |
+| **Consent**: what the app records of a Person's acceptance of its terms, and what that gates | A Person view across apps meets each app's own consent record, and a contribution may be blocked by it. | Privacy acceptance, with a version, recorded only by the local sign-up form (`user_profile/forms.py:45-61`, `user_profile/models.py:50-51`), which is closed. It gates nothing. A Broker arrival records none. Cookie consent is kept apart. |
+| **Quality**: what leaves a contribution out of the figures, and whether agreement is measured | Totals mean different things if one app counts everything and another only what passed a check. | A submission under 10 s is refused before any counter moves, and adds to the Person's `cheating` count (`georeferencing/views.py:447-459`). Staff review votes and skip votes feed no figure; skip votes can park an image (`park_by_votes`). Accuracy against NASA's centre is a staff figure. |
+| **Presence**: what the app records of a Person being there, apart from contributions | A shared "active users" either means contributors in every app or rests on a record some apps lack; a Person view across apps that shows presence shows a different record from each. | The last sign-in only, in `auth_user.last_login` and `SocialAccount.last_login`, each overwritten. Active users are counted from daily attempts (`georeferencing/metrics.py:59-64`). `TutorialEvent` logs tutorial steps per user or anonymous session (`georeferencing/models.py:494`), and `DiplomaDownload` each diploma download. |
 
 ### The staff flag
 
-- **`is_staff` with no model permissions** opens `/stats/` with its CSV and JSON, adds and deletes
-  events, and sees the top 10 usernames per challenge and per team. It opens `/review/` and votes. It
-  generates an API token and exports every DONE attempt with its Django `user_id`. It runs the
-  `/django-rq/` dashboard, emptying queues and deleting jobs included. It signs in to `/admin/` and
-  sees nothing there. Through the API it may PATCH anyone's attempt past the ownership guard
-  (`georeferencing/views.py:313`), and GET or DELETE any attempt (`views.py:223-229`). It exempts
-  the account from `purge_unverified_users`.
-- **`is_superuser`** adds the whole admin: every identity model, every contribution and campaign
-  model, and the bulk status actions on attempts.
-- **The scope is the whole instance.** Neither flag is scoped to a batch, challenge or team. There is
-  no scoped role between Person and staff, so ADR-0011's scoped grant has nothing to attach to here
-  today.
+Beyond the screens above, `is_staff` alone lets the API PATCH anyone's attempt past the ownership
+guard (`georeferencing/views.py:313`) and GET or DELETE any attempt (`views.py:223-229`), and exempts
+the account from `purge_unverified_users`.
 
 ### What it adds to the two decisions
 
@@ -272,8 +246,6 @@ Added from LostAtNight's schema. Each is filled for every application read after
   `participants`, `contributions_total`, `control_points_total`, `images_georeferenced`,
   `tasks_pending`, `active_users_7d` and `active_users_30d`. It leaves out anonymous contributions,
   which `metrics.py:90` already computes as `anonymous_done`.
-- The Person's figures are the `UserProfile` counters and `GeoAttemptsByUserByDay`. The staff export
-  keys on the local id, not the Person Identifier.
 - Third shapes only it has: a dated series with event markers (`DailyMetric` plus `StatsEvent`),
   aggregates by team and by country, and diplomas checkable at `/verify/<code>/`. That page
   recomputes the diploma as of today, so what a diploma said when issued is recorded nowhere.
@@ -286,26 +258,15 @@ Added from LostAtNight's schema. Each is filled for every application read after
 1. Do the scheduled jobs run in production: the daily `DailyMetric` snapshot, the public stats
    file, the overlay builder? The code keeps a safety net because the cron has been seen not to
    fire. Production only.
-2. What share of production's Django accounts carry an `ibercivis` `SocialAccount`, and what share
-   sign in with a password? That bounds how much of the population a per-Person view reaches.
-   Production only.
-3. Do production staff hold per-model admin permissions, or only the two flags? That decides who
-   sees the identity admin. Production only.
-4. Does anything consume `/.well-known/stats.json`? The Observatorio does: it polls a project's
-   `stats_endpoint` hourly and shows its `participants`. Whether any project points here is the
-   Observatorio's question 4.
-5. Does the Broker ever send `email_verified: false`? If it does, that Person signs in here but is
-   outside LostAtNight's participants and ranks. CitSciSort refuses such a sign-in outright; the
-   Observatorio admits it and bars it from its community. The Broker's configuration settles it.
-6. Is `reconcile_counters --apply` run? Person figures read the incremental counters; the weekly job
+2. Does the Broker ever send `email_verified: false`? If it does, that Person signs in here but is
+   outside LostAtNight's participants and ranks. The Broker's configuration settles it.
+3. Is `reconcile_counters --apply` run? Person figures read the incremental counters; the weekly job
    measures drift and does not fix it.
 
 ### How it was read
 
-Walked locally as an anonymous visitor, a volunteer, staff without permissions and a superuser.
-Blank locally: the review map (no overlays built), diploma PDFs (no WeasyPrint libraries) and the
-public stats file (older than the seed). From the code alone: the Broker route, the token export and
-the scheduler.
+From the code alone: the Broker route, the token export, the scheduler, the review map, diploma
+PDFs and the public stats file.
 
 ## Geonity
 
@@ -325,10 +286,6 @@ administrator does everything else scoped to the project. Organisations have cre
 and member roles, but they open no panel and carry no power over projects. `is_staff` opens platform
 statistics and two instance-wide listings, and has no project scope: a superuser is refused every
 project-scoped screen. The app checks no Django permission or group.
-
-Some figures are public and belong to no level: per-project `contributions` and `total_likes` in
-`GET /api/project/`, and organisation totals the web app sums client-side. They are recorded under
-decision 1.
 
 ### Person
 
@@ -367,8 +324,6 @@ Custom screens:
 | All observations `GET /api/observations/` (`markers/api/views.py:204-215`) | `IsAdminUser` | Every observation of every project, private ones included | none | JSON | Live | none | Local `creator` pk |
 | Monthly platform digest by email (`stats/tasks.py:150`; cron `0 8 1 * *`) | Addresses in `PLATFORM_NOTIFICATION_EMAILS` (`settings.py:378-381`), a setting **not derived from `is_staff`** | The platform figures | none | Email | rq-scheduler | none | — |
 
-Stock Django admin `/admin/` opens with `is_staff`. A staff member without per-model permissions sees
-nothing in it; `is_superuser` sees everything. Every model has `delete_selected`; none has an export.
 `django-rq` mounts no URL, so there is no queue dashboard.
 
 | Models registered | Level and gate | Figures | Actions, filters | Export | Source | Identity actions | Attribution |
@@ -382,7 +337,7 @@ nothing in it; `is_superuser` sees everything. Every model has `delete_selected`
 No admin: `SignInToken`, `ProjectStatusLog`, `ProjectMembership`, `IbercivisAccountSignOut`,
 `ObservationEmailLog`.
 
-### Added columns
+### Further columns
 
 | Column | Geonity |
 |---|---|
@@ -397,27 +352,15 @@ No admin: `SignInToken`, `ProjectStatusLog`, `ProjectMembership`, `IbercivisAcco
 
 ### The staff flag
 
-- **`is_staff` with no model permissions** opens platform stats with the top 10 creators by
-  username. It lists every account through `/api/users/`, whatever its visibility, and reads every
-  observation of every project, private ones included, through `GET /api/observations/`. It signs in
-  to `/admin/` and sees nothing there. It does not receive the platform digest, whose recipients are a
-  setting. It moderates nothing.
-- **`is_superuser`** adds the whole admin: every identity model, publishing or hiding any project
-  from the list view, and deleting any account with what cascades from it.
-- **No project scope.** Neither flag opens a project's stats, private download, administrative values
-  or export. Locally the superuser got 403 on all four and the project's creator 200. A staff member
-  who needs a project's data must be made one of its administrators.
+`is_staff` opens no project's stats, private download, administrative values or export: locally the
+superuser got 403 on all four and the project's creator 200. A staff member who needs a project's
+data must be made one of its administrators.
 
 ### What it adds to the two decisions
 
-- What a stats contract needs is computed by pure functions in `stats/metrics.py`, behind a
-  staff-only view: contributions, anonymous contributions, contributors, projects active over 30
-  days. The only public figures are per-project `contributions` and `total_likes`.
-- QR contributions are keyed by a browser id and never join a Person.
 - Third shapes: `/api/stats/me/` already shows the coordinator shape for one application, a
   coordinator's projects each with observations and contributors; and observations split by mobile
   and web (`series_by_platform`).
-- Dead beyond the shared list: `TokenProxy`, since `SignInToken` replaced DRF's `Token`.
 - Registration through the API (`users/api/urls.py:20`) is kept for the Flutter app
   (`services/auth_service.dart:114-122`), beside password sign-in (`:22`), Google (`:23`) and
   password reset (`:26-28`). allauth's sign-up is mounted with no account adapter
@@ -433,18 +376,14 @@ No admin: `SignInToken`, `ProjectStatusLog`, `ProjectMembership`, `IbercivisAcco
    Production only.
 2. How many projects have administrators besides the creator? That measures how much the Coordinator
    level is used. Production only.
-3. What share of accounts carry an `ibercivis` `SocialAccount`, and what share sign in with a
-   password or Google? That bounds a per-Person view. Production only.
-4. Who signs in to the admin panel in production, and how? No Broker route reaches it.
-5. Do production staff hold per-model admin permissions, or only the two flags? Production only.
-6. Which Flutter build is in the stores, and does it still register accounts locally? The
+3. Who signs in to the admin panel in production, and how?
+4. Which Flutter build is in the stores, and does it still register accounts locally? The
    `federation` code does.
 
 ### How it was read
 
-Every endpoint walked locally as an anonymous visitor, a volunteer, a project creator with
-`is_staff` and a superuser. From the code alone: the web pages as rendered, the admin panel, the
-Flutter app, the scheduler and digests, and account deletion.
+From the code alone: the web pages as rendered, the admin panel, the Flutter app, the scheduler
+and digests, and account deletion.
 
 ## OpenRed
 
@@ -463,10 +402,6 @@ their docstring says "Modifications only via Django admin" (`missions/views.py:6
 Every privilege comes from `is_staff` or `is_superuser`, and only the Django admin and `/django-rq/`
 check those. The app's own code checks no staff flag, no `IsAdminUser` and no Django permission or
 group.
-
-Some figures are public and belong to no level: `/api/stats/global/`, `/api/stats/heatmap/`, the
-per-project counts in `/api/projects/`, the radiation PDF report and station readings by project.
-They are recorded under decision 1.
 
 ### Person
 
@@ -505,10 +440,6 @@ Custom screens:
 
 There is no staff statistics screen. The platform figures are public already.
 
-Stock Django admin `/admin/` opens with `is_staff`. A staff member without per-model permissions sees
-nothing in it; `is_superuser` sees everything. Its sign-in is Django's own password form, and no
-Broker route reaches it. Every model has `delete_selected`; none has an export.
-
 | Models registered | Level and gate | Figures | Actions, filters | Export | Source | Identity actions | Attribution |
 |---|---|---|---|---|---|---|---|
 | **Identity:** `auth.User` (the stock `UserAdmin`; there is no `users/admin.py`), `auth.Group`; allauth `EmailAddress`, `EmailConfirmation`, `SocialAccount`, `SocialApp`, `SocialToken`; DRF `TokenProxy`; `sites.Site` | Superuser, or per-model permissions | none | Stock filters; `EmailAddress` action **make_verified** | none | Live | **User:** create, set a password, edit the email, deactivate, delete: all work locally, none reaches the Broker. Deleting a user also deletes their stations. **make_verified** works. **SocialAccount** edit or delete works and cuts the Account Link; the next Broker arrival at the same address is refused (`users/ibercivis_account.py:196`). **TokenProxy** lists each account's one API token; deleting it signs that account out of every client. `SocialApp` and `SocialToken` are empty locally. `Group` is unused. | — |
@@ -523,7 +454,7 @@ from the command line: `monthly_report` and `activity_digest` (send or preview),
 `light_area_summary` (a thank-you mail per area), `contribution_milestone`, `reprocess_tracks`,
 `fetch_pending_weather`, `init_rq_scheduler`, and maintenance and Google OAuth setup commands.
 
-### Added columns
+### Further columns
 
 | Column | OpenRed |
 |---|---|
@@ -538,16 +469,8 @@ from the command line: `monthly_report` and `activity_digest` (send or preview),
 
 ### The staff flag
 
-- **`is_staff` with no model permissions** opens `/django-rq/`, where it can empty queues and delete
-  or requeue jobs, the scheduled email jobs included. It signs in to `/admin/` and sees nothing
-  there. It opens nothing in the API and nothing in the web app. Locally, a staff account that had
-  created every project got the volunteer's answer from every endpoint.
-- **`is_superuser`** adds the whole admin: every identity model with the API tokens, and every
-  measurement, track, device and milestone model. The admin is the only way to create or edit a
-  project, mission or campaign.
-- **The scope is the whole instance.** Neither flag is scoped. Creating a project or campaign takes a
-  superuser. `created_by` on projects, missions and campaigns is where ADR-0011's scoped grant would
-  attach, and it opens nothing today.
+`is_staff` opens nothing in the API or the web app: locally, a staff account that had created every
+project got the volunteer's answer from every endpoint.
 
 ### What it adds to the two decisions
 
@@ -560,8 +483,7 @@ from the command line: `monthly_report` and `activity_digest` (send or preview),
   live counts by the monthly report (`measures/monthly_report.py:324-341`). `ContributionMilestone`
   (`measures/models.py:1230`) is frozen: its detection task was removed.
 - Dead beyond the shared list: the web app's `/register`, which redirects to `/login`
-  (`src/App.tsx`). Dead already, Broker aside: the profile's email form (404), and the client's calls
-  to `/api/stats/activity/`, `/api/stats/records/` and to mission and campaign creation.
+  (`src/App.tsx`).
 - Google sign-in creates accounts and links to existing ones by address.
 - Sign-out deletes the token and answers with the Broker's sign-out URL, kept per token in
   `IbercivisAccountSignOut` (`users/ibercivis_account.py:244-260`).
@@ -574,20 +496,16 @@ from the command line: `monthly_report` and `activity_digest` (send or preview),
    rq-scheduler run? The composition runs only a worker. `EmailRun` would say. Production only.
 2. Does `CONTRIBUTION_MILESTONE_PROJECT` name a real production project? If not, the monthly report
    and the milestones have no project. Production configuration.
-3. What share of accounts carry an `ibercivis` `SocialAccount`, and what share sign in with a
-   password or Google? That bounds a per-Person view. Production only.
-4. How many production measurements have a null user? That is the size of the one "contributor" the
+3. How many production measurements have a null user? That is the size of the one "contributor" the
    global count adds. Production only.
-5. Do production staff hold per-model admin permissions, or only the two flags? Production only.
-6. Does the Flutter app register accounts locally, and does it offer account deletion? The API
+4. Does the Flutter app register accounts locally, and does it offer account deletion? The API
    supports both and the web app offers neither.
-7. Who consumes `/api/stats/global/`? The web app shows it only to signed-in users, yet it is public.
+5. Who consumes `/api/stats/global/`? The web app shows it only to signed-in users, yet it is public.
 
 ### How it was read
 
-Walked in the composition as an anonymous visitor, a volunteer, staff without permissions and a
-superuser. Blank locally: the map (no Mapbox token) and Google sign-in. From the code alone: the
-Broker route end to end, account deletion, the scheduler and both mail series, and the Flutter app.
+From the code alone: the Broker route end to end, Google sign-in, account deletion, the scheduler
+and both mail series, and the Flutter app.
 
 ## CitSciSort
 
@@ -607,9 +525,6 @@ a role scoped to an abstract, a challenge or a debate. Unlike OpenRed, the app's
 staff flag: `IsAdminUser` on the two staff endpoints and on abstract writes, and `is_staff` in the
 querysets of profiles, classifications and debates. `is_staff` alone opens all of that. The Django
 admin needs per-model permissions or `is_superuser`.
-
-Some figures are public and belong to no level: `/.well-known/stats.json`, `/api/stats/overview/`
-and `/api/stats/abstracts/`. They are recorded under decision 1.
 
 ### Person
 
@@ -655,10 +570,6 @@ Custom screens:
 
 There is no staff export.
 
-Stock Django admin `/admin/` opens with `is_staff`. A staff member without per-model permissions sees
-nothing in it; `is_superuser` sees everything. Its sign-in is Django's own password form. No Broker
-or Google route reaches it. Every model has `delete_selected`; none has an export.
-
 | Models registered | Level and gate | Figures | Actions, filters | Export | Source | Identity actions | Attribution |
 |---|---|---|---|---|---|---|---|
 | **Identity:** `auth.User` (the stock `UserAdmin`), `auth.Group`; allauth `EmailAddress`, `SocialAccount`, `SocialApp`, `SocialToken`; DRF `TokenProxy`; `sites.Site`; `UserProfile` (`classifications/admin.py:121-159`) | Superuser, or per-model permissions | none | Stock filters; `EmailAddress` action **make_verified**. UserProfile: filters for gold, training, level, background and the opt-ins; search by email. | none | Live | **User:** create, set a password, edit the email, deactivate, delete: all work locally, none reaches the Broker. **make_verified** works. **SocialAccount** edit or delete works and cuts the Account Link; the next Broker arrival at the same address is refused (`ibercivis_account.py:219-253`). **TokenProxy** lists each account's one API token; deleting it signs that account out of the API. **UserProfile** sets the gold flag, points, level, badges, reliability and the accepted terms versions. `SocialApp` and `SocialToken` are empty locally. `Group` is unused. | — |
@@ -673,7 +584,7 @@ the command line: `send_engagement_emails` (with a dry run), `send_newsletter`, 
 `schedule_engagement_emails`, `ensure_schedules`, `import_abstracts`, `recalculate_counts`,
 `resync_abstract_counts`, the `populate_*` loaders and `seed_local`.
 
-### Added columns
+### Further columns
 
 | Column | CitSciSort |
 |---|---|
@@ -686,31 +597,18 @@ the command line: `send_engagement_emails` (with a dry run), `send_newsletter`, 
 | **Quality** | "Consensus" means the count reached the target (`signals.py:36-38`); no agreement between classifiers is measured. `GoldStandard`, `reliability_score`, `agreement_with_gold`, points, level and badges exist in the schema, are shown, and are set only in the admin or by the seed. `is_valid` is set only in the admin, and the Person figures and ranks count valid classifications only. `is_training` is set only in the admin; the client cannot write it (`serializers.py:301-305`). |
 | **Presence** | `DailyActivity`, one row per Person per day, written on each token-authenticated request (`classifications/authentication.py:29-37`); a request on the Django session leaves no row. The staff activity screen lists who was present each day. Token sign-in leaves `last_login` unset. |
 
-### The staff flag
-
-- **`is_staff` with no model permissions** opens the staff activity screen with each person's daily
-  presence, every profile and classification with their email, abstract writes, debate and comment
-  moderation, and `/django-rq/`. It signs in to `/admin/` and sees nothing there. Moderation and
-  abstract writes have no web screen.
-- **`is_superuser`** adds the whole admin: every identity model with the API tokens, the profile
-  flags that feed rank and quality, the only `is_valid` switch, challenges, and the debate actions.
-- **The scope is the whole instance.** Neither flag is scoped. An abstract, a challenge and a debate
-  are the objects ADR-0011's scoped grant could attach to; only the debate initiator holds anything,
-  over one debate.
-
 ### What it adds to the two decisions
 
 - `/.well-known/stats.json` (`classifications/well_known.py:20-40`) is CORS-open and cached 3600 s.
-  `participants` counts every active account (`stats.py:46-62`), from a daily snapshot file
+  `participants` counts every active account (`stats.py:32-43`), from a daily snapshot file
   (`jobs.py:16-20`, cron in `schedule_stats`), or live when the file is missing.
   `/api/stats/overview/` (`views.py:1020-1216`) is `AllowAny`, cached 300 s, and already serves
   `active_users_7d`.
 - Third shapes only it has: the effect of each mail (classifications before and after the send), and
   challenges as lenses over one corpus, each with its own progress and leaderboard.
 - Dead beyond the shared list: the web registration page, which sends a newcomer to the Broker
-  (`react-code/src/pages/Register.jsx`); `IsGoldUserOrReadOnly`, applied nowhere. Dead already,
-  Broker aside: `pages/AccountSettings.jsx`, not routed; `/my-stats`, routed but unlinked;
-  `/api/profiles/stats/` and `/api/profiles/leaderboard/`, which no client calls.
+  (`react-code/src/pages/Register.jsx`). Dead already, Broker aside: `pages/AccountSettings.jsx`,
+  not routed.
 - Registration is open through `REGISTER_PERMISSION_CLASSES` (`settings.py:339-347`). Google
   sign-in creates accounts and signs in to an existing one at the same address (`settings.py:395`,
   `:427-428`).
@@ -726,22 +624,17 @@ the command line: `send_engagement_emails` (with a dry run), `send_newsletter`, 
 1. Is `ENGAGEMENT_EMAILS_ENABLED` set in production, and does the rq-scheduler run the stats
    snapshot and engagement jobs? `EngagementEmail` and the snapshot file's date would say. Production
    only.
-2. What share of accounts carry an `ibercivis` `SocialAccount`, and what share sign in with a
-   password or Google? That bounds a per-Person view. Production only.
-3. How many production classifications have a null user? That is the size of the one "classifier"
+2. How many production classifications have a null user? That is the size of the one "classifier"
    the public overview adds. Production only.
-4. Do production staff hold per-model admin permissions, or only the two flags? Production only.
-5. Is any profile flagged gold, or given points, reliability or badges, in production? If none is,
+3. Is any profile flagged gold, or given points, reliability or badges, in production? If none is,
    the quality fields are empty and the hall of fame orders by count alone. Production only.
-6. How many accounts have not accepted the current terms version? They count in `stats.json` and can
+4. How many accounts have not accepted the current terms version? They count in `stats.json` and can
    do nothing. Production only.
 
 ### How it was read
 
-Walked locally as an anonymous visitor, a volunteer, an account without the current terms, staff
-without permissions and a superuser, plus an account made to look Broker-created. Blank locally:
-Google and the Broker sign-in (`IBERCIVIS_ACCOUNT_ISSUER` unset). From the code alone: the Broker
-route end to end, account deletion, the scheduler and both mail series. Web pages read from source.
+An account made to look Broker-created was walked. From the code alone: Google and the Broker
+route end to end, account deletion, the scheduler and both mail series, and the web pages.
 
 ## Observatorio de la Ciencia Ciudadana
 
@@ -768,10 +661,6 @@ its creator or staff (`platforms/views.py:46`). A per-country manager
 checks `is_staff` everywhere, and the flag alone opens global moderation, the health panel, every
 stats tab, the digests and the exports. The Django admin needs per-model permissions or
 `is_superuser`.
-
-Some figures are public and belong to no level: `/estadisticas/`, the counts on `/about/`, and the
-participants on project cards, taken from each project's own `stats.json`. They are recorded under
-decision 1.
 
 ### Person
 
@@ -801,6 +690,8 @@ approval. The creator may then invite editors.
 
 ### Staff
 
+One reach of `is_staff` beyond these screens is recorded privately.
+
 Custom screens:
 
 | Panel | Level and gate | Figures | Actions | Export | Source | Identity actions | Attribution |
@@ -816,10 +707,6 @@ Custom screens:
 | Queue dashboard `/admin/django_rq/dashboard/` | `is_staff`. `/admin/django-rq/` is also mounted (`core_code/urls.py:108`), and the admin's catch-all answers 404 first. | Jobs per queue and state, workers, schedulers | Empty a queue; delete, requeue, enqueue or stop a job | JSON stats | Redis | none | — |
 
 There is no stats export.
-
-Stock Django admin `/admin/` opens with `is_staff`. A staff member without per-model permissions sees
-no model in it; `is_superuser` sees everything. Its sign-in is Django's password form. No Broker route
-reaches it. Every model has `delete_selected`; none has an export.
 
 | Models registered | Level and gate | Figures | Actions, filters | Export | Source | Identity actions | Attribution |
 |---|---|---|---|---|---|---|---|
@@ -839,7 +726,7 @@ accounts; `cargar_difusion`, `enviar_difusion` and `enviar_recontacto`, outreach
 behind imported projects; `reindex_embeddings`, `sync_help_docs`; `sanitize_rich_text`, the media
 commands and the country loaders; `seed_local`.
 
-### Added columns
+### Further columns
 
 | Column | Observatorio |
 |---|---|
@@ -852,29 +739,12 @@ commands and the country loaders; `seed_local`.
 | **Quality** | Staff moderate each entry: `approved` is pending, true or false, plus `hidden` and `featured`. Organisations and platforms are born approved (`organisations/models.py:49`; `platforms/models.py:60`), and staff can only unapprove or hide them afterwards. Public figures count approved, visible entries only. Message reports go to staff. The criteria are published at `/moderation_quality_criteria/`. No figure measures the quality of a project's data. |
 | **Presence** | Sign-ins with their method (`LoginEvent`), `ibercivis` included though its declared choices omit it (`profiles/models.py:189`; `profiles/signals.py:28-31`); one `ActiveDay` per Person per day; time on site and last activity (`Profile.total_time_seconds`, `last_activity`); community visits per day (`VisitaDia`); every chat question (`ChatUsage`). The health panel names the last 20 sign-ins. |
 
-### The staff flag
-
-- **`is_staff` with no model permissions** opens the health panel, which names the last 20 sign-ins
-  with their email; every stats tab; approve, unapprove, hide, feature and delete on every kind of
-  entry; digests and their sending; mail to any entry's owner; both CSV exports; the account list
-  with every email; chat statistics; the queue dashboard. It signs in to `/admin/` and sees no model
-  there. One further reach of the flag is recorded privately.
-- **`is_superuser`** adds the whole admin: identity with the API tokens and the staff flags, the
-  OAuth and OIDC provider models, bulk approval, report resolution and the email log.
-- **The scope.** Staff covers the whole instance. The coordinator grant is scoped per object, the
-  country manager per country. This is the shape ADR-0011's scoped grant describes, and here it
-  already exists.
-
 ### What it adds to the two decisions
 
 - `/estadisticas/data/` (`stats.py:38-58`) counts approved entries by topic, status, difficulty,
   country, Spanish province, organisation, funder, duration and month; users per month, by interest,
   country and province, active against passive, visible against hidden; and searches by term, topic,
   month and signed-in state.
-- It polls each project's `stats_endpoint` hourly and stores `metrics.participants` per day
-  (`projects/services_stats.py:33-101`).
-- The join runs through `UserSocialAuth(provider='ibercivis', uid=sub)`. Accounts that sign in with
-  a password, Google or JOGL carry no Person Identifier.
 - Third shapes only it has: click-through from an entry to the project's own site, the age of the
   moderation queue, and monthly cohort retention.
 - Dead beyond the shared list: `/admin/django-rq/`, shadowed by the admin; the `/signup/` form,
@@ -886,27 +756,21 @@ commands and the country loaders; `seed_local`.
 - The Broker sign-in refuses an address already held locally (`ibercivis_account.py:159-255`). It
   does not refuse `email_verified: false`: it leaves `Profile.email_verified` false, which blocks
   only community posting and private messages.
-- Sign-out redirects to the Broker's end-session address from the server. Tokens do not expire;
-  sessions end after 10 h.
 
 ### Questions the code could not settle
 
 1. Do the rq-scheduler jobs run in production: the digest, the creator stats email, the cache
    warmer, the `stats.json` poll? `EmailLog` and `ProjectStatsSnapshot` would say. Production only.
-2. What share of active accounts carry an `ibercivis` `UserSocialAuth`, and what share sign in with
-   a password, Google or JOGL? That bounds a per-Person view. Production only.
-3. How many accounts are placeholder importers, and how many entries do they own? Both inflate
+2. How many accounts are placeholder importers, and how many entries do they own? Both inflate
    "users" and "active users". Production only.
-4. How many projects set a `stats_endpoint`, how many polls succeed, and does any point at
+3. How many projects set a `stats_endpoint`, how many polls succeed, and does any point at
    LostAtNight or CitSciSort? Production only.
-5. Do production staff hold per-model admin permissions, or only the two flags? Production only.
-6. Which addresses does `CREATOR_STATS_EXCLUDED_EMAILS` hold? Production configuration.
+4. Which addresses does `CREATOR_STATS_EXCLUDED_EMAILS` hold? Production configuration.
 
 ### How it was read
 
-Walked locally as an anonymous visitor, a member, staff without permissions and a superuser, plus
-an account made to look Broker-created deleting itself and resetting its password. Blank locally:
-the Broker sign-in (`SOCIAL_AUTH_IBERCIVIS_OIDC_ENDPOINT` unset), Google, JOGL, the chat answer and
-the maps. From the code alone: the Broker pipeline end to end, the scheduler and both mail series,
-moderation writes, editor invitations and transfer. Pages read from source, apart from the hidden
-profile and the submissions page.
+An account made to look Broker-created was walked deleting itself and resetting its password.
+From the code alone: Google, JOGL and the Broker pipeline end to end, the chat answer, the
+scheduler and both mail series, moderation writes, editor invitations and transfer, and every page
+except the hidden profile and the submissions page.
+

@@ -335,25 +335,18 @@ marker, because it returns lines rather than the file.
   ADR-0028 keeps the screen. Anonymous client registration is refused only by Keycloak's default
   Trusted Hosts policy, which nothing declares or tests. Open it before reopening ADR-0028, or
   before adding a redirect URI, a public client or `offline_access`, or opening client registration.
-- **Statistics and administration panels** (`2026-12-09-statistics-and-administration-panels.md`)
-  — a foundation-wide panel is worth building in its aggregate shape first. Its cost is a
-  `stats.json` contract that fixes who `participants` counts, names a unit per application and keeps
-  anonymous work apart; four applications already compute the figures and the Observatorio already
-  polls the file. The Person shape waits for ADR-0024, because only Broker arrivals carry a Person
-  Identifier and no application holds a consent that covers the join. A monthly mail is the one
-  third shape worth building. The Broker makes little dead and nearly every identity action
-  duplicated. Registration is still open through the API in Geonity, OpenRed and CitSciSort, and
-  through allauth's HTML sign-up in Geonity and OpenRed. Open it before writing the stats contract
-  or the ADR that places a shared panel, building a cross-application view of one Person, or closing
-  an application's identity routes.
+- **Statistics and administration panels** (`2026-12-09-statistics-and-administration-panels.md`) —
+  a foundation-wide panel is worth building in its aggregate shape first, and what it costs is a
+  `stats.json` contract, not computation: no two applications count `participants` the same way. The
+  Person shape waits for ADR-0024. A monthly mail is the one third shape worth building. The Broker
+  duplicates nearly every identity action in the applications, and registration is still open in
+  Geonity, OpenRed and CitSciSort. Open it before writing the stats contract or the ADR that places
+  a shared panel, building a cross-application view of one Person, or closing an application's
+  identity routes.
 - **What else the applications hold** (`2026-12-10-what-else-the-applications-hold.md`) — beyond
-  contributions and panels, almost everything the five hold stays in its application. Presence,
-  likes, debates, challenge and team participation are Measures. The new group is shared reference
-  entities — scientific unit and campaign, organisation, team, instrument, vocabulary term, external
-  object — and no two applications share a set, so one generic record (namespaced id, closed type
-  list, parent, `sameAs`, extension) maps each type onto PPSR Core, STAplus, SensorThings, SKOS or
-  DCAT-AP. Profile fields belong to a Profile service. Hidden means something different in each
-  application, three of five record consent and none keeps its history, and only CitSciSort records a
-  Broker arrival's. Keys change on reload, entities are hard-deleted with cascades, and some carry a
-  third party's or a home's data. Open it before the contract version that adds reference entities,
+  contributions and panels, almost everything stays in its application. Presence, likes, debates and
+  participation are Measures; profile fields belong to a Profile service. The new group is shared
+  reference entities, and no two applications hold the same set, so one generic record maps each
+  type onto PPSR Core, STAplus, SensorThings, SKOS or DCAT-AP. Hidden and consent mean something
+  different in each application. Open it before the contract version that adds reference entities,
   before sizing a Profile service, or when integrating a sixth application.

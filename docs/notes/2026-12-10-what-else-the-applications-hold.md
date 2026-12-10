@@ -46,10 +46,9 @@ here.
 
 - **Story 66 holds.** A reference entity is not an observation. A Measure is what the spec already
   ingests.
-- **No `Achievement` entity.** The spec rules one out, and nothing found here argues against that.
-  LostAtNight computes its tiers and stores only diploma codes. CitSciSort keeps `points`, `level`
-  and a `badges` JSON list set in the admin, with no dates. Nobody else stores achievements per
-  Person. The Catalogue links to them.
+- **No `Achievement` entity.** The spec rules one out, and nothing found here argues against that:
+  only LostAtNight's diploma codes and CitSciSort's undated `points`, `level` and `badges` are
+  stored. The Catalogue links to them.
 - **The Sensitivity Label is defined for a Measure.** A reference entity needs one too, because some
   carry personal data: a station's point, a named contact.
 - **The scientific unit has no name** in the spec, because *project* is the word ADR-0011 forbids.
@@ -84,7 +83,7 @@ are not repeated.
 | Third-party objects | `NasaPhoto` | none | `WeatherCache` | `Abstract` (covered) | `ProjectStatsSnapshot` |
 | Secondary acts by volunteers | `SkipReason`, `TutorialEvent`, `DiplomaDownload` | likes, coordinator annotations (private layer) | `Spectrum` | debates, comments, bookmarks, follows, shares by email | likes, bookmarks, community posts, messages, blocks, reports, reviews, chat questions |
 | Acts by staff | `AttemptReview`, `AttemptOverlay` | `ObservationEmailLog` | campaign participants | `GoldStandard` (covered) | approval, outreach |
-| Presence | `last_login`, `SocialAccount.last_login`, sessions | `SignInToken` rows, sessions | `SocialAccount.last_login`, `Token.created` | `DailyActivity` (covered, corrected below) | `LoginEvent`, `ActiveDay`, time on site, `VisitaDia` |
+| Presence | `last_login`, `SocialAccount.last_login`, sessions | `SignInToken` rows, sessions | `SocialAccount.last_login`, `Token.created` | `DailyActivity` (covered) | `LoginEvent`, `ActiveDay`, time on site, `VisitaDia` |
 | Achievements stored as rows | `diploma_code`, `verify_code`, `DiplomaDownload` | none | `ContributionMilestone` (frozen, scientific unit) | `points`, `level`, `badges` | none |
 | Person-describing | `UserProfile` | `Profile` | `auth_user` only | `UserProfile` | `Profile`, `UserProvince` |
 | System and staff records | `DailyMetric`, `StatsEvent`, `ApiToken`, `FailedImage` | `NotificationLog`, `StatusLog`, client stores | `EmailRun`, `EmailLog`, SES tables, client stores | `EngagementEmail`, `StatusLog`, `SESStat`, `ClassificationSession` | `EmailLog`, `Digest`, `StatusLog`, `ContentEmbedding`, `DailyCounter`, site content |
@@ -104,7 +103,7 @@ sign-in library's tables. Those are listed per application and all stay.
 | Station | **Shared reference entity**, location blurred | Many readings point at one fixed source; its point is often a home |
 | Vocabulary terms | **Shared reference entity** where a term is meant across applications (topic, participation task, status, organisation type, province); **Extension** where it is one application's coding (CitSciSort categories, Geonity forms) | Topics in Geonity and the Observatorio are near-identical lists of 29 with no shared key |
 | NASA photo, DOI | **Shared reference entity**, by external id only | NASA's `mission-roll-frame` and the DOI are stable; the local rows are not |
-| Spectrum | **Extension** of the radiation contribution | Per track segment; belongs in the contribution note's extension row, now corrected there |
+| Spectrum | **Extension** of the radiation contribution | Per track segment; the contribution note's extension row holds it |
 | Skip reasons, staff reviews, overlays | **Extension** of the contribution | Each is a dated label or derived geometry on one photo or one attempt |
 | Coordinator annotations, private layer | **Stays** | Coordinator-only by design |
 | Likes, bookmarks, follows | **Measure** per entity; rows **Stay** | Counts per entity are public already; which Person liked what is not |
@@ -113,30 +112,17 @@ sign-in library's tables. Those are listed per application and all stay.
 | Presence | **Measure** (active Persons per day, sign-ins by method) | A dated count. The raw rows stay, and their consent is the blocker (section 4) |
 | Challenge participation, team membership | **Measure** (participants and contribution per challenge or team); rows **Stay** | Deletion already rewrites these totals (section 4) |
 | Tutorial events, diploma downloads, search counts, entry attention counters | **Measure** | Dated counts with no Person in the figure |
-| Achievements stored as rows | **Stays**; the Catalogue links | The spec's rule. LostAtNight's verify page recomputes a diploma live and dates it today, so there is no stored achievement to link to, only a code |
-| `DailyMetric` (LostAtNight) | **Measure** | Thirteen keys per day; backfilled days carry no flag |
+| Achievements stored as rows | **Stays**; the Catalogue links | The spec's rule |
+| `DailyMetric` (LostAtNight) | **Measure** | A dated count per key |
 | Profile fields | **Profile attribute** | Section 3 lists them across the five |
 | Visibility choices, consent records | **Stays** | Section 3 |
 | Identity tables, tokens, logs, mail logs, caches, device stores, job records | **Stays** | They describe the system, not the work |
 
 ## 3. What is shared, and one shape for all
 
-**Shared reference entities, across the five.**
-
-| Type | LostAtNight | Geonity | OpenRed | CitSciSort | Observatorio |
-|---|---|---|---|---|---|
-| Scientific unit | the application | `Project` | `Project` (two types: radiation, light) | the application | `Project`, one per catalogued initiative |
-| Subdivision | `Challenge`: dated, bounding box, three CP targets | none (`ended`, `published_at`) | `Mission` → `Campaign`: dated, optional password | `Challenge`: a stored filter, undated | none |
-| Organisation | none | `Organization` | none | none (`institution` free text) | `Organisation`, `Platform` |
-| Team | `Team` | none | none | none | none |
-| Instrument | none | none | `DeviceModel`, `Device`, `Station` | none | none |
-| Vocabulary | none | `Topic` (29, six languages), `HasTag` (5), `Type` (6) | none | `Category` with Ioannidis and RRI mappings; coined infrastructure names | `Topic` (29), `ParticipationTask` (20), `Status` (6), `OrganisationType` (6), and more |
-| Third-party object | NASA photo | none | none | DOI | none |
-
 **What is common is the shape, not the set.** Every reference entity, in every application, has an
 integer key, a name, sometimes a translated description, sometimes a parent, and a creator. Nothing
-else is common. One application's challenge is a dated campaign with tiers; another's is a saved
-query. So a record per type would fit two applications and contradict three.
+else is common: one application's challenge is a dated campaign with tiers, another's a saved query.
 
 **The generic record.** One reference-entity record serves all five:
 
@@ -149,7 +135,7 @@ query. So a record per type would fit two applications and contradict three.
 | `sameAs` | external identifiers when they exist: DOI, NASA photo id, INE code, ROR, a device serial hash |
 | `validFrom`, `validTo` | for the types that have dates: campaigns, challenges, missions |
 | `extension` | the application's own JSON, behind a link, as for contributions |
-| Sensitivity Label | mandatory, because a station or a contact can be personal |
+| Sensitivity Label | mandatory (section 4, personal data inside entities) |
 
 **Each type maps onto a standard's class**, so the record is a projection away from each of them:
 
@@ -192,21 +178,13 @@ query. So a record per type would fit two applications and contradict three.
 | Mail preference | newsletter, cookies | newsletter (accepted and revoked) | none per Person | newsletter, activity emails (default on) | five switches, all default on |
 | Membership | teams, challenges | organisations, project administration, private projects | campaign participants (staff) | challenges | editors, country manager |
 
-**Hidden is not one switch.** Two defaults are on and two are off. One anonymises, two filter, one
-hides a link. In LostAtNight and CitSciSort a hidden Person still counts and ranks. OpenRed has none.
-Each of the other four ignores its own switch somewhere; the places are recorded privately. A
+**Hidden is not one switch** (the row above). Each of the four that have one also ignores it
+somewhere; the places are recorded privately. A
 cross-application view therefore cannot honour "Hidden" as one value. It needs the strictest
 reading — a Person hidden anywhere is hidden everywhere — or a Hidden of the Broker's own, which
 would be a Profile attribute.
 
-**Consent is not one record either.**
-
-- CitSciSort's version is a string with no link to a text.
-- Geonity's version is whatever the client posts.
-- LostAtNight writes its version only from a sign-up form that is now closed.
-- OpenRed and the Observatorio record nothing.
-
-The shape a shared consent record would take is ISO/IEC TS 27560, profiled in W3C DPV. It is a
+**Consent is not one record either** (the row above). The shape a shared consent record would take is ISO/IEC TS 27560, profiled in W3C DPV. It is a
 precondition the Catalogue checks, not content it holds.
 
 ## 4. What blocks it
@@ -278,7 +256,7 @@ Each needs a Sensitivity Label of its own and, for a station, blurring at ingest
 `gdalface` at `e347808`. Packages read: django-allauth 65.15.0, django-rq 2.10.2.
 
 **Covered.** `GeoAttempt` and `Image`: contribution note. `GeoAttemptsByUserByDay`: panels note,
-Person and Presence. `EmailAddress` and `SocialAccount`: panels note, Population and Attribution.
+Person and Presence. `EmailAddress` and `SocialAccount`: panels note, Population and the Person shape.
 `SocialApp` and `SocialToken` are empty; `EmailConfirmation` is unused. Stock tables;
 `django_rq.Queue` has no table.
 
@@ -362,7 +340,7 @@ rq-scheduler 0.13.1, django-db-logger 0.1.13, django-countries 7.6.1, drf-specta
 
 **Covered.** `Observation`, its images and audio, `FieldForm` and `Question`: contribution note.
 `ProjectStatusLog`, `ProjectMembership`, `Project.administrators`, `NotificationLog` and
-`SignInToken`: panels note. `SocialAccount`: panels note, Attribution.
+`SignInToken`: panels note. `SocialAccount`: panels note, the Person shape.
 
 **New.**
 
@@ -454,7 +432,7 @@ the monthly report: panels note.
   deletion. Fit: **Shared reference entity**, blurred.
 - **`Spectrum`** (`measures/models.py:1026-1109`): a gamma histogram per track segment, with its
   calibration polynomial and channel counts. Keys change on every reprocess; the track and index
-  together are steadier. Fit: **Extension**; it is now in the contribution note's extension row.
+  together are steadier. Fit: **Extension**.
 - **`Track` as an upload job**: status, error, sync fields, a client id unique per creator, the
   stored original file. Fit: **Stays**.
 - **`WeatherCache`** (`measures/models.py:7-160`): Open-Meteo weather per H3 cell and hour. It
@@ -487,8 +465,7 @@ django-rq 3.0.0, rq-scheduler 0.14.0, django-countries 7.6.1. Paths below are un
 `api/apps/classifications/` unless named.
 
 **Covered.** `Abstract`, `Classification`, its M2M links and `GoldStandard`: contribution note.
-`DailyActivity`: panels note, Presence. It is written only on requests authenticated by token
-(`authentication.py:29-37`); session requests leave no row. Challenge pages and the consent gate:
+`DailyActivity`: panels note, Presence. Challenge pages and the consent gate:
 panels note.
 
 **New.**
@@ -607,8 +584,7 @@ note.
 
 - Profile attributes: `user.name` and `surname`, `picture`, `handle` (changeable once), `title`,
   `bio` in five languages, interest areas, `organisation` (self-declared, unconfirmed), `country` and
-  province, four social links, `orcid` (unverified), `preferred_language`. A Broker arrival brings no
-  name.
+  province, four social links, `orcid` (unverified), `preferred_language`.
 - Visibility: `profileVisible`, default off (`:108`), and `contentVisible`, default on (`:109`).
 - Five mail switches, all default on.
 - No consent is recorded. The terms and privacy texts are dated only in their page text. The Broker
