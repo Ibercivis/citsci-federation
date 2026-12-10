@@ -148,9 +148,9 @@ the realistic half of the dataset is rebuilt from a public source, the half that
 personal data is invented, so there is nothing to anonymise. The environment and its seed command
 live on that application's `federation` branch, in a `LOCAL-DEV.md` at its root.
 
-What has to work is **signing in and the profile that follows the Person** (ADR-0009). Everything
-else is scenery. A blank map is not a defect: these applications need a Mapbox token nobody has
-locally. Record what is blank and move on.
+What has to work is **signing in, and arriving as the same Person in the next application**: the
+claim ADR-0009 exists to show. Everything else is scenery. A blank map is not a defect: these
+applications need a Mapbox token nobody has locally. Record what is blank and move on.
 
 `docs/local-development.md` is the index, and the order that worked for the ones already built.
 Read it before building the next one; an application missing from it has no local environment.
