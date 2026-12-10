@@ -100,7 +100,18 @@ Described by what each kind of account **has**, because that is what decides its
   `is_active` is true, so a never-confirmed address does not imply an inactive account. Some of
   these have signed in; some have no usable password and no provider link. Unlike the inactive kind
   they are using the site, so excluding them from the link at the Cutover locks out working
-  accounts. R2 is what decides it.
+  accounts. R2 is what decides it. Three paths made them:
+  - activation by the mailed link before `fe56c27` (2026-05-24), which set `is_active` and not
+    `email_verified`. A later bulk write marked most of those accounts verified, with no
+    `activated_at`, and missed some;
+  - the Django admin, because `authtools.User.is_active` defaults to true and
+    `Profile.email_verified` to false;
+  - `import_fecyt` and `import_candidatos`, below.
+- **An import command's account.** `import_fecyt.py:181` and `import_candidatos.py:87` each create
+  one active account with an unusable password and no provider link, as the `creator` of every entry
+  they import. No Person stands behind it and nobody can sign in with it. `Project.creator` and
+  `Organisation.creator` are `CASCADE` (`projects/models.py:162`, `organisations/models.py:21`), so
+  deleting it deletes the imported catalogue. R8 is about it.
 - **No password, an address a provider affirmed.** Made by the Google or JOGL button. Its
   `Profile.email_verified` is set by the shared pipeline on the provider's word, so it links on
   arrival. **It has no other way in**, so it depends on the per-application step being in place on
@@ -151,6 +162,17 @@ Described by what each kind of account **has**, because that is what decides its
   revocation. Whether it stays is pending in the spec.
 - **R7 — staff reach the Django admin after the Cutover.** The admin authenticates with
   `ModelBackend`; a staff member arriving through the Broker needs a session the admin accepts.
+- **R8 — an import command's account is neither linked nor erased.** Nobody arrives for it, so the
+  spec's erasure of accounts nobody links would reach it, and through `CASCADE` take every imported
+  project and organisation with it. It is excluded from that erasure by name, or its entries are
+  given another creator first. Its unusable password already keeps it out of every sign-in.
+- **R9 — whether an account is in use is read from its last sign of life, not `last_login` alone.**
+  The latest of `last_login`, `profiles_loginevent.created_at`, `profiles_profile.last_activity`,
+  `profiles_activeday` rows with `source = 'middleware'`, `comunidad_visitadia`, community posts,
+  likes, messages and reads, `embeddings_chatusage`, social links, and catalogue entries created.
+  `last_login` moves on every sign-in, but a remembered session can run for 30 days without one;
+  `last_activity` covers it. `activeday` rows with another `source` are rebuilt by a command from
+  other columns, and an import command's entries are not a sign of a Person (R8).
 
 ## 4. Order
 
@@ -187,9 +209,6 @@ The team performs every step. These touch the production database:
   '' OR password LIKE '!%'` against production. It sizes the population that depends entirely on
   the per-application step. Measured locally the seed has none, which says nothing about
   production.
-- **How did an account with an unconfirmed address become active?** Not by the form, which
-  activates and confirms together. `Profile.signup_source` does not say. Settled by reading every path that sets `is_active`, admin included, against the dates
-  these accounts joined.
 - **What is registered at `/openid/` and `/o/`?** `oidc_provider_client` and
   `oauth2_provider_application`. Empty in the local environment, which is a property of the seed.
   R6 depends on the answer, and so does whether the provider role stays.
@@ -210,7 +229,10 @@ The spec's per-application checklist:
 - [ ] **The closure is a switch.** Registration only (R4); the rest not built.
 - [ ] **The per-application step.** Not built.
 - [ ] **The local guard** (R2). Not built; the refusal from `issue #326` compares case-insensitively.
-- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses and case-insensitive duplicates (`docs/private/migration-measurements.md`).
+- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses, case-insensitive
+      duplicates, and the unconfirmed accounts' last sign of life (R9)
+      (`docs/private/migration-measurements.md`). Few unconfirmed accounts show any sign of use, and
+      the inactive ones none at all.
 - [ ] **Duplicates resolved** (R3). A case-variant pair exists; not resolved.
 - [ ] **Revocation is ready.** Not built.
 - [ ] **Staff reviewed** (R7). Open.

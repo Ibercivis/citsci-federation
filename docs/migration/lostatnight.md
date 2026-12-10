@@ -72,6 +72,13 @@ Beyond what the spec requires of every application.
 - **R5** — Anonymous participation is untouched and still reaches no Broker route.
 - **R6** — Staff reach `/admin/` and the export API after the Cutover through the Broker, or through
   the emergency account.
+- **R7** — Whether an account is in use is read from its last sign of life, not `last_login`.
+  `last_login` moves on a browser or Google sign-in; requests to the API and export tokens do not
+  move it. Read the latest of `last_login`, `GeoAttempt.assignedDateTime` and `finishedDateTime`,
+  skips, tutorial steps, diploma downloads, challenge enrolment, team membership and creation,
+  review votes, `ApiToken.last_used`, cookie consent, newsletter unsubscription, the
+  `SocialAccount`, the admin log, and sessions. Not `newsletter_subscribed_at`, which carries a bulk
+  write no code in the tree performs, and not `GeoAttempt.createdDateTime`, which is the empty slot.
 
 ## 4. Order
 
@@ -123,7 +130,9 @@ The spec's per-application checklist:
 - [ ] **The closure is a switch.** Registration is closed by its adapter; nothing else is.
 - [ ] **The per-application step.** Not built.
 - [ ] **The local guard** (R1). Not built.
-- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses and case-insensitive duplicates (`docs/private/migration-measurements.md`).
+- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses, case-insensitive
+      duplicates, and the unconfirmed accounts' last sign of life (R7)
+      (`docs/private/migration-measurements.md`). No unconfirmed account shows a sign of use.
 - [x] **Duplicates resolved** (R3). None found.
 - [ ] **Revocation is ready.** Not built.
 - [ ] **Staff reviewed** (R6). Open.

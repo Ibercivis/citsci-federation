@@ -127,6 +127,14 @@ Beyond what the spec requires of every application. One line each, each one test
   legal acceptance and the two dated mail consents survive.
 - **R7** — The per-application step records the application's terms. `accept-legal` already records
   a versioned acceptance on the profile; whether the step builds on it is open (section 7).
+- **R8** — Whether an account is in use is read from its last sign of life, not `last_login`.
+  `REST_AUTH['SESSION_LOGIN']` is `False` and `CustomLoginSerializer` calls `authenticate()` alone,
+  so the front end's password sign-in never moves `last_login`: only Google and the admin do. Read
+  the latest of `authtoken_token.created`, the `SocialAccount`'s `last_login`, classifications,
+  `dailyactivity.first_seen_at` (recorded since 2026-11-17), saved, followed and shared abstracts and
+  debates, debates and comments, notifications read, challenge participation, suggested
+  infrastructures and meta-aspects, and the profile's consent and mail-preference timestamps. Not
+  `userprofile.updated_at`: every save and every classification moves it.
 
 ## 4. Order
 
@@ -169,9 +177,6 @@ What is not known, and the measurement that would settle each.
 - **How many accounts hold a password, and how many only the application's own Google route?** A
   count of `auth_user` rows with an unusable password, joined against `socialaccount_socialaccount`
   by provider.
-- **How many accounts were registered and never confirmed, and how old are they?** A count of
-  `account_emailaddress` rows with `verified = false`, by age. It is the population whose linking
-  the spec's measurement decides.
 - **Do `auth_user.email` and `account_emailaddress.email` agree, and does any pair of rows collide
   on case?** A row count for each. R3 rests on both answers.
 - **How many accounts have not accepted the current legal versions?** A count of `UserProfile` rows
@@ -199,7 +204,9 @@ The spec's per-application checklist:
 - [ ] **The closure is a switch.** Not built.
 - [ ] **The per-application step.** Not built.
 - [ ] **The local guard** (R4). Not built.
-- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses and case-insensitive duplicates (`docs/private/migration-measurements.md`).
+- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses, case-insensitive
+      duplicates, and the unconfirmed accounts' last sign of life (R8)
+      (`docs/private/migration-measurements.md`).
 - [x] **Duplicates resolved** (R3). None found.
 - [ ] **Revocation is ready.** Not built.
 - [ ] **Staff reviewed** (R5). Open.

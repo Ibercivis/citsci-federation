@@ -100,6 +100,13 @@ Beyond what the spec requires of every application. One line each, each one test
   password form or Google button, is published before the date.
 - **R7** — The treatment of device ingest tokens is agreed before the date: they survive, or every
   device in the field is given a new one.
+- **R8** — Whether an account is in use is read from its last sign of life, not `last_login`.
+  `REST_AUTH['SESSION_LOGIN']` is `False`, so a password sign-in never moves `last_login`: only
+  Google and the admin do. `authtoken_token.created` is the only trace a password sign-in leaves,
+  and only the first after a sign-out. Read the latest of that, the `SocialAccount`'s `last_login`,
+  measurements, tracks and spectra uploaded, devices registered and their ingest tokens issued,
+  stations created and their last reading, missions, campaigns and projects created, and the admin
+  log. Not the `updated_at` columns, which commands and the admin move.
 
 ## 4. Order
 
@@ -134,8 +141,6 @@ What is not known, and the measurement that would settle each.
 - **How many accounts hold a password, and how many only the application's own Google route?** A
   count of `auth_user` rows with an unusable password, joined against `socialaccount_socialaccount`
   by provider.
-- **How many accounts were registered and never confirmed?** A count of `account_emailaddress` rows
-  with `verified = false`, and how old they are.
 - **Do `auth_user.email` and `account_emailaddress.email` agree, and does any address repeat when
   compared case-insensitively?** R3 rests on the answer.
 - **How many staff and superusers are there, and does any of them sign in only at `/admin/`?** A
@@ -161,7 +166,9 @@ The spec's per-application checklist:
 - [ ] **The closure is a switch.** Not built.
 - [ ] **The per-application step.** Not built, in either client.
 - [ ] **The local guard** (R4). Not built.
-- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses and case-insensitive duplicates (`docs/private/migration-measurements.md`).
+- [x] **Measured in production.** Taken 2026-12-10 for unconfirmed addresses, case-insensitive
+      duplicates, and the unconfirmed accounts' last sign of life (R8)
+      (`docs/private/migration-measurements.md`). Most unconfirmed accounts show no sign of use since registering.
 - [ ] **Duplicates resolved** (R3). Addresses collide on case; none resolved.
 - [ ] **Revocation is ready.** Not built.
 - [ ] **Staff reviewed** (R5). Open.
