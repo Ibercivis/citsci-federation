@@ -127,6 +127,13 @@ The team performs every step. These touch the production database:
 | Resolving a shared address (R3) | write, authorised when taken |
 | Revocation on the day: deleting every DRF token row, and ingest tokens if R7 says so | write, authorised when taken |
 
+**Last sign of use**, when it is measured: the latest of
+`authtoken_token.created`, the `SocialAccount`'s `last_login`, measurements, tracks and spectra
+uploaded, devices registered and their ingest tokens issued, stations created and their last
+reading, missions, campaigns and projects created, and the admin log. `REST_AUTH['SESSION_LOGIN']`
+is `False`, so `last_login` moves only on Google and admin sign-ins, and a password sign-in leaves a
+token only when none exists. Not the `updated_at` columns, which commands and the admin move.
+
 ## 7. Open questions
 
 What is not known, and the measurement that would settle each.

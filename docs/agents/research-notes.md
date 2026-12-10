@@ -335,3 +335,19 @@ marker, because it returns lines rather than the file.
   ADR-0028 keeps the screen. Anonymous client registration is refused only by Keycloak's default
   Trusted Hosts policy, which nothing declares or tests. Open it before reopening ADR-0028, or
   before adding a redirect URI, a public client or `offline_access`, or opening client registration.
+- **Statistics and administration panels** (`2026-12-09-statistics-and-administration-panels.md`) —
+  a foundation-wide panel is worth building in its aggregate shape first, and what it costs is a
+  contract, not computation: no two applications count `participants` the same way, and
+  `stats.json` is evidence of that, not the contract's shape. The Person shape waits for the Cutover
+  and the legal basis for the join. A monthly mail is the one third shape worth building. The Broker
+  duplicates nearly every identity action in the applications, and registration is still open in
+  Geonity, OpenRed and CitSciSort. Open it before writing the Catalogue's contract or the ADR that
+  places a shared panel, building a cross-application view of one Person, or closing an
+  application's identity routes.
+- **What else the applications hold** (`2026-12-10-what-else-the-applications-hold.md`) — beyond
+  contributions and panels, almost everything stays in its application. Presence, likes, debates and
+  participation are Measures; profile fields belong to a Profile service. The new group is shared
+  reference entities, and no two applications hold the same set, so one generic record maps each
+  type onto PPSR Core, STAplus, SensorThings, SKOS or DCAT-AP. Hidden and consent mean something
+  different in each application. Open it before the contract version that adds reference entities,
+  before sizing a Profile service, or when integrating a sixth application.

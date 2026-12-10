@@ -108,6 +108,13 @@ The team performs every step. These touch the production database:
 | Resolving a shared address (R3) | write, authorised when taken |
 | Revocation on the day: deleting every `SignInToken` row | write, authorised when taken |
 
+**Last sign of use**, when it is measured: the latest of `last_login`,
+`authtoken_token.created`, the `SocialAccount`'s `last_login`, observations created or edited by
+their `creator`, coordinator annotations and mails, projects created, status changes not marked
+`estimated`, memberships joined, invitations sent, the admin log, and consents given after sign-up.
+`last_login` alone misses work done under a token kept between sign-ins. Not the newsletter
+acceptance migration `users/0007` wrote in bulk, nor `Observation.timestamp`, which the client sets.
+
 ## 7. Open questions
 
 - **How large is each population in section 2?** Settled by read-only counts on the production

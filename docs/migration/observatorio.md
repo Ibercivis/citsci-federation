@@ -97,10 +97,17 @@ Described by what each kind of account **has**, because that is what decides its
   it is refused, and closing registration removes the only way it could be made again. Whether it
   links at the Cutover is the production measurement's (spec, R2).
 - **An address this site never confirmed, active.** `Profile.email_verified` is false but
-  `is_active` is true, so a never-confirmed address does not imply an inactive account. Some of
-  these have signed in; some have no usable password and no provider link. Unlike the inactive kind
-  they are using the site, so excluding them from the link at the Cutover locks out working
-  accounts. R2 is what decides it.
+  `is_active` is true, so a never-confirmed address does not imply an inactive account. Unlike the
+  inactive kind they can sign in, so excluding them from the link at the Cutover locks out working
+  accounts. R2 is what decides it. Three paths in the code make them:
+  - activation by the mailed link before `fe56c27` (2026-05-24), which set `is_active` and not
+    `email_verified`;
+  - the Django admin, because `authtools.User.is_active` defaults to true and
+    `Profile.email_verified` to false;
+  - `import_fecyt` and `import_candidatos`, below.
+- **An import command's account.** `import_fecyt.py:181` and `import_candidatos.py:87` each create
+  one, active, with an unusable password and no provider link, as the `creator` of every entry they
+  import. No Person stands behind it. R8 is about it.
 - **No password, an address a provider affirmed.** Made by the Google or JOGL button. Its
   `Profile.email_verified` is set by the shared pipeline on the provider's word, so it links on
   arrival. **It has no other way in**, so it depends on the per-application step being in place on
@@ -151,6 +158,11 @@ Described by what each kind of account **has**, because that is what decides its
   revocation. Whether it stays is pending in the spec.
 - **R7 — staff reach the Django admin after the Cutover.** The admin authenticates with
   `ModelBackend`; a staff member arriving through the Broker needs a session the admin accepts.
+- **R8 — an import command's account is neither linked nor erased.** Nobody arrives for it, so the
+  spec's erasure of accounts nobody links would reach it. `Project.creator` and
+  `Organisation.creator` are `CASCADE` (`projects/models.py:162`, `organisations/models.py:21`), so
+  every imported project and organisation would go with it. It is excluded from that erasure by
+  name, or its entries are given another creator first.
 
 ## 4. Order
 
@@ -181,15 +193,21 @@ The team performs every step. These touch the production database:
 | Resolving a case-variant pair (R3) | write, authorised when taken |
 | Revocation on the day: DRF tokens and the provider's tokens | write, authorised when taken |
 
+**Last sign of use**, when it is measured: the latest of `last_login`,
+`profiles_loginevent.created_at`, `profiles_profile.last_activity`, `profiles_activeday` rows with
+`source = 'middleware'`, `comunidad_visitadia`, community posts, likes, messages and reads,
+`embeddings_chatusage`, social links, and catalogue entries created. `last_activity` covers a
+remembered session, which runs up to 30 days without a sign-in. Not `activeday` rows of another
+`source`, which a command rebuilds from other columns, nor an import command's entries (R8).
+
 ## 7. Open questions
 
 - **How many accounts hold no usable password?** `SELECT count(*) FROM auth_user WHERE password =
   '' OR password LIKE '!%'` against production. It sizes the population that depends entirely on
   the per-application step. Measured locally the seed has none, which says nothing about
   production.
-- **How did an account with an unconfirmed address become active?** Not by the form, which
-  activates and confirms together. `Profile.signup_source` does not say. Settled by reading every path that sets `is_active`, admin included, against the dates
-  these accounts joined.
+- **Which of the three paths in section 2 made the accounts that exist?** Settled by comparing the
+  dates these accounts joined against 2026-05-24 and the admin log.
 - **What is registered at `/openid/` and `/o/`?** `oidc_provider_client` and
   `oauth2_provider_application`. Empty in the local environment, which is a property of the seed.
   R6 depends on the answer, and so does whether the provider role stays.

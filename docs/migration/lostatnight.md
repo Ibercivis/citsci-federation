@@ -95,6 +95,13 @@ The team performs every step. These touch the production database:
 | Resolving a shared address (R3) | write, authorised when taken |
 | Revocation on the day: ending every session and marking every `ApiToken` revoked | write, authorised when taken |
 
+**Last sign of use**, when it is measured: the latest of `last_login`,
+`GeoAttempt.assignedDateTime` and `finishedDateTime`, skips, tutorial steps, diploma downloads,
+challenge enrolment, team membership and creation, review votes, `ApiToken.last_used`, cookie
+consent, newsletter unsubscription, the `SocialAccount`, the admin log, and sessions. `last_login`
+misses requests to the API and export tokens. Not `GeoAttempt.createdDateTime`, the empty slot's
+creation.
+
 ## 7. Open questions
 
 - **Is the app's own Google client registration retired, or kept dormant?** Retiring it is one

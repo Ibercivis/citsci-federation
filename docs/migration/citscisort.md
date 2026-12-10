@@ -162,6 +162,15 @@ The team performs every step. These touch the production database:
 | Resolving a duplicate or case-colliding address (R3) | write, authorised when taken |
 | Revocation on the day: deleting every `authtoken_token` and `django_session` row | write, authorised when taken |
 
+**Last sign of use**, when it is measured: the latest of
+`authtoken_token.created`, the `SocialAccount`'s `last_login`, classifications,
+`dailyactivity.first_seen_at` (recorded since 2026-11-17), saved, followed and shared abstracts and
+debates, debates and comments, notifications read, challenge participation, suggested
+infrastructures and meta-aspects, and the profile's consent and mail-preference timestamps.
+`CustomLoginSerializer` calls `authenticate()` alone and `SESSION_LOGIN` is `False`, so `last_login`
+moves only on Google and admin sign-ins. Not `userprofile.updated_at`, which every save and every
+classification moves.
+
 ## 7. Open questions
 
 What is not known, and the measurement that would settle each.
