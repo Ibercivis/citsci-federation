@@ -47,10 +47,12 @@ It is stated as the requirement it is, and the finding is not described here
   0.57.0 without raising — it calls `provider.get_scope(request)`, which that allauth accepts — so
   the pair this application already runs is the pair the integration runs. ADR-0017's exception is
   not needed here, unlike OpenRed's.
-- **One API token per account, never expiring** (`rest_framework.authtoken`, wrapped by
-  `ActivityTokenAuthentication`, which also records one `DailyActivity` row per account per day).
-  The token is not derived from the password, so a password change leaves it working. Only
-  deleting the row ends it, which is what revocation at the Cutover has to do.
+- **One API token per account, refused ten hours after the sign-in that created it**
+  (`rest_framework.authtoken`, wrapped by `ActivityTokenAuthentication`, which also records one
+  `DailyActivity` row per account per day; the lifetime is `API_TOKEN_LIFETIME`, in `tokens.py`).
+  The next sign-in replaces an expired token. The token is not derived from the password, so a
+  password change leaves it working until it expires. Revocation at the Cutover ends the ones that
+  have not.
 - **Legal acceptance is a gate on everything.** `HasAcceptedLegal` is a project-wide default
   permission class beside `IsAuthenticated`: an account whose `UserProfile` does not hold the
   current `CURRENT_TERMS_VERSION` and `CURRENT_PRIVACY_VERSION` gets 403 from every endpoint except
@@ -66,7 +68,7 @@ It is stated as the requirement it is, and the finding is not described here
 
 ### Inventory for the Cutover
 
-Read in `api/config/urls.py` and `api/config/settings.py` at `0e4a3e8` on `federation`. One
+Read in `api/config/urls.py` and `api/config/settings.py` at `e5d2b5e` on `federation`. One
 client, the web front end; the API is reachable by anyone who calls it.
 
 | Way in | What closes it |
@@ -76,7 +78,7 @@ client, the web front end; the API is reachable by anyone who calls it.
 | Password reset, dj-rest-auth's under `/api/auth/password/reset/` | Nothing yet. |
 | The application's own Google, `POST /api/auth/google/` | Nothing yet. |
 | Django's admin, `/admin/`, by username; the RQ dashboard at `/django-rq/` rides on its session | Nothing yet. See R5. |
-| DRF tokens, one per account, never expiring | Revocation: every `authtoken_token` row deleted. |
+| DRF tokens, one per account, refused ten hours after sign-in | Revocation: every `authtoken_token` row deleted. |
 | Web sessions (`SessionAuthentication`, bounded by `session_lifetime.py`) | Revocation: every `django_session` row deleted. |
 
 Machine credentials: none known. Role as identity provider to third parties: none.
@@ -200,7 +202,7 @@ never here.
 
 `not started` — nothing has been agreed with the maintainer. Written 2026-11-28 against
 `Ibercivis/citscisort` at `6adcbce` on `main`, read for `issue #242`. The inventory was read at
-`0e4a3e8` on `federation`.
+`e5d2b5e` on `federation`.
 
 The spec's per-application checklist:
 
@@ -219,5 +221,5 @@ The spec's per-application checklist:
 - [ ] **Verified.** Waits on the switch.
 
 **What the Cutover does not remove.** Every password hash stays in `auth_user` until the deletion
-step the spec schedules after the date. The tokens never expire, so revocation on the day is the
-only thing that ends the ones already issued.
+step the spec schedules after the date. An API token or a web session issued before the ways in
+close lasts at most ten hours, and revocation on the day ends it sooner.
