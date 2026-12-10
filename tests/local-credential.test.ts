@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import base from "../broker/realm/base.json" with { type: "json" };
 import {
   ACCOUNT_CONSOLE,
   CLIENT_TYPES,
@@ -184,6 +185,29 @@ describe("registering a Local Credential", () => {
     // `tests/verified-email-join.test.ts` is where that half is read.
     expect(claims).toMatchObject({ email: address, email_verified: true });
   });
+
+  // ADR-0005: a first password is set, not changed.
+  it("words the password page the confirmation leads to for a first password", async () => {
+    const address = freshAddress();
+    const { browser } = await register(address);
+
+    const choosing = await pageOf(
+      browser,
+      await browser.get(await linkMailedTo(address)),
+      CONFIDENTIAL_CLIENT,
+    );
+
+    const texts = base.localizationTexts.en;
+    expect(readableTextOf(choosing.html)).toContain(texts.updatePasswordTitle);
+    expect(readableTextOf(choosing.html)).toContain(
+      texts.updatePasswordMessage,
+    );
+    // Recovery's message opens with the same words; this page has no
+    // password to replace.
+    expect(readableTextOf(choosing.html)).not.toContain(
+      texts.resetPasswordMessage,
+    );
+  });
 });
 
 /** What a Brokered App reads in each place: the claims it finds there, by name. */
@@ -254,17 +278,24 @@ async function personWithALocalCredential(password = A_PASSWORD) {
 
 /**
  * Asks the Broker to recover the password for an address, from the link its
- * sign-in page offers, and hands back the browser that asked.
+ * sign-in page offers, and hands back the browser that asked and the page it
+ * asked on.
  */
-async function askForRecovery(address: string): Promise<Browser> {
-  const { browser, form: ask } = await offeredOnSignIn(
+async function askForRecovery(
+  address: string,
+): Promise<{ browser: Browser; page: Page }> {
+  const {
+    browser,
+    form: ask,
+    page,
+  } = await offeredOnSignIn(
     CONFIDENTIAL_CLIENT,
     /forgot/i,
     "username",
     "recovery",
   );
   await browser.postForm(ask.action, { ...ask.fields, username: address });
-  return browser;
+  return { browser, page };
 }
 
 /**
@@ -273,7 +304,7 @@ async function askForRecovery(address: string): Promise<Browser> {
  */
 async function recover(address: string, password: string): Promise<void> {
   const mailsAlreadyThere = await mailsTo(address);
-  const browser = await askForRecovery(address);
+  const { browser } = await askForRecovery(address);
   await choosePassword(
     browser,
     await confirmationForm(browser, address, mailsAlreadyThere),
@@ -305,7 +336,7 @@ describe("recovering a forgotten password", () => {
     await linkMailedTo(address);
     const mailsBeforeRecovery = await mailsTo(address);
 
-    const browser = await askForRecovery(address);
+    const { browser } = await askForRecovery(address);
     const recoveryLink = await linkMailedTo(address, mailsBeforeRecovery);
     const mailsBeforeFollowingIt = await mailsTo(address);
     const reached = await pageOf(
@@ -353,6 +384,29 @@ describe("recovering a forgotten password", () => {
     expect(first.claims.sub).toMatch(PERSON_IDENTIFIER);
     expect(withPassword.claims.sub).toBe(first.claims.sub);
     expect(throughTheSource.claims.sub).toBe(first.claims.sub);
+  });
+
+  // ADR-0005: the pages read as setting a first password, not only changing one.
+  it("words both pages for a first password as well as a changed one", async () => {
+    const newcomer = aNewcomerWhoseAddressIsAffirmed();
+    await authenticate(
+      CONFIDENTIAL_CLIENT,
+      newcomer.through(AFFIRMING_SOURCE_A),
+    );
+    const mailsBefore = await mailsTo(newcomer.address);
+
+    const { browser, page: asking } = await askForRecovery(newcomer.address);
+    const choosing = await pageOf(
+      browser,
+      await browser.get(await linkMailedTo(newcomer.address, mailsBefore)),
+      CONFIDENTIAL_CLIENT,
+    );
+
+    const { emailInstruction, updatePasswordTitle, resetPasswordMessage } =
+      base.localizationTexts.en;
+    expect(readableTextOf(asking.html)).toContain(emailInstruction);
+    expect(readableTextOf(choosing.html)).toContain(updatePasswordTitle);
+    expect(readableTextOf(choosing.html)).toContain(resetPasswordMessage);
   });
 });
 
