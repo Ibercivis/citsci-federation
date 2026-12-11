@@ -30,6 +30,12 @@ stays.
 The kind labels stay as well: `task`, `research`, `grilling`, `map`, `prototype`, and Dependabot's
 below. They say what an issue was, which closing does not change.
 
+## `conformance-test` goes first
+
+`conformance-test` marks the work that builds the Conformance Suite and takes OpenRed out of the
+Brokered Composition. An open issue carrying it is picked up before any other open issue. It stays on
+close: it says which effort an issue belonged to, which closing does not change.
+
 ## The labels Dependabot adds
 
 Dependabot creates its own on first use: `dependencies`, plus one per ecosystem — `javascript`,

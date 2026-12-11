@@ -31,6 +31,18 @@ outlives any one of them, which is why no command is named after a phase), stagi
 environment, dev environment, deployment, entorno de pruebas, disposable, throwaway, desechable
 (the code grows, it is not expendable)
 
+**Conformance Suite**:
+The checks that show a Brokered App keeps what the Broker asks of every Brokered App, run against
+the Broker alone. A Person who signs in there holds a Broker session that lets them into another
+client unasked, as the same Person, and a Broker session started elsewhere lets them in there
+unasked. Signing out there ends the Broker session. The application creates no accounts. Its
+accounts from before the Broker still sign in. Anonymous use never reaches the Broker. One suite,
+run for every Brokered App, whether it is in the Brokered Composition or not.
+_Avoid_: kit, harness, e2e suite, integration suite (integration names joining the Broker),
+EOSC conformance (that is this project measured against EOSC, not an application against the Broker),
+Mock Brokered App (no second application takes part: the suite crosses to a client of its own,
+ADR-0029)
+
 ## The subject
 
 **Person**:
