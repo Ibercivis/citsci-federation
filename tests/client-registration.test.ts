@@ -58,10 +58,21 @@ describe("the Broker registers no client nobody authorised", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(VALID_METADATA),
     });
-    const body = (await response.json()) as Record<string, unknown>;
+    // Read as text first: the proxy answers a Broker that is still starting
+    // with a page that is not JSON, and only the status says so.
+    const text = await response.text();
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      body = { unparsed: text };
+    }
 
     let removed = "";
-    if (response.ok) {
+    if (response.ok && "unparsed" in body) {
+      removed =
+        " It answered with no JSON, so no registration token came back to delete the client with.";
+    } else if (response.ok) {
       // A client now exists. Take it back out with the token it came with,
       // so one failure does not leave a stranger registered in the realm.
       const deleted = await fetch(
