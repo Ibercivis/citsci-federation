@@ -43,6 +43,11 @@ EOSC conformance (that is this project measured against EOSC, not an application
 Mock Brokered App (no second application takes part: the suite crosses to a client of its own,
 ADR-0029)
 
+**Candidate**:
+The application one run of the Conformance Suite checks. A Brokered App, or an application on its way
+to being one.
+_Avoid_: system under test, SUT, target, app under test
+
 ## The subject
 
 **Person**:

@@ -16,9 +16,8 @@ suite's client answers both. Whether that `sub` is the same at every client is t
 property, and the realm's tests hold it. Anything else a second application could fail on is a fault
 of that application, not of the candidate.
 
-`tests/e2e/signing-out.test.ts` already uses its second application only as a way into the
-Broker. `tests/sign-out.test.ts` asks the same question with `prompt=none`, and uses no application
-at all.
+`tests/sign-out.test.ts` asks whether a sign-out ended the Broker session with `prompt=none`, and
+uses no application at all.
 
 An application built only to be crossed to would add costs. It is a relying party to write and keep
 working, an image to publish, a client to declare, and a page to label as fake. A fault in it would
@@ -36,7 +35,8 @@ These are the checks for a candidate. The other party is the suite's client:
   with no password field, as the same Person. A Person arrives at an application as often as they
   leave one.
 - **Signing out at the candidate.** Afterwards, the suite's client asks with `prompt=none` and gets
-  `login_required`.
+  `login_required`, and the candidate's next sign-in asks for credentials. The first shows the Broker
+  session ended, the second that the candidate's own did too (ADR-0025).
 - **Signing out somewhere else.** The suite's client signs out with its `id_token_hint`. After that,
   the candidate's next sign-in asks for credentials (ADR-0025).
 

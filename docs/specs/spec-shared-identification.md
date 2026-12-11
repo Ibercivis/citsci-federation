@@ -231,9 +231,9 @@ A good test drives the Broker **over HTTP, exactly as a Brokered App would**, an
 
 The test of a good test in this repository: **it would still be meaningful if Keycloak were replaced by another provider.** Anything that would have to be rewritten in that case is testing the product rather than the decision.
 
-That rule governs seams 1 and 2, which speak HTTP. Seam 3 drives a browser across two Brokered Apps
-and asserts only what a **Person** can see, which is the one thing HTTP cannot show: that moving from
-one application to another asks for nothing.
+That rule governs seams 1 and 2, which speak HTTP. Seam 3 drives a browser between a Brokered App
+and another client and asserts only what a **Person** can see, which is the one thing HTTP cannot
+show: that moving from one application to another asks for nothing.
 
 ### Seam 1 — the Broker's OIDC surface, driven by a stand-in Brokered App
 
@@ -254,18 +254,20 @@ What is asserted at this seam:
 
 Its only job is to catch drift: that the stack being exercised is the stack this repository declares, with no silent local override; that the Keycloak version running is the pinned one; that the password policy running is the declared one; and that no credential worth protecting is committed — including the Google and GitHub client secrets. This is the only thing seam 1 cannot see. It lives in `tests/stack.test.ts` and `tests/declaration.test.ts`.
 
-### Seam 3 — single sign-on in a browser, across two applications
+### Seam 3 — single sign-on in a browser
 
 A browser test drives the composition of ADR-0009 end to end, and it lives in **this** repository
-rather than in the applications' (ADR-0010), because the assertion it exists for spans two
-applications and no single application's repository can host it.
+rather than in the applications' (ADR-0010).
 
 What is asserted at this seam:
 
-- **One sign-in, two applications** — a Person signs in at one Brokered App through the Broker,
-  goes to a second one and is **not** asked to sign in again (story 14), and both applications
-  report the **same Person Identifier** where each already exposes it. This is the project's central
-  claim, and this test is the only place it is demonstrated rather than inferred.
+- **One sign-in, crossed both ways** — the Conformance Suite runs once for each application in the
+  composition (ADR-0029). A Person signed in at the application reaches the suite's own client
+  **without** signing in again, and one signed in there reaches the application the same way
+  (story 14). The application shows the **same Person Identifier** the Broker sends the suite's
+  client. Seam 1 holds that the Broker sends one Person the same `sub` at every client, so two
+  applications that each pass show the same Person Identifier: the project's central claim,
+  inferred from those two. Two real applications crossing is walked by hand (ADR-0009).
 - **The registration link is gone** from each web front end this seam walks, and newcomers are sent
   to the Broker (ADR-0007). The Broker cannot see this; a browser can.
 - **An account that existed before the Broker still signs in the old way**, unchanged (ADR-0007).
