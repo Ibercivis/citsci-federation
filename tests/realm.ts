@@ -20,6 +20,7 @@ import {
   readDeclaration,
 } from "../broker/realm/derive.ts";
 import { configured } from "./broker.ts";
+import type { Client } from "./clients.ts";
 
 /** The parts of the realm the readers below look at. */
 interface ImportedRealm {
@@ -209,6 +210,14 @@ export function registeredClients(): ReadonlyArray<DeclaredClient> {
   });
 }
 
+/** A Brokered App's client as a case drives it, and the base URL its sign-out
+ *  returns to. */
+export interface DrivenBrokeredApp {
+  name: string;
+  client: Client;
+  home: string;
+}
+
 /**
  * Each client the base declares, as the Broker imported it and with its
  * secret, for a case that signs a Person in through an application's own
@@ -216,23 +225,37 @@ export function registeredClients(): ReadonlyArray<DeclaredClient> {
  *
  * The base only, because those clients are the applications themselves. The
  * secret is substituted like the rest: the base references it, and a case
- * redeeming a code with the reference would be refused as a stranger.
+ * redeeming a code with the reference would be refused as a stranger. A
+ * trailing `*` in a redirect URI is a pattern, so any path under it will do
+ * as the callback.
  */
-export function brokeredAppClients(): ReadonlyArray<
-  DeclaredClient & { secret?: string }
-> {
+export function brokeredAppsAsClients(): ReadonlyArray<DrivenBrokeredApp> {
   const clients = (expandBrokeredApps(declaration.base)["clients"] ??
     []) as ReadonlyArray<Partial<DeclaredClient> & { secret?: string }>;
-  return clients.map((client) => ({
-    clientId: asImported(client.clientId ?? ""),
-    name: client.name ?? "",
-    description: client.description ?? "",
-    baseUrl: asImported(client.baseUrl ?? ""),
-    redirectUris: (client.redirectUris ?? []).map(asImported),
-    ...(client.secret === undefined
-      ? {}
-      : { secret: asImported(client.secret) }),
-  }));
+  return clients.map((declared) => {
+    const clientId = asImported(declared.clientId ?? "");
+    const name = declared.name ?? "";
+    const [redirectUri] = declared.redirectUris ?? [];
+    if (!redirectUri) {
+      throw new Error(
+        `The base declares ${clientId} with no redirect URI, so no case can ` +
+          "sign a Person in through it: the Broker refuses an empty one. Look " +
+          "at its entry in broker/realm/base.json.",
+      );
+    }
+    return {
+      name,
+      client: {
+        id: clientId,
+        name,
+        ...(declared.secret === undefined
+          ? {}
+          : { secret: asImported(declared.secret) }),
+        redirectUri: asImported(redirectUri).replace(/\*$/, "callback"),
+      },
+      home: asImported(declared.baseUrl ?? ""),
+    };
+  });
 }
 
 /**

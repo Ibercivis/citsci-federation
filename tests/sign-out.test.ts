@@ -11,7 +11,7 @@ import {
   requestAuthorization,
 } from "./brokered-app.ts";
 import { type Client, EXPIRING_CLIENT } from "./clients.ts";
-import { brokeredAppClients } from "./realm.ts";
+import { brokeredAppsAsClients } from "./realm.ts";
 
 /**
  * Signing out of a Brokered App ends the Person's Broker session too
@@ -30,19 +30,9 @@ import { brokeredAppClients } from "./realm.ts";
  */
 
 /** Each Brokered App's client, as the application driving its sign-in, and
- *  the base URL its sign-out returns to. A trailing `*` in a redirect URI is a
- *  pattern, so any path under it will do as the callback. */
+ *  the base URL its sign-out returns to. */
 const EVERY_BROKERED_APP: ReadonlyArray<[string, Client, string]> =
-  brokeredAppClients().map((declared) => [
-    declared.name,
-    {
-      id: declared.clientId,
-      name: declared.name,
-      ...(declared.secret === undefined ? {} : { secret: declared.secret }),
-      redirectUri: (declared.redirectUris[0] ?? "").replace(/\*$/, "callback"),
-    },
-    declared.baseUrl,
-  ]);
+  brokeredAppsAsClients().map(({ name, client, home }) => [name, client, home]);
 
 /** An address no Brokered App is served at. */
 const ELSEWHERE = "https://elsewhere.example/";
