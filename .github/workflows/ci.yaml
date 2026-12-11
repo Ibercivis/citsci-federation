@@ -226,9 +226,10 @@ jobs:
   # The base alone, as a real deployment would run it. It is the only run that
   # shows the base starts without the testing layer, and the only one where
   # seam 2 can see a testing layer present where it should be absent. So it
-  # runs seam 2's two files that read the running stack, and none of the suite
-  # that needs the testing layer to sign anyone in. The secrets file reads
-  # only the repository, and the `tests` job already runs it.
+  # runs seam 2's two files that read the running stack, the registration
+  # policies the base is deployed with, and none of the suite that needs the
+  # testing layer to sign anyone in. The secrets file reads only the
+  # repository, and the `tests` job already runs it.
   #
   # It builds its own image, in its own mode: only the jars come from
   # `broker-extensions`, and they are the same in every mode.
@@ -268,7 +269,7 @@ jobs:
       - name: Start the Broker, base alone
         run: pnpm broker:up
 
-      - run: pnpm exec vitest run tests/declaration.test.ts tests/stack.test.ts
+      - run: pnpm exec vitest run tests/declaration.test.ts tests/stack.test.ts tests/client-registration.test.ts
 
       - name: The Broker's log, when a case failed
         if: failure()
