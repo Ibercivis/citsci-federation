@@ -36,8 +36,9 @@ three Brokers, and which services each starts beside the realm is `.env`'s to
 say: `testing` is the base plus the testing layer, and `production` and `demo`
 are the base alone. Anything meant to be deployed runs `production`.
 
-In `production` and `demo`, `tests/declaration.test.ts` and
-`tests/client-registration.test.ts` are the only test files that mean anything.
+In `production` and `demo`, `tests/declaration.test.ts`, `tests/stack.test.ts`
+and `tests/client-registration.test.ts` are the only test files that mean
+anything.
 The rest of the suite signs Identities in through the Mock Identity Sources,
 which only `testing` has.
 
