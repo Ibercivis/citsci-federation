@@ -351,3 +351,10 @@ marker, because it returns lines rather than the file.
   type onto PPSR Core, STAplus, SensorThings, SKOS or DCAT-AP. Hidden and consent mean something
   different in each application. Open it before the contract version that adds reference entities,
   before sizing a Profile service, or when integrating a sixth application.
+- **A browser in a container** (`2026-12-11-a-browser-in-a-container-signs-in.md`) — a Chromium in
+  a container signs in at CitSciSort through the Broker, on a Linux runner and on Docker Desktop,
+  with one issuer for browser and API. So the Conformance Suite can ship as a runner image. Use
+  `network_mode: host`: nothing changes on the application's side. On a bridge network, Chromium's
+  `--host-resolver-rules` work too, and so does a forwarder, but only if the application listens
+  beyond its loopback. A dev server bound to `127.0.0.1` fails with `ERR_EMPTY_RESPONSE`. Open it
+  when writing the runner's compose file, or where host networking is unavailable.
