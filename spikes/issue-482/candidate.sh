@@ -37,8 +37,17 @@ case "${1:-}" in
       sleep 1
       node spike/sign-in.mjs'
     ;;
+  resolver-rules)
+    # The default bridge network, and Chromium told to resolve both names to
+    # the host. Rules take an address, not a name, so host-gateway's address
+    # is read inside the container first.
+    run --add-host host.docker.internal:host-gateway "$image" bash -c '
+      host=$(getent ahostsv4 host.docker.internal | awk "NR==1{print \$1}")
+      rules="MAP localhost $host, MAP broker.localtest.me $host"
+      CHROMIUM_ARGS="[\"--host-resolver-rules=$rules\"]" node spike/sign-in.mjs'
+    ;;
   *)
-    echo "usage: $0 host|forward" >&2
+    echo "usage: $0 host|forward|resolver-rules" >&2
     exit 2
     ;;
 esac

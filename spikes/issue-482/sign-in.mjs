@@ -10,14 +10,15 @@
 // Plain JavaScript so it runs unchanged on the host and in a container.
 //
 //   APP_URL         where the browser opens CitSciSort (default http://localhost:3020)
-//   CHROMIUM_ARGS   extra Chromium flags, separated by spaces
+//   CHROMIUM_ARGS   extra Chromium flags, as a JSON array: a rule may hold spaces
 //   HEADED          any value: show the browser (host only)
 
 import { chromium } from "playwright";
 
 const APP_URL = process.env.APP_URL ?? "http://localhost:3020";
 const BROKER_HOST = "broker.localtest.me:8443";
-const args = (process.env.CHROMIUM_ARGS ?? "").split(" ").filter(Boolean);
+const args = JSON.parse(process.env.CHROMIUM_ARGS ?? "[]");
+if (args.length) console.log(`[sign-in] chromium ${args.join(" ")}`);
 
 const step = (message) => console.log(`[sign-in] ${message}`);
 
