@@ -286,6 +286,11 @@ export const SINGLE_SIGN_ON: readonly [BrokeredApp, BrokeredApp] = [
   GEONITY,
 ];
 
+/** The applications the Conformance Suite checks in the composition, one run
+ *  each (ADR-0029). One of each shape a Brokered App's sign-in takes
+ *  (ADR-0030). */
+export const CANDIDATES: readonly BrokeredApp[] = [LOSTATNIGHT, GEONITY];
+
 /** Where every other claim is walked, one case per application. The same two
  *  for now, on purpose: a list of every integrated application would grow
  *  with each one, and each claim is about how an application behaves, not
