@@ -55,9 +55,17 @@ measurements still to take.
   `UserSocialAuth(provider='ibercivis', uid=<Person Identifier>)` on a new user row with **no
   usable password**, and with `extra_data` empty.
 - **The site is itself an OpenID Connect and OAuth 2 provider**, through `django-oidc-provider`
-  0.8.3 at `/openid/` and `django-oauth-toolkit` 3.0.1 at `/o/`. Whatever is registered there
-  authenticates **against this account store**, so those clients are downstream of any move and are
-  not listed in the code. Section 7 names the measurement.
+  0.8.3 at `/openid/` and `django-oauth-toolkit` 3.0.1 at `/o/` (`settings/base.py`,
+  `core_code/urls.py`). Whatever is registered there authenticates **against this account store**,
+  so those clients are downstream of any move. A client is a database row — `oidc_provider_client`
+  or `oauth2_provider_application`, with the codes, tokens, grants and consents issued to it in the
+  tables beside each — and nothing in the code, a fixture or a migration creates one. Nothing else
+  in the code calls either library. `/openid/jwks` publishes no key, so no client can verify an
+  RS256 ID token from it; a client signing with its own secret (HS256) still could. The toolkit's
+  OpenID half is off (`OIDC_ENABLED` unset); its OAuth 2 endpoints are live.
+- **`/o/token/` checks a password** for a client registered with the resource-owner password grant:
+  the toolkit calls `authenticate()`, so `ModelBackend` answers it as it answers the sign-in form.
+  It is a way in of its own.
 - **Argon2 first** in `PASSWORD_HASHERS` in production. The hashes stay in the store after the
   Cutover, until the deletion step the spec schedules.
 - A person's work hangs off the user row: projects they created or edit, organisations, platforms,
@@ -80,10 +88,11 @@ Read from this record's own sources at the commits in section 8.
 | Password reset | web, API | Nothing yet. |
 | Google and JOGL, under `/oauth2/` | web | Nothing yet. |
 | Django's admin, through `ModelBackend` | staff | Nothing yet. |
+| Password grant, `POST /o/token/` | third-party clients | Nothing yet. Retiring the role (R6) removes it. |
 | DRF tokens, and tokens issued at `/openid/` and `/o/` | API, third-party clients | Revocation: every row deleted. |
 
 Machine credentials: none known. Role as identity provider to third parties: **yes**, at `/openid/`
-and `/o/` (R6). Whether it stays is pending in the spec.
+and `/o/`. R6 recommends retiring it; the decision is pending in the spec.
 
 ## 2. Populations
 
@@ -152,10 +161,23 @@ Described by what each kind of account **has**, because that is what decides its
   outright (`refactored_platform` PR #110); it used to read `AUTHENTICATION_BACKENDS[1]`, and the
   Broker's backend being appended rather than inserted was all that kept an activation link from
   signing activated accounts in as `JOGLAuth`. A migration may reorder that tuple.
-- **R6 — whatever is registered at `/openid/` and `/o/` is inventoried before the Cutover.** Those
-  clients authenticate against this account store, and nothing in this repository knows what they
-  are. If the role stays, its sign-in page becomes the Broker's and the clients notice nothing but the
-  revocation. Whether it stays is pending in the spec.
+- **R6 — the provider role at `/openid/` and `/o/` is retired on the date, unless the inventory
+  finds a client that uses it.** A recommendation, for the maintainers to decide (spec, Pending).
+  - **Registered clients known: none.** Read from the code at `0d85487` and from the public
+    endpoints: no client is created anywhere in the code, nothing calls either library, no
+    repository in the organisation names either issuer
+    (`docs/notes/2026-12-01-the-observatorio-runs-spanish-platform-and-commits-no-migrations.md`),
+    and `/openid/jwks` publishes no key (2026-12-10). This rules out an RS256 client. It does not
+    rule out a client registered in the running site, which only the database read in section 7
+    settles.
+  - **Keeping it costs** a sign-in page that must become the Broker's, two more sets of token tables
+    to revoke, and a password check at `/o/token/` that the closure of the sign-in form does not
+    close.
+  - **Retiring it** is removing `oidc_provider` and `oauth2_provider` from `INSTALLED_APPS` and their
+    two mounts from `core_code/urls.py`, on `federation`. The tables stay, unread.
+  - **What would change it:** a row in either provider's client table with a code, token, grant or
+    consent issued to it, or a request to either provider's endpoints that is not this project's own
+    probe. Then that client's owner is asked before the date, and the role stays until they move.
 - **R7 — staff reach the Django admin after the Cutover.** The admin authenticates with
   `ModelBackend`; a staff member arriving through the Broker needs a session the admin accepts.
 - **R8 — an import command's account is neither linked nor erased.** Nobody arrives for it, so the
@@ -208,9 +230,15 @@ remembered session, which runs up to 30 days without a sign-in. Not `activeday` 
   production.
 - **Which of the three paths in section 2 made the accounts that exist?** Settled by comparing the
   dates these accounts joined against 2026-05-24 and the admin log.
-- **What is registered at `/openid/` and `/o/`?** `oidc_provider_client` and
-  `oauth2_provider_application`. Empty in the local environment, which is a property of the seed.
-  R6 depends on the answer, and so does whether the provider role stays.
+- **Is anything registered at `/openid/` and `/o/`, and has it been used?** Counts of
+  `oidc_provider_client` and `oauth2_provider_application`, and the latest row of
+  `oidc_provider_code`, `_token` and `_userconsent` and of `oauth2_provider_grant`, `_accesstoken`
+  and `_refreshtoken`, read-only against production. The toolkit's `cleartokens` is the only purge
+  and nothing in the code schedules it, and `django-oidc-provider` deletes a code once it is exchanged but keeps its
+  token, so an empty table means nothing was issued while the client existed. A client deleted
+  earlier takes its rows with it, which only the application server's request log for those paths
+  can show. Empty in the local environment, which is a property of the seed. R6's recommendation
+  stands or falls on it.
 - **Does anything read `UserSocialAuth.extra_data` for the Google or JOGL routes?** Nothing found
   in the code. The Broker's route stores none either way; the question matters only if a migration
   ever rewrites those rows.
@@ -220,7 +248,8 @@ remembered session, which runs up to 30 days without a sign-in. Not `activeday` 
 `not started` — nothing has been agreed with the maintainer. Read 2026-12-04 against
 `Ibercivis/refactored_platform` at `a5e4efb` on `federation`, which is where `issue #326`'s and
 `issue #327`'s work has landed. The registration paths were read again at `0d85487`, after
-`issue #328`'s. Section 1 describes what they add.
+`issue #328`'s. Section 1 describes what they add. The identity providers (R6) were read at
+`0d85487` on 2026-12-10.
 
 The spec's per-application checklist:
 
@@ -235,8 +264,10 @@ The spec's per-application checklist:
 - [ ] **Staff reviewed** (R7). Open.
 - [x] **Mobile.** None.
 - [x] **Machine credentials.** None known.
-- [ ] **Third-party clients** (R6). Not inventoried.
+- [ ] **Third-party clients** (R6). None in the code or the public endpoints; the database read
+      waits until it is settled whether reading a production database is lawful.
 - [ ] **Verified.** Waits on the switch.
 
 **What the Cutover does not remove.** Every password hash stays until the deletion step the spec
-schedules after the date, and so does the provider role at `/openid/` and `/o/` unless it is retired.
+schedules after the date, and so does the provider role at `/openid/` and `/o/` unless it is retired,
+with the password check at `/o/token/`.
