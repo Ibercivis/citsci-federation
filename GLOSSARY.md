@@ -22,8 +22,8 @@ relying party, RP, app federada
 
 **Brokered Composition**:
 The Broker and the Brokered Apps containerised beside it, declared in this repository as one set of
-containers and brought up with a single command. It holds three applications; every Brokered App
-integrated after them is tested in its own repository instead (ADR-0026). It is where single
+containers and brought up with a single command. It holds two applications, LostAtNight and Geonity
+(ADR-0030); every other Brokered App is tested in its own repository instead (ADR-0026). It is where single
 sign-on is tried by hand and where the end-to-end tests run. Built from each application's `federation` branch, and **grown
 rather than replaced**: each phase hardens the same composition instead of throwing it away.
 _Avoid_: Pilot Composition (a name from before this was delivered in phases; the composition

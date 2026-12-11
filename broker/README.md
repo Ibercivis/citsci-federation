@@ -214,11 +214,11 @@ composed from the prefix. What is below is why none of them follows from it, and
 a template that assumed any would be wrong about an application already
 registered.
 
-**Not one per application `compose.apps.yaml` brings up.** Three of the five are
-in the Brokered Composition, and it takes no more (ADR-0026). CitSciSort and the
-Observatorio are registered here, absent from that file and from the proxy, and
-tested in their own repositories against their own local environments
-(ADR-0019). So the clients here are the longer list, and that is the one
+**Not one per application `compose.apps.yaml` brings up.** Two of the five are
+in the Brokered Composition, and it takes no more (ADR-0026, ADR-0030). OpenRed,
+CitSciSort and the Observatorio are registered here, absent from that file and
+from the proxy, and tested in their own repositories against their own local
+environments (ADR-0019). So the clients here are the longer list, and that is the one
 asymmetry a reader of those two files meets.
 
 **They are in the base layer**, not in the testing one. A stand-in exists for
@@ -253,8 +253,8 @@ app's** address rather than their API's:
 flow and receives the code, and the API redeems it with the secret. So the
 client is confidential, and the browser carries PKCE.
 
-CitSciSort's address is a **port on the machine**, not a hostname under
-`.localhost` like every other one here. Nothing in this composition serves it,
+OpenRed's and CitSciSort's addresses are **ports on the machine**, not hostnames
+under `.localhost` like every other one here. Nothing in this composition serves it,
 so there is no proxy block to put it behind; `.env` says what it is instead.
 
 Geonity has a **second** one, `es.ibercivis.geonity:/oauth2redirect`, for its
@@ -271,8 +271,8 @@ inside the API instead would move the copy rather than remove it — the path
 would then be declared twice within one application. Nothing asserts the three
 agree, and a disagreement arrives as `invalid_redirect_uri` on the walk
 through; a case that compared them is worth writing the day that costs somebody
-an hour. For CitSciSort there are two places, because no compose file here
-starts it.
+an hour. For OpenRed and CitSciSort there are two places, because no compose
+file of the composition starts them.
 
 An unset name survives the import as the literal `${NAME}`, so a client whose
 secret is that string is the signature of a missing variable rather than of a
@@ -355,7 +355,7 @@ in `tests/hardening.test.ts` that drive a flow and get turned away are.
 ### Consent required on every client
 
 `consentRequired: true` is what puts a page in front of a Person naming the
-application that is asking. It is on the stand-ins, on the three applications
+application that is asking. It is on the stand-ins, on the two applications
 of the composition and on the testing fixture alike: the spec requires it of
 every client, and a client registered without it is the one place that rule
 could be lost. A grant is remembered per application, so they see

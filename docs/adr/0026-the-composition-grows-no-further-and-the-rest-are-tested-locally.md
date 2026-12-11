@@ -1,8 +1,9 @@
-# The composition holds three applications, and every later one is tested locally
+# The composition grows no further, and every other application is tested locally
 
-The Brokered Composition holds **LostAtNight, Geonity and OpenRed**, and grows no further. Every
-Brokered App integrated after them is tested in its own repository, against its own local
-environment, on ADR-0019's terms. CitSciSort and the Observatorio are the first two.
+The Brokered Composition grows no further. Every Brokered App outside it is tested in its own
+repository, against its own local environment, on ADR-0019's terms. CitSciSort and the Observatorio
+were the first two. Which applications it holds, and why those, is ADR-0030: **LostAtNight and
+Geonity**.
 
 This settles `issue #262`. It qualifies ADR-0009, which put every integrated application in the
 composition, and ADR-0010, whose end-to-end tests cover only what the composition holds. ADR-0019
@@ -16,7 +17,7 @@ migrate-and-seed steps in `scripts/apps-up.sh`. Bringing the composition up grow
 and so does the build CI keeps green. At ten applications nobody starts it to try one sign-in.
 
 What the composition exists to show is the crossing: one Person, several applications, no second
-sign-in (ADR-0009). Three applications show it. A fourth shows it again.
+sign-in (ADR-0009). Two applications show it. A third shows it again.
 
 `PR #379`, which put the Observatorio in, also showed a cost that does not scale with the stack
 count: its repository is private, so every developer's `pnpm apps:up` and every CI run needed a
@@ -46,15 +47,15 @@ credential for it. Any application of ours that is private brings the same.
 
 ## Consequences
 
-**Staging shows every Brokered App, not just the three.** An application outside the composition is
+**Staging shows every Brokered App, not just the composition's.** An application outside the composition is
 containerised on its `federation` branch anyway, for its local environment. The staging deploy
 checks it out and starts that compose file beside the composition, and the staging proxy routes its
 hostname to it. Being on staging is not a reason to join the composition, and joining it is not the
 way onto staging.
 
-**`compose.apps.yaml`, the proxy's Caddyfile and `scripts/checkout-apps.sh` name three
-applications.** A fourth there is a change to this record, not to those files.
+**`compose.apps.yaml`, the proxy's Caddyfile and `scripts/checkout-apps.sh` name the composition's
+applications.** Another one there is a change to ADR-0030, not to those files.
 
-**What would change our mind:** one of the three leaves the project, so the crossing needs another
+**What would change our mind:** one of the two leaves the project, so the crossing needs another
 application to show it; or an outside application's integration drifts unnoticed until a person
 signs in, which is the gap ADR-0019 accepts.

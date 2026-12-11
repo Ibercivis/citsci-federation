@@ -16,13 +16,14 @@ Each environment lives on that application's `federation` branch, in a `LOCAL-DE
 of its repository. This file is the index and holds no instructions of its own.
 
 **This is not the Brokered Composition.** An environment here starts one application on its own, with
-ports on localhost, for building and debugging it. The composition starts the Broker and three
+ports on localhost, for building and debugging it. The composition starts the Broker and two
 applications together behind one proxy, each at a hostname, and is what the crossing is tried in:
 `pnpm apps:up`, and [`trying-it-by-hand.md`](trying-it-by-hand.md) is what to click once it is up.
 It builds from the same `federation` branches and reuses the Dockerfile and the `seed_local` command
 the work below produced.
 
-**For every application after those three, this environment is where it is tested** (ADR-0026). It
+**For every application outside the composition, this environment is where it is tested** (ADR-0026,
+ADR-0030). It
 signs in against a Broker started from this repository with `pnpm broker:up`, at the localhost
 address `.env` declares for it.
 
@@ -120,12 +121,20 @@ case that taught it is a comment in Geonity's `react/vite.config.ts`.
 - [`Ibercivis/openred-react`](https://github.com/Ibercivis/openred-react) · `federation` · `LOCAL-DEV.md` — web app
 - [`Ibercivis/openred-flutter`](https://github.com/Ibercivis/openred-flutter) · `federation` · `LOCAL-DEV.md` — mobile app
 
+**Not in the Brokered Composition** (ADR-0030): it left, as Geonity's shape again, so this
+environment is the only way to start it on a laptop. On staging, `deploy/compose.openred.yaml` runs
+this compose file and serves the React app as a production build.
+
+**Its compose file does not hand the API the Broker's variables yet**, nor the `extra_hosts` line
+CitSciSort's entry below explains, so signing in with an Ibercivis account here needs both added
+first. The Conformance Suite in its CI (`issue #490`) needs them too. Until then, the sign-in
+through the Broker is walked on staging.
+
 Django REST + PostGIS, Redis, **three** `rq` queues and a scheduler. The first one where the
 environment had to be **built rather than reused**: there was no Dockerfile and no compose file, so
 both are new, along with the database image — see below. The React app has **no container recipe
-of its own**: here it is `npm ci && npm start` on the host, and in the Brokered Composition the
-same thing on a stock Node image. It needs no host-check configuration either, though not for
-Vite's reason: `react-scripts` 5.0.1 turns webpack's host check on only when `package.json`
+of its own**: here it is `npm ci && npm start` on the host. It needs no host-check configuration
+either, though not for Vite's reason: `react-scripts` 5.0.1 turns webpack's host check on only when `package.json`
 carries a `proxy` key, and removing that key is what stopped the dev server pointing at
 production.
 
@@ -171,7 +180,7 @@ token; everything else works without one.
 
 The **Flutter client** has an Ibercivis sign-in (`issue #245`), on the same terms as Geonity's: the
 same `--dart-define`s, the same SDK line, the same three things before a phone reaches the
-composition. Its `LOCAL-DEV.md` says what differs, above all that `lib/config.dart` is gitignored
+Broker. Its `LOCAL-DEV.md` says what differs, above all that `lib/config.dart` is gitignored
 with no tracked example, so a fresh clone does not build until somebody writes one, and that an
 Android build needs JDK 21 for Gradle and exactly 17 for the app. The sign-in has been run on an
 Android 17 phone; iOS has not been built, and its devices talk BLE and need hardware and were not
@@ -219,9 +228,9 @@ Public source: real citizen-science literature from **OpenAlex** (metadata CC0)
 published, from a snapshot committed in `local_dev/`. Accounts, profiles,
 classifications and debates invented. Sixty abstracts, five accounts.
 
-**Not in the Brokered Composition** (ADR-0019), so this is the first entry here
-that is the only way to start its application: no `pnpm apps:up`, and no stack
-in `compose.apps.yaml`.
+**Not in the Brokered Composition** (ADR-0019), and the first entry here that
+was the only way to start its application: no `pnpm apps:up`, and no stack in
+`compose.apps.yaml`.
 
 Four things this one taught that the first three did not:
 
@@ -236,10 +245,10 @@ Four things this one taught that the first three did not:
   compose project.** The name answers with the loopback, which inside a
   container is the container: public DNS answers so for
   `broker.localtest.me`. `extra_hosts: ["broker.localtest.me:host-gateway"]`
-  on the application's services fixes it; the three applications in the
-  composition reach the Broker over its own network instead. The Broker is
-  HTTPS, so such a container needs the proxy's `proxy/data/ca/bundle.crt` as
-  well, the way `compose.apps.yaml` gives it to those three.
+  on the application's services fixes it; the applications in the composition
+  reach the Broker over its own network instead. The Broker is HTTPS, so such
+  a container needs the proxy's `proxy/data/ca/bundle.crt` as well, the way
+  `compose.apps.yaml` gives it to those two.
 - **The bibliography is the personal-data question here, not the observations.**
   The domain data is published literature, so the usual seam does not apply as
   cleanly: the records are public, but the author and affiliation lines name

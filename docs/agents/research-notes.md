@@ -197,10 +197,9 @@ marker, because it returns lines rather than the file.
   the cache — 3 in 3 with babel-loader in the tree, 2 in 13 relocated, and two five-run samples
   can disagree while measuring the same system. So the only path that fails is a hand-run
   `npm ci` against a live container, a restart always repairs it, and the remaining cause cannot
-  be moved from this repository, which is why the composition does not carry `CACHE_DIR`
-  (`issue #267`, decided). Open it before changing that install guard or that health check,
-  before moving a create-react-app cache, or before measuring this race again — it names three
-  mistakes that each produced a clean wrong answer.
+  be moved from this repository, so `issue #267` decided against `CACHE_DIR`. Open it before
+  running a create-react-app dev server in a container, before moving its cache, or before
+  measuring this race again — it names three mistakes that each produced a clean wrong answer.
 - **What the alternatives to the duplicated compose file cost**
   (`2026-12-02-neither-alternative-needs-an-upstream-pull-request.md`) — including the applications'
   own compose files costs **no** pull request in a repository we do not own: `include[].path` takes

@@ -13,7 +13,7 @@
 #                  output that is public.
 # shellcheck shell=sh
 
-APP_SERVICES="lostatnight geonity-api openred-api"
+APP_SERVICES="lostatnight geonity-api"
 
 # The migration and the seed of one application. `migrate` runs every time and
 # does nothing when there is nothing to apply; the seed runs only when the
@@ -82,7 +82,7 @@ migrate_and_seed() {
 # Nothing was wrong with those codes. They were just not the applications'.
 #
 # So each address carries a string only its own application could have put in
-# the answer. All eight were read off the running composition (`issue #201`),
+# the answer. Every one was read off the running composition (`issue #201`),
 # not off a template: a marker nobody has seen in a response is the same bet
 # this check exists to stop taking.
 #
@@ -123,24 +123,22 @@ check_addresses() {
 
   check lostatnight "$LOSTATNIGHT_BASE_URL/" '<title>Lost At Night</title>'
 
-  # `/api/schema/` rather than `/admin/login/`, for both Django applications:
-  # neither has customised the admin, so those two login pages are the same page
-  # and a marker read off one would pass for the other. Each schema carries the
-  # title that application set in its own settings, and generating one imports
-  # every serializer and URLconf it has — a better answer to "is it up" than a
-  # login form, which needs nothing but Django.
+  # `/api/schema/` rather than `/admin/login/`: Django's own login page is the
+  # same page in every application that has not customised its admin, so a
+  # marker read off it would pass for any of them. The schema carries the title
+  # that application set in its own settings, and generating one imports every
+  # serializer and URLconf it has — a better answer to "is it up" than a login
+  # form, which needs nothing but Django.
   check geonity-api "$GEONITY_API_BASE_URL/api/schema/" 'title: citsci-api'
-  check openred-api "$OPENRED_API_BASE_URL/api/schema/" 'title: OpenRed API'
 
   # The two Geonity front-ends are one template used twice: same title, same
   # `/src/main.tsx`, 610 and 632 bytes of difference-free HTML but for the icon.
   # That line is therefore the marker, and these two are the weakest of the
-  # eight — a change of favicon fails this check rather than passing it, and the
+  # checks — a change of favicon fails this check rather than passing it, and the
   # fix is the line below.
   check geonity-web "$GEONITY_WEB_BASE_URL/" 'href="/favicon.webp"'
   check geonity-admin "$GEONITY_ADMIN_BASE_URL/" 'href="/favicon.png"'
 
-  check openred-web "$OPENRED_WEB_BASE_URL/" '<title>Open-red</title>'
   check mail "$MAIL_BASE_URL/" '<title>Mailpit</title>'
 
   return "$addresses_failed"

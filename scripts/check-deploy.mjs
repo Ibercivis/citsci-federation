@@ -98,11 +98,12 @@ const expected = {
   "keycloak GITHUB_CLIENT_SECRET": "GITHUB_CLIENT_SECRET",
   "keycloak CITSCISORT_CLIENT_SECRET": "CITSCISORT_CLIENT_SECRET",
   "keycloak OBSERVATORIO_CLIENT_SECRET": "OBSERVATORIO_CLIENT_SECRET",
+  "keycloak OPENRED_CLIENT_SECRET": "OPENRED_CLIENT_SECRET",
   "proxy MAILPIT_USER": "MAILPIT_USER",
   // A bcrypt hash is full of `$`, which Compose would expand.
   "proxy MAILPIT_PASSWORD_HASH": "MAILPIT_PASSWORD_HASH",
 };
-for (const app of ["lostatnight", "geonity", "openred"]) {
+for (const app of ["lostatnight", "geonity"]) {
   const api = app === "lostatnight" ? app : `${app}-api`;
   const prefix = app.toUpperCase();
   expected[`${app}-db POSTGRES_PASSWORD`] = `${prefix}_DB_PASSWORD`;
@@ -143,12 +144,7 @@ for (const [name, service] of services) {
   }
 }
 
-for (const name of [
-  "keycloak",
-  "geonity-web",
-  "geonity-admin",
-  "openred-web",
-]) {
+for (const name of ["keycloak", "geonity-web", "geonity-admin"]) {
   const limit = Number(staging.services[name]?.mem_limit ?? 0);
   if (!(limit > 0)) {
     problems.push(`${name} has no memory limit`);

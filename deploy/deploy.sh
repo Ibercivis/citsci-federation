@@ -229,7 +229,12 @@ observatorio() {
     -f apps/refactored_platform/docker-compose.local.yml \
     -f deploy/compose.observatorio.yaml "$@"
 }
-outside="citscisort observatorio"
+openred() {
+  docker compose --env-file "$env_file" --project-directory apps/openred \
+    -f apps/openred/compose.yaml \
+    -f deploy/compose.openred.yaml "$@"
+}
+outside="citscisort observatorio openred"
 
 compose config --quiet || die "the configuration does not render"
 # Their compose files are theirs to change, so what they publish is read here,
@@ -268,17 +273,22 @@ else
   # These bind-mount files from the checkout (Caddyfile, app code, or staging
   # Django settings), so a running container keeps old files unless recreated.
   compose rm --stop --force proxy lostatnight lostatnight-worker \
-    geonity-api geonity-worker geonity-web geonity-admin \
-    openred-api openred-worker openred-web ||
+    geonity-api geonity-worker geonity-web geonity-admin ||
     die "the old containers could not be removed"
   citscisort rm --stop --force api worker scheduler ||
     die "the old containers could not be removed"
   observatorio rm --stop --force web worker ||
     die "the old containers could not be removed"
+  openred rm --stop --force api worker-tracks worker-weather worker-emails \
+    scheduler web ||
+    die "the old containers could not be removed"
 fi
 
 say "starting"
-compose up -d --no-build --wait || die "the composition did not start"
+# A service these files no longer declare would otherwise keep running, and
+# keep answering to its name on the proxy's network.
+compose up -d --no-build --wait --remove-orphans ||
+  die "the composition did not start"
 for run in $outside; do
   "$run" up -d --no-build --wait || die "$run did not start"
 done
@@ -307,8 +317,8 @@ LABELS_ONLY=yes
 failed=0
 
 # What migrate_and_seed does, for one application outside the composition.
-# Neither seed_local takes a password: each sets a constant of its own, and
-# CitSciSort's is in its public repository. So every account it made is given
+# Not every seed_local takes a password: CitSciSort's sets a constant of its
+# own, in its public repository. So every account a seed made is given
 # SEED_PASSWORD on standard input, in the transaction that made it.
 #
 #     outside_steps RUN SERVICE [COMMAND...]
@@ -372,6 +382,8 @@ check_outside() {
   # in this tag.
   check observatorio "$OBSERVATORIO_BASE_URL/" \
     '<meta property="og:site_name" content="Observatorio de la Ciencia Ciudadana en España">'
+  check openred-api "$OPENRED_API_BASE_URL/api/schema/" 'title: OpenRed API'
+  check openred-web "$OPENRED_WEB_BASE_URL/" '<title>Open-red</title>'
   return "$addresses_failed"
 }
 
@@ -381,6 +393,7 @@ outside_steps citscisort api || steps_ok=no
 # Three placeholder images every card without a picture asks for. It skips
 # the ones the media volume has already.
 outside_steps observatorio web local_media_placeholders || steps_ok=no
+outside_steps openred api || steps_ok=no
 if [ "$steps_ok" = yes ]; then
   say "migrations and seeds: ok"
 else

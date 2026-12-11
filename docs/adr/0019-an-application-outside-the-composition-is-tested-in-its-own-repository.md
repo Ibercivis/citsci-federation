@@ -5,16 +5,16 @@ that cover its side of the integration live in **its** repository and run in CI 
 repository holds only the client the Broker knows it by.
 
 ADR-0009 says the composition is the Broker and **every Brokered App that has been integrated**.
-That is qualified here: every one whose evidence the composition is the only place to get. Three
+That is qualified here: every one whose evidence the composition is the only place to get. Two
 applications are in it, and they already show one Person crossing several applications without a
-second sign-in — the claim ADR-0009 put them there to make visible. A fourth adds a Dockerfile, a
+second sign-in — the claim ADR-0009 put them there to make visible. A third adds a Dockerfile, a
 proxy block, a database, a seeded dataset and a build to keep green, and adds no evidence that the
-claim holds, because the claim is about crossing and three applications cross. A second reason
+claim holds, because the claim is about crossing and two applications cross. A second reason
 arrived while this was being written: `issue #252` has to start the composition on a hosted runner,
 and every stack added to it is paid for there as well, by a machine nobody has measured.
 
-**How many applications the composition holds is ADR-0026.** It holds three, and every Brokered App
-integrated after them is tested on the terms this record set for CitSciSort.
+**How many applications the composition holds is ADR-0030.** It holds two, and every other Brokered
+App is tested on the terms this record set for CitSciSort.
 
 It is also the split ADR-0010 rejected, taken up on the terms that record left: *each application
 testing its own sign-in, this repository testing the crossing*. That was rejected on cost with a
@@ -68,11 +68,11 @@ cheaper half of what ADR-0009 would have cost.
 ## Considered Options
 
 - **Put every integrated application in the composition, as ADR-0009 reads.** Rejected on what the
-  fourth one buys. The containers are real work — a Dockerfile, a seeded dataset, a proxy block, a
+  third one buys. The containers are real work — a Dockerfile, a seeded dataset, a proxy block, a
   stack in the compose file and a build that has to stay green — and the assertion they would
-  enable is one three applications already make. ADR-0009's reason was that single sign-on cannot
-  be tested with one application; it can be tested with three, and a fourth tests the same thing
-  again. This record was replaced by that version on `issue #242`'s branch and restored before the
+  enable is one the composition's applications already make. ADR-0009's reason was that single
+  sign-on cannot be tested with one application; it can be tested with two, and another tests the
+  same thing again. This record was replaced by that version on `issue #242`'s branch and restored before the
   merge, on the objection of the reviewer who maintains the composition. ADR-0026 settled the
   argument the same way for every later application.
 - **Integrate it and test it nowhere.** Rejected, and it is the option this record exists to
@@ -81,7 +81,7 @@ cheaper half of what ADR-0009 would have cost.
   rechecked by hand at every change. An application outside the composition is the one that most
   needs its own suite, because nothing else watches it.
 - **Both layers everywhere**: the application-side suite for every Brokered App, in the composition
-  or not. Rejected as a requirement, not as a practice. It is three more suites in three more
+  or not. Rejected as a requirement, not as a practice. It is two more suites in two more
   repositories that are not ours, each covering what seam 3 already drives in a browser, and the
   cost lands on applications whose integration is finished. An application that wants one is
   welcome to it.

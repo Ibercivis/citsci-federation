@@ -36,8 +36,8 @@ identifier and closing its own registration. Adding a fourth Identity Source lat
 application.
 
 The Broker and the Brokered Apps that show the crossing run as **one Docker composition**, brought
-up with a single command (ADR-0009); the applications integrated after them are tested in their own
-repositories (ADR-0026). The composition runs on a laptop and is published for the team (ADR-0023).
+up with a single command (ADR-0009); every other Brokered App is tested in its own repository
+(ADR-0026, ADR-0030). The composition runs on a laptop and is published for the team (ADR-0023).
 Accounts that already exist in the applications keep their per-application sign-in until the
 Cutover: the date the Broker starts serving production, on which every application closes every way
 in of its own and existing accounts link to a Person on arrival (ADR-0027, `spec-cutover.md`). The first phase closes at the end of January.

@@ -12,12 +12,11 @@ is the newest with a wheel for every pin in its requirements, LostAtNight's take
 to match its production host. The reason sits beside each `FROM`; read it first. Raising one is a
 pull request in somebody else's repository (`docs/agents/external-repos.md`).
 
-**Ours.** The proxy (ADR-0012), the mail catcher, the Broker's PostgreSQL, `node:26-bookworm-slim`,
-and the `postgres:17-bookworm` under the h3 image we built for OpenRed. Nothing upstream constrains
-them, so we keep them current.
+**Ours.** The proxy (ADR-0012), the mail catcher, the Broker's PostgreSQL and
+`node:26-bookworm-slim`. Nothing upstream constrains them, so we keep them current.
 
-The kind follows from whose service it is, not from who else pins the image. All three applications
-pin `axllent/mailpit`; our mail catcher is still ours, because one catcher takes everybody's mail
+The kind follows from whose service it is, not from who else pins the image. The applications pin
+`axllent/mailpit` too; our mail catcher is still ours, because one catcher takes everybody's mail
 and no application runs that.
 
 **One exception: a pin the integration's own correctness needs.** LostAtNight's `django-allauth`
