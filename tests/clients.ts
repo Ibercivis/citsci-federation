@@ -89,8 +89,9 @@ export const EXPIRING_CLIENT: Client = {
  * Broker gives it. A candidate never signs in through it: if the two shared a
  * client, nothing would be crossed.
  *
- * Nothing is served at its address. The suite catches the callback inside the
- * browser, so the client works against any Broker the suite is pointed at.
+ * Its address is served by the suite itself, on the host's loopback, while a
+ * candidate is checked (`tests/e2e/suite-client.ts`). So the client works
+ * against any Broker the suite is pointed at.
  *
  * It is declared in the testing layer, so a Broker built for `production` or
  * `demo` does not have it.
