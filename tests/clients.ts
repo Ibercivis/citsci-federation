@@ -82,6 +82,25 @@ export const EXPIRING_CLIENT: Client = {
   redirectUri: "http://localhost:3002/auth/callback",
 };
 
+/**
+ * Not a Brokered App: the Conformance Suite's own client, the second party of
+ * every crossing it checks (ADR-0029). The suite signs in through it in the
+ * candidate's browser, and reads the Person Identifier from the ID token the
+ * Broker gives it. A candidate never signs in through it: if the two shared a
+ * client, nothing would be crossed.
+ *
+ * Nothing is served at its address. The suite catches the callback inside the
+ * browser, so the client works against any Broker the suite is pointed at.
+ *
+ * It is declared in the testing layer, so a Broker built for `production` or
+ * `demo` does not have it.
+ */
+export const CONFORMANCE_SUITE_CLIENT: Client = {
+  id: "conformance-suite",
+  name: "Conformance Suite",
+  redirectUri: "http://localhost:3003/callback",
+};
+
 /** The testing layer's clients whose settings differ in what a request may
  *  ask for, for the refusals that must hold whatever a client's own settings
  *  say. The expiring client differs only in a lifespan. Every client the realm
