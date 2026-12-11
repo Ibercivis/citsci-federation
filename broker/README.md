@@ -101,7 +101,8 @@ merely versioned: the way to change this Broker is to edit `realm/` and run
 again from scratch. Nothing in this repository configures the realm through the
 Admin API, so the declaration is the whole configuration, and the image built
 from this directory the whole of the code. The one caller, `tests/administrator.ts`,
-writes to a Person, standing in for an administrator.
+stands in for an administrator: it writes to a Person, and reads what Keycloak
+adds to the realm on import.
 
 An edit to the declaration does **not** reach a stack that is already up, and
 neither does a change of `BROKER_MODE`. A `reset` is how either lands. Seam 2
