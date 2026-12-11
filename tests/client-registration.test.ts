@@ -22,10 +22,13 @@ import { readAsAnAdministrator } from "./administrator.ts";
 const REGISTRATION_ENDPOINT = `${ISSUER}/clients-registrations/default`;
 
 /** Metadata `code-flow-only` accepts: a public client, code flow only,
- *  S256 PKCE. Anything refused for this request is refused for who sent it. */
+ *  S256 PKCE. Anything refused for this request is refused for who sent it.
+ *
+ *  It names no URL. Trusted Hosts checks the sender's host and every URL the
+ *  client names, each check behind its own switch, so a client that names
+ *  none passes on the URL check alone: only the host check refuses it. */
 const VALID_METADATA = {
   clientId: "anonymously-registered",
-  redirectUris: ["https://anonymously-registered.example/callback"],
   publicClient: true,
   standardFlowEnabled: true,
   implicitFlowEnabled: false,
@@ -57,21 +60,28 @@ describe("the Broker registers no client nobody authorised", () => {
     });
     const body = (await response.json()) as Record<string, unknown>;
 
+    let removed = "";
     if (response.ok) {
       // A client now exists. Take it back out with the token it came with,
       // so one failure does not leave a stranger registered in the realm.
-      await fetch(`${REGISTRATION_ENDPOINT}/${String(body.clientId)}`, {
-        method: "DELETE",
-        headers: {
-          authorization: `Bearer ${String(body.registrationAccessToken)}`,
+      const deleted = await fetch(
+        `${REGISTRATION_ENDPOINT}/${String(body.clientId)}`,
+        {
+          method: "DELETE",
+          headers: {
+            authorization: `Bearer ${String(body.registrationAccessToken)}`,
+          },
         },
-      });
+      );
+      removed = deleted.ok
+        ? " The client it registered was deleted again."
+        : ` The client it registered is still there: deleting it answered ${deleted.status}.`;
     }
     // Trusted Hosts by name: `invalid_client_metadata` would mean the
     // metadata was refused and anonymity never tested.
     expect(
       { status: response.status, ...body },
-      "Anyone can register a client at the Broker without an administrator.",
+      `Anyone can register a client at the Broker without an administrator.${removed}`,
     ).toEqual({
       status: 403,
       error: "insufficient_scope",
@@ -80,8 +90,8 @@ describe("the Broker registers no client nobody authorised", () => {
   });
 
   it("trusts no host to register anonymously", async () => {
-    // Its two `must-match` switches are left alone: Keycloak refuses to turn
-    // both off, and with one on an empty list still matches nothing.
+    // Its two `must-match` switches are left to the refusal above: the probe
+    // names no URL, so it is admitted the day the host check is turned off.
     const trustedHosts = (await anonymousPolicies())
       .filter((policy) => policy.providerId === "trusted-hosts")
       .map(({ config = {} }) => config["trusted-hosts"] ?? []);

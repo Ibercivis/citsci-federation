@@ -5,8 +5,8 @@
  * Nothing configures the realm from here: the declaration is the whole of the
  * configuration (broker/README.md). This module stands in for the one actor
  * whose writes no authentication flow sees, so a case can hold what such a
- * write leaves behind, and for the one reader of what Keycloak adds on import
- * that the declaration does not say.
+ * write leaves behind. It also reads what Keycloak adds to the realm on
+ * import, which the declaration does not say.
  */
 
 import { ISSUER } from "./broker.ts";
