@@ -46,8 +46,26 @@ case "${1:-}" in
       rules="MAP localhost $host, MAP broker.localtest.me $host"
       CHROMIUM_ARGS="[\"--host-resolver-rules=$rules\"]" node spike/sign-in.mjs'
     ;;
+  alias)
+    # A network of its own, joined by the Broker's proxy under the name
+    # broker.localtest.me, so the browser finds the Broker by Docker's DNS.
+    # The proxy listens on 8443 inside as well as out, so the issuer is
+    # unchanged. An alias names a container, and the dev server is not one, so
+    # localhost:3020 still needs the forwarder.
+    network=spike-482
+    proxy=citsci-broker-proxy-1
+    docker network inspect "$network" >/dev/null 2>&1 ||
+      docker network create "$network" >/dev/null
+    docker network connect --alias broker.localtest.me "$network" "$proxy" 2>/dev/null || true
+    trap 'docker network disconnect "$network" "$proxy" >/dev/null 2>&1 || true' EXIT
+    run --network "$network" --add-host host.docker.internal:host-gateway "$image" bash -c '
+      getent hosts broker.localtest.me
+      node spike/forward.mjs host.docker.internal 3020 &
+      sleep 1
+      node spike/sign-in.mjs'
+    ;;
   *)
-    echo "usage: $0 host|forward|resolver-rules" >&2
+    echo "usage: $0 host|forward|resolver-rules|alias" >&2
     exit 2
     ;;
 esac
