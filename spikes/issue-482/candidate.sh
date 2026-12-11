@@ -26,8 +26,19 @@ case "${1:-}" in
     # DNS answers with 127.0.0.1, is the Broker's published port.
     run --network host "$image" node spike/sign-in.mjs
     ;;
+  forward)
+    # The default bridge network, and a forwarder on the container's loopback
+    # for the two ports the browser opens: the dev server, which also proxies
+    # /api, and the Broker. On Linux the host only answers on host-gateway for
+    # what listens beyond its own loopback, so the dev server has to be started
+    # with --host.
+    run --add-host host.docker.internal:host-gateway "$image" bash -c '
+      node spike/forward.mjs host.docker.internal 3020 8443 &
+      sleep 1
+      node spike/sign-in.mjs'
+    ;;
   *)
-    echo "usage: $0 host" >&2
+    echo "usage: $0 host|forward" >&2
     exit 2
     ;;
 esac
