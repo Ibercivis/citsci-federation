@@ -44,8 +44,9 @@ request that moved it out names who walks it.
 - **Keep three.** Rejected: OpenRed's tests repeat Geonity's, and its build is paid for by every
   `pnpm apps:up` and every CI run that starts the composition.
 - **Keep OpenRed and drop Geonity.** Rejected: the same shape, at a higher cost.
-- **One application.** Rejected: a crossing needs two parties, and the server-rendered shape and the
-  browser shape break in different ways.
+- **One application.** Rejected: the Conformance Suite crosses to a client of its own (ADR-0029),
+  but the crossing people walk by hand needs two real applications, and the server-rendered shape
+  and the browser shape break in different ways.
 
 ## What would change our mind
 
