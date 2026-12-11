@@ -36,9 +36,14 @@ three Brokers, and which services each starts beside the realm is `.env`'s to
 say: `testing` is the base plus the testing layer, and `production` and `demo`
 are the base alone. Anything meant to be deployed runs `production`.
 
-In `production` and `demo`, `tests/declaration.test.ts` is the only test file
-that means anything. The rest of the suite signs Identities in through the Mock
-Identity Sources, which only `testing` has.
+In `production` and `demo`, `tests/declaration.test.ts`, `tests/stack.test.ts`
+and `tests/client-registration.test.ts` are the only test files that mean
+anything. They mean it of this compose stack, not of a deployed Broker: the
+registration cases read the realm as the bootstrap administrator compose
+declares, `admin` / `admin`, and a deployment refuses that sign-in before any
+policy is checked.
+The rest of the suite signs Identities in through the Mock Identity Sources,
+which only `testing` has.
 
 Keycloak imports one complete realm per file and cannot layer two, so
 `realm/derive.ts` does it inside the image build and writes the one file
@@ -96,7 +101,8 @@ merely versioned: the way to change this Broker is to edit `realm/` and run
 again from scratch. Nothing in this repository configures the realm through the
 Admin API, so the declaration is the whole configuration, and the image built
 from this directory the whole of the code. The one caller, `tests/administrator.ts`,
-writes to a Person, standing in for an administrator.
+stands in for an administrator: it writes to a Person, and reads what Keycloak
+adds to the realm on import.
 
 An edit to the declaration does **not** reach a stack that is already up, and
 neither does a change of `BROKER_MODE`. A `reset` is how either lands. Seam 2
