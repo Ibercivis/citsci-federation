@@ -8,9 +8,15 @@ application is built, published or started to play that part.
 
 ## Why
 
+**A second application would check nothing about the candidate that the suite's client does not.**
+
 A second application tells the crossing only two things, and both are about the Broker: whether the
-browser holds a Broker session, and which `sub` the Broker sends. One authorization request answers
-both. `tests/e2e/signing-out.test.ts` already uses its second application only as a way into the
+browser holds a Broker session, and which `sub` the Broker sends. One authorization request from the
+suite's client answers both. Whether that `sub` is the same at every client is the Broker's
+property, and the realm's tests hold it. Anything else a second application could fail on is a fault
+of that application, not of the candidate.
+
+`tests/e2e/signing-out.test.ts` already uses its second application only as a way into the
 Broker. `tests/sign-out.test.ts` asks the same question with `prompt=none`, and uses no application
 at all.
 
