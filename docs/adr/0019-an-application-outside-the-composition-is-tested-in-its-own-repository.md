@@ -107,14 +107,21 @@ the net change in somebody else's repository is smaller than the composition's.
 
 **`pnpm apps:up` does not bring up every integrated application**, and `scripts/apps-up.sh` checking
 one it cannot start would be a false failure. An application outside the composition is absent from
-`compose.apps.yaml`, from the proxy's Caddyfile and from that script, and present in
+`compose.apps.yaml`, from the local proxy's Caddyfile and from that script, and present in
 `broker/realm/base.json` — which is the one asymmetry a reader of those files will trip over, so the
 client's description in the realm says it.
 
 **The client's redirect URI names an address the composition does not serve.** Every other client's
 is a hostname under `.localhost` served by the proxy (ADR-0009, ADR-0012); this one is wherever that
-application's local environment runs. The Broker is configuration either way (ADR-0001), and an
-installation that moves the application changes one declared value.
+application's local environment runs, and its staging hostnames. The Broker is configuration either
+way (ADR-0001), and an installation that moves the application changes one declared value.
+
+**On staging it is behind the same proxy as the composition.** Outside the composition means outside
+its compose project, not outside the proxy. Every application outside it is placed the same way: the
+compose file of its own `federation` branch, `deploy/compose.<app>.yaml` on top, a compose project of
+its own, and a block in `deploy/Caddyfile.staging` that reaches it over the edge network at its own
+hostnames. The next application follows that pattern. A departure from it is argued in the pull
+request that integrates the application.
 
 **It covers the Observatorio** (`issue #243`) unchanged, as ADR-0026 says it covers every later
 application. What that application adds is its own: a `federation` branch cut from a deployed branch
