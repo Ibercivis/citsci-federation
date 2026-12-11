@@ -101,8 +101,9 @@ describe("the Broker registers no client nobody authorised", () => {
   });
 
   it("trusts no host to register anonymously", async () => {
-    // Its two `must-match` switches are left to the refusal above: the probe
-    // names no URL, so it is admitted the day the host check is turned off.
+    // The host check is left to the refusal above: the probe names no URL, so
+    // it is admitted the day that check is turned off. The URL check needs no
+    // case: with the host check on and this list empty, nobody is admitted.
     const trustedHosts = (await anonymousPolicies())
       .filter((policy) => policy.providerId === "trusted-hosts")
       .map(({ config = {} }) => config["trusted-hosts"] ?? []);
