@@ -33,8 +33,9 @@ have reached the application.
   redeem endpoint, not to consent.
 - **Clients registered through the registration endpoint.** Anonymous registration is refused, and a
   client registered that way is forced to consent, only by Keycloak's default policies. The realm
-  declares neither and no test asserts them. A client registered with an initial access token is not
-  held to the consent policy at all.
+  declares neither; `tests/client-registration.test.ts` holds them in place. A client registered
+  with an initial access token is not held to the consent policy at all, so the same file asserts
+  the realm holds none.
 
 ## Considered Options
 

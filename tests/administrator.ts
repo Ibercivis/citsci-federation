@@ -1,10 +1,12 @@
 /**
- * An administrator of the Broker, writing to a Person through the Admin API.
+ * An administrator of the Broker, reading the realm and writing to a Person
+ * through the Admin API.
  *
  * Nothing configures the realm from here: the declaration is the whole of the
  * configuration (broker/README.md). This module stands in for the one actor
  * whose writes no authentication flow sees, so a case can hold what such a
- * write leaves behind.
+ * write leaves behind, and for the one reader of what Keycloak adds on import
+ * that the declaration does not say.
  */
 
 import { ISSUER } from "./broker.ts";
@@ -69,6 +71,11 @@ async function admin(
     );
   }
   return response;
+}
+
+/** Reads `path` under the realm, as the admin console does. */
+export async function readAsAnAdministrator(path: string): Promise<unknown> {
+  return (await admin(await adminToken(), path)).json();
 }
 
 /**
