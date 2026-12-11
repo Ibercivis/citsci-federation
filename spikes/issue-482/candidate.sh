@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Spike for issue #482: run sign-in.mjs in a container, one way of reaching
+# CitSciSort and the Broker per candidate.
+#
+#   spikes/issue-482/candidate.sh host
+#
+# Needs the Broker up (`pnpm broker:up`), CitSciSort's local environment up
+# and signed-in-capable (its LOCAL-DEV.md), and its dev server on 3020.
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../.." && pwd)
+image=mcr.microsoft.com/playwright:v1.65.2-noble
+
+run() {
+  docker run --rm \
+    -v "$here:/work/spike:ro" \
+    -v "$root/node_modules:/work/node_modules:ro" \
+    -w /work "$@"
+}
+
+case "${1:-}" in
+  host)
+    # The container shares the host's network, so its loopback is the host's:
+    # localhost:3020 is the dev server and broker.localtest.me, which public
+    # DNS answers with 127.0.0.1, is the Broker's published port.
+    run --network host "$image" node spike/sign-in.mjs
+    ;;
+  *)
+    echo "usage: $0 host" >&2
+    exit 2
+    ;;
+esac
