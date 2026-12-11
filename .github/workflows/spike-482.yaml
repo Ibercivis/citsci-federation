@@ -1,0 +1,140 @@
+# Spike for issue #482, on its spike branch only: which of the candidates in
+# spikes/issue-482/candidate.sh signs in at CitSciSort from a container on a
+# Linux runner, which is where the Conformance Suite would run. Docker Desktop
+# on a laptop answers for a different network stack.
+#
+# Every candidate step continues on error, so one run reports all of them.
+name: Spike 482
+
+on:
+  push:
+    branches:
+      - spike/issue-482
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  candidates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
+        with:
+          version: v5.5.0
+
+      - name: Start the Broker
+        run: pnpm broker:up
+
+      - name: Check out CitSciSort's federation branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Ibercivis/citscisort
+          ref: federation
+          path: citscisort
+
+      # LOCAL-DEV.md's "Signing in with an Ibercivis account", written from
+      # outside: every file here is ignored by that repository or outside it.
+      - name: Point CitSciSort at the Broker
+        working-directory: citscisort
+        run: |
+          issuer=https://broker.localtest.me:8443/realms/citsci
+          cat > .env <<EOF
+          IBERCIVIS_ACCOUNT_ISSUER=$issuer
+          IBERCIVIS_ACCOUNT_CLIENT_ID=citscisort
+          IBERCIVIS_ACCOUNT_CLIENT_SECRET=citscisort-development-secret
+          IBERCIVIS_ACCOUNT_REDIRECT_URI=http://localhost:3020/auth/ibercivis/callback
+          EOF
+          cat > react-code/.env <<EOF
+          VITE_IBERCIVIS_ACCOUNT_ISSUER=$issuer
+          VITE_IBERCIVIS_ACCOUNT_CLIENT_ID=citscisort
+          EOF
+          ca="$GITHUB_WORKSPACE/proxy/data/ca"
+          cat > ../override.yml <<EOF
+          x-authority: &authority
+            SSL_CERT_FILE: /sign-in-service-ca/bundle.crt
+            REQUESTS_CA_BUNDLE: /sign-in-service-ca/bundle.crt
+          services:
+            api:
+              environment: *authority
+              volumes: ["$ca:/sign-in-service-ca:ro"]
+            worker:
+              environment: *authority
+              volumes: ["$ca:/sign-in-service-ca:ro"]
+          EOF
+          git status --short --ignored
+
+      - name: Start CitSciSort
+        working-directory: citscisort
+        run: |
+          c() { docker compose -f docker-compose.local.yml -f ../override.yml "$@"; }
+          c up -d --build --wait api worker
+          c exec -T api python manage.py migrate
+          c exec -T api python manage.py seed_local
+
+      - run: npm ci --no-audit --no-fund
+        working-directory: citscisort/react-code
+
+      - run: docker pull -q mcr.microsoft.com/playwright:v1.65.2-noble
+
+      # The dev server on its default address first: the loopback only.
+      - name: Start the dev server on the loopback
+        working-directory: citscisort/react-code
+        run: |
+          nohup npx vite --port 3020 --strictPort > /tmp/vite.log 2>&1 &
+          timeout 60 bash -c 'until curl -s -o /dev/null localhost:3020; do sleep 1; done'
+
+      - name: Control, on the host
+        continue-on-error: true
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          node spikes/issue-482/sign-in.mjs
+
+      - name: "A: host network (dev server on loopback)"
+        continue-on-error: true
+        run: spikes/issue-482/candidate.sh host
+
+      - name: "B: forwarders (dev server on loopback)"
+        continue-on-error: true
+        run: spikes/issue-482/candidate.sh forward
+
+      # Then on every address, which is what a bridge needs on Linux.
+      - name: Restart the dev server on every address
+        working-directory: citscisort/react-code
+        run: |
+          pkill -f "vite --port 3020" || true
+          sleep 2
+          nohup npx vite --port 3020 --strictPort --host 0.0.0.0 > /tmp/vite.log 2>&1 &
+          timeout 60 bash -c 'until curl -s -o /dev/null localhost:3020; do sleep 1; done'
+
+      - name: "A: host network"
+        continue-on-error: true
+        run: spikes/issue-482/candidate.sh host
+
+      - name: "B: forwarders"
+        continue-on-error: true
+        run: spikes/issue-482/candidate.sh forward
+
+      - name: "C: resolver rules"
+        continue-on-error: true
+        run: spikes/issue-482/candidate.sh resolver-rules
+
+      - name: "D: alias for the Broker, forwarder for the app"
+        continue-on-error: true
+        run: spikes/issue-482/candidate.sh alias
+
+      - name: Dev server log
+        if: always()
+        run: cat /tmp/vite.log || true
