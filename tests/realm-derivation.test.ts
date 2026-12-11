@@ -149,6 +149,14 @@ describe("deriving the realm Keycloak imports", () => {
     );
   });
 
+  it("refuses a testing layer that declares one entry twice", () => {
+    const twice = { users: [{ username: "demo" }, { username: "demo" }] };
+
+    expect(() => derive("testing", declaration(twice), ISSUER)).toThrow(
+      'The testing layer declares users "demo" twice. An entry is declared once.',
+    );
+  });
+
   it("refuses a testing layer that sets a value rather than adding entries", () => {
     expect(() =>
       derive("testing", declaration({ loginWithEmailAllowed: false }), ISSUER),
@@ -295,6 +303,33 @@ describe("a Brokered App's client, assembled from the values that differ", () =>
     );
   });
 
+  it("refuses two sharing a prefix, which would be one client declared twice", () => {
+    const base = {
+      ...BASE,
+      brokeredApps: [LOSTATNIGHT, { ...LOSTATNIGHT, name: "Another" }],
+    };
+
+    expect(() =>
+      derive("production", { base, testing: TESTING, userProfile: PROFILE }),
+    ).toThrow(
+      'The base declares clients "${LOSTATNIGHT_CLIENT_ID}" twice. An entry is declared once.',
+    );
+  });
+
+  it("refuses a client the base declares as a block under a Brokered App's client id", () => {
+    const base = {
+      ...BASE,
+      clients: [{ clientId: "${LOSTATNIGHT_CLIENT_ID}" }],
+      brokeredApps: [LOSTATNIGHT],
+    };
+
+    expect(() =>
+      derive("production", { base, testing: TESTING, userProfile: PROFILE }),
+    ).toThrow(
+      'The base declares clients "${LOSTATNIGHT_CLIENT_ID}" twice. An entry is declared once.',
+    );
+  });
+
   it("refuses a field holding something other than a list of them", () => {
     const base = { ...BASE, brokeredApps: { prefix: "LOSTATNIGHT" } };
 
@@ -373,6 +408,20 @@ const TOP_LEVEL_FLOW = {
   topLevel: true,
 };
 
+/** A cycle through the top-level flow, which has no tree to draw. */
+const CYCLE = declaringFlows([
+  {
+    ...TOP_LEVEL_FLOW,
+    authenticationExecutions: [{ flowAlias: "citsci one", priority: 10 }],
+  },
+  {
+    alias: "citsci one",
+    authenticationExecutions: [
+      { flowAlias: TOP_LEVEL_FLOW.alias, priority: 10 },
+    ],
+  },
+]);
+
 describe("refusing a flow graph Keycloak would import anyway", () => {
   it("refuses a flow holding a subflow no flow declares", () => {
     const typo = declaringFlows([
@@ -436,6 +485,30 @@ describe("refusing a flow graph Keycloak would import anyway", () => {
     );
   });
 
+  it("refuses two subflows holding each other, which no top-level flow reaches", () => {
+    const loop = declaringFlows([
+      { ...TOP_LEVEL_FLOW, authenticationExecutions: [] },
+      {
+        alias: "citsci one",
+        authenticationExecutions: [{ flowAlias: "citsci other", priority: 10 }],
+      },
+      {
+        alias: "citsci other",
+        authenticationExecutions: [{ flowAlias: "citsci one", priority: 10 }],
+      },
+    ]);
+
+    expect(() => derive("production", loop)).toThrow(
+      'Flow "citsci one" is reached from no top-level flow, only through subflows holding each other, so it is dead.',
+    );
+  });
+
+  it("refuses a top-level flow an execution holds, which is a cycle through it", () => {
+    expect(() => derive("production", CYCLE)).toThrow(
+      'Flow "citsci first broker login" is topLevel and an execution holds it. A top-level flow is reached from none.',
+    );
+  });
+
   it("derives the declaration this repository holds", () => {
     expect(() => derive("production", readDeclaration())).not.toThrow();
   });
@@ -447,6 +520,12 @@ describe("the first broker login flow, drawn", () => {
     const root = base["firstBrokerLoginFlow"] as string;
 
     expect(fencedTree(root)).toBe(renderFlowTree(base, root));
+  });
+
+  it("refuses to draw a cycle, where walking it would overflow the stack", () => {
+    expect(() => renderFlowTree(CYCLE.base, TOP_LEVEL_FLOW.alias)).toThrow(
+      'Flow "citsci first broker login" is topLevel and an execution holds it.',
+    );
   });
 });
 

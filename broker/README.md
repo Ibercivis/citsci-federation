@@ -73,7 +73,8 @@ should, and they are the testing layer:
   carrying its env-var prefix, its name, its description, its base address and
   its exact HTTPS callback, and once its application serves one, its
   back-channel logout URL; `realm/derive.ts` writes the client from those,
-  and refuses an entry missing one of the first five. A stand-in stays a
+  and refuses an entry missing one of the first five, or whose prefix another
+  entry or a client block already makes into a client id. A stand-in stays a
   client block, because the stand-ins are different shapes and share none of
   what that entry assumes.
 

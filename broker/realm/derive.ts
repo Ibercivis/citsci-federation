@@ -60,6 +60,7 @@ export function derive(
     );
   }
   const realm: Realm = expandBrokeredApps(declaration.base);
+  checkUnique("base", realm);
   if (mode === "testing") {
     if (mockIdentitySourceIssuer === "") {
       throw new Error(
@@ -70,6 +71,7 @@ export function derive(
       declaration.testing,
       mockIdentitySourceIssuer,
     ) as Realm;
+    checkUnique("testing layer", layer);
     for (const [field, entries] of Object.entries(layer)) {
       realm[field] = appendLayer(field, realm[field] ?? [], entries);
     }
@@ -334,7 +336,7 @@ function appendLayer(field: string, base: unknown, layer: unknown): unknown[] {
       `The testing layer sets "${field}", which is not a list of entries. A layer only adds.`,
     );
   }
-  const taken = new Set(base.map(keyOf));
+  const taken = new Set(base.map((entry) => keyOf(entry)));
   for (const entry of layer) {
     const key = keyOf(entry);
     if (key !== undefined && taken.has(key)) {
@@ -346,15 +348,43 @@ function appendLayer(field: string, base: unknown, layer: unknown): unknown[] {
   return [...base, ...layer];
 }
 
+/**
+ * No list in the layer holds two entries with one `clientId`, `alias` or
+ * `username`.
+ *
+ * Checked per layer, since `appendLayer` already refuses a key in both. What
+ * Keycloak's import makes of a duplicate was never checked, and at best it
+ * says so at start-up, after the build.
+ */
+function checkUnique(layerName: string, layer: Realm): void {
+  for (const [field, entries] of Object.entries(layer)) {
+    if (!Array.isArray(entries)) continue;
+    const seen = new Set<string>();
+    for (const entry of entries) {
+      const key = keyOf(entry, KEYS);
+      if (key === undefined) continue;
+      if (seen.has(key)) {
+        throw new Error(
+          `The ${layerName} declares ${field} "${key}" twice. An entry is declared once.`,
+        );
+      }
+      seen.add(key);
+    }
+  }
+}
+
+/** The fields an entry is known by, the most specific first. `name` is not
+ *  among them: an identity provider's mappers are known by one, and two
+ *  providers may each have a mapper of the same name. */
+const KEYS = ["clientId", "alias", "username"];
+
 /** The field an entry of the realm is known by, whichever kind it is. `name`
  *  comes last: a client carries one too, but is known by its `clientId`. */
-function keyOf(entry: unknown): string | undefined {
+function keyOf(entry: unknown, keys = [...KEYS, "name"]): string | undefined {
   const fields = entry as Record<string, unknown>;
-  const key =
-    fields["clientId"] ??
-    fields["alias"] ??
-    fields["username"] ??
-    fields["name"];
+  const key = keys
+    .map((field) => fields[field])
+    .find((value) => value !== undefined && value !== null);
   return typeof key === "string" ? key : undefined;
 }
 
