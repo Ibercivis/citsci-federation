@@ -20,9 +20,10 @@ import { requireAnswering } from "./composition.ts";
  * It fails rather than skips when the application does not answer, because a
  * skip is a green run that checked nothing.
  *
- * One application is not single sign-on. Arriving at a *second* application
- * already signed in is what the project exists to demonstrate, and a real
- * browser holds it: `tests/e2e/single-sign-on.test.ts`.
+ * One application is not single sign-on. Crossing to another client already
+ * signed in, and arriving from one, is what the project exists to
+ * demonstrate, and the Conformance Suite holds it for each application in
+ * the composition: `tests/e2e/conformance.test.ts`.
  */
 
 const APP = configured("LOSTATNIGHT_BASE_URL");
