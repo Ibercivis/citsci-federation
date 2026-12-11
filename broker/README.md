@@ -254,8 +254,9 @@ flow and receives the code, and the API redeems it with the secret. So the
 client is confidential, and the browser carries PKCE.
 
 OpenRed's and CitSciSort's addresses are **ports on the machine**, not hostnames
-under `.localhost` like every other one here. Nothing in this composition serves it,
-so there is no proxy block to put it behind; `.env` says what it is instead.
+under `.localhost` like every other one here. Nothing in this composition serves
+them, so there is no proxy block to put them behind; `.env` says what they are
+instead.
 
 Geonity has a **second** one, `es.ibercivis.geonity:/oauth2redirect`, for its
 mobile app (`issue #244`). It is a literal rather than a `${NAME}`, because a
