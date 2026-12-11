@@ -54,15 +54,8 @@
 	import vite geonity-admin:5173
 }
 
-{$OPENRED_API_SITE} {
-	import app openred-api:8000
-}
-
-{$OPENRED_WEB_SITE} {
-	import app openred-web:3010
-}
-
-# These two are outside the composition, in projects of their own (ADR-0026).
+# These three are outside the composition, in projects of their own (ADR-0026,
+# ADR-0030).
 # They are reached on the `edge` network, by the aliases their overlays in
 # deploy/ give them.
 
@@ -79,6 +72,15 @@
 
 {$OBSERVATORIO_SITE} {
 	import app observatorio:8000
+}
+
+# Two addresses, as in production: the React app calls the API on its own.
+{$OPENRED_API_SITE} {
+	import app openred-api:8000
+}
+
+{$OPENRED_WEB_SITE} {
+	import app openred-web:80
 }
 
 # Whoever reads this inbox can take over any account, so it has a password.

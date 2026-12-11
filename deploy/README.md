@@ -3,18 +3,19 @@
 This puts the Broker and the Brokered Apps on one Linux host, as a demo for the team (ADR-0023). The
 accounts are invented and no mail leaves the host.
 
-CitSciSort and the Observatorio are outside the composition (ADR-0026). Each runs beside it from the
-compose file of its own `federation` branch, with an overlay from `deploy/` on top. The proxy
-reaches them on one Docker network, `citsci-staging-edge`, which `deploy.sh` makes. Their mail stays
-in an inbox of their own that nothing serves, so it is not in Mailpit.
+OpenRed, CitSciSort and the Observatorio are outside the composition (ADR-0026, ADR-0030). Each runs
+beside it from the compose file of its own `federation` branch, with an overlay from `deploy/` on
+top. The proxy reaches them on one Docker network, `citsci-staging-edge`, which `deploy.sh` makes.
+Their mail stays in an inbox of their own that nothing serves, so it is not in Mailpit.
 
 Real hostnames and addresses go in `docs/private/`, never here.
 
 ## What the host needs
 
 - **Docker Compose 2.24.4 or newer.** Older ones do not know `!override`.
-- **Memory to spare.** OpenRed's front end alone takes over 2 GB while it compiles. When memory runs
-  out, containers of other services can be killed too.
+- **Memory to spare.** Keycloak and the Vite dev servers have a limit in `compose.staging.yaml`. The
+  builds of OpenRed's and CitSciSort's front ends, on every deploy, have none. When memory runs out,
+  containers of other services can be killed too.
 - **Port 443 reachable from containers.** The applications reach the Broker through the host's Apache,
   so a firewall must let Docker's networks in. Otherwise sign-in fails.
 
@@ -131,7 +132,7 @@ Logs of this workflow are public. They show names, commits and pass or fail.
 - **Each application's Django admin** answers at `/admin/` on its own address, so each one is
   another login page on the internet. `SEED_PASSWORD` is all that is in front of them, it is the same
   password for every seeded account, and the seeded superusers' handles are in those applications'
-  repositories. The seeds of CitSciSort and the Observatorio set a password of their own, which the
+  repositories. The seeds of OpenRed, CitSciSort and the Observatorio set a password of their own, which the
   deploy replaces with `SEED_PASSWORD` as soon as they finish.
 - **The `main`-only rule** stops mistakes. It does not stop somebody with a shell and Docker.
 - **Each application's `federation` branch** is built from its latest commit on every deploy. Protect

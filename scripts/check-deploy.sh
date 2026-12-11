@@ -54,7 +54,7 @@ fi
 
 # The applications outside the composition (ADR-0026): deploy/'s overlay for
 # each, on top of a stand-in for the compose file of its own repository. CI has
-# no checkout of either, and one is private. The stand-in has what the real
+# no checkout of any, and one is private. The stand-in has what the real
 # file has that the overlay must undo; deploy.sh reads the real one on the host
 # and refuses it if it still publishes a port.
 mkdir -p "$work/stand-in"
@@ -75,6 +75,17 @@ services:
   web: { image: stand-in, ports: ["8040:8000"], extra_hosts: ["broker.localtest.me:host-gateway"] }
   worker: { image: stand-in, extra_hosts: ["broker.localtest.me:host-gateway"] }
 YAML
+cat >"$work/stand-in/openred.yml" <<'YAML'
+services:
+  db: { image: stand-in, ports: ["5436:5432"], healthcheck: { test: ["CMD-SHELL", "pg_isready -h 127.0.0.1"] } }
+  mailpit: { image: stand-in, ports: ["8026:8025"] }
+  redis: { image: stand-in }
+  api: { image: stand-in, ports: ["8020:8000"] }
+  worker-tracks: { image: stand-in }
+  worker-weather: { image: stand-in }
+  worker-emails: { image: stand-in }
+  scheduler: { image: stand-in }
+YAML
 
 # outside_config ENV-FILE APP FOLDER, as deploy.sh renders it.
 outside_config() {
@@ -84,12 +95,14 @@ outside_config() {
 }
 
 if outside_config "$good" citscisort citscisort >"$work/citscisort.json" &&
-  outside_config "$good" observatorio refactored_platform >"$work/observatorio.json"; then
+  outside_config "$good" observatorio refactored_platform >"$work/observatorio.json" &&
+  outside_config "$good" openred openred >"$work/openred.json"; then
   (
     set -a
     # shellcheck disable=SC1090
     . "$good"
-    node scripts/check-deploy-outside.mjs "$work/citscisort.json" "$work/observatorio.json"
+    node scripts/check-deploy-outside.mjs "$work/citscisort.json" \
+      "$work/observatorio.json" "$work/openred.json"
   ) || failed=1
 else
   problem "an application outside the composition does not render from the example env file"
@@ -147,7 +160,8 @@ while IFS='=' read -r name _; do
   grep -v "^$name=" "$good" >"$work/missing.env"
   if staging_config "$work/missing.env" >/dev/null 2>&1 &&
     outside_config "$work/missing.env" citscisort citscisort >/dev/null 2>&1 &&
-    outside_config "$work/missing.env" observatorio refactored_platform >/dev/null 2>&1; then
+    outside_config "$work/missing.env" observatorio refactored_platform >/dev/null 2>&1 &&
+    outside_config "$work/missing.env" openred openred >/dev/null 2>&1; then
     problem "the configuration renders without $name"
   fi
 done < <(grep -E '^[A-Z_]+=' "$good")
@@ -326,7 +340,8 @@ grep -q "publishes a port" "$work/out" ||
 deploy --env-file "$good"
 [ "$status" = 0 ] || problem "deploy.sh refuses the good env file: $(cat "$work/out")"
 grep -q ' build$' "$DOCKER_LOG" || problem "a deploy builds nothing"
-grep -q ' up -d --no-build --wait$' "$DOCKER_LOG" || problem "a deploy starts nothing"
+grep -q 'compose\.staging\.yaml up -d --no-build --wait --remove-orphans$' "$DOCKER_LOG" ||
+  problem "a deploy leaves running what the composition no longer declares"
 grep -q 'openid-configuration' "$DOCKER_LOG" ||
   problem "deploy.sh does not check the Broker from inside a backend container"
 ! grep -q ' down ' "$DOCKER_LOG" || problem "a deploy without --reset wipes the data"
@@ -336,7 +351,7 @@ rm_line=$(grep -n ' rm --stop --force ' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
 [ -n "$build_line" ] && [ -n "$rm_line" ] && [ "$build_line" -lt "$rm_line" ] ||
   problem "deploy.sh stops containers before building"
 for svc in proxy lostatnight lostatnight-worker geonity-api geonity-worker \
-  geonity-web geonity-admin openred-api openred-worker openred-web; do
+  geonity-web geonity-admin; do
   grep -qE " rm --stop --force (.* )?${svc}( |$)" "$DOCKER_LOG" ||
     problem "deploy.sh does not recreate $svc"
 done
@@ -344,13 +359,15 @@ grep -qE 'compose\.citscisort\.yaml rm --stop --force api worker scheduler$' "$D
   problem "deploy.sh does not recreate CitSciSort's API, worker and scheduler"
 grep -qE 'compose\.observatorio\.yaml rm --stop --force web worker$' "$DOCKER_LOG" ||
   problem "deploy.sh does not recreate the Observatorio's site and worker"
-for run in citscisort observatorio; do
+grep -qE 'compose\.openred\.yaml rm --stop --force api worker-tracks worker-weather worker-emails scheduler web$' "$DOCKER_LOG" ||
+  problem "deploy.sh does not recreate OpenRed's API, workers, scheduler and front end"
+for run in citscisort observatorio openred; do
   grep -q "compose\.$run\.yaml build$" "$DOCKER_LOG" || problem "a deploy does not build $run"
   grep -q "compose\.$run\.yaml up -d --no-build --wait$" "$DOCKER_LOG" ||
     problem "a deploy does not start $run"
 done
 network_line=$(grep -n 'network create citsci-staging-edge$' "$DOCKER_LOG" | cut -d: -f1)
-up_line=$(grep -n ' up -d --no-build --wait$' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
+up_line=$(grep -n ' up -d --no-build --wait' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
 [ -n "$network_line" ] && [ -n "$up_line" ] && [ "$network_line" -lt "$up_line" ] ||
   problem "deploy.sh starts the proxy before the network it joins exists"
 
@@ -364,7 +381,7 @@ done < <(grep -E '^[A-Z_]+=' "$good")
 ACCOUNTS=0 deploy --env-file "$good" --reset
 [ "$status" = 0 ] || problem "deploy.sh --reset fails: $(cat "$work/out")"
 grep -q -- "--profile \* down -v" "$DOCKER_LOG" || problem "--reset wipes nothing"
-for run in citscisort observatorio; do
+for run in citscisort observatorio openred; do
   grep -q "compose\.$run\.yaml down -v" "$DOCKER_LOG" || problem "--reset leaves $run's data"
   grep -q "compose\.$run\.yaml exec -T .*transaction\.atomic().*call_command(\"seed_local\").*set_password" "$DOCKER_LOG" ||
     problem "$run's seed and its password change are not one transaction"

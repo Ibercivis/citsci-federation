@@ -54,8 +54,6 @@ services:
       GEONITY_API_BASE_URL: ${GEONITY_API_BASE_URL:?declare it in .env}
       GEONITY_WEB_BASE_URL: ${GEONITY_WEB_BASE_URL:?declare it in .env}
       GEONITY_ADMIN_BASE_URL: ${GEONITY_ADMIN_BASE_URL:?declare it in .env}
-      OPENRED_API_BASE_URL: ${OPENRED_API_BASE_URL:?declare it in .env}
-      OPENRED_WEB_BASE_URL: ${OPENRED_WEB_BASE_URL:?declare it in .env}
       MAIL_BASE_URL: ${MAIL_BASE_URL:?declare it in .env}
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
     # BROKER_SITE is the issuer with its realm path dropped, which is the
@@ -174,15 +172,15 @@ services:
       # the realm path it serves under comes from the realm's own name, and
       # the discovery case fails loudly if the two disagree.
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
-      # The client each application of the Brokered Composition is registered
-      # as: its id, its redirect URI and the secret it authenticates with, all
-      # substituted into the realm by the import. They are declared in `.env`
-      # and read from there by the application's own container too
-      # (compose.apps.yaml), so an id or a secret is written once.
+      # The client each Brokered App is registered as: its id, its redirect
+      # URI and the secret it authenticates with, all substituted into the
+      # realm by the import. They are declared in `.env` and read from there
+      # by the application's own container too (compose.apps.yaml), so an id
+      # or a secret is written once.
       #
-      # The Broker-only stack reads them too, and has to: the three clients
-      # are in the base layer, so the Broker knows its applications in either
-      # mode, and an unset name survives the import as the literal `${NAME}`
+      # The Broker-only stack reads them too, and has to: every Brokered App's
+      # client is in the base layer, so the Broker knows its applications in
+      # either mode, and an unset name survives the import as the literal `${NAME}`
       # — a client whose secret is that string, which is worse than one that
       # is absent. broker/README.md says what the registration asserts and
       # what it leaves to the integration.
@@ -192,16 +190,14 @@ services:
       GEONITY_WEB_BASE_URL: ${GEONITY_WEB_BASE_URL:?declare it in .env}
       GEONITY_CLIENT_ID: ${GEONITY_CLIENT_ID:?declare it in .env}
       GEONITY_CLIENT_SECRET: ${GEONITY_CLIENT_SECRET:?declare it in .env}
+      # Registered here and run nowhere in this composition (ADR-0019,
+      # ADR-0030): the import needs these values and the proxy needs nothing.
       OPENRED_WEB_BASE_URL: ${OPENRED_WEB_BASE_URL:?declare it in .env}
       OPENRED_CLIENT_ID: ${OPENRED_CLIENT_ID:?declare it in .env}
       OPENRED_CLIENT_SECRET: ${OPENRED_CLIENT_SECRET:?declare it in .env}
-      # Registered here and running nowhere in this composition (ADR-0019), so
-      # the import needs these three and the proxy needs nothing.
       CITSCISORT_WEB_BASE_URL: ${CITSCISORT_WEB_BASE_URL:?declare it in .env}
       CITSCISORT_CLIENT_ID: ${CITSCISORT_CLIENT_ID:?declare it in .env}
       CITSCISORT_CLIENT_SECRET: ${CITSCISORT_CLIENT_SECRET:?declare it in .env}
-      # Registered here and started by its own compose file rather than this
-      # one, so the import needs these three and the proxy needs nothing.
       OBSERVATORIO_BASE_URL: ${OBSERVATORIO_BASE_URL:?declare it in .env}
       OBSERVATORIO_CLIENT_ID: ${OBSERVATORIO_CLIENT_ID:?declare it in .env}
       OBSERVATORIO_CLIENT_SECRET: ${OBSERVATORIO_CLIENT_SECRET:?declare it in .env}

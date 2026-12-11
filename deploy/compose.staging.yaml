@@ -27,7 +27,10 @@ services:
     environment:
       MAILPIT_USER: ${MAILPIT_USER:?fill it in .env.staging}
       MAILPIT_PASSWORD_HASH: ${MAILPIT_PASSWORD_HASH:?fill it in .env.staging}
-      # Served from their own compose files, beside this one (ADR-0026).
+      # Served from their own compose files, beside this one (ADR-0026,
+      # ADR-0030).
+      OPENRED_API_BASE_URL: ${OPENRED_API_BASE_URL:?fill it in .env.staging}
+      OPENRED_WEB_BASE_URL: ${OPENRED_WEB_BASE_URL:?fill it in .env.staging}
       CITSCISORT_WEB_BASE_URL: ${CITSCISORT_WEB_BASE_URL:?fill it in .env.staging}
       OBSERVATORIO_BASE_URL: ${OBSERVATORIO_BASE_URL:?fill it in .env.staging}
     # Caddy would serve HTTPS at an `https://` address, and TLS ends at the
@@ -177,64 +180,11 @@ services:
     restart: unless-stopped
     mem_limit: 1536m
 
-  openred-db:
-    restart: unless-stopped
-    environment:
-      POSTGRES_PASSWORD: ${OPENRED_DB_PASSWORD:?fill it in .env.staging}
-
-  openred-redis:
-    restart: unless-stopped
-
-  openred-api:
-    <<: *backend
-    environment:
-      SSL_CERT_FILE: !reset null
-      REQUESTS_CA_BUNDLE: !reset null
-      DJANGO_SETTINGS_MODULE: staging_openred
-      PYTHONPATH: /staging-settings
-      DB_PASSWORD: ${OPENRED_DB_PASSWORD:?fill it in .env.staging}
-      SECRET_KEY: ${OPENRED_SECRET_KEY:?fill it in .env.staging}
-    volumes: !override
-      - openred-media:/app/media
-      - ./deploy/settings:/staging-settings:ro
-    depends_on: !override
-      openred-db:
-        condition: service_healthy
-      openred-redis:
-        condition: service_healthy
-      mailpit:
-        condition: service_started
-
-  openred-worker:
-    <<: *backend
-    environment:
-      SSL_CERT_FILE: !reset null
-      REQUESTS_CA_BUNDLE: !reset null
-      DJANGO_SETTINGS_MODULE: staging_openred
-      PYTHONPATH: /staging-settings
-      DB_PASSWORD: ${OPENRED_DB_PASSWORD:?fill it in .env.staging}
-      SECRET_KEY: ${OPENRED_SECRET_KEY:?fill it in .env.staging}
-    volumes: !override
-      - openred-media:/app/media
-      - ./deploy/settings:/staging-settings:ro
-    depends_on: !override
-      openred-db:
-        condition: service_healthy
-      openred-redis:
-        condition: service_healthy
-
-  # Its live-reload connection goes to the public port, not to 3010.
-  # Capped so a webpack compile spike cannot OOM-kill other services on the host.
-  openred-web:
-    restart: unless-stopped
-    mem_limit: 3g
-    environment:
-      WDS_SOCKET_PORT: "443"
-
 networks:
   # Made by deploy.sh, and shared with the projects of the applications outside
-  # the composition (deploy/compose.citscisort.yaml and
-  # deploy/compose.observatorio.yaml). Only the proxy joins it from here.
+  # the composition (deploy/compose.citscisort.yaml,
+  # deploy/compose.observatorio.yaml and deploy/compose.openred.yaml). Only the
+  # proxy joins it from here.
   edge:
     name: citsci-staging-edge
     external: true

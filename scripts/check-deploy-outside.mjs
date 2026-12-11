@@ -1,5 +1,5 @@
 // What the staging configuration of each application outside the composition
-// has to be (ADR-0026). Run by check-deploy.sh, which passes one file per
+// has to be (ADR-0026, ADR-0030). Run by check-deploy.sh, which passes one file per
 // application, `docker compose config --format json` of deploy/'s overlay on
 // top of a stand-in for the application's own compose file, in the order of
 // `apps` below.
@@ -45,6 +45,27 @@ const apps = [
       SOCIAL_AUTH_IBERCIVIS_KEY: "OBSERVATORIO_CLIENT_ID",
       SOCIAL_AUTH_IBERCIVIS_SECRET: "OBSERVATORIO_CLIENT_SECRET",
       HOST: "OBSERVATORIO_BASE_URL",
+    },
+  },
+  {
+    name: "openred",
+    django: [
+      "api",
+      "worker-tracks",
+      "worker-weather",
+      "worker-emails",
+      "scheduler",
+    ],
+    settings: "staging_openred",
+    front: { api: "openred-api:8000", web: "openred-web:80" },
+    expected: {
+      "db POSTGRES_PASSWORD": "OPENRED_DB_PASSWORD",
+      DB_PASSWORD: "OPENRED_DB_PASSWORD",
+      SECRET_KEY: "OPENRED_SECRET_KEY",
+      IBERCIVIS_ACCOUNT_ISSUER: "BROKER_ISSUER",
+      IBERCIVIS_ACCOUNT_CLIENT_ID: "OPENRED_CLIENT_ID",
+      IBERCIVIS_ACCOUNT_CLIENT_SECRET: "OPENRED_CLIENT_SECRET",
+      FRONTEND_URL: "OPENRED_WEB_BASE_URL",
     },
   },
 ];

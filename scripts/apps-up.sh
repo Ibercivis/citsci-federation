@@ -102,7 +102,9 @@ echo "== the applications, at their federation branch"
 echo
 echo "== the composition"
 [ "$#" -gt 0 ] || set -- --build
-compose up -d --wait "$@"
+# A service these files no longer declare would otherwise keep running, and
+# keep answering to its name on the composition's network.
+compose up -d --wait --remove-orphans "$@"
 
 # What this run could not do, reported at the end rather than by stopping:
 # the addresses below are what somebody came for, and a seed that could not be

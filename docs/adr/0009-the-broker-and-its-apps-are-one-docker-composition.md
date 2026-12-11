@@ -1,8 +1,8 @@
 # The Broker and its Brokered Apps are one Docker composition
 
 The Brokered Composition is a single set of containers declared in this repository: the Broker — Keycloak,
-its PostgreSQL and the mail catcher — a reverse proxy in front of everything, and **the three
-Brokered Apps that show the crossing** (ADR-0026), each built from its own `federation` branch. One
+its PostgreSQL and the mail catcher — a reverse proxy in front of everything, and **the two
+Brokered Apps that show the crossing** (ADR-0030), each built from its own `federation` branch. One
 command brings the whole of it up.
 
 It runs wherever Docker runs. It starts on a laptop, which is what keeps the work free of any wait

@@ -23,9 +23,10 @@ import { requireAnswering } from "./composition.ts";
  * the API exactly as the app does. What it leaves unexercised is therefore the
  * Dart and nothing else.
  *
- * One table row per mobile app. Each API redeems the code with a module of its
- * own (ADR-0021), so a row names where that API listens and nothing else: the
- * contract the cases hold is the same for every one of them.
+ * One table row per mobile app in the composition. Each API redeems the code
+ * with a module of its own (ADR-0021), so a row names where that API listens
+ * and nothing else: the contract the cases hold is the same for every one of
+ * them.
  *
  * It never redeems the code. That is the claim: the secret is the API's, so an
  * app that held one would not need this shape at all.
@@ -82,10 +83,6 @@ const MOBILE_APPS: ReadonlyArray<MobileApp> = [
   mobileApp("GEONITY", "Geonity", "es.ibercivis.geonity", {
     signIn: "/api/users/auth/ibercivis/",
     account: "/api/users/authentication/user/",
-  }),
-  mobileApp("OPENRED", "OpenRed", "es.ibercivis.openred", {
-    signIn: "/dj-rest-auth/ibercivis/",
-    account: "/dj-rest-auth/user/",
   }),
 ];
 

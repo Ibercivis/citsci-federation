@@ -4,7 +4,7 @@
 // front end that can resolve nothing and a browser that gets an error overlay
 // (`issue #294`).
 //
-// There is no compile to ask about, as there is for `openred-web`: Vite
+// There is no compile to ask about, as a webpack dev server has: Vite
 // transforms one module per request and its HMR socket answers
 // `{"type":"connected"}` and nothing else. So the entry module answers for
 // itself — `200` with a JavaScript content type means Vite resolved and

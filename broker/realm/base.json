@@ -129,7 +129,7 @@
     {
       "prefix": "OPENRED",
       "name": "OpenRed",
-      "description": "An application of the Brokered Composition: Ibercivis/OpenRed, on its federation branch. The consent screen names it.",
+      "description": "A Brokered App outside the Brokered Composition (ADR-0030): Ibercivis/OpenRed, on its federation branch, tested in its own repository and absent from compose.apps.yaml and the proxy. The consent screen names it.",
       "baseUrl": "${OPENRED_WEB_BASE_URL}",
       "redirectUris": [
         "${OPENRED_WEB_BASE_URL}/auth/ibercivis/callback",

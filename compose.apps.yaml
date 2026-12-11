@@ -42,7 +42,7 @@
 #
 # What is NOT here yet, and the ticket that brings it:
 #
-#   * Geonity's Flutter client and OpenRed's Flutter client.
+#   * Geonity's Flutter client.
 #   * The schedulers and the queues that carry no mail. The composition exists
 #     to try signing in; a recurring weather job is scenery.
 
@@ -52,11 +52,11 @@ name: citsci-apps
 #
 # Where the Broker is reaches every application as configuration, read from
 # `.env`, never compiled in (ADR-0001) — under the name each one's integration
-# settled, in that application's own words, on its `federation` branch. All
-# three chose `IBERCIVIS_ACCOUNT_*`: LostAtNight (`issue #94`), Geonity
-# (`issue #31`) and OpenRed (`issue #30`). An Ibercivis account is what they
-# call signing in through the Broker, and `Broker` names nothing in a Django
-# site that already has a task queue.
+# settled, in that application's own words, on its `federation` branch. Both
+# chose `IBERCIVIS_ACCOUNT_*`: LostAtNight (`issue #94`) and Geonity
+# (`issue #31`). An Ibercivis account is what they call signing in through the
+# Broker, and `Broker` names nothing in a Django site that already has a task
+# queue.
 #
 # Every process of every application is told, worker included, so one settings
 # file answers for all of them; only the service that runs the sign-in is given
@@ -83,7 +83,7 @@ x-ibercivis-account: &ibercivis-account
   REQUESTS_CA_BUNDLE: /proxy-ca/bundle.crt
 
 # The catcher every application here sends to; the service itself is declared
-# in compose.yaml, where the Broker's own stack is. All three applications keep
+# in compose.yaml, where the Broker's own stack is. Both applications keep
 # email verification mandatory, as production does, so a sign-up cannot be
 # finished without reading the message — and nothing in the composition can
 # deliver one to a real address.
@@ -153,12 +153,10 @@ x-geonity: &geonity-env
 # which does not.
 #
 # That reasoning holds for a server whose own checks run before it binds, which
-# is Django's and nobody else's here. `react-scripts` compiles after binding,
-# so `openred-web` below reads its compile (`issue #284`). A Vite dev server has
-# no compile at all — it transforms one module per request — so its port answers
-# over a front end that can resolve nothing, and the two front ends below read
-# the entry module it serves (`issue #294`). Both of those are a page answering,
-# and both are deliberate.
+# is Django's and nobody else's here. A Vite dev server has no compile at all —
+# it transforms one module per request — so its port answers over a front end
+# that can resolve nothing, and the two front ends below read the entry module
+# it serves (`issue #294`). That is a page answering, and it is deliberate.
 x-django-port-check:
   &django-port-check [
     "CMD-SHELL",
@@ -367,12 +365,12 @@ services:
   # The web app: a Vite dev server, so the application is the checkout and the
   # image is a plain Node.
   #
-  # So the three front ends in this composition — this one, the admin panel
-  # below and OpenRed's React app — are where a service's recipe is here rather
-  # than on the application's `federation` branch, which is what ADR-0009 asks
-  # for. It is not an omission to correct: none of them needs a recipe, because
-  # a stock Node image and the checkout is all any of them is, and no dev
-  # server among them has to be configured to answer to a `.localhost`
+  # So the two front ends in this composition — this one and the admin panel
+  # below — are where a service's recipe is here rather than on the
+  # application's `federation` branch, which is what ADR-0009 asks for. It is
+  # not an omission to correct: neither needs a recipe, because a stock Node
+  # image and the checkout is all either of them is, and neither dev server
+  # has to be configured to answer to a `.localhost`
   # hostname. `docs/local-development.md` records why, per application.
   #
   # `npm install` rather than `npm ci` — this
@@ -448,249 +446,8 @@ services:
         condition: service_healthy
     healthcheck: *vite-health
 
-  # ----------------------------------------------------------- OpenRed
-  #
-  # Ibercivis/OpenRed is the API; Ibercivis/openred-react is the React front
-  # end in front of it, at `openred.localhost`. Two addresses, one client: the
-  # API is the part that holds the secret.
-
-  openred-db:
-    # PostgreSQL with PostGIS *and* h3, built by the application: its raw SQL
-    # calls a server-side h3 function, and no postgis/postgis tag can have
-    # h3-pg added to it. Its LOCAL-DEV.md carries the measurement.
-    #
-    # Built rather than pinned, and the recipe is ours: the base it builds on is
-    # pinned on OpenRed's `federation` branch, with nothing upstream to mirror
-    # (ADR-0017).
-    build: ./apps/openred/local_dev/postgis-h3
-    environment:
-      POSTGRES_DB: openred_db
-      POSTGRES_USER: openred_user
-      POSTGRES_PASSWORD: openred
-    volumes:
-      - openred-pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test:
-        ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U openred_user -d openred_db"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-      # The first start creates the data, and the check fails over TCP until
-      # that finishes. Failures in this time spend no retry.
-      start_period: 60s
-
-  openred-redis:
-    # Mirrors apps/openred/compose.yaml.
-    image: redis:7-alpine
-    healthcheck: *redis-check
-
-  openred-api:
-    build: ./apps/openred
-    # Its own entrypoint, which waits for the database, migrates, collects the
-    # admin's static files and then serves. One image, four roles, chosen by
-    # this argument.
-    command: ["api"]
-    environment: &openred-env
-      <<: [*ibercivis-account, *mail]
-      # No default in that settings file, so it has to be given.
-      SECRET_KEY: local-development-only-not-a-secret
-      DEBUG: "True"
-      ALLOWED_HOSTS: "*"
-      CSRF_TRUSTED_ORIGINS_EXTRA: ${OPENRED_API_BASE_URL:?declare it in .env}
-      # Where its mail links send a Person: the front end's own address.
-      FRONTEND_URL: ${OPENRED_WEB_BASE_URL:?declare it in .env}
-      # The Broker, under the names OpenRed's integration gives it (`issue #30`),
-      # the same four Geonity reads. Only the API holds the secret: the React
-      # app and the Flutter client bring the code back to their own callbacks
-      # and this side redeems it, naming the one it came back to. The two are
-      # the list the Broker holds for this client (broker/realm/base.json).
-      IBERCIVIS_ACCOUNT_CLIENT_ID: ${OPENRED_CLIENT_ID:?declare it in .env}
-      IBERCIVIS_ACCOUNT_CLIENT_SECRET: ${OPENRED_CLIENT_SECRET:?declare it in .env}
-      IBERCIVIS_ACCOUNT_REDIRECT_URI: ${OPENRED_WEB_BASE_URL:?declare it in .env}/auth/ibercivis/callback
-      IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI: es.ibercivis.openred:/oauth2redirect
-      # Session authentication off, as in its own local stack: with it on, a
-      # signed-in admin session makes DRF demand a CSRF token the
-      # token-authenticated front end never sends.
-      ENABLE_SESSION_AUTH: "False"
-      DB_NAME: openred_db
-      DB_USER: openred_user
-      DB_PASSWORD: openred
-      DB_HOST: openred-db
-      DB_PORT: "5432"
-      REDIS_HOST: openred-redis
-      REDIS_PORT: "6379"
-      REDIS_DB: "4"
-      EMAIL_BACKEND: django.core.mail.backends.smtp.EmailBackend
-      DEFAULT_FROM_EMAIL: openred@openred.invalid
-      SERVER_EMAIL: openred@openred.invalid
-      # That settings file names three real staff addresses as the default.
-      # Emptied here so nothing in the composition can try to mail anybody.
-      TRACK_UPLOAD_NOTIFY_EMAILS: ""
-      REPORT_DEFAULT_LANGUAGE: en
-      # Its settings log every SQL query at DEBUG, which buries the output of
-      # `seed_local` and of every other management command.
-      DB_LOG_LEVEL: INFO
-    volumes:
-      - openred-media:/app/media
-      - ./proxy/data/ca:/proxy-ca:ro
-    depends_on:
-      proxy-ca:
-        condition: service_healthy
-      openred-db:
-        condition: service_healthy
-      openred-redis:
-        condition: service_healthy
-      mailpit:
-        condition: service_started
-    healthcheck:
-      test: *django-port-check
-      interval: 5s
-      timeout: 5s
-      retries: 60
-      start_period: 30s
-
-  # The one queue of the three that sends mail. The other two carry track
-  # processing and weather, which no sign-in waits for.
-  openred-worker:
-    build: ./apps/openred
-    command: ["worker", "openred-emails"]
-    environment: *openred-env
-    volumes:
-      - openred-media:/app/media
-      - ./proxy/data/ca:/proxy-ca:ro
-    depends_on:
-      proxy-ca:
-        condition: service_healthy
-      openred-db:
-        condition: service_healthy
-      openred-redis:
-        condition: service_healthy
-
-  # The React front end: a `react-scripts` dev server, the third of the three
-  # above. webpack's host check never comes into it, for a reason that is this
-  # application's rather than ours — `docs/local-development.md` carries it,
-  # and `tests/e2e/openred-web.test.ts` is what notices if it stops holding.
-  #
-  # `npm ci` rather than Geonity's `npm install --no-package-lock`: this
-  # repository's lock file *is* in step with its package.json, and `npm ci`
-  # writes to neither — so the install is reproducible and the checkout stays
-  # clean, which scripts/checkout-apps.sh needs in order to keep updating it.
-  # It runs when the lock file is not the one already installed, which a stamp
-  # inside the volume answers: `npm ci` deletes node_modules before it
-  # installs, so running it on every start would do that every time.
-  #
-  # The stamp rather than react-scripts being present, which is what this
-  # asked for until `issue #30` added a package to that lock file: on a volume
-  # populated before such a branch the guard passes, nothing installs, and the
-  # dev server starts without the package. The install survives a populated
-  # mount, which is the question that shape raises.
-  #
-  # The `;` between the install and the stamp is load-bearing, and `&&` is the
-  # repair that breaks it: `set -e` aborts the whole command when `npm ci`
-  # fails, so the stamp is never written and the container exits saying why.
-  # Joined with `&&` the install's failure is a non-last member of an AND-OR
-  # list, which `set -e` ignores — the command carries on, `exec npm start`
-  # runs, and the dev server comes up over a third of a tree. Measured in this
-  # image's own shell.
-  #
-  # **Do not run `npm ci` in this container while it is up.** The dev server
-  # keeps 546 MB of its own caches in `node_modules/.cache`, inside the
-  # directory the install deletes first, and a compile writing there aborts the
-  # delete with `ENOTEMPTY` — leaving a third of a tree and a front end that
-  # cannot compile while the health check still reports `healthy`
-  # (`issue #284`). Restart the service instead: the old dev server is dead
-  # before the new container's install begins, so nothing is writing there when
-  # it starts, and it is also the way out of a tree a hand-run install broke.
-  #
-  # `CACHE_DIR` does move babel-loader's share of those caches out, measured,
-  # and it makes the abort rare rather than stopping it. It is not here because
-  # it does not remove the cause: react-scripts 5.0.1 pins webpack's pack
-  # directory, `.eslintcache` and `tsconfig.tsbuildinfo` to that same place
-  # with no override. And it holds only while the directory it names exists,
-  # which `find-cache-dir` does not create — without it babel-loader caches
-  # nothing, silently, which is a quiet coupling in place of a loud failure
-  # that repairs itself (`issue #267`). The rates are in
-  # `docs/notes/2026-12-02-the-cache-openred-webs-install-deletes.md`.
-  openred-web:
-    image: node:24-bookworm-slim
-    working_dir: /app
-    volumes:
-      - ./apps/openred-react:/app
-      - openred-web-node-modules:/app/node_modules
-      # The health check below, read-only and outside `/app` so it is no part of
-      # the tree react-scripts compiles.
-      - ./scripts/openred-web-health.ts:/openred-web-health.ts:ro
-    command: sh -ec "cmp -s package-lock.json node_modules/.installed || { npm ci --no-audit --no-fund; cp package-lock.json node_modules/.installed; }; exec npm start"
-    environment:
-      # The API through this dev server's own proxy (`src/setupProxy.js`), not
-      # from the browser, as in production behind nginx — and what the front
-      # end's own relative baseURL expects in development.
-      #
-      # This value trips that file's own guard on every start: it warns, in
-      # four lines, that the target "is not a local address" and that writes go
-      # there. The guard tests for `localhost`, and the composition reaches the
-      # API by its service name. The address it names is this composition's,
-      # and the warning in `pnpm apps:logs openred-web` means nothing else.
-      OPENRED_API_PROXY: http://openred-api:8000
-      # The port this application's own .env.example chooses, kept so that the
-      # composition and its LOCAL-DEV.md say the same number.
-      PORT: "3010"
-      # Every interface, not the loopback: the container's loopback is reachable
-      # from nothing, the proxy included.
-      HOST: 0.0.0.0
-      # `react-scripts start` opens a browser on the machine it runs on, which
-      # in a container is a dependency that is not installed.
-      BROWSER: none
-      # Mapbox needs an access token nobody has locally. The map area stays
-      # blank and every other screen works, which is deliberate
-      # (`docs/local-development.md`).
-      REACT_APP_MAPBOX_TOKEN: ""
-      # Correctly shaped and not a real client id. `GoogleOAuthProvider` is
-      # mounted unconditionally and `LoginPage` calls `useGoogleLogin` as a
-      # top-level hook, so an empty value throws from Google's own script
-      # before /login renders — taking the whole page down with it, the
-      # Ibercivis account button included. The value is the placeholder that
-      # application's .env.example ships, for the same reason. Pressing the
-      # Google button fails, and locally it could not work anyway.
-      REACT_APP_GOOGLE_CLIENT_ID: 000000000000-localdevplaceholder.apps.googleusercontent.com
-      # The Broker's issuer and the client the API is registered as: this app
-      # reads discovery from the issuer, in the browser, and asks for a code for
-      # that client. The secret is not here, and nothing a browser loads could
-      # keep it. `react-scripts start` compiles on every start, so these are
-      # read then rather than baked into an image.
-      REACT_APP_IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?declare it in .env}
-      REACT_APP_IBERCIVIS_ACCOUNT_CLIENT_ID: ${OPENRED_CLIENT_ID:?declare it in .env}
-      # REACT_APP_API_URL is deliberately absent. It is read at build time
-      # only: `npm start` serves a relative baseURL and the proxy above decides
-      # the target. Setting it here would name an address the running
-      # composition never calls.
-    depends_on:
-      openred-api:
-        condition: service_healthy
-    healthcheck:
-      # What the last compile did, read from webpack-dev-server's own `/ws`
-      # rather than from the port, which `react-scripts` binds before it
-      # compiles (`issue #284`). The script says how, and why it waits.
-      test: ["CMD", "node", "/openred-web-health.ts"]
-      # Three retries, because a failure here is a compile that reported
-      # `errors`, and waiting longer cannot change that. Every state that only
-      # needs more time — installing, not yet bound, first compile still
-      # running — the probe absorbs instead of failing on.
-      #
-      # `timeout` is this check's whole ceiling: the probe keeps no deadline of
-      # its own, so there is one number to raise and one place to raise it.
-      #
-      # No `start_period`: it would buy patience this check does not need, and
-      # buy it by not counting the one failure worth acting on.
-      interval: 5s
-      timeout: 250s
-      retries: 3
-
 volumes:
   lostatnight-pgdata:
   geonity-pgdata:
   geonity-web-node-modules:
   geonity-admin-node-modules:
-  openred-pgdata:
-  openred-media:
-  openred-web-node-modules:

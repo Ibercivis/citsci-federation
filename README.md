@@ -31,7 +31,7 @@ applied at start-up.
 ## Running the Brokered Composition
 
 The **Brokered Composition** (ADR-0009): the Broker, the proxy, the mail catcher
-and the three Brokered Apps that show the crossing (ADR-0026), as one set of containers.
+and the two Brokered Apps that show the crossing (ADR-0030), as one set of containers.
 This is where single sign-on is tried by hand.
 
 ```sh
@@ -65,7 +65,6 @@ publishes a port of its own. The addresses are declared in [`.env`](.env):
 | `https://broker.localtest.me:8443` | the Broker, at the issuer, realm path included |
 | `lostatnight.localhost:8080` | LostAtNight |
 | `geonity.localhost:8080` | Geonity's web app, `geonity-admin` its admin panel, `geonity-api` its API |
-| `openred.localhost:8080` | OpenRed's React front end, `openred-api` its API |
 | `mail.localhost:8080` | every message any of them sends |
 
 Each of them resolves to the loopback in a browser without an `/etc/hosts`
@@ -94,7 +93,7 @@ Authorities → Import, and tick "trust this CA to identify websites". Deleting
 `proxy/data/` makes a new authority, which has to be trusted again; a reset
 leaves it alone. The containers and the test suite trust it on their own.
 
-Every map is blank, and OpenRed's Google button cannot work.
+Every map is blank.
 [`docs/trying-it-by-hand.md`](docs/trying-it-by-hand.md) says why, and what
 else does not work yet.
 

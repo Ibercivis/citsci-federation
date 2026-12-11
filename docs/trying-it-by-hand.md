@@ -35,13 +35,13 @@ It holds steps 2, 5, 6 and 7 for those two applications, plus anonymous use, and
 composition that has been signed into before, by hand or otherwise. What it leaves out is still
 walked here.
 
-The first `apps:up` on a cold machine is slow — OpenRed's database compiles an extension, and the
-three front ends install their dependencies. Every `apps:up` after a `clean-slate` pays the second of
-those again: those `node_modules` live in volumes. It ends by reading every address back through the proxy
+The first `apps:up` on a cold machine is slow: the images build, and the two front ends install
+their dependencies. Every `apps:up` after a `clean-slate` pays the install again: those
+`node_modules` live in volumes. It ends by reading every address back through the proxy
 and exits non-zero if any answered 000, 400, 502 or 503, so "it came up" is not something to read
 by eye.
 
-For a checkout from nothing as well, `rm -rf apps/` first: the five repositories are cloned again.
+For a checkout from nothing as well, `rm -rf apps/` first: the three repositories are cloned again.
 
 ## In front of people
 
@@ -104,8 +104,6 @@ What a room asks, and where each answer is decided:
 | `geonity.localhost:8080` | Geonity's web app |
 | `geonity-admin.localhost:8080` | Geonity's admin panel |
 | `geonity-api.localhost:8080` | Geonity's API |
-| `openred.localhost:8080` | OpenRed's React front end |
-| `openred-api.localhost:8080` | OpenRed's API |
 | `mail.localhost:8080` | every message any of them sends, the Broker's included |
 
 Everything is reached **by hostname**. `.localhost` resolves to the loopback in every browser with
@@ -191,18 +189,13 @@ and the paragraph beside the button says that an address already used by a Geoni
 refused. Its API's registration endpoint stays open, because the mobile app still creates accounts
 there.
 
-OpenRed, from http://openred.localhost:8080/login (`issue #30`), is Geonity's shape again: the same
-callback page, the same refusal of an address it already holds, the same registration endpoint left
-open for a mobile client. **My Profile** names the identifier, `/register` leads to `/login`, and
-the navbar, the landing page and the confirmation screens offer no sign-up either. Two
-things there are its own — its API checks the ID token's signature itself, because the allauth it
-pins would otherwise read the identity from an unsigned `userinfo` response, and the account it
-creates is named `user`, because the service sends no first name and that application's username
-generator reads nothing else.
-
 **The registration closure** of LostAtNight and Geonity is asserted by `pnpm test:e2e`.
-OpenRed's is walked by name, by `agorer`: the browser tests walk two applications on purpose, and an
-application they leave out keeps its walk here.
+
+OpenRed is outside the composition (ADR-0030), so its closure is walked on staging, by `agorer`,
+until OpenRed runs the Conformance Suite in its own CI (`issue #490`). It is Geonity's shape again:
+the same callback page, the same refusal of an address it already holds. Sign in at its `/login`
+with an Ibercivis account. **My Profile** names the identifier, `/register` leads to `/login`, and
+the navbar, the landing page and the confirmation screens offer no sign-up.
 
 ### 6. Signing out
 
@@ -226,10 +219,8 @@ password is whatever the seed command printed — `devpass12345` unless somebody
 | http://geonity.localhost:8080/login | `ada@geonity.invalid`, or `rosa@`, or `admin@` |
 | http://geonity-admin.localhost:8080/ | `admin@geonity.invalid` |
 | http://geonity-api.localhost:8080/admin/login/ | `admin` — Django's admin takes the **username** |
-| http://openred.localhost:8080/login | `rosa@openred.invalid`, or `admin@`, or a volunteer |
-| http://openred-api.localhost:8080/admin/login/ | `admin` |
 
-Everything but Django's own admin signs in by **email address**: all three applications set
+Everything but Django's own admin signs in by **email address**: both applications set
 `ACCOUNT_AUTHENTICATION_METHOD = 'email'`.
 
 This is the half of the project's claim that is not about the Broker at all: an account that existed
@@ -250,12 +241,12 @@ goes no further than `/accounts/confirm-email/` until the message is read.
 
 Nothing in the composition can deliver to a real address.
 
-### 9. The three applications, as the Broker knows them
+### 9. The two applications, as the Broker knows them
 
-https://broker.localtest.me:8443/admin/, `admin` / `admin`, realm `citsci` → Clients: **lostatnight**,
-**geonity** and **openred**. LostAtNight's redirect URI is under `/accounts/oidc/*`, because its
-own library serves that path. Geonity's and OpenRed's are the one page of each web app that receives
-a code, `/auth/ibercivis/callback`.
+https://broker.localtest.me:8443/admin/, `admin` / `admin`, realm `citsci` → Clients: **lostatnight**
+and **geonity**, beside the clients of the Brokered Apps outside the composition. LostAtNight's
+redirect URI is under `/accounts/oidc/*`, because its own library serves that path. Geonity's is the
+one page of its web app that receives a code, `/auth/ibercivis/callback`.
 
 ### 10. Google and GitHub, with real credentials
 
@@ -296,11 +287,6 @@ Broker, and is the one-line fix. `PR #164` weighed the three.
 - **Signing out of one application leaves the others signed in.** ADR-0025 says why.
 - **Maps are blank.** They need a Mapbox token nobody has locally, and that is settled:
   [`local-development.md`](local-development.md) says not to spend a minute on it.
-- **"Sign in with Google" fails on OpenRed's front end**, and could not do otherwise: it would
-  need an OAuth client with this composition's address registered as an authorised origin, which
-  nobody has. The composition hands it a correctly shaped placeholder instead, because an empty one
-  throws from Google's own script as `/login` mounts and takes email sign-in down with it. Sign in
-  with an address and a password.
 
 ## While you are in there
 
