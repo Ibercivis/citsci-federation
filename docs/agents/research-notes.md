@@ -167,17 +167,16 @@ marker, because it returns lines rather than the file.
   more: the issue carries the answers and the note is the evidence behind them. The deployed branch
   is **`spanish-platform`**, on five independent sources. The commit the note found only on the host
   was pushed on 3 December 2026, so `federation` is cut from the branch tip after all. It **is** an
-  OpenID provider twice over and `/openid/` is public, but every client table and the signing-key
-  table are **empty** — nothing has ever signed in through it, measured, so it does not sit on both
-  sides of the Broker. Two more costs: the branch **commits no migration files** — an empty
-  migrations package is treated as migrated-with-zero-migrations, so a clean checkout builds no
-  table and the suite errors, measured on Django 5.2.16 — and the pinned `social-auth-core==4.5.4`
-  has **no PKCE** on its generic OIDC backend, which arrives at 5.0.0, against a realm that enforces
-  S256 on every client. Both of those are settled in `issue #243`: the migration files are committed
-  on `spanish-platform` by the maintainer's leave and taken from the deployed checkout, and PKCE is
-  a subclass over the mixin `4.5.4` already ships, with the pin left alone. Open it before starting
-  that integration, before cutting its `federation` branch, or before costing any
-  `python-social-auth` application against this Broker.
+  OpenID provider twice over on `spanish-platform`; R6 in `docs/migration/observatorio.md` retires
+  both, so it does not sit on both sides of the Broker. Two more costs: the branch **commits no
+  migration files** — an empty migrations package is treated as migrated-with-zero-migrations, so a
+  clean checkout builds no table and the suite errors, measured on Django 5.2.16 — and the pinned
+  `social-auth-core==4.5.4` has **no PKCE** on its generic OIDC backend, which arrives at 5.0.0,
+  against a realm that enforces S256 on every client. Both of those are settled in `issue #243`: the
+  migration files are committed on `spanish-platform` by the maintainer's leave and taken from the
+  deployed checkout, and PKCE is a subclass over the mixin `4.5.4` already ships, with the pin left
+  alone. Open it before starting that integration, before cutting its `federation` branch, or before
+  costing any `python-social-auth` application against this Broker.
 - **The cache `openred-web`'s install deletes**
   (`2026-12-02-the-cache-openred-webs-install-deletes.md`) — `issue #267`'s `ENOTEMPTY` on
   `node_modules/.cache/babel-loader` reproduces on demand, three failures in four attempts, and
