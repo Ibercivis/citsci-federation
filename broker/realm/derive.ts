@@ -106,13 +106,14 @@ interface BrokeredApp {
   description: string;
   /** Where Keycloak's own pages send a Person back to the application, and
    *  the only place they look for it (`issue #257`). Verbatim for the same
-   *  reason as the URIs below: LostAtNight is served at its own address where
-   *  the other three have a web app in front of the API, so the name of the
-   *  variable does not follow from the prefix. */
+   *  reason as the URIs below: LostAtNight and the Observatorio are served at
+   *  their own address where the others have a web app in front of the API,
+   *  so the name of the variable does not follow from the prefix. */
   baseUrl: string;
-  /** Verbatim, never composed. Each is the one page its application's library
-   *  serves the callback at, on LostAtNight's own address or on the web app in
-   *  front of another's API, so neither the path nor the name of the variable
+  /** Verbatim, never composed. Each is one exact address the application
+   *  receives its code at: a page on LostAtNight's or the Observatorio's own
+   *  address, a page on the web app in front of the others' API, or a mobile
+   *  app's custom scheme. Neither the path nor the name of the variable
    *  follows from the prefix. Never a pattern: `broker/README.md` says why. */
   redirectUris: ReadonlyArray<string>;
   /** Where the Broker POSTs a logout token when the Person's Broker session
