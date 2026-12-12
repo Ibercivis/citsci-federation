@@ -164,6 +164,57 @@
       },
       "defaultClientScopes": ["acr", "basic", "email", "web-origins"],
       "optionalClientScopes": []
+    },
+    {
+      "clientId": "conformance-suite",
+      "name": "Conformance Suite",
+      "description": "Testing only: see CONFORMANCE_SUITE_CLIENT in tests/clients.ts.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "consentRequired": true,
+      "baseUrl": "http://localhost:3003",
+      "redirectUris": ["http://localhost:3003/*"],
+      "webOrigins": [],
+      "frontchannelLogout": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3003"
+      },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-person-identifier-mapper",
+          "config": {
+            "person.identifier.scope": "ibercivis.es",
+            "claim.name": "sub",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "voperson_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-person-identifier-mapper",
+          "config": {
+            "person.identifier.scope": "ibercivis.es",
+            "claim.name": "voperson_id",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": ["acr", "basic", "email", "web-origins"],
+      "optionalClientScopes": []
     }
   ],
   "identityProviders": [

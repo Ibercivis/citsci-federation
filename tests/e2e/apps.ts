@@ -277,14 +277,10 @@ export async function signOutAt(page: Page, app: BrokeredApp): Promise<void> {
   }
 }
 
-/** Where story 14 is walked: a sign-in at the first, an arrival at the
- *  second. Story 17 walks the same two, a sign-out at one and a sign-in asked
- *  for at both. Two are enough for either claim, and every application added
- *  later holds them the same way. */
-export const SINGLE_SIGN_ON: readonly [BrokeredApp, BrokeredApp] = [
-  LOSTATNIGHT,
-  GEONITY,
-];
+/** The applications the Conformance Suite checks in the composition, one run
+ *  each (ADR-0029). One of each shape a Brokered App's sign-in takes
+ *  (ADR-0030). */
+export const CANDIDATES: readonly BrokeredApp[] = [LOSTATNIGHT, GEONITY];
 
 /** Where every other claim is walked, one case per application. The same two
  *  for now, on purpose: a list of every integrated application would grow

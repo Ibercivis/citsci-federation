@@ -38,8 +38,9 @@ They tolerate it instead:
 
 - **The Person is named.** The `demo` Identity the testing realm declares, never "the only account
   there". Each pre-Broker account is a named seeded account.
-- **Identifiers are compared with each other, never with a stored value.** Two applications showing
-  the same Person Identifier is the claim. Which identifier it is does not matter.
+- **Identifiers are compared with each other, never with a stored value.** The Conformance Suite
+  compares the Person Identifier a candidate shows with the `sub` the Broker sends the suite's own
+  client (ADR-0029). Which identifier it is does not matter.
 - **Consent is optional.** The Broker asks once per Person and application, and an application may
   ask for its own terms on a first arrival. A run accepts either when asked and passes when it is not.
 - **"Not asked to sign in again" means no password field.** A consent screen on the way into the

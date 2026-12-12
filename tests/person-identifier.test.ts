@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { CLIENT_TYPES, CONFIDENTIAL_CLIENT, PUBLIC_CLIENT } from "./clients.ts";
+import {
+  CLIENT_TYPES,
+  CONFIDENTIAL_CLIENT,
+  CONFORMANCE_SUITE_CLIENT,
+  type Client,
+  PUBLIC_CLIENT,
+} from "./clients.ts";
 import { authenticate, everyPlace, introspect } from "./brokered-app.ts";
 import { PERSON_IDENTIFIER } from "./broker.ts";
 import { AFFIRMING_SOURCE_A, arriving } from "./mock-identity-source.ts";
+import { brokeredAppsAsClients } from "./realm.ts";
 
 /*
  * The Person Identifier (ADR-0002) is all a Brokered App ever stores about
@@ -161,4 +168,38 @@ describe("a confidential Brokered App introspects its own tokens", () => {
     expect(body.active).toBe(false);
     expect(body).not.toHaveProperty("sub");
   });
+});
+
+/**
+ * One Person, one `sub`, whichever client asks. The mapper that writes it is
+ * configured on each client separately, so this holds only while every client
+ * is configured alike.
+ *
+ * It is what lets the Conformance Suite compare each candidate with its own
+ * client alone (ADR-0029): two candidates that each match the suite's client
+ * match each other. So the suite's client is compared with every Brokered
+ * App's own registration, not with one stand-in.
+ */
+describe("one Person receives the same sub at every client", () => {
+  const OTHERS: ReadonlyArray<[string, Client]> = [
+    ...CLIENT_TYPES.map(([shape, client]): [string, Client] => [
+      `the ${shape} stand-in`,
+      client,
+    ]),
+    ...brokeredAppsAsClients().map(({ name, client }): [string, Client] => [
+      name,
+      client,
+    ]),
+  ];
+
+  it.each(OTHERS)(
+    "at the Conformance Suite's client and at %s",
+    async (_name, client) => {
+      const suite = await authenticate(CONFORMANCE_SUITE_CLIENT);
+      const other = await authenticate(client);
+
+      expect(suite.claims.sub, NOT_SCOPED).toMatch(PERSON_IDENTIFIER);
+      expect(other.claims.sub).toBe(suite.claims.sub);
+    },
+  );
 });
