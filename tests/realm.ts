@@ -225,9 +225,7 @@ export interface DrivenBrokeredApp {
  *
  * The base only, because those clients are the applications themselves. The
  * secret is substituted like the rest: the base references it, and a case
- * redeeming a code with the reference would be refused as a stranger. A
- * trailing `*` in a redirect URI is a pattern, so any path under it will do
- * as the callback.
+ * redeeming a code with the reference would be refused as a stranger.
  */
 export function brokeredAppsAsClients(): ReadonlyArray<DrivenBrokeredApp> {
   const clients = (expandBrokeredApps(declaration.base)["clients"] ??
@@ -251,7 +249,7 @@ export function brokeredAppsAsClients(): ReadonlyArray<DrivenBrokeredApp> {
         ...(declared.secret === undefined
           ? {}
           : { secret: asImported(declared.secret) }),
-        redirectUri: asImported(redirectUri).replace(/\*$/, "callback"),
+        redirectUri: asImported(redirectUri),
       },
       home: asImported(declared.baseUrl ?? ""),
     };
