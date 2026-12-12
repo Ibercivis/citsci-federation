@@ -30,8 +30,7 @@ import { brokeredAppClients } from "./realm.ts";
  */
 
 /** Each Brokered App's client, as the application driving its sign-in, and
- *  the base URL its sign-out returns to. A trailing `*` in a redirect URI is a
- *  pattern, so any path under it will do as the callback. */
+ *  the base URL its sign-out returns to. */
 const EVERY_BROKERED_APP: ReadonlyArray<[string, Client, string]> =
   brokeredAppClients().map((declared) => [
     declared.name,
@@ -39,7 +38,7 @@ const EVERY_BROKERED_APP: ReadonlyArray<[string, Client, string]> =
       id: declared.clientId,
       name: declared.name,
       ...(declared.secret === undefined ? {} : { secret: declared.secret }),
-      redirectUri: (declared.redirectUris[0] ?? "").replace(/\*$/, "callback"),
+      redirectUri: declared.redirectUris[0] ?? "",
     },
     declared.baseUrl,
   ]);

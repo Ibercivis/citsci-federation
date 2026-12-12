@@ -245,8 +245,9 @@ Nothing in the composition can deliver to a real address.
 
 https://broker.localtest.me:8443/admin/, `admin` / `admin`, realm `citsci` → Clients: **lostatnight**
 and **geonity**, beside the clients of the Brokered Apps outside the composition. LostAtNight's
-redirect URI is under `/accounts/oidc/*`, because its own library serves that path. Geonity's is the
-one page of its web app that receives a code, `/auth/ibercivis/callback`.
+redirect URI is the one page its own library serves the callback at,
+`/accounts/oidc/ibercivis/login/callback/`. Geonity's is the one page of its web app that receives a
+code, `/auth/ibercivis/callback`.
 
 ### 10. Google and GitHub, with real credentials
 

@@ -42,8 +42,7 @@ have reached the application.
 - **`consentRequired: false` on every client.** Rejected: at Geonity and OpenRed it gives an
   impersonating app a token on the first visit, and the Person sees nothing.
 - **Consent off for clients whose redirect URIs are exact `https` pages of their own.** Rejected. It
-  is safe today for CitSciSort and the Observatorio, and for LostAtNight once its wildcard redirect
-  URI is exact. But it turns every client into a classification that somebody has to make and keep
+  is safe today for CitSciSort, the Observatorio and LostAtNight. But it turns every client into a classification that somebody has to make and keep
   right, to save one click per Person per application.
 - **The mobile redirect URI on a client of its own, so the web client could drop consent.** Not
   needed while every client keeps the screen. It costs a second client id, and a second `aud` the

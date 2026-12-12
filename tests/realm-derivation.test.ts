@@ -179,7 +179,9 @@ const LOSTATNIGHT = {
   name: "LostAtNight",
   description: "An application of the Brokered Composition.",
   baseUrl: "${LOSTATNIGHT_BASE_URL}",
-  redirectUris: ["${LOSTATNIGHT_BASE_URL}/accounts/oidc/*"],
+  redirectUris: [
+    "${LOSTATNIGHT_BASE_URL}/accounts/oidc/ibercivis/login/callback/",
+  ],
 };
 
 /** What a Brokered App's entry is refused for, and what the refusal says. The
@@ -237,7 +239,9 @@ describe("a Brokered App's client, assembled from the values that differ", () =>
       description: "An application of the Brokered Composition.",
       secret: "${LOSTATNIGHT_CLIENT_SECRET}",
       baseUrl: "${LOSTATNIGHT_BASE_URL}",
-      redirectUris: ["${LOSTATNIGHT_BASE_URL}/accounts/oidc/*"],
+      redirectUris: [
+        "${LOSTATNIGHT_BASE_URL}/accounts/oidc/ibercivis/login/callback/",
+      ],
       publicClient: false,
       consentRequired: true,
       standardFlowEnabled: true,

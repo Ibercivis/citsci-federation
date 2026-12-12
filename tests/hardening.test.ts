@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   CONFIDENTIAL_CLIENT,
+  type Client,
   EVERY_REGISTERED_CLIENT,
   MISCONFIGURED_CLIENT,
   PUBLIC_CLIENT,
 } from "./clients.ts";
-import { attempt, createPkce } from "./brokered-app.ts";
+import {
+  Browser,
+  attempt,
+  createPkce,
+  requestAuthorization,
+} from "./brokered-app.ts";
+import { brokeredAppClients } from "./realm.ts";
 
 /**
  * The flows the Broker refuses, refused rather than merely unused: a client
@@ -109,6 +116,70 @@ describe.each(EVERY_REGISTERED_CLIENT)(
         outcome: "refused-at-authorization",
         error: expect.stringMatching(/^(unauthorized_client|invalid_request)$/),
       });
+    });
+  },
+);
+
+/**
+ * Each redirect URI a Brokered App registers, as that application asking for
+ * it. Every one the base declares, so an application registered tomorrow is
+ * walked without touching this file.
+ */
+const EVERY_BROKERED_APP_CALLBACK: ReadonlyArray<[string, Client]> =
+  brokeredAppClients().flatMap((declared) =>
+    declared.redirectUris.map((redirectUri): [string, Client] => [
+      `${declared.name} at ${redirectUri}`,
+      { id: declared.clientId, name: declared.name, redirectUri },
+    ]),
+  );
+
+/** What the Broker refuses an address it does not hold for the client with. */
+const NOT_ITS_ADDRESS = "Invalid parameter: redirect_uri";
+
+/** The Broker's first answer to an authorization request that asks for the
+ *  code at this address, and is right in every other respect. */
+async function answerFor(
+  client: Client,
+  redirectUri: string,
+): Promise<{ status: number; html: string }> {
+  const { challenge } = createPkce("S256");
+  const response = await requestAuthorization(new Browser(), client, {
+    redirect_uri: redirectUri,
+    nonce: "redirect-uri",
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+  });
+  return { status: response.status, html: await response.text() };
+}
+
+/**
+ * A Brokered App's code goes to the one address it registered, and to no page
+ * beside or below it. Why no redirect URI is a pattern is `broker/README.md`'s.
+ *
+ * The registered address is asked for too, so a refusal is the address's and
+ * not something else wrong with the request.
+ */
+describe.each(EVERY_BROKERED_APP_CALLBACK)(
+  "the Broker sends a code for %s nowhere else",
+  (_callback, client) => {
+    it("takes the address as registered", async () => {
+      const answer = await answerFor(client, client.redirectUri);
+
+      expect(answer.status).toBe(200);
+      expect(answer.html).not.toContain(NOT_ITS_ADDRESS);
+    });
+
+    // A trailing slash is dropped first, so that "beside" names a sibling of
+    // the callback rather than a page below it.
+    const callback = client.redirectUri.replace(/\/$/, "");
+    it.each([
+      ["beside it", new URL("elsewhere", callback).href],
+      ["below it", `${callback}/elsewhere`],
+    ])("refuses an address %s", async (_where, address) => {
+      const answer = await answerFor(client, address);
+
+      expect(answer.status).toBe(400);
+      expect(answer.html).toContain(NOT_ITS_ADDRESS);
     });
   },
 );
