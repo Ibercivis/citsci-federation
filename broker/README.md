@@ -253,9 +253,9 @@ The Observatorio's (`issue #326`) is one page on its own address,
 here that no library of ours chose the shape of: it is the path
 `social_django.urls` serves, under the prefix that application's own URLconf
 includes it at. Server-rendered like LostAtNight, so the site that receives the
-code is the one that redeems it, but one page rather than a namespace — and the
-**trailing slash is part of it**, because a redirect URI is matched as the
-string it is while Django would have redirected to the slashed form.
+code is the one that redeems it. As at LostAtNight, the **trailing slash is part
+of it**, because a redirect URI is matched as the string it is while Django
+would have redirected to the slashed form.
 
 Geonity's, OpenRed's and CitSciSort's are one page each, and on their **web
 app's** address rather than their API's:
