@@ -110,10 +110,10 @@ interface BrokeredApp {
    *  the other three have a web app in front of the API, so the name of the
    *  variable does not follow from the prefix. */
   baseUrl: string;
-  /** Verbatim, never composed. LostAtNight's is a wildcard namespace under
-   *  its own address where the other three are one callback page under a web
-   *  app's, so neither the path nor the name of the variable follows from the
-   *  prefix. */
+  /** Verbatim, never composed. Each is the one page its application's library
+   *  serves the callback at, on LostAtNight's own address or on the web app in
+   *  front of another's API, so neither the path nor the name of the variable
+   *  follows from the prefix. Never a pattern: `broker/README.md` says why. */
   redirectUris: ReadonlyArray<string>;
   /** Where the Broker POSTs a logout token when the Person's Broker session
    *  ends (ADR-0025, half 2, which is not built). Optional: an entry declares

@@ -154,9 +154,7 @@ async function answerFor(
 
 /**
  * A Brokered App's code goes to the one address it registered, and to no page
- * beside or below it. RFC 9700 §2.1 requires exact matching: a redirect URI
- * that is a pattern lets a code land on any page under it, and leak from there
- * through an open redirect or a `Referer` (`issue #454`).
+ * beside or below it. Why no redirect URI is a pattern is `broker/README.md`'s.
  *
  * The registered address is asked for too, so a refusal is the address's and
  * not something else wrong with the request.
