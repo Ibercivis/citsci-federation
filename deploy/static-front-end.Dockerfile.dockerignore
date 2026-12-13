@@ -1,0 +1,11 @@
+# Read by BuildKit for static-front-end.Dockerfile, whatever the context: a
+# Dockerfile's own ignore file, beside it, so nothing is added to the
+# application. What a laptop's checkout has and a fresh clone does not.
+.git
+node_modules
+# The two folders a build writes, by convention: Create React App's and Vite's.
+build
+dist
+# Each machine's own values. The build reads only what BUILD_ENV gives it.
+.env
+.env*.local

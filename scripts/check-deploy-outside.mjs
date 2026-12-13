@@ -8,11 +8,14 @@
 // ports, the laptop's Broker name, a socket health check. It names a variable
 // when something is wrong, and never prints a value.
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const configs = process.argv
   .slice(2)
   .map((path) => JSON.parse(readFileSync(path, "utf8")));
 const caddyfile = readFileSync("deploy/Caddyfile.staging", "utf8");
+// The one recipe every static front end on staging is built from.
+const recipe = "deploy/static-front-end.Dockerfile";
 const problems = [];
 
 const apps = [
@@ -22,6 +25,13 @@ const apps = [
     settings: "staging_citscisort",
     // The service the proxy reaches, and the alias it reaches it by.
     front: { api: "citscisort-api:8000", react: "citscisort-react:80" },
+    // The front built from the recipe, and what its bundle has to carry.
+    staticFront: {
+      react: {
+        VITE_IBERCIVIS_ACCOUNT_ISSUER: "BROKER_ISSUER",
+        VITE_IBERCIVIS_ACCOUNT_CLIENT_ID: "CITSCISORT_CLIENT_ID",
+      },
+    },
     expected: {
       "db POSTGRES_PASSWORD": "CITSCISORT_DB_PASSWORD",
       DB_PASSWORD: "CITSCISORT_DB_PASSWORD",
@@ -58,6 +68,13 @@ const apps = [
     ],
     settings: "staging_openred",
     front: { api: "openred-api:8000", web: "openred-web:80" },
+    staticFront: {
+      web: {
+        REACT_APP_API_URL: "OPENRED_API_BASE_URL",
+        REACT_APP_IBERCIVIS_ACCOUNT_ISSUER: "BROKER_ISSUER",
+        REACT_APP_IBERCIVIS_ACCOUNT_CLIENT_ID: "OPENRED_CLIENT_ID",
+      },
+    },
     expected: {
       "db POSTGRES_PASSWORD": "OPENRED_DB_PASSWORD",
       DB_PASSWORD: "OPENRED_DB_PASSWORD",
@@ -95,6 +112,11 @@ apps.forEach((app, index) => {
     for (const word of ["broker.localtest.me", "broker.localhost"]) {
       if (text.includes(word)) say(`${name} still mentions ${word}`);
     }
+    // A recipe written here knows the application's layout, and breaks
+    // unseen when the application moves a folder.
+    if (service.build?.dockerfile_inline !== undefined) {
+      say(`${name} is built from a Dockerfile written in its overlay`);
+    }
     const test = service.healthcheck?.test?.join(" ") ?? "";
     if (test.includes("pg_isready") && !test.includes("-h 127.0.0.1")) {
       say(`${name} is checked on its socket, not over TCP`);
@@ -112,6 +134,27 @@ apps.forEach((app, index) => {
       const got = value(name, key);
       if (got === "" || got !== process.env[variable]) {
         say(`${name}'s ${key} is not ${variable}`);
+      }
+    }
+  }
+
+  for (const [name, variables] of Object.entries(app.staticFront ?? {})) {
+    const build = config.services[name]?.build;
+    if (
+      !build?.context ||
+      resolve(build.context, build.dockerfile ?? "Dockerfile") !==
+        resolve(recipe)
+    ) {
+      say(`${name} is not built from ${recipe}`);
+      continue;
+    }
+    for (const arg of ["NODE_VERSION", "BUILD_DIR", "BUILD_ENV"]) {
+      if (!build.args?.[arg]) say(`${name} gives no ${arg}`);
+    }
+    const lines = (build.args?.BUILD_ENV ?? "").split("\n");
+    for (const [key, variable] of Object.entries(variables)) {
+      if (!lines.includes(`${key}=${process.env[variable]}`)) {
+        say(`${name}'s BUILD_ENV does not set ${key} to ${variable}`);
       }
     }
   }
@@ -164,6 +207,36 @@ apps.forEach((app, index) => {
     }
   }
 });
+
+// The recipe knows no application: not its name, nor a variable it reads, nor
+// the folder it builds to. Those are the overlay's to give. `npm run build` is
+// the contract every one of them keeps, and comments may name a build tool.
+const recipeText = readFileSync(recipe, "utf8");
+const recipeCode = recipeText
+  .split("\n")
+  .filter((line) => !line.trimStart().startsWith("#"))
+  .join("\n")
+  .replaceAll("npm run build", "");
+const named = new Set(apps.map(({ name }) => name));
+apps.forEach((app, index) => {
+  for (const name of Object.keys(app.staticFront ?? {})) {
+    const args = configs[index]?.services[name]?.build?.args ?? {};
+    if (args.BUILD_DIR) named.add(args.BUILD_DIR);
+    for (const line of (args.BUILD_ENV ?? "").split("\n")) {
+      if (line.includes("=")) named.add(line.split("=")[0]);
+    }
+  }
+});
+for (const word of named) {
+  const pattern = new RegExp(`\\b${word}\\b`, "i");
+  if (
+    apps.some(({ name }) => name === word)
+      ? pattern.test(recipeText)
+      : pattern.test(recipeCode)
+  ) {
+    problems.push(`${recipe} names ${word}, which is an application's to give`);
+  }
+}
 
 for (const problem of problems) console.error(`check-deploy: ${problem}`);
 process.exit(problems.length === 0 ? 0 : 1);
