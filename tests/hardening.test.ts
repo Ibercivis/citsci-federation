@@ -12,7 +12,7 @@ import {
   createPkce,
   requestAuthorization,
 } from "./brokered-app.ts";
-import { brokeredAppClients } from "./realm.ts";
+import { asImported, declaredClients } from "./realm.ts";
 
 /**
  * The flows the Broker refuses, refused rather than merely unused: a client
@@ -126,11 +126,13 @@ describe.each(EVERY_REGISTERED_CLIENT)(
  * walked without touching this file.
  */
 const EVERY_BROKERED_APP_CALLBACK: ReadonlyArray<[string, Client]> =
-  brokeredAppClients().flatMap((declared) =>
-    declared.redirectUris.map((redirectUri): [string, Client] => [
-      `${declared.name} at ${redirectUri}`,
-      { id: declared.clientId, name: declared.name, redirectUri },
-    ]),
+  declaredClients("base").flatMap((declared) =>
+    declared.redirectUris
+      .map(asImported)
+      .map((redirectUri): [string, Client] => [
+        `${declared.name} at ${redirectUri}`,
+        { id: asImported(declared.clientId), name: declared.name, redirectUri },
+      ]),
   );
 
 /** What the Broker refuses an address it does not hold for the client with. */
