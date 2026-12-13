@@ -27,8 +27,9 @@ measurements still to take.
   that one provider rather than removed.
 - **The Broker** arrives as the `ibercivis` OpenID Connect provider (`issue #30`). An account it
   creates is a `SocialAccount(provider='ibercivis', uid=<Person Identifier>)` on a new `User` with
-  no usable password. An address already held by an account is refused, so today no existing account
-  is ever reached through the Broker.
+  no usable password. An address already held by an account is refused, unless the Account Link in
+  `issue #460` offers that account. The offer requires `IBERCIVIS_ACCOUNT_LINKING`, off until the
+  Cutover. Turning it off leaves existing links in place.
 - **One library version differs between the branches.** `dj-rest-auth` is 7.2.0 on `federation`,
   in both of its dependency lists. On 6.0.0 two call sites raise a `TypeError` against the pinned
   allauth before any request leaves the process — the mechanism sits beside the pin in that
@@ -92,9 +93,9 @@ Beyond what the spec requires of every application. One line each, each one test
   `EmailAddress` table, not on `auth_user.email`, so rows created outside allauth can collide — and
   this application's `CustomRegisterSerializer` checks `User.objects.filter(email=...)` rather than
   `EmailAddress`, so the two tables can disagree.
-- **R4** — The local guard (ADR-0018) reads a verified `account_emailaddress` row. `dj-rest-auth`
-  refuses the link outright, so it is code on the `ibercivis` path rather than a setting, and the
-  per-application step is a page neither the web nor the Flutter client has yet.
+- **R4** — The local guard (ADR-0018) reads a verified `account_emailaddress` row, and both tables
+  must name the same single account. `dj-rest-auth` refuses the link outright, so the guard runs on
+  the `ibercivis` path before allauth acts.
 - **R5** — Staff reach `/admin/` after the Cutover, which takes a username the Broker does not send.
 - **R6** — A Flutter release that signs in only through the Broker, without its own registration,
   password form or Google button, is published before the date.
@@ -160,14 +161,17 @@ Each of those is a measurement of a production database or a store. Taken, the f
 
 `not started` — nothing has been agreed with the maintainer. Written 2026-12-09 against
 `Ibercivis/OpenRed` at `1c3de09`, `Ibercivis/openred-react` at `cdc134e`, and
-`Ibercivis/openred-flutter` at `6cfc892`, all on `federation`.
+`Ibercivis/openred-flutter` at `6cfc892`, all on `federation`. The two items built for
+`issue #460` require a separate merge into each of the three `federation` branches before
+deployment.
 
 The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1; password reset and the web's Google button not read.
 - [ ] **The closure is a switch.** Not built.
-- [ ] **The per-application step.** Not built, in either client.
-- [ ] **The local guard** (R4). Not built.
+- [x] **The per-application step.** In both clients, shown when an account here holds the address.
+      An arrival without one is shown no terms. Wording awaits the shared template.
+- [x] **The local guard** (R3, R4).
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
