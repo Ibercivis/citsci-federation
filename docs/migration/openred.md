@@ -169,8 +169,9 @@ The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1; password reset and the web's Google button not read.
 - [ ] **The closure is a switch.** Not built.
-- [x] **The per-application step.** In both clients, shown when an account here holds the address.
-      An arrival without one is shown no terms. Wording awaits the shared template.
+- [x] **The per-application step.** In both clients, shown when the guard (R4) offers an account
+      here. An arrival at an address no account here holds is shown no terms. Wording awaits the
+      shared template.
 - [x] **The local guard** (R3, R4).
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
