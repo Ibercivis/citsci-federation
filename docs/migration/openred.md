@@ -73,9 +73,9 @@ Described by what each kind of account **has**, because that is what decides its
 
 - **A password and a confirmed address.** The ordinary case. Links on arrival after the Cutover.
 - **A password and an address nobody confirmed.** Registered and never activated. It holds the
-  address, so until the Cutover the Broker route is refused for it, and since `issue #30` the web
-  offers no second registration. Whether it links at the Cutover is the production measurement's
-  (spec).
+  address, and the guard (R4) refuses it whether linking is on or off. The spec links it once the
+  production measurement is taken and does not reverse this, which is a change to the guard. Since
+  `issue #30` the web offers no second registration.
 - **A Google account of the application's own**, with no password. Its address was affirmed by
   Google, so it links on arrival like the first kind. **It has no other way in**, so it depends on
   the per-application step being in place on the date.
@@ -162,15 +162,16 @@ Each of those is a measurement of a production database or a store. Taken, the f
 `not started` — nothing has been agreed with the maintainer. Written 2026-12-09 against
 `Ibercivis/OpenRed` at `1c3de09`, `Ibercivis/openred-react` at `cdc134e`, and
 `Ibercivis/openred-flutter` at `6cfc892`, all on `federation`. The two items built for
-`issue #460` require a separate merge into each of the three `federation` branches before
-deployment.
+`issue #460` reach `federation` through Ibercivis/OpenRed#11, Ibercivis/openred-react#5 and
+Ibercivis/openred-flutter#4.
 
 The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1; password reset and the web's Google button not read.
 - [ ] **The closure is a switch.** Not built.
-- [x] **The per-application step.** In both clients, shown when an account here holds the address.
-      An arrival without one is shown no terms. Wording awaits the shared template.
+- [x] **The per-application step.** In both clients, shown when the guard (R4) offers an account
+      here. An arrival at an address no account here holds is shown no terms. Wording awaits the
+      shared template.
 - [x] **The local guard** (R3, R4).
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
