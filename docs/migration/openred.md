@@ -162,8 +162,8 @@ Each of those is a measurement of a production database or a store. Taken, the f
 `not started` — nothing has been agreed with the maintainer. Written 2026-12-09 against
 `Ibercivis/OpenRed` at `1c3de09`, `Ibercivis/openred-react` at `cdc134e`, and
 `Ibercivis/openred-flutter` at `6cfc892`, all on `federation`. The two items built for
-`issue #460` require a separate merge into each of the three `federation` branches before
-deployment.
+`issue #460` reach `federation` through Ibercivis/OpenRed#11, Ibercivis/openred-react#5 and
+Ibercivis/openred-flutter#4.
 
 The spec's per-application checklist:
 
