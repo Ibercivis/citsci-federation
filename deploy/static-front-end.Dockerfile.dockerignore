@@ -8,5 +8,6 @@ node_modules
 # context, and the build writes over it.
 build
 dist
-# Each machine's own values, which git ignores and a fresh clone lacks.
-.env*.local
+# Each machine's own values, which git ignores and a fresh clone lacks. The
+# build reads BUILD_ENV and nothing else, on a laptop as on staging.
+.env*
