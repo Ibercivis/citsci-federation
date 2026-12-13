@@ -41,8 +41,9 @@ It is stated as the requirement it is, and the finding is not described here
   declaring it per provider instead, rather than removing it.
 - **The Broker** arrives as an allauth `openid_connect` app with `provider_id = 'ibercivis'`
   (`issue #242`). An account it creates is a `SocialAccount(provider='ibercivis', uid=<Person
-  Identifier>)` on a new `auth_user` row with no usable password. An address already held by an
-  account is refused, so today no existing account is ever reached through the Broker.
+  Identifier>)` on a new `auth_user` row with no usable password. The Account Link in
+  `issue #458` requires `IBERCIVIS_ACCOUNT_LINKING`, off until the Cutover. Turning it off
+  leaves existing links in place.
 - **No version pin moves for the integration.** dj-rest-auth 5.0.2 redeems a code against allauth
   0.57.0 without raising — it calls `provider.get_scope(request)`, which that allauth accepts — so
   the pair this application already runs is the pair the integration runs. ADR-0017's exception is
@@ -96,9 +97,8 @@ Described by what each kind of account **has**, because that is what decides its
   through the Broker at the same address, with Google or any other Identity: the address is the only
   thing that matches the two. If the per-application step is not in place on the date, closing the
   Google route locks it out.
-- **An account that has not accepted the current legal versions.** It exists and can reach two
-  endpoints. It links like any other, and whoever verifies the Cutover must not read "403
-  everywhere" as a broken link.
+- **An account that has not accepted the current legal versions.** Accepting the link also
+  satisfies the legal gate for the versions shown.
 - **An account holding a newsletter or activity-mail consent.** `newsletter_opt_in_at` and
   `activity_emails_opt_out_at` on the profile are **proof of consent with a date**. They are not
   identity, and they are the thing most easily dropped by a step that rebuilds profiles.
@@ -127,15 +127,16 @@ Beyond what the spec requires of every application. One line each, each one test
   generated username.
 - **R6** — A linked account keeps its `UserProfile` row rather than getting a fresh one, so the
   legal acceptance and the two dated mail consents survive.
-- **R7** — The per-application step records the application's terms. `accept-legal` already records
-  a versioned acceptance on the profile; whether the step builds on it is open (section 7).
+- **R7** — `IbercivisLinkAcceptance` keeps the terms and privacy versions and acceptance dates
+  from the profile alongside the acceptance at linking. Later changes through `accept-legal`
+  affect only the profile.
 
 ## 4. Order
 
 The order of the day is the spec's. What is particular here:
 
-1. **Resolve R3 before the date.** A link under a duplicate address attaches the Person to whichever
-   row `.first()` returned, silently, and section 5 says why that is not undoable.
+1. **Resolve R3 before the date.** The guard refuses a duplicate address. Closing the other
+   ways in would lock out both accounts.
 2. **Decide `/admin/` before the date.** Django's admin takes a username; a Person arriving from the
    Broker has none, and the staff who administer the platform would lose the screen they administer
    it from.
@@ -185,15 +186,10 @@ What is not known, and the measurement that would settle each.
   the spec's measurement decides.
 - **Do `auth_user.email` and `account_emailaddress.email` agree, and does any pair of rows collide
   on case?** A row count for each. R3 rests on both answers.
-- **How many accounts have not accepted the current legal versions?** A count of `UserProfile` rows
-  whose two version fields differ from the current settings. It says how many accounts would appear
-  broken to whoever verifies the Cutover.
 - **How many staff and superusers are there, and does any of them sign in only at `/admin/`?** A
   count of `is_staff` rows and their last login. It settles who holds the emergency account.
 - **How does `/admin/` recognise a staff member who arrives through the Broker?** Settled by trying
   it against the local environment with the switch closed.
-- **Does the per-application step build on `accept-legal`?** Settled by the template the spec asks
-  for, once agreed.
 
 Each count is a measurement of a production database. Taken, the figures go to `docs/private/`,
 never here.
@@ -202,14 +198,15 @@ never here.
 
 `not started` — nothing has been agreed with the maintainer. Written 2026-11-28 against
 `Ibercivis/citscisort` at `6adcbce` on `main`, read for `issue #242`. The inventory was read at
-`e5d2b5e` on `federation`.
+`e5d2b5e` on `federation`. The two items built for `issue #458` require a separate merge
+into CitSciSort's `federation` branch before deployment.
 
 The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1; `/admin/` is open.
 - [ ] **The closure is a switch.** Not built.
-- [ ] **The per-application step.** Not built.
-- [ ] **The local guard** (R4). Not built.
+- [x] **The per-application step** (R6, R7). Wording awaits the shared template.
+- [x] **The local guard** (R3, R4). Both tables must identify the same single account.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
