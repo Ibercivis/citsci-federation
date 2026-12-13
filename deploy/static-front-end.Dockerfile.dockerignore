@@ -4,8 +4,9 @@
 .git
 node_modules
 # The two folders a build writes, by convention: Create React App's and Vite's.
+# An ignore file cannot read BUILD_DIR. Another folder would only travel in the
+# context, and the build writes over it.
 build
 dist
-# Each machine's own values. The build reads only what BUILD_ENV gives it.
-.env
+# Each machine's own values, which git ignores and a fresh clone lacks.
 .env*.local

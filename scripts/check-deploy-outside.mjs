@@ -17,6 +17,9 @@ const caddyfile = readFileSync("deploy/Caddyfile.staging", "utf8");
 // The one recipe every static front end on staging is built from.
 const recipe = "deploy/static-front-end.Dockerfile";
 const problems = [];
+// What the overlays give the recipe, which the recipe must not name itself.
+const buildDirs = new Set();
+const buildVariables = new Set();
 
 const apps = [
   {
@@ -152,6 +155,10 @@ apps.forEach((app, index) => {
       if (!build.args?.[arg]) say(`${name} gives no ${arg}`);
     }
     const lines = (build.args?.BUILD_ENV ?? "").split("\n");
+    if (build.args?.BUILD_DIR) buildDirs.add(build.args.BUILD_DIR);
+    for (const line of lines) {
+      if (line.includes("=")) buildVariables.add(line.split("=")[0]);
+    }
     for (const [key, variable] of Object.entries(variables)) {
       if (!lines.includes(`${key}=${process.env[variable]}`)) {
         say(`${name}'s BUILD_ENV does not set ${key} to ${variable}`);
@@ -217,25 +224,20 @@ const recipeCode = recipeText
   .filter((line) => !line.trimStart().startsWith("#"))
   .join("\n")
   .replaceAll("npm run build", "");
-const named = new Set(apps.map(({ name }) => name));
-apps.forEach((app, index) => {
-  for (const name of Object.keys(app.staticFront ?? {})) {
-    const args = configs[index]?.services[name]?.build?.args ?? {};
-    if (args.BUILD_DIR) named.add(args.BUILD_DIR);
-    for (const line of (args.BUILD_ENV ?? "").split("\n")) {
-      if (line.includes("=")) named.add(line.split("=")[0]);
-    }
+const mentions = (text, word) =>
+  new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(
+    text,
+  );
+for (const { name } of apps) {
+  if (mentions(recipeText, name)) problems.push(`${recipe} names ${name}`);
+}
+for (const variable of buildVariables) {
+  if (mentions(recipeCode, variable)) {
+    problems.push(`${recipe} names ${variable}, which BUILD_ENV gives`);
   }
-});
-for (const word of named) {
-  const pattern = new RegExp(`\\b${word}\\b`, "i");
-  if (
-    apps.some(({ name }) => name === word)
-      ? pattern.test(recipeText)
-      : pattern.test(recipeCode)
-  ) {
-    problems.push(`${recipe} names ${word}, which is an application's to give`);
-  }
+}
+if ([...buildDirs].some((folder) => mentions(recipeCode, folder))) {
+  problems.push(`${recipe} names a build folder, which BUILD_DIR gives`);
 }
 
 for (const problem of problems) console.error(`check-deploy: ${problem}`);

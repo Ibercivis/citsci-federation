@@ -24,8 +24,7 @@ repository. `federation` is our main branch in that repository, and it is treate
   environment and staging do (ADR-0026). `main` never sees it.
 - **A front end that builds to static files gets no container recipe here.** None of them runs in
   Docker on its own side, so a Dockerfile would be a file only our staging reads. Staging builds
-  every one with `deploy/static-front-end.Dockerfile`, and its overlay in `deploy/` gives the Node
-  version, the build folder and the variables the bundle reads.
+  every one with `deploy/static-front-end.Dockerfile` (ADR-0026).
 - The repository's default branch stays as it is. We don't change it, and we don't ask for it.
 
 If `federation` already exists in a repository, use it rather than recreating it. Refreshing it from

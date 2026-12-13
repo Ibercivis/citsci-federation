@@ -48,7 +48,9 @@ credential for it. Any application of ours that is private brings the same.
 ## Consequences
 
 **Staging shows every Brokered App, not just the composition's.** An application outside the composition is
-containerised on its `federation` branch anyway, for its local environment. The staging deploy
+containerised on its `federation` branch anyway, for its local environment. A front end of its that
+builds to static files is not: it runs nowhere in Docker on the application's side, so staging builds
+it with the one recipe in `deploy/`, `deploy/static-front-end.Dockerfile`. The staging deploy
 checks it out and starts that compose file beside the composition, and the staging proxy routes its
 hostname to it. Being on staging is not a reason to join the composition, and joining it is not the
 way onto staging.

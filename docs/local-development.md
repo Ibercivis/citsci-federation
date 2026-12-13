@@ -123,8 +123,7 @@ case that taught it is a comment in Geonity's `react/vite.config.ts`.
 
 **Not in the Brokered Composition** (ADR-0030): it left, as Geonity's shape again, so this
 environment is the only way to start it on a laptop. On staging, `deploy/compose.openred.yaml` runs
-this compose file and serves the React app as a production build, made with
-`deploy/static-front-end.Dockerfile`.
+this compose file and serves the React app as a production build.
 
 **Its compose file does not hand the API the Broker's variables yet**, nor the `extra_hosts` line
 CitSciSort's entry below explains, so signing in with an Ibercivis account here needs both added

@@ -8,11 +8,10 @@
 #   BUILD_ENV     KEY=value lines the build reads. They are written to
 #                 .env.production.local, which Create React App and Vite both
 #                 read, so this file names no variable of any application.
+#                 A `$` in a value is expanded, as in any .env file.
 #
 # What it relies on is the application's public build contract: package.json,
 # its lock file, and `npm run build`. Nothing of its folder layout.
-# The ignore file beside this one keeps a laptop's node_modules, build output
-# and local env files out of the context.
 
 ARG NODE_VERSION
 
