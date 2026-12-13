@@ -1,9 +1,12 @@
+# check=skip=InvalidDefaultArgInFrom
+#
 # A front end that builds to static files, built once and served as files.
 # Every staging overlay with one builds it from here, from its own checkout as
 # the context, and names only what differs:
 #
 #   NODE_VERSION  the Node major the application already runs. ADR-0017: not
-#                 ours to raise.
+#                 ours to raise, so it has no default and BuildKit is told not
+#                 to ask for one.
 #   BUILD_DIR     the folder `npm run build` writes.
 #   BUILD_ENV     KEY=value lines the build reads. They are written to
 #                 .env.production.local, which Create React App and Vite both
