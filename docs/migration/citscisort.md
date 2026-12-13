@@ -41,8 +41,9 @@ It is stated as the requirement it is, and the finding is not described here
   declaring it per provider instead, rather than removing it.
 - **The Broker** arrives as an allauth `openid_connect` app with `provider_id = 'ibercivis'`
   (`issue #242`). An account it creates is a `SocialAccount(provider='ibercivis', uid=<Person
-  Identifier>)` on a new `auth_user` row with no usable password. Existing accounts require
-  `IBERCIVIS_ACCOUNT_LINKING`, off until the Cutover. The switch controls new links only.
+  Identifier>)` on a new `auth_user` row with no usable password. The Account Link in
+  `issue #458` requires `IBERCIVIS_ACCOUNT_LINKING`, off until the Cutover. Turning it off
+  leaves existing links in place.
 - **No version pin moves for the integration.** dj-rest-auth 5.0.2 redeems a code against allauth
   0.57.0 without raising — it calls `provider.get_scope(request)`, which that allauth accepts — so
   the pair this application already runs is the pair the integration runs. ADR-0017's exception is
@@ -126,15 +127,16 @@ Beyond what the spec requires of every application. One line each, each one test
   generated username.
 - **R6** — A linked account keeps its `UserProfile` row rather than getting a fresh one, so the
   legal acceptance and the two dated mail consents survive.
-- **R7** — `IbercivisLinkAcceptance` keeps the date and the terms and privacy versions accepted
-  at linking. Later changes through `accept-legal` affect only the profile.
+- **R7** — `IbercivisLinkAcceptance` keeps the terms and privacy versions and acceptance dates
+  from the profile alongside the acceptance at linking. Later changes through `accept-legal`
+  affect only the profile.
 
 ## 4. Order
 
 The order of the day is the spec's. What is particular here:
 
-1. **Resolve R3 before the date.** A link under a duplicate address attaches the Person to whichever
-   row `.first()` returned, silently, and section 5 says why that is not undoable.
+1. **Resolve R3 before the date.** The guard refuses a duplicate address. Closing the other
+   ways in would lock out both accounts.
 2. **Decide `/admin/` before the date.** Django's admin takes a username; a Person arriving from the
    Broker has none, and the staff who administer the platform would lose the screen they administer
    it from.
@@ -184,9 +186,6 @@ What is not known, and the measurement that would settle each.
   the spec's measurement decides.
 - **Do `auth_user.email` and `account_emailaddress.email` agree, and does any pair of rows collide
   on case?** A row count for each. R3 rests on both answers.
-- **How many accounts have not accepted the current legal versions?** A count of `UserProfile` rows
-  whose two version fields differ from the current settings. It says how many accounts would appear
-  broken to whoever verifies the Cutover.
 - **How many staff and superusers are there, and does any of them sign in only at `/admin/`?** A
   count of `is_staff` rows and their last login. It settles who holds the emergency account.
 - **How does `/admin/` recognise a staff member who arrives through the Broker?** Settled by trying
@@ -199,7 +198,8 @@ never here.
 
 `not started` — nothing has been agreed with the maintainer. Written 2026-11-28 against
 `Ibercivis/citscisort` at `6adcbce` on `main`, read for `issue #242`. The inventory was read at
-`e5d2b5e` on `federation`.
+`e5d2b5e` on `federation`. The two items built for `issue #458` require a separate merge
+into CitSciSort's `federation` branch before deployment.
 
 The spec's per-application checklist:
 
