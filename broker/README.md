@@ -238,18 +238,24 @@ landed (`issue #30`, `issue #31`, `issue #94`), so none of those is a
 development guess like the stand-ins above. CitSciSort's (`issue #242`) is the
 fourth.
 
-LostAtNight's is the namespace django-allauth serves its callbacks under,
-`<LOSTATNIGHT_BASE_URL>/accounts/oidc/*`, because its own library serves that
-path and redeems the code in the process that receives it.
+LostAtNight's is the one page django-allauth serves its callback at,
+`<LOSTATNIGHT_BASE_URL>/accounts/oidc/ibercivis/login/callback/`, and the
+process that receives the code redeems it. `ibercivis` is the provider id
+LostAtNight's settings register; renaming it there breaks the sign-in until the
+realm is changed too. **No redirect URI here is a pattern.** RFC 9700 §2.1
+requires exact matching, and a wildcard lets a code land on any page under the
+prefix and leak from there through an open redirect or a `Referer`
+(`issue #454`). A case in `tests/hardening.test.ts` holds every Brokered App to
+it.
 
 The Observatorio's (`issue #326`) is one page on its own address,
 `<OBSERVATORIO_BASE_URL>/oauth2/complete/ibercivis/`, and it is the only one
 here that no library of ours chose the shape of: it is the path
 `social_django.urls` serves, under the prefix that application's own URLconf
 includes it at. Server-rendered like LostAtNight, so the site that receives the
-code is the one that redeems it, but one page rather than a namespace — and the
-**trailing slash is part of it**, because a redirect URI is matched as the
-string it is while Django would have redirected to the slashed form.
+code is the one that redeems it. As at LostAtNight, the **trailing slash is part
+of it**, because a redirect URI is matched as the string it is while Django
+would have redirected to the slashed form.
 
 Geonity's, OpenRed's and CitSciSort's are one page each, and on their **web
 app's** address rather than their API's:
