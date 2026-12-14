@@ -214,11 +214,16 @@ marker, because it returns lines rather than the file.
   `extends:` and the duplication for `compose.apps.yaml`, or before editing `issue #98`'s candidate
   list.
 - **What the end-to-end tests cost a CI run** (`2026-12-01-what-the-e2e-tests-cost-a-ci-run.md`) —
-  a hosted `ubuntu-latest` runner holds the whole composition from cold, with no cache: 6 to 11
-  minutes a run, 4¾ to 7 of them `pnpm apps:up`, the rest mostly a slow Ubuntu mirror; memory at
-  about 8.5 of 16 GB, composition using about 17 GB of 87 GB free disk. The cost of running it on
-  every pull request is wall time only. Open it before
-  changing when `e2e-tests` runs, caching its builds, making it required, or adding a Brokered App.
+  a hosted `ubuntu-latest` runner holds the whole composition: memory at about 8.5 of 16 GB, the
+  composition using about 17 GB of 87 GB free disk. The cost of running it on every pull request is
+  wall time only. Its timings include OpenRed and predate the cache; the next note replaces them.
+  Open it before making `e2e-tests` required or adding a Brokered App.
+- **What the end-to-end tests cost with a cache**
+  (`2026-12-14-what-the-e2e-tests-cost-with-a-cache.md`) — about 3 minutes a run with the image
+  builds in GitHub's cache, against 4¼ to 5½ without. Chromium skips Ubuntu's mirror and its stalls.
+  The runner's default builder exports a `gha` cache. One set of images is about 700 MB of the 10 GB
+  limit. A pull request's first run reading `main`'s cache is not yet measured. Open it before
+  changing what `e2e-tests` builds or caches, or when a run or the cache grows.
 - **`resetFlow()` onto a freed address**
   (`2026-12-02-resetflow-restarts-the-first-broker-login-flow-onto-a-freed-address.md`) — the shape
   `issue #148` names is reachable. From the join path, `context.resetFlow()` restarts the **same**
