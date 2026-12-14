@@ -1,5 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { Browser, type Page, linksOn, readableTextOf } from "./brokered-app.ts";
+import {
+  ACCEPTS_THE_TERMS,
+  Browser,
+  type Page,
+  linksOn,
+  readableTextOf,
+  termsFormOn,
+} from "./brokered-app.ts";
 import type { Client } from "./clients.ts";
 import { type DeclaredClient, registeredClients } from "./realm.ts";
 import {
@@ -59,9 +66,11 @@ const EVERY_CLIENT_AND_ITS_HOME: ReadonlyArray<[string, Client, string]> =
  * Registers a Local Credential and comes back with the two pages that end the
  * Person's dialogue, in the browser that was never part of it.
  *
- * `confirmed` is where confirming the address leaves them. `refreshed` is
- * what that same address gives when they reload it, the Broker having
- * forgotten the dialogue entirely.
+ * `confirmed` is where confirming the address leaves them, past the sign-in
+ * service's terms, which a new Person accepts in that browser too: the
+ * dialogue is not finished until they do. `refreshed` is what that same
+ * address gives when they reload it, the Broker having forgotten the dialogue
+ * entirely.
  */
 async function strandedBy(
   client: Client,
@@ -76,11 +85,22 @@ async function strandedBy(
   // of the dialogue, and holds none of its cookies.
   const elsewhere = new Browser();
   const form = await openConfirmation(elsewhere, client, address);
-  const confirmed = await pageOf(
+  let confirmed = await pageOf(
     elsewhere,
     await choosePassword(elsewhere, form, A_PASSWORD),
     client,
   );
+  const terms = termsFormOn(confirmed);
+  if (terms) {
+    confirmed = await pageOf(
+      elsewhere,
+      await elsewhere.postForm(terms.action, {
+        ...terms.fields,
+        [ACCEPTS_THE_TERMS]: "",
+      }),
+      client,
+    );
+  }
   // Read like every other page here, through `follow`: a reload answered with
   // a redirect is then reported as where it led, rather than arriving as a
   // page with nothing on it.

@@ -64,6 +64,24 @@
         "edit": ["admin", "user"]
       },
       "multivalued": false
+    },
+    {
+      "name": "signInTermsVersion",
+      "displayName": "Sign-in terms accepted, version",
+      "permissions": {
+        "view": ["admin"],
+        "edit": []
+      },
+      "multivalued": false
+    },
+    {
+      "name": "signInTermsAcceptedAt",
+      "displayName": "Sign-in terms accepted, at",
+      "permissions": {
+        "view": ["admin"],
+        "edit": []
+      },
+      "multivalued": false
     }
   ],
   "groups": [

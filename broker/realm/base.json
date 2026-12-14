@@ -16,7 +16,13 @@
       "resetPasswordMessage": "Choose a password to sign in with your email address. If you already have one, this one replaces it.",
       "passwordResetSubject": "Set your password",
       "passwordResetBody": "Someone asked to set a password for your {2} account. If this was you, follow the link below to choose one. If you already have a password, the new one replaces it.\n\n{0}\n\nThis link will expire within {3}.\n\nIf you did not ask for this, ignore this message and nothing will change.",
-      "passwordResetBodyHtml": "<p>Someone asked to set a password for your {2} account. If this was you, follow the link below to choose one. If you already have a password, the new one replaces it.</p><p><a href=\"{0}\">Set your password</a></p><p>This link will expire within {3}.</p><p>If you did not ask for this, ignore this message and nothing will change.</p>"
+      "passwordResetBodyHtml": "<p>Someone asked to set a password for your {2} account. If this was you, follow the link below to choose one. If you already have a password, the new one replaces it.</p><p><a href=\"{0}\">Set your password</a></p><p>This link will expire within {3}.</p><p>If you did not ask for this, ignore this message and nothing will change.</p>",
+      "signInTermsTitle": "Terms of the Ibercivis sign-in service",
+      "signInTermsText": "<p><strong>Placeholder text.</strong> The terms of the sign-in service are not yet published, and this text stands in for them.</p><p>The sign-in service lets you use one account across the Ibercivis citizen science applications. By accepting these terms you enter into an agreement with Fundación Ibercivis to provide that service.</p>",
+      "signInTermsNotice": "<p><strong>How your data is processed</strong> (Art. 13 GDPR). Placeholder text, to be replaced by the published notice.</p><ul><li>Controller: Fundación Ibercivis, and how to contact it and its data protection officer.</li><li>Purpose: signing you in to the Ibercivis applications, and telling each of them that you are the same person.</li><li>Legal basis: the performance of the agreement these terms set out, Art. 6(1)(b) GDPR.</li><li>Recipients: the applications you sign in to, and what each receives.</li><li>Transfers outside the European Economic Area, if any.</li><li>Retention: how long your account and this record are kept.</li><li>Your rights: access, rectification, erasure, restriction, objection and portability, and how to exercise them without signing in.</li><li>Your right to lodge a complaint with the Agencia Española de Protección de Datos.</li><li>The data is required to provide the service: without it, you cannot sign in.</li></ul>",
+      "signInTermsVersionLabel": "Version {0}",
+      "signInTermsAccept": "Accept the terms",
+      "signInTermsDecline": "Decline"
     }
   },
   "smtpServer": {
@@ -66,6 +72,17 @@
       "defaultAction": false,
       "priority": 40,
       "config": {}
+    },
+    {
+      "alias": "citsci-sign-in-terms",
+      "name": "Sign-in service terms",
+      "providerId": "citsci-sign-in-terms",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 50,
+      "config": {
+        "version": "placeholder-1"
+      }
     }
   ],
   "identityProviders": [

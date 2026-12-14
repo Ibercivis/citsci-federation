@@ -23,12 +23,13 @@ deploy/logs/
 test-results/
 playwright-report/
 
-# The Keycloak extensions' build output, if either is ever built outside the
+# The Keycloak extensions' build output, if any is ever built outside the
 # image.
 broker/person-identifier/target/
 broker/verified-email/target/
+broker/sign-in-terms/target/
 
-# The two jars as CI hands them to the image build (broker/Dockerfile).
+# The jars as CI hands them to the image build (broker/Dockerfile).
 broker/extensions/
 
 # The Brokered Apps' own repositories, checked out at their `federation`

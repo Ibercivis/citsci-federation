@@ -76,7 +76,7 @@ for all of them.
 
 - [ ] `docs/specs/spec-legal-basis.md` is complete: a basis for every purpose, a DPIA, review by a DPO
       or a lawyer, new privacy notices for the Broker and every application.
-- [ ] The Broker's terms screen exists and records acceptance.
+- [x] The Broker's terms screen exists and records acceptance.
 - [ ] The text of the per-application step and of the announcement is agreed, as a template.
 - [ ] The announcement has gone to every existing account, the period agreed ahead of the date.
 - [ ] The Broker is ready to serve production on the date.

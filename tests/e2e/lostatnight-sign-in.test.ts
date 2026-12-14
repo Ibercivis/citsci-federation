@@ -1,5 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { Browser, formsOn, type Page } from "../brokered-app.ts";
+import {
+  ACCEPTS_THE_TERMS,
+  Browser,
+  formsOn,
+  type Page,
+  termsFormOn,
+} from "../brokered-app.ts";
 import { PERSON_IDENTIFIER, configured } from "../broker.ts";
 import { DEMO_IDENTITY } from "../clients.ts";
 import { requireAnswering } from "./composition.ts";
@@ -104,6 +110,13 @@ describe("LostAtNight, signed in with an Ibercivis account", () => {
       username: DEMO_IDENTITY.username,
       password: DEMO_IDENTITY.password,
     });
+
+    // The sign-in service's terms come once per version of them, so whether
+    // this Identity meets them depends on what earlier runs left behind.
+    const terms = termsFormOn(page);
+    if (terms) {
+      page = await press(browser, page, terms, { [ACCEPTS_THE_TERMS]: "" });
+    }
 
     // Consent is the realm's decision, not this application's: the client is
     // declared `consentRequired`, and a Person who has already consented is

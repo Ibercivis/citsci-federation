@@ -130,9 +130,12 @@ In order:
 
 1. **Sign in to Ibercivis Citizen Science** — the Broker's own page, nobody else's. `demo` /
    `demo-password`.
-2. The **consent screen**, naming the application: **Grant Access to LostAtNight**. That name comes
+2. **Terms of the Ibercivis sign-in service**, with the Art. 13 GDPR information and the version.
+   **Accept the terms**. The Broker asks once per Person and version of the terms, whatever the
+   application (ADR-0027). The wording is a placeholder until it is published.
+3. The **consent screen**, naming the application: **Grant Access to LostAtNight**. That name comes
    from the client the realm registered for it. The Broker asks once per Person and application.
-3. Back at LostAtNight, signed in. What the application did with the code is step 5.
+4. Back at LostAtNight, signed in. What the application did with the code is step 5.
 
 That page also offers **Register**, which is the Local Credential the Broker holds itself (ADR-0005,
 `issue #26`): the form asks for an address alone, the confirmation lands in the same inbox as step 8,
@@ -146,7 +149,8 @@ among themselves. In step 2's window the button shows no Broker page at all: tha
 holds the Broker session step 2 began, and step 6 is what ends it.
 
 Instead of typing a password choose **Mock Identity Source A, affirms addresses**: `mock-verified` /
-`mock`. The consent screen again, and back at LostAtNight as a Person who arrived from that source.
+`mock`. The terms and the consent screen again, because this is a new Person, and back at
+LostAtNight as a Person who arrived from that source.
 The plain **Mock Identity Source** affirms no address, so the Broker asks a Person arriving from it
 for one and confirms it by mail before signing them in (ADR-0004).
 

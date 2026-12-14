@@ -1,4 +1,4 @@
-# Only the two Keycloak extensions, the Maven settings they build with and the
+# Only the Keycloak extensions, the Maven settings they build with and the
 # realm's declaration are built from this directory; the rest is not the
 # image's.
 *
@@ -7,8 +7,11 @@
 !person-identifier/src/
 !verified-email/pom.xml
 !verified-email/src/
+!sign-in-terms/pom.xml
+!sign-in-terms/src/
 !realm/
 # The jars CI compiled once and handed to this build. The Dockerfile reads
 # them only when EXTENSIONS_FROM is `context`.
 !extensions/person-identifier.jar
 !extensions/verified-email.jar
+!extensions/sign-in-terms.jar

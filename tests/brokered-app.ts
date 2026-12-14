@@ -178,6 +178,12 @@ function textUnder(node: Node): string {
 
 const PRESSABLE = new Set(["submit", "button", "image"]);
 
+/** The buttons on the sign-in service's terms (ADR-0027). Named apart from the
+ *  grant screen's `accept` and `cancel`, which is what tells the two pages
+ *  apart. */
+export const ACCEPTS_THE_TERMS = "accept-terms";
+export const DECLINES_THE_TERMS = "decline-terms";
+
 /**
  * The forms on a page, read as a browser would rather than as this provider's
  * templates happen to be written. A dialogue the Broker conducts in HTML is
@@ -291,11 +297,19 @@ export interface Arrival {
    *  different question from the one above, and the one issue #182 is about:
    *  nobody affirmed what is typed over what arrived. */
   typesOnReview?: string;
+  /** Whether this Person presses Decline on the sign-in service's terms.
+   *  Everybody else accepts them, as a Person who wants in has to. */
+  declinesTerms?: boolean;
 }
 
 type Question =
   | {
-      asks: "sign-in" | "consent" | "give-an-address" | "review-the-profile";
+      asks:
+        | "sign-in"
+        | "terms"
+        | "consent"
+        | "give-an-address"
+        | "review-the-profile";
       form: HtmlForm;
     }
   | { asks: "choose-source"; href: string };
@@ -328,6 +342,10 @@ function question(page: Page, arrival: Arrival): Question | null {
     (form) => "username" in form.fields && "password" in form.fields,
   );
   if (signIn) return { asks: "sign-in", form: signIn };
+  // The sign-in service's terms, which offer their own button rather than
+  // the grant screen's `accept` (ADR-0027).
+  const terms = termsFormOn(page);
+  if (terms) return { asks: "terms", form: terms };
   // A form offering to accept is the Broker asking a Person to consent.
   const consent = forms.find((form) => "accept" in form.controls);
   if (consent) return { asks: "consent", form: consent };
@@ -363,6 +381,12 @@ function question(page: Page, arrival: Arrival): Question | null {
  *  stylesheets a browser never shows left out. Exported because a refusal the
  *  Broker words itself reaches a case through no other channel. */
 export const readableTextOf = (html: string): string => textUnder(parse(html));
+
+/** The form on this page holding the sign-in service's terms, if it is the
+ *  page that shows them. */
+export function termsFormOn(page: Page): HtmlForm | undefined {
+  return formsOn(page).find((form) => ACCEPTS_THE_TERMS in form.controls);
+}
 
 /** Reads the Broker's own complaint off a page, so a failed step says why. */
 function pageComplaint({ html }: Page): string {
@@ -489,10 +513,10 @@ type Dialogue =
 
 /** The most questions a dialogue asks here: choosing an Identity Source,
  *  signing in at it, reviewing the profile the source sent, giving the Broker
- *  an address when it holds none, and consenting. A dialogue that asks one
- *  more is one this stand-in app cannot drive, and it says so rather than
- *  looping. */
-const MOST_QUESTIONS_ASKED = 5;
+ *  an address when it holds none, accepting the terms, and consenting. A
+ *  dialogue that asks one more is one this stand-in app cannot drive, and it
+ *  says so rather than looping. */
+const MOST_QUESTIONS_ASKED = 6;
 
 /** Who signs in when a case does not say: the realm's one Local Credential. */
 const DEMO_ARRIVAL: Arrival = {
@@ -528,6 +552,14 @@ function answer(
       email: arrival.typesOnReview ?? "",
     });
   }
+  if (asking.asks === "terms") {
+    return submit(
+      browser,
+      asking.form,
+      {},
+      arrival.declinesTerms ? DECLINES_THE_TERMS : ACCEPTS_THE_TERMS,
+    );
+  }
   // Pressing Yes, and only Yes. The same form offers No, and a Person who
   // pressed both granted nothing.
   return submit(browser, asking.form, {}, "accept");
@@ -535,8 +567,9 @@ function answer(
 
 /**
  * Drives the dialogue conducted in the browser — choosing an Identity Source
- * when the Person arrives through one, signing in, and granting consent when
- * it is asked for — until it redirects back to the application.
+ * when the Person arrives through one, signing in, accepting the terms and
+ * granting consent when each is asked for — until it redirects back to the
+ * application.
  *
  * Consent is one page for a Person who has not granted it to this application
  * before and no page at all afterwards, because the Broker remembers a grant

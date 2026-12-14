@@ -1,13 +1,13 @@
-# The Broker's OpenID provider: Keycloak at a pinned version, plus the two
-# extensions this repository adds to it — the Person Identifier mapper, and the
-# rules that keep an address nobody verified from reaching a Person — and the
-# realm it imports.
+# The Broker's OpenID provider: Keycloak at a pinned version, plus the three
+# extensions this repository adds to it — the Person Identifier mapper, the
+# rules that keep an address nobody verified from reaching a Person, and the
+# page that shows the sign-in service's terms — and the realm it imports.
 #
 # Both are compiled here rather than committed: the repository carries no
 # binaries, and building inside a Maven container means nobody needs Java on
 # their machine to work on it.
 #
-# One stage each, because one jar each: either can be lifted out of this
+# One stage each, because one jar each: any of them can be lifted out of this
 # repository on its own.
 
 # How long Maven waits out a Central that is refusing it, which is the failure
@@ -41,11 +41,11 @@
 # thrown away three of the six retries.
 ARG MAVEN_RETRY="-Daether.connector.http.retryHandler.count=6 -Daether.connector.http.retryHandler.interval=10000"
 
-# Where the two jars come from: `maven` or `context`. The `extensions` stage
+# Where the jars come from: `maven` or `context`. The `extensions` stage
 # below says what each one means.
 ARG EXTENSIONS_FROM=maven
 
-# Both Maven stages copy `maven-settings.xml` into the user settings, so that
+# Every Maven stage copies `maven-settings.xml` into the user settings, so that
 # they resolve from Central alone. The file says why.
 
 FROM maven:3.10.0-eclipse-temurin-27 AS mapper
@@ -104,7 +104,17 @@ RUN mvn --batch-mode package
 COPY verified-email/src ./src
 RUN mvn --batch-mode --quiet package
 
-# The two jars, and nothing else, for the image below to copy. They can come
+FROM maven:3.10.0-eclipse-temurin-27 AS terms
+ARG MAVEN_RETRY
+ENV MAVEN_ARGS="${MAVEN_RETRY}"
+WORKDIR /build
+COPY maven-settings.xml /root/.m2/settings.xml
+COPY sign-in-terms/pom.xml .
+RUN mvn --batch-mode package
+COPY sign-in-terms/src ./src
+RUN mvn --batch-mode --quiet package
+
+# The jars, and nothing else, for the image below to copy. They can come
 # from two places, and EXTENSIONS_FROM picks one:
 #
 # - `maven`, the default: the two stages above compile them. Every build does
@@ -119,9 +129,10 @@ RUN mvn --batch-mode --quiet package
 FROM scratch AS extensions-maven
 COPY --from=mapper /build/target/person-identifier.jar /
 COPY --from=condition /build/target/verified-email.jar /
+COPY --from=terms /build/target/sign-in-terms.jar /
 
 FROM scratch AS extensions-context
-COPY extensions/person-identifier.jar extensions/verified-email.jar /
+COPY extensions/person-identifier.jar extensions/verified-email.jar extensions/sign-in-terms.jar /
 
 FROM extensions-${EXTENSIONS_FROM} AS extensions
 
@@ -153,7 +164,7 @@ RUN node derive.ts "$BROKER_MODE" "$MOCK_IDENTITY_SOURCE_ISSUER" > realm-citsci.
 #    security property of the design rests on that answer (ADR-0004).
 #
 # An upgrade is therefore: change this line, rebuild, run `pnpm test`, and read
-# what it says before trusting it. Both poms compile against the same version,
+# what it says before trusting it. Every pom compiles against the same version,
 # so they move with it or not at all.
 #
 # Downwards there is a floor: 26.8.0. Below it, Keycloak reads a brokered
@@ -169,11 +180,11 @@ FROM quay.io/keycloak/keycloak:26.8.1
 LABEL org.opencontainers.image.source="https://github.com/Ibercivis/citsci-federation" \
   org.opencontainers.image.description="The Broker: Keycloak with this repository's extensions and realm" \
   org.opencontainers.image.licenses="EUPL-1.2"
-COPY --from=extensions /person-identifier.jar /verified-email.jar /opt/keycloak/providers/
+COPY --from=extensions /person-identifier.jar /verified-email.jar /sign-in-terms.jar /opt/keycloak/providers/
 # Where `--import-realm` looks. The realm is part of the image rather than
 # mounted beside it, so the image is the whole Broker, declaration included.
 COPY --from=realm /realm/realm-citsci.json /opt/keycloak/data/import/
-# Fixes the build-time options into the image, so both providers are installed
+# Fixes the build-time options into the image, so the providers are installed
 # here and `start` does not have to rebuild on every boot.
 #
 # `update-email` is on by default in this version and named anyway: it is
