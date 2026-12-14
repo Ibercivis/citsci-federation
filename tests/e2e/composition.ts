@@ -277,8 +277,8 @@ export async function brokerAsksForCredentials(page: Page): Promise<boolean> {
  * sent them there until they are back on an application's host.
  *
  * Given a Person, a sign-in form is filled in as them. Given none, a sign-in
- * form is a failure: that is the second sign-in story 14 says a Person is not
- * asked for. A consent screen is accepted either way (ADR-0020).
+ * form is a failure: a Person already signed in at the Broker is not asked to
+ * sign in again. A consent screen is accepted either way (ADR-0020).
  */
 export async function throughTheBroker(
   page: Page,
