@@ -1,0 +1,9 @@
+# Everything but what the runner copies. `.env` above all: the runner carries
+# no constant of the composition, and its compose file sets what it reads.
+*
+!package.json
+!pnpm-lock.yaml
+!vitest.e2e.config.ts
+!tests/
+tests/node_modules/
+tests/fixtures/
