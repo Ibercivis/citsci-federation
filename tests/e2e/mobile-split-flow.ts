@@ -25,11 +25,13 @@
 
 import { beforeAll, expect, it } from "vitest";
 import {
+  ACCEPTS_THE_TERMS,
   Browser,
   attempt,
   createPkce,
   follow,
   formsOn,
+  termsFormOn,
 } from "../brokered-app.ts";
 import { PERSON_IDENTIFIER, fetchDiscovery } from "../broker.ts";
 import { CONFIDENTIAL_CLIENT, type Client } from "../clients.ts";
@@ -134,10 +136,11 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
       `${authorization_endpoint}?${query.toString()}`,
     );
 
-    // Signing in, and consenting if this Person has not consented to this
-    // application before: the Broker remembers a grant, so the second page is
-    // there or not depending on what earlier runs left behind.
-    for (let question = 0; question < 3; question += 1) {
+    // Signing in, accepting the sign-in service's terms if this Person has not
+    // accepted them yet, and consenting if they have not consented to this
+    // application before: the Broker remembers both, so each page is there or
+    // not depending on what earlier runs left behind.
+    for (let question = 0; question < 4; question += 1) {
       const landing = await follow(browser, response, client);
       if (landing.at === "the application") {
         const code = new URL(landing.location).searchParams.get("code");
@@ -151,6 +154,7 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
       const signInForm = formsOn(landing.page).find(
         (form) => "username" in form.fields && "password" in form.fields,
       );
+      const terms = termsFormOn(landing.page);
       const consent = formsOn(landing.page).find(
         (form) => "accept" in form.controls,
       );
@@ -160,6 +164,11 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
           username: person.address,
           password: person.password,
           login: signInForm.controls.login ?? "",
+        });
+      } else if (terms) {
+        response = await browser.postForm(terms.action, {
+          ...terms.fields,
+          [ACCEPTS_THE_TERMS]: "",
         });
       } else if (consent) {
         response = await browser.postForm(consent.action, {

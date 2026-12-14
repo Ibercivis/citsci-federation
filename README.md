@@ -143,11 +143,15 @@ affirmed, so an upgrade is something `pnpm test` has to clear first.
 Over HTTPS, exactly as a Brokered App would: a stand-in app in
 [`tests/brokered-app.ts`](tests/brokered-app.ts) generates a PKCE pair,
 builds the authorization request, carries cookies through the Broker's own
-pages, signs in, grants consent, redeems the code and verifies the ID token
+pages, signs in, accepts the sign-in service's terms, grants consent, redeems
+the code and verifies the ID token
 against keys fetched from discovery.
 
 No case reads Keycloak's database, calls its Admin API to assert, or asserts
-the shape of its configuration as a substitute for behaviour. The test applied
+the shape of its configuration as a substitute for behaviour. One exception: a
+record the Broker keeps for itself and gives no application, such as the
+version of the sign-in terms a Person accepted. Only an administrator can
+read it, so a test reads it as one. The test applied
 to the tests: **they would still be meaningful if Keycloak were replaced by
 another provider.**
 

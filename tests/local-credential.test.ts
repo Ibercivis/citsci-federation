@@ -5,8 +5,10 @@ import {
   ACCOUNT_CONSOLE,
   CLIENT_TYPES,
   CONFIDENTIAL_CLIENT,
+  type Client,
 } from "./clients.ts";
 import {
+  ACCEPTS_THE_TERMS,
   Browser,
   type HtmlForm,
   type Landing,
@@ -21,6 +23,7 @@ import {
   readableTextOf,
   redeemCode,
   requestAuthorization,
+  termsFormOn,
   verifyIdToken,
 } from "./brokered-app.ts";
 import { ISSUER, PERSON_IDENTIFIER } from "./broker.ts";
@@ -62,24 +65,39 @@ import {
 const register = (address: string) => registerAt(CONFIDENTIAL_CLIENT, address);
 
 /**
- * Presses Yes on the consent page if that is where the Person is, and says
- * where they came to rest. A Person who reaches the application this way was
- * granted a sign-in; one left on any other page was not.
+ * Accepts the sign-in service's terms and presses Yes on the consent page,
+ * each if that is where the Person is, and says where they came to rest. A
+ * Person who reaches the application this way was granted a sign-in; one left
+ * on any other page was not.
  */
 async function pastConsent(
   browser: Browser,
   landing: Landing,
+  client: Client = CONFIDENTIAL_CLIENT,
 ): Promise<Landing> {
-  if (landing.at !== "a page") return landing;
-  const consent = formsOn(landing.page).find(
-    (form) => "accept" in form.controls,
-  );
-  if (!consent) return landing;
-  return follow(
-    browser,
-    await browser.postForm(consent.action, { ...consent.fields, accept: "" }),
-    CONFIDENTIAL_CLIENT,
-  );
+  let current = landing;
+  // The terms, then the grant: two pages at most.
+  for (let page = 0; page < 2 && current.at === "a page"; page += 1) {
+    const terms = termsFormOn(current.page);
+    const consent = formsOn(current.page).find(
+      (form) => "accept" in form.controls,
+    );
+    const pressed = terms
+      ? { form: terms, control: ACCEPTS_THE_TERMS }
+      : consent
+        ? { form: consent, control: "accept" }
+        : null;
+    if (!pressed) return current;
+    current = await follow(
+      browser,
+      await browser.postForm(pressed.form.action, {
+        ...pressed.form.fields,
+        [pressed.control]: "",
+      }),
+      client,
+    );
+  }
+  return current;
 }
 
 /** The authorization code a landing carries, or null when the Person was
@@ -467,14 +485,18 @@ async function signedInToTheConsole(address: string): Promise<InTheConsole> {
       : undefined;
   if (!signIn) throw new Error("The Account Console asked nobody to sign in.");
   const code = codeIn(
-    await follow(
+    await pastConsent(
       browser,
-      await browser.postForm(signIn.action, {
-        ...signIn.fields,
-        username: address,
-        password: A_PASSWORD,
-        login: "",
-      }),
+      await follow(
+        browser,
+        await browser.postForm(signIn.action, {
+          ...signIn.fields,
+          username: address,
+          password: A_PASSWORD,
+          login: "",
+        }),
+        ACCOUNT_CONSOLE,
+      ),
       ACCOUNT_CONSOLE,
     ),
   );

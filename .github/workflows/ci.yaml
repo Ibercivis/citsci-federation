@@ -76,9 +76,9 @@ jobs:
             koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
             -f gcc
 
-  # The Broker's two extensions, compiled once for the whole run. `tests`,
+  # The Broker's extensions, compiled once for the whole run. `tests`,
   # `base` and `e2e-tests` each build the Broker's image, in modes that differ,
-  # but the two jars are the same in all three. Compiling them is the only
+  # but the jars are the same in all three. Compiling them is the only
   # part of that build that asks Maven Central for anything. Compiled here and
   # handed over, a push asks for them once instead of three times
   # (`docs/notes/2026-12-04-compiling-the-broker-extensions-once-per-push.md`).

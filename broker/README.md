@@ -1,9 +1,10 @@
 # The Broker's OpenID provider
 
-Keycloak at a pinned version with two extensions of ours — the Person
-Identifier mapper and the Verified Email rules — behind the reverse proxy
-`compose.yaml` puts in front of it, and configured entirely by the declaration
-in `realm/`. `Dockerfile` builds all three into one image.
+Keycloak at a pinned version with three extensions of ours — the Person
+Identifier mapper, the Verified Email rules and the sign-in service's terms —
+behind the reverse proxy `compose.yaml` puts in front of it, and configured
+entirely by the declaration in `realm/`. `Dockerfile` builds them into one
+image.
 
 ```sh
 pnpm broker:up      # docker compose up -d --wait --build
@@ -379,6 +380,40 @@ consent ignores a `prompt=consent` request and sends the Person straight back
 to the application with no page at all. That is what makes `prompt=consent`
 usable as evidence in `tests/consent.test.ts` — the page appearing means this
 client requires consent, rather than meaning the parameter was honoured.
+
+### The sign-in service's terms, once per version
+
+ADR-0027 puts the terms of the sign-in service, and the information Art. 13
+GDPR requires, in front of a Person once, when they are created. Keycloak's own
+`TERMS_AND_CONDITIONS` records when they were accepted but not which terms, and
+never asks again. So the action is ours, `citsci-sign-in-terms` in
+`sign-in-terms/`. It asks every Person who holds no acceptance of the version
+the realm declares, which is every Person on their first sign-in, whichever way
+they were created.
+
+- **The wording and the version are both in `realm/base.json`**: the version is
+  the action's `config.version`, the wording the `signInTerms*` entries of
+  `localizationTexts`. **Changing the wording means changing the version**, or
+  Persons who accepted the old wording are recorded as accepting the new one.
+  Changing the version asks every Person again at their next sign-in.
+- **Accepting records** `signInTermsVersion` and `signInTermsAcceptedAt` on the
+  Person. The user profile declares both readable by an administrator and
+  editable by nobody, so the Person never sees them and no form can change
+  them.
+- **Terms, never consent.** Nothing on the page or in the record is named
+  consent. The grant screen that follows is Keycloak's consent, and a separate
+  thing (ADR-0028).
+- **Declining** records no acceptance, and the application receives
+  `access_denied`. The Person already exists by then: Keycloak creates them
+  before any required action runs. The action stays pending, so the next
+  sign-in asks again.
+- **Its priority is after the address and the password.** A registration
+  confirms its address and chooses its password first, so the mail goes out
+  at the same point it always did.
+- **Its accept button is `accept-terms`, not `accept`.** `accept` belongs to the
+  grant screen, and the test drivers tell the two pages apart by that name.
+
+`tests/sign-in-terms.test.ts` holds all of it.
 
 ### No `profile` client scope, and no `roles`
 

@@ -143,7 +143,7 @@ services:
         # Written into the testing layer by the build, which refuses a
         # testing image without it. Production does not read it.
         MOCK_IDENTITY_SOURCE_ISSUER: ${MOCK_IDENTITY_SOURCE_ISSUER:-}
-        # Where the extensions' two jars come from. No value, so it is passed
+        # Where the extensions' jars come from. No value, so it is passed
         # only when the environment sets it, and broker/Dockerfile's own
         # default applies everywhere else. CI sets it (`issue #317`).
         EXTENSIONS_FROM:

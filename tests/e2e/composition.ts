@@ -15,6 +15,7 @@ import { connect } from "node:tls";
 import { type Browser, type Page, chromium } from "playwright";
 import { expect, onTestFinished } from "vitest";
 import { ISSUER, configured } from "../broker.ts";
+import { ACCEPTS_THE_TERMS } from "../brokered-app.ts";
 import { DEMO_IDENTITY } from "../clients.ts";
 
 /** A value the environment may override, and the composition's own otherwise. */
@@ -226,17 +227,20 @@ export async function navigating(
  *  taking them back. */
 export interface BrokerVisit {
   askedForPassword: boolean;
+  askedToAcceptTerms: boolean;
   askedForConsent: boolean;
 }
 
 const passwordField = (page: Page) => page.locator("input[type=password]");
 const consentButton = (page: Page) => page.locator("[name=accept]");
+const termsButton = (page: Page) => page.locator(`[name=${ACCEPTS_THE_TERMS}]`);
 
-/** What the Broker shows a Person next: its sign-in form, its consent screen,
- *  or nothing, because the browser is back on an application's host. */
+/** What the Broker shows a Person next: its sign-in form, the sign-in
+ *  service's terms, its consent screen, or nothing, because the browser is
+ *  back on an application's host. */
 async function nextOnTheBroker(
   page: Page,
-): Promise<"password" | "consent" | "left"> {
+): Promise<"password" | "terms" | "consent" | "left"> {
   if (hostOf(page) !== BROKER_HOST) return "left";
   // A page that redirects straight on shows neither, so leaving the host is
   // the third way out of the wait. A wait that fails first, by timing out or
@@ -246,6 +250,9 @@ async function nextOnTheBroker(
       passwordField(page)
         .waitFor()
         .then(() => "password" as const),
+      termsButton(page)
+        .waitFor()
+        .then(() => "terms" as const),
       consentButton(page)
         .waitFor()
         .then(() => "consent" as const),
@@ -255,8 +262,8 @@ async function nextOnTheBroker(
     ]);
   } catch (cause) {
     throw new Error(
-      `Stuck on the Broker at ${page.url()}: no sign-in form, no consent ` +
-        "screen, and no way back to an application.",
+      `Stuck on the Broker at ${page.url()}: no sign-in form, no terms, no ` +
+        "consent screen, and no way back to an application.",
       { cause },
     );
   }
@@ -265,8 +272,8 @@ async function nextOnTheBroker(
 /**
  * Whether the Broker, now that an application has sent a Person there, asks
  * them for credentials. It fills nothing in, so the Person is left on the
- * Broker's sign-in form when it does. A consent screen means the Broker
- * already knew the Person, so it answers no.
+ * Broker's sign-in form when it does. The terms or a consent screen mean the
+ * Broker already knew the Person, so it answers no.
  */
 export async function brokerAsksForCredentials(page: Page): Promise<boolean> {
   return (await nextOnTheBroker(page)) === "password";
@@ -278,14 +285,20 @@ export async function brokerAsksForCredentials(page: Page): Promise<boolean> {
  *
  * Given a Person, a sign-in form is filled in as them. Given none, a sign-in
  * form is a failure: a Person already signed in at the Broker is not asked to
- * sign in again. A consent screen is accepted either way (ADR-0020).
+ * sign in again. The sign-in service's terms and a consent screen are
+ * accepted either way (ADR-0020, ADR-0027).
  */
 export async function throughTheBroker(
   page: Page,
   person?: Person,
 ): Promise<BrokerVisit> {
-  const seen: BrokerVisit = { askedForPassword: false, askedForConsent: false };
+  const seen: BrokerVisit = {
+    askedForPassword: false,
+    askedToAcceptTerms: false,
+    askedForConsent: false,
+  };
   const password = passwordField(page);
+  const acceptTerms = termsButton(page);
   const accept = consentButton(page);
 
   for (let stop = 0; stop < 8; stop += 1) {
@@ -310,6 +323,10 @@ export async function throughTheBroker(
         await page.locator("input[name=username]").fill(person.username);
         await password.fill(person.password);
         await navigating(page, () => password.press("Enter"));
+        break;
+      case "terms":
+        seen.askedToAcceptTerms = true;
+        await navigating(page, () => acceptTerms.click());
         break;
       case "consent":
         seen.askedForConsent = true;

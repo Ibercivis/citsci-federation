@@ -13,6 +13,7 @@ import {
   introspect,
   readableTextOf,
   refresh,
+  termsFormOn,
   userinfo,
   verifyIdToken,
 } from "./brokered-app.ts";
@@ -499,12 +500,12 @@ describe("two Verified Emails are two Persons", () => {
     // other's.
     //
     // Read off the pages rather than counted, for two reasons. A count cannot
-    // run on all four: a first arrival is a Person this client has not seen,
-    // so the Broker asks them to consent, and a third page there is that and
-    // not an offer. And a count rests on this harness rather than on the
-    // Broker — a page it cannot name leaves the dialogue stuck and
-    // `authenticate` throws — so it catches an offer only while `question()`
-    // fails to recognise one.
+    // run on all four: a first arrival is a new Person, so the Broker asks
+    // them to accept its terms and to consent, and the pages past the second
+    // there are those and not an offer. And a count rests on this harness
+    // rather than on the Broker — a page it cannot name leaves the dialogue
+    // stuck and `authenticate` throws — so it catches an offer only while
+    // `question()` fails to recognise one.
     for (const { asked } of [atOne, atOther, oneAgain, otherAgain]) {
       expect(asked.map((page) => page.html).join("\n")).not.toMatch(
         OFFERS_A_JOIN,
@@ -735,14 +736,16 @@ describe("a registration nobody confirmed keeps no address against a verified ar
       email: newcomer.address,
       email_verified: true,
     });
-    // Three pages: the source, its own sign-in form, and consent, because this
-    // Person is new to this application. A fourth would be the Broker asking
-    // them to confirm an address their own source affirmed, or to choose a
-    // password for an account they never opened — the two symptoms the issue
-    // reports, and the restart spends neither.
+    // Four pages: the source, its own sign-in form, the sign-in service's
+    // terms, because this Person is new, and consent, because they are new to
+    // this application. A fifth would be the Broker asking them to confirm an
+    // address their own source affirmed, or to choose a password for an
+    // account they never opened — the two symptoms the issue reports, and the
+    // restart spends neither.
     expect(arrival.asked.map((page) => page.kind)).toEqual([
       "choose-source",
       "sign-in",
+      "terms",
       "consent",
     ]);
     // And no second mail. Taking the address off a Person sends nothing: the
@@ -838,9 +841,10 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
       CONFIDENTIAL_CLIENT,
     );
 
-    // Consent, and nothing between it and the application. Asserted on the
-    // page's text first, so that a run against a Broker without the clearing
-    // fails by quoting what the arrival was shown: "You need to verify your
+    // The sign-in service's terms, as for any new Person, and nothing else the
+    // registration left. Asserted on the page's text first, so that a run
+    // against a Broker without the clearing fails by quoting what the arrival
+    // was shown: "You need to verify your
     // email address to activate your account" — the registration's own
     // pending `VERIFY_EMAIL`, mailing the address a third time — with
     // `UPDATE_PASSWORD` waiting behind it.
@@ -852,17 +856,15 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
     // And read for what it *is* as well, because a page that broke for any
     // other reason satisfies the line above while asking the arrival nothing.
     const formsAfterTheClick = afterTheClick ? formsOn(afterTheClick) : [];
-    expect(formsAfterTheClick.some((form) => "accept" in form.controls)).toBe(
-      true,
-    );
+    expect(afterTheClick && termsFormOn(afterTheClick)).toBeDefined();
     expect(
       formsAfterTheClick.some((form) => "password-new" in form.fields),
     ).toBe(false);
     expect(await mailCountTo(address)).toBe(2);
 
-    // And the flow finishes: three pages, the same three any arrival through
-    // an Identity Source is shown. A fourth would be one of the two the
-    // registration left.
+    // And the flow finishes: four pages, the same four any new arrival through
+    // an Identity Source is shown, the terms included because they were left
+    // unanswered above. A fifth would be one of the two the registration left.
     const signedIn = await authenticate(
       CONFIDENTIAL_CLIENT,
       arrival({ through: AFFIRMING_SOURCE_SENDING_NO_ADDRESS }),
@@ -871,6 +873,7 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
     expect(signedIn.asked.map((page) => page.kind)).toEqual([
       "choose-source",
       "sign-in",
+      "terms",
       "consent",
     ]);
     // Holding the address, affirmed — by the Broker's own mail, which is the
