@@ -62,6 +62,31 @@ its backup live. Commit there, never here — the `pre-commit` guard refuses a c
 anything under `docs/private/`, and the session hooks in `.claude/settings.json` pull and push
 that repository for you.
 
+## When we write the fix
+
+A fix we write travels in a draft repository security advisory on the application's repository,
+never in a public branch. Its pull requests live in the advisory's temporary private fork and target
+`federation`.
+
+**One advisory per repository for everything below Critical, and one more for each Critical.** A
+temporary fork belongs to one advisory and only that advisory's collaborators see it, so fixes share
+a fork only by sharing an advisory. The next finding below Critical joins the repository's existing
+advisory as another pull request in its fork. A Critical goes alone: an advisory carries one severity
+and one CWE, so a mixed one misstates either; a CVE is requested per advisory; and a Critical in a
+list gets lost in it.
+
+**Nothing is merged before the deployment that ships it.** Merging publishes the commits. On the day,
+the repository's reviewed branches are stacked into one, each rebased onto the latest `federation`,
+and that branch reaches `federation` through one ordinary pull request that a human merges. The
+advisory's own merge button is not used: GitHub documents it only for `main` and does not say where
+it lands.
+
+**Commit messages, branch names and pull request titles in the fork stay neutral**: no finding id,
+nothing that names the weakness. They become public at the merge.
+
+An owner invited to an advisory has been told of every finding it describes, and that date is the
+entry's `Reported`. Who is invited is still the user's call.
+
 ## Absent is not clean
 
 An application missing from the register has **not been looked at**. Keep its "Still to review"
