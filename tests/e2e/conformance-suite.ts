@@ -1,6 +1,10 @@
 /**
- * The Conformance Suite's crossing: what a candidate must hold for a Person
- * to cross between it and any other client of the Broker (ADR-0029).
+ * The Conformance Suite: what every Brokered App owes the Broker, checked
+ * against one candidate. The crossing is defined here, and each other part
+ * in a module of its own that `parts.ts` registers.
+ *
+ * The crossing is what a candidate must hold for a Person to cross between it
+ * and any other client of the Broker (ADR-0029).
  *
  * The other party is the suite's own client (`suite-client.ts`), signed in
  * through in the candidate's browser. No second application is involved, so
@@ -84,32 +88,57 @@ function expectARealSignIn(broker: BrokerVisit): void {
   expect(broker.askedForPassword, "asked for a password").toBe(true);
 }
 
-/** Registers the Conformance Suite's crossing for one candidate. */
+/** Registers the Conformance Suite for one candidate: the crossing, which
+ *  every candidate has, then each part its descriptor gives or declares
+ *  absent. */
 export function conformanceSuite(candidate: BrokeredApp): void {
-  const { name } = candidate;
-
-  describe(`${name}, checked by the Conformance Suite`, () => {
-    let browser: Browser;
-    let closeTheSuitesClient: (() => Promise<void>) | undefined;
+  describe(`${candidate.name}, checked by the Conformance Suite`, () => {
+    // One browser for every part: each case opens a context of its own in it
+    // (`visit`), so no session crosses from one case to the next.
+    let launched: Browser | undefined;
+    const browser = (): Browser => {
+      if (!launched) {
+        throw new Error(
+          `No browser for ${candidate.name}: the suite's beforeAll never ` +
+            "launched one.",
+        );
+      }
+      return launched;
+    };
 
     beforeAll(async () => {
       await requireAnswering([candidate.base]);
-      closeTheSuitesClient = await openTheSuitesClient();
-      browser = await launch();
+      launched = await launch();
     });
 
-    // The port is freed whatever the browser does on closing: the next
-    // candidate in the file opens the same one.
     afterAll(async () => {
-      try {
-        await browser?.close();
-      } finally {
-        await closeTheSuitesClient?.();
-      }
+      await launched?.close();
+    });
+
+    theCrossing(candidate, browser);
+  });
+}
+
+/** Registers the crossing: ADR-0029's four checks against the suite's own
+ *  client. */
+function theCrossing(candidate: BrokeredApp, browser: () => Browser): void {
+  const { name } = candidate;
+
+  describe("the crossing", () => {
+    let closeTheSuitesClient: (() => Promise<void>) | undefined;
+
+    beforeAll(async () => {
+      closeTheSuitesClient = await openTheSuitesClient();
+    });
+
+    // Freed with the crossing rather than with the candidate: the next
+    // candidate in the file opens the same port.
+    afterAll(async () => {
+      await closeTheSuitesClient?.();
     });
 
     it(`lets a Person signed in at ${name} into the suite's client unasked, as the same Person`, async () => {
-      const { page, close } = await visit(browser);
+      const { page, close } = await visit(browser());
       try {
         const shown = await claim(
           `a Person signs in at ${name} through the Broker`,
@@ -140,7 +169,7 @@ export function conformanceSuite(candidate: BrokeredApp): void {
     });
 
     it(`lets a Person signed in through the suite's client into ${name} unasked, as the same Person`, async () => {
-      const { page, close } = await visit(browser);
+      const { page, close } = await visit(browser());
       try {
         const suite = await claim(
           "a Person signs in through the suite's client",
@@ -172,7 +201,7 @@ export function conformanceSuite(candidate: BrokeredApp): void {
     });
 
     it(`ends its own session and the Broker's when the Person signs out at ${name}`, async () => {
-      const { page, close } = await visit(browser);
+      const { page, close } = await visit(browser());
       try {
         await claim(
           `a Person signs in at ${name} through the Broker`,
@@ -215,7 +244,7 @@ export function conformanceSuite(candidate: BrokeredApp): void {
     });
 
     it(`asks for credentials at ${name} once the Person has signed out through the suite's client`, async () => {
-      const { page, close } = await visit(browser);
+      const { page, close } = await visit(browser());
       try {
         // The Person never enters the candidate in this case: an application
         // keeps its own session after a sign-out elsewhere (ADR-0025, half 2
