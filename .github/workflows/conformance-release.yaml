@@ -222,3 +222,69 @@ jobs:
           gh release create "$TAG" compose.yaml --verify-tag --title "$TAG" --notes "$(printf \
             'The Conformance Suite at %s.\n\nBroker: %s\nRunner: %s\n' \
             "$GITHUB_SHA" "$BROKER_IMAGE" "$RUNNER_IMAGE")"
+
+  # The release consumed as an application consumes it: its compose file
+  # fetched without credentials, its images pulled anonymously by digest, and
+  # its runner checking LostAtNight in a composition whose Broker is the
+  # released one. Fails until a person has made both packages public, which
+  # GitHub lets nobody do from a workflow.
+  consume:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
+        with:
+          version: v5.5.0
+
+      - name: Fetch the release's compose file
+        id: release
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p release
+          curl --fail --silent --show-error --location --output release/compose.yaml \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/compose.yaml"
+          broker=$(docker compose -f release/compose.yaml config --format json | jq -r .services.keycloak.image)
+          echo "broker=$broker" >> "$GITHUB_OUTPUT"
+
+      - name: Start the Brokered Composition with the released Broker
+        env:
+          CONFORMANCE_BROKER_IMAGE: ${{ steps.release.outputs.broker }}
+          APPS_EXTRA_COMPOSE_FILE: conformance/composition.yaml
+        run: pnpm apps:up
+
+      # Only what LostAtNight's descriptor reads, as an outside application
+      # hands in only its own. The whole of `.env` would hide a runner that
+      # reads more of the composition than the release carries.
+      - name: Run the released Conformance Suite for LostAtNight
+        env:
+          CONFORMANCE_CA: ${{ github.workspace }}/proxy/data/ca
+          CONFORMANCE_DESCRIPTOR: ${{ github.workspace }}/tests/e2e/candidates/lostatnight.ts
+          CONFORMANCE_ENV_FILE: ${{ github.workspace }}/release/lostatnight.env
+          CONFORMANCE_RESULTS: ${{ github.workspace }}/test-results
+        run: |
+          grep '^LOSTATNIGHT_BASE_URL=' .env > "$CONFORMANCE_ENV_FILE"
+          docker compose -f release/compose.yaml run --rm --no-deps runner
+
+      - name: Keep what explains the failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conformance-consume-failure
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
