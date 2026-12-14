@@ -178,11 +178,10 @@ function textUnder(node: Node): string {
 
 const PRESSABLE = new Set(["submit", "button", "image"]);
 
-/** The buttons on the sign-in service's terms (ADR-0027). Named apart from the
- *  grant screen's `accept` and `cancel`, which is what tells the two pages
- *  apart. */
+/** The buttons on the sign-in service's terms, as `sign-in-terms.ftl` names
+ *  them. */
 export const ACCEPTS_THE_TERMS = "accept-terms";
-export const DECLINES_THE_TERMS = "decline-terms";
+const DECLINES_THE_TERMS = "decline-terms";
 
 /**
  * The forms on a page, read as a browser would rather than as this provider's

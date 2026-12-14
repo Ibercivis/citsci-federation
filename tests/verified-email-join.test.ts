@@ -502,10 +502,10 @@ describe("two Verified Emails are two Persons", () => {
     // Read off the pages rather than counted, for two reasons. A count cannot
     // run on all four: a first arrival is a new Person, so the Broker asks
     // them to accept its terms and to consent, and the pages past the second
-    // there are those and not an offer. And a count rests on this harness rather than on the
-    // Broker — a page it cannot name leaves the dialogue stuck and
-    // `authenticate` throws — so it catches an offer only while `question()`
-    // fails to recognise one.
+    // there are those and not an offer. And a count rests on this harness
+    // rather than on the Broker — a page it cannot name leaves the dialogue
+    // stuck and `authenticate` throws — so it catches an offer only while
+    // `question()` fails to recognise one.
     for (const { asked } of [atOne, atOther, oneAgain, otherAgain]) {
       expect(asked.map((page) => page.html).join("\n")).not.toMatch(
         OFFERS_A_JOIN,
@@ -842,8 +842,9 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
     );
 
     // The sign-in service's terms, as for any new Person, and nothing else the
-    // registration left. Asserted on the page's text first, so that a run against a Broker without the clearing
-    // fails by quoting what the arrival was shown: "You need to verify your
+    // registration left. Asserted on the page's text first, so that a run
+    // against a Broker without the clearing fails by quoting what the arrival
+    // was shown: "You need to verify your
     // email address to activate your account" — the registration's own
     // pending `VERIFY_EMAIL`, mailing the address a third time — with
     // `UPDATE_PASSWORD` waiting behind it.

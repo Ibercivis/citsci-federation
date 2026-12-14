@@ -41,7 +41,7 @@ public class SignInTerms implements RequiredActionProvider, RequiredActionFactor
   /** When they accepted it, as an ISO-8601 instant. */
   static final String ACCEPTED_AT = "signInTermsAcceptedAt";
 
-  /** The button that accepts. The template names it, and so do the tests. */
+  /** The button that accepts, as `sign-in-terms.ftl` names it. */
   static final String ACCEPT = "accept-terms";
 
   @Override

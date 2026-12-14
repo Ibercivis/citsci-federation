@@ -403,8 +403,10 @@ they were created.
 - **Terms, never consent.** Nothing on the page or in the record is named
   consent. The grant screen that follows is Keycloak's consent, and a separate
   thing (ADR-0028).
-- **Declining** writes nothing, and the application receives `access_denied`.
-  The action stays pending, so the next sign-in asks again.
+- **Declining** records no acceptance, and the application receives
+  `access_denied`. The Person already exists by then: Keycloak creates them
+  before any required action runs. The action stays pending, so the next
+  sign-in asks again.
 - **Its priority is after the address and the password.** A registration
   confirms its address and chooses its password first, so the mail goes out
   at the same point it always did.

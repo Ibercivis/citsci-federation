@@ -3,7 +3,7 @@
 # rules that keep an address nobody verified from reaching a Person, and the
 # page that shows the sign-in service's terms — and the realm it imports.
 #
-# Both are compiled here rather than committed: the repository carries no
+# They are compiled here rather than committed: the repository carries no
 # binaries, and building inside a Maven container means nobody needs Java on
 # their machine to work on it.
 #
@@ -117,7 +117,7 @@ RUN mvn --batch-mode --quiet package
 # The jars, and nothing else, for the image below to copy. They can come
 # from two places, and EXTENSIONS_FROM picks one:
 #
-# - `maven`, the default: the two stages above compile them. Every build does
+# - `maven`, the default: the stages above compile them. Every build does
 #   this unless it is told otherwise.
 # - `context`: they are taken ready-made from `extensions/` in the build
 #   context, and the stages above never run. CI uses this. One job compiles

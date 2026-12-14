@@ -45,9 +45,7 @@ const VERSION = (() => {
 })();
 
 /** What the Broker recorded on the Person holding `address`, as an
- *  administrator reads it. The record exists for whoever later has to show
- *  what a Person accepted, and no token carries it, so reading it as they
- *  would is the behaviour under test rather than a substitute for it. */
+ *  administrator reads it: the exception the root README allows. */
 async function recordOf(address: string): Promise<Record<string, string[]>> {
   const found = (await readAsAnAdministrator(
     `users?email=${encodeURIComponent(address)}&exact=true`,
