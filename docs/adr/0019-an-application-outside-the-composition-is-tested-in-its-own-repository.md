@@ -41,29 +41,16 @@ our branch by convention (`docs/agents/external-repos.md`); a workflow that also
 put a check of ours on the application's own line of development, which is the thing that rule
 exists to prevent.
 
-## The gap this accepts
+## How a Broker change reaches it
 
-**A change on the Broker's side runs nothing in that repository.** This client in
-`broker/realm/base.json`, the Keycloak version, a realm policy, a claim's name: all of it is this
-repository's to change, and none of it can turn that application's suite red. ADR-0010's best
-consequence — "a red test here is the earliest signal that an integration has drifted" — does not
-exist for an application outside the composition. Drift is found when somebody signs in.
+**Through a release of the Conformance Suite** (ADR-0031). The application's workflow runs the
+suite at a pinned release, against the Broker that release publishes. A new release opens a bump
+pull request into its `federation` branch, and its CI runs there. A change on the Broker's side
+therefore turns that application's CI red on the bump, not when somebody signs in.
 
-Nothing is dressed up as covering it. The symmetric gap is already accepted and smaller: a change
-in a composition application's `federation` branch can break a test here, which is most of
-ADR-0010's value. Here the arrow runs the other way and lands nowhere.
-
-**The registration closure goes back to a check by hand.** ADR-0010 took it off the spec's
-unverifiable list for the applications a browser can reach, and the spec already says it stays a
-manual check for an application that is integrated and not in the composition. That check is
-therefore not optional paperwork: it is the only thing standing behind the claim that the
-foundation's exposure falls (ADR-0007), so **the integration records who performs it**, by name, in
-the pull request.
-
-**What would close the gap** is a scheduled job here that runs each outside application's suite
-against the composition's Broker, or a second application outside the composition drifting
-unnoticed in a way a person had to find. Either is a reason to reopen this; the first is also the
-cheaper half of what ADR-0009 would have cost.
+The suite also checks its closed registration in a browser, as a part the application cannot skip
+without declaring it absent. Until an application runs the suite in its own CI, that closure is a
+check by hand, and **the integration records who performs it**, by name, in the pull request.
 
 ## Considered Options
 
@@ -84,7 +71,8 @@ cheaper half of what ADR-0009 would have cost.
   or not. Rejected as a requirement, not as a practice. It is two more suites in two more
   repositories that are not ours, each covering what seam 3 already drives in a browser, and the
   cost lands on applications whose integration is finished. An application that wants one is
-  welcome to it.
+  welcome to it. What every application outside the composition runs is the Conformance Suite,
+  released from here (ADR-0031), not a suite of its own written twice.
 - **A copy of the application's suite in this repository, run against a container built on demand.**
   Rejected: that is the composition, paid for once per test run instead of once, and it still needs
   the Dockerfile and the dataset that were the cost being avoided.

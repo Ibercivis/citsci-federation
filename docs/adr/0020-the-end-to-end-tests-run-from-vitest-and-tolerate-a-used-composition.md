@@ -17,8 +17,11 @@ somebody has already signed into, by hand or by a previous run.
 - **The `playwright` library, not `@playwright/test`.** One runner and one assertion style for the
   whole repository. The runner's fixtures, retries and parallel workers buy nothing here: the cases
   share one composition and must not interleave.
-- **On the host, not in a container.** Every address is a `*.localhost` hostname, which a browser
-  resolves to its own loopback. Inside a container that loopback is not the proxy's.
+- **On the host here; in a container on the host's network when released.** `pnpm test:e2e` runs
+  on the host. The released runner (ADR-0031) shares the host's network, so its browser opens the
+  same addresses, an application's loopback-only dev server included
+  (`docs/notes/2026-12-11-a-browser-in-a-container-signs-in.md`). On a container's own network the
+  loopback is not the host's, and nothing answers there.
 - **Chromium only.** The claim is about the composition, not about browsers.
 - **Apart from `pnpm test`.** The suite needs a Broker and nothing else, and CI's `tests` job starts
   only that. The end-to-end tests need every application up, and CI's `e2e-tests` job starts the

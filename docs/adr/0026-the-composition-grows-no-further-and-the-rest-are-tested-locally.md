@@ -30,9 +30,8 @@ credential for it. Any application of ours that is private brings the same.
 - **A local environment on its `federation` branch**, in `LOCAL-DEV.md`, listed in
   `docs/local-development.md`. Its redirect URI is the address that environment publishes, a port
   on localhost, declared in `.env`.
-- **A Broker started from a checkout of this repository**, with `pnpm broker:up`. No Broker image is
-  published. That changes when an application's CI has to start a Broker and cloning this
-  repository is the obstacle.
+- **A Broker started from a checkout of this repository**, with `pnpm broker:up`, for its local
+  environment. Its CI starts the Broker a Conformance Suite release publishes instead (ADR-0031).
 - **Its own suite**, covering what it stores, verifies and refuses, and that its registration is
   closed (ADR-0019, "What goes where").
 - **A place on staging** (ADR-0023), started from the compose file its own repository already has
@@ -62,4 +61,4 @@ applications.** Another one there is a change to ADR-0030, not to those files.
 
 **What would change our mind:** one of the two leaves the project, so the crossing needs another
 application to show it; or an outside application's integration drifts unnoticed until a person
-signs in, which is the gap ADR-0019 accepts.
+signs in, although its CI runs the Conformance Suite (ADR-0031).
