@@ -1,7 +1,7 @@
 # The Mock Identity Source. Built from the repository root, because its
 # one dependency is pinned in the root package.json and lockfile rather than
 # in a second pair of its own that could drift from the first.
-FROM node:26.13.1-alpine
+FROM node:26.15.0-alpine
 WORKDIR /mock-identity-source
 # Node stopped shipping Corepack with the runtime after 24, so it is installed
 # here. It reads `packageManager` from the root package.json, which stays the

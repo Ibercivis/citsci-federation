@@ -132,7 +132,7 @@ FROM extensions-${EXTENSIONS_FROM} AS extensions
 # Source's, which runs TypeScript by stripping the types.
 # MOCK_IDENTITY_SOURCE_ISSUER is written into the testing layer here, and a
 # testing build without it fails.
-FROM node:26.13.1-alpine AS realm
+FROM node:26.15.0-alpine AS realm
 ARG BROKER_MODE
 ARG MOCK_IDENTITY_SOURCE_ISSUER
 WORKDIR /realm
