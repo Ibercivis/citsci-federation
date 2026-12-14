@@ -164,6 +164,12 @@ export async function visit(browser: Browser): Promise<Visit> {
  * Runs one step of a case under the name of the claim it holds. A failure
  * then reads as the claim that broke, in the spec's vocabulary, with the
  * selector or the timeout underneath it as the detail.
+ *
+ * The name is the claim in words, prefixed `ADR-NNNN: ` when an ADR decides
+ * it. An ADR number is part of a file's name and never reused, and it says
+ * why the behaviour is expected. A story number is not cited: the spec
+ * numbers its stories for reading, and a renumbered list would leave the name
+ * pointing at another story without anything noticing.
  */
 export async function claim<T>(
   name: string,
@@ -271,8 +277,8 @@ export async function brokerAsksForCredentials(page: Page): Promise<boolean> {
  * sent them there until they are back on an application's host.
  *
  * Given a Person, a sign-in form is filled in as them. Given none, a sign-in
- * form is a failure: that is the second sign-in story 14 says a Person is not
- * asked for. A consent screen is accepted either way (ADR-0020).
+ * form is a failure: a Person already signed in at the Broker is not asked to
+ * sign in again. A consent screen is accepted either way (ADR-0020).
  */
 export async function throughTheBroker(
   page: Page,
