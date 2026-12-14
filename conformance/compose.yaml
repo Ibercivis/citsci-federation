@@ -122,6 +122,8 @@ services:
     depends_on:
       broker-db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     healthcheck:
       # The status line of the readiness endpoint, never its body: the
       # composition's compose.yaml says why.
@@ -160,6 +162,17 @@ services:
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: "1"
       MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    networks:
+      default:
+        aliases:
+          # The testing layer's Mock Identity Sources are configured at this
+          # name, and Keycloak refuses to import a plain-HTTP source whose
+          # name resolves to no private address. None runs here and the suite
+          # signs in through none, so the name only has to resolve while
+          # Keycloak imports. Here, because Keycloak waits for this service
+          # and not for the proxy. Written out, as in the composition's
+          # compose.yaml.
+          - mock-identity-source.localhost
 
   # The suite, started by `run` and by nothing else. On the host's network,
   # so its browser opens the addresses the application's own tests would.
