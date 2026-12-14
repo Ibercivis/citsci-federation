@@ -1,0 +1,149 @@
+# Runs the Conformance Suite against one Candidate, in that application's own
+# CI (ADR-0029): starts the Broker its release publishes, runs the suite, and
+# stops the Broker. Pinned at a release, which is the suite's version:
+#
+#   - uses: Ibercivis/citsci-federation/conformance@conformance-vX.Y.Z
+#     with:
+#       descriptor: path/to/its/descriptor.ts
+#
+# The application reaches the Broker through the host's 8443 at the issuer
+# `https://broker.localtest.me:8443/realms/citsci`. Its API trusts the Broker
+# by the certificate authority this action writes to `ca`, which exists only
+# once the Broker is up. So the action starts the application, with `start`,
+# between the Broker and the suite: an API reads the authority when it starts,
+# and a file mounted before it exists becomes a directory.
+#
+# What runs is the compose file published with that release, whose images
+# are pinned by digest. This file only fetches and runs it.
+
+name: Conformance Suite
+description: Checks a Brokered App against what the Broker asks of every Brokered App.
+
+inputs:
+  descriptor:
+    description: The Candidate's descriptor, relative to the workspace.
+    required: true
+  release:
+    description: >-
+      The release to run, `conformance-vX.Y.Z`. Left empty, the one this
+      action is pinned at.
+    required: false
+    default: ""
+  ca:
+    description: >-
+      Where the proxy's certificate authority is written, for the
+      application's API to trust the Broker by: alone as `root.crt`, and after
+      the public authorities as `bundle.crt`. Relative to the workspace; left
+      empty, `conformance-ca` under the runner's temporary directory.
+    required: false
+    default: ""
+  start:
+    description: >-
+      How the application starts, run once the Broker is up and `ca` holds its
+      authority, which it reads as CONFORMANCE_CA. It returns once the
+      application answers. Left empty, the application is already running.
+    required: false
+    default: ""
+  env-file:
+    description: What the descriptor reads with `setting()`, as a file of NAME=value lines, relative to the workspace.
+    required: false
+    default: ""
+
+outputs:
+  ca:
+    description: The folder the certificate authority was written to, as an absolute path.
+    value: ${{ steps.fetch.outputs.ca }}
+  results:
+    description: Where each failing case left its trace and screenshot.
+    value: ${{ steps.fetch.outputs.results }}
+
+runs:
+  using: composite
+  steps:
+    # `github.action_ref` is the ref this action was pinned at. Where the
+    # runner leaves it empty, the same ref is the folder the action was
+    # fetched into, one above this file.
+    - id: fetch
+      name: Fetch the release's compose file
+      shell: bash
+      env:
+        RELEASE: ${{ inputs.release }}
+        ACTION_REF: ${{ github.action_ref }}
+        CA: ${{ inputs.ca }}
+      run: |
+        set -euo pipefail
+        release=${RELEASE:-${ACTION_REF:-$(basename "$(dirname "$GITHUB_ACTION_PATH")")}}
+        case $release in
+          conformance-v*) ;;
+          *)
+            echo "No release to run: pin this action at a conformance-vX.Y.Z, or give it as 'release'." >&2
+            exit 1
+            ;;
+        esac
+        dir=$RUNNER_TEMP/conformance-suite
+        mkdir -p "$dir"
+        curl --fail --silent --show-error --location --output "$dir/compose.yaml" \
+          "https://github.com/Ibercivis/citsci-federation/releases/download/$release/compose.yaml"
+        echo "Conformance Suite $release"
+        # Absolute, because compose reads a relative bind mount from the
+        # compose file's folder, not from the workspace.
+        case $CA in
+          "") ca=$RUNNER_TEMP/conformance-ca ;;
+          /*) ca=$CA ;;
+          *) ca=$GITHUB_WORKSPACE/$CA ;;
+        esac
+        mkdir -p "$ca"
+        {
+          echo "ca=$ca"
+          echo "dir=$dir"
+          echo "results=$dir/results"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Start the Broker
+      shell: bash
+      env:
+        COMPOSE_FILE: ${{ steps.fetch.outputs.dir }}/compose.yaml
+        CONFORMANCE_CA: ${{ steps.fetch.outputs.ca }}
+      run: docker compose up --detach --wait
+
+    - name: Start the application
+      if: inputs.start != ''
+      shell: bash
+      env:
+        CONFORMANCE_CA: ${{ steps.fetch.outputs.ca }}
+        START: ${{ inputs.start }}
+      run: eval "$START"
+
+    - name: Run the Conformance Suite
+      shell: bash
+      env:
+        COMPOSE_FILE: ${{ steps.fetch.outputs.dir }}/compose.yaml
+        CONFORMANCE_CA: ${{ steps.fetch.outputs.ca }}
+        CONFORMANCE_DESCRIPTOR: ${{ github.workspace }}/${{ inputs.descriptor }}
+        CONFORMANCE_RESULTS: ${{ steps.fetch.outputs.results }}
+        ENV_FILE: ${{ inputs.env-file }}
+      run: |
+        set -euo pipefail
+        if [ -n "$ENV_FILE" ]; then
+          export CONFORMANCE_ENV_FILE="$GITHUB_WORKSPACE/$ENV_FILE"
+          # The compose file reads it as optional, so a wrong path would leave
+          # each setting() at its default without a word.
+          [ -f "$CONFORMANCE_ENV_FILE" ] || { echo "No env-file at $CONFORMANCE_ENV_FILE." >&2; exit 1; }
+        fi
+        docker compose run --rm runner
+
+    # Both need the compose file, which a failed fetch leaves absent; that
+    # failure is then the only one reported.
+    - name: The Broker's log, when the suite failed
+      if: failure() && steps.fetch.outputs.dir != ''
+      shell: bash
+      env:
+        COMPOSE_FILE: ${{ steps.fetch.outputs.dir }}/compose.yaml
+      run: docker compose logs keycloak
+
+    - name: Stop the Broker
+      if: always() && steps.fetch.outputs.dir != ''
+      shell: bash
+      env:
+        COMPOSE_FILE: ${{ steps.fetch.outputs.dir }}/compose.yaml
+      run: docker compose down --volumes
