@@ -372,11 +372,11 @@ jobs:
 
       # Chromium alone, without `--with-deps`. The runner image already carries
       # every library Chromium links against; `--with-deps` adds fonts and
-      # `dbus-broker`, from an Ubuntu mirror that has stalled this step for
-      # minutes. A library that leaves the image fails at launch, with
-      # Playwright's message naming what is missing: then this is the line to
-      # change. `pnpm test:e2e` installs the browser again, and finds it; this
-      # step keeps the download's time apart from the tests'.
+      # `dbus-broker`, from an Ubuntu mirror that stalls. A library that leaves
+      # the image fails at launch, with Playwright's message naming what is
+      # missing: then this is the line to change. `pnpm test:e2e` installs the
+      # browser again, and finds it; this step keeps the download's time apart
+      # from the tests'.
       - run: pnpm exec playwright install chromium
 
       # The one command a person runs. Once: Central's rate limit was the only

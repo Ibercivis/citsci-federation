@@ -1,23 +1,21 @@
-# CI only. The composition's image builds, read from and written to GitHub's
-# cache, on top of compose.yaml and compose.apps.yaml. `ci.yaml` passes it to
-# both jobs that build the composition: `e2e-images` on a push to `main`, and
-# `e2e-tests`, through `scripts/apps-up.sh`, on a pull request.
+# CI only, on top of compose.yaml and compose.apps.yaml: the composition's
+# image builds, read from and written to GitHub's cache.
 #
 # GitHub scopes a cache by ref. A pull request reads `main`'s and its own, and
 # nothing it writes reaches the next pull request. So the cache every pull
-# request starts from is the one `e2e-images` writes on `main`.
+# request starts from is the one `ci.yaml`'s `e2e-images` writes on `main`.
 #
 # A hit cannot hide a `federation` branch that moved, which ADR-0010 counts as
-# most of what `e2e-tests` is for. Every Dockerfile here installs its
-# dependencies before it copies the code, and the code changes the key from
-# that `COPY` onward. LostAtNight's image copies no code at all: compose.apps.yaml
-# mounts the checkout.
+# most of what `e2e-tests` is for. Every Dockerfile the composition builds
+# installs its dependencies before it copies the code, and the code changes
+# the key from that `COPY` onward. LostAtNight's image copies no code at all:
+# compose.apps.yaml mounts the checkout.
 #
 # What a hit can hide is drift in what those layers install unpinned: `apt`
 # packages, and `pip` resolving a range. It stays as it was cached until
-# something above it changes.
-# `docs/notes/2026-12-14-what-the-e2e-tests-cost-with-a-cache.md` has the
-# numbers.
+# something above it changes. A base tag republished upstream misses from its
+# `FROM` onward. `docs/notes/2026-12-14-what-the-e2e-tests-cost-with-a-cache.md`
+# has the numbers.
 #
 # Not having a cache is never a failure, so `ignore-error` on every write: a
 # throttled cache service must not turn a pull request red. A service built
@@ -40,23 +38,17 @@ services:
       cache_from: ["type=gha,scope=e2e-mock-identity-source"]
       cache_to: ["type=gha,scope=e2e-mock-identity-source,ignore-error=true"]
 
-  # The worker is the same build as the application, so it shares the scope.
-  lostatnight:
+  # Each worker is the same build as its application, so it shares the scope.
+  lostatnight: &lostatnight
     build:
       cache_from: ["type=gha,scope=e2e-lostatnight"]
       cache_to: ["type=gha,scope=e2e-lostatnight,ignore-error=true"]
 
-  lostatnight-worker:
-    build:
-      cache_from: ["type=gha,scope=e2e-lostatnight"]
-      cache_to: ["type=gha,scope=e2e-lostatnight,ignore-error=true"]
+  lostatnight-worker: *lostatnight
 
-  geonity-api:
+  geonity-api: &geonity-api
     build:
       cache_from: ["type=gha,scope=e2e-geonity-api"]
       cache_to: ["type=gha,scope=e2e-geonity-api,ignore-error=true"]
 
-  geonity-worker:
-    build:
-      cache_from: ["type=gha,scope=e2e-geonity-api"]
-      cache_to: ["type=gha,scope=e2e-geonity-api,ignore-error=true"]
+  geonity-worker: *geonity-api
