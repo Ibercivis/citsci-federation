@@ -64,7 +64,7 @@ a missing section reads as "nothing to say" when it means "nobody looked".
    the branch is deleted by the merge itself. Both have happened to the Observatorio's record. Below
    the status, the spec's per-application checklist, each item ticked or saying what it waits on.
 
-## Three rules that came from getting it wrong
+## Rules that came from getting it wrong
 
 **State the order's consequence, not just the order.** "Link before closing the app's own provider
 route" is forgettable. "Closing it first locks out everyone who never set a password" is not, and it
@@ -73,6 +73,11 @@ is the same fact.
 **Define a population by what it has, not by how it signed up.** An account with a verified address
 and no password needs the same treatment whichever button produced it — and the next app will have
 the same populations under different names.
+
+**Ask which deployments share the code before inventorying a provider role.** The Observatorio's
+`/openid/` and `/o/` had one client, Moodle, on the European deployment of the same repository. The
+code, the public endpoints and this deployment's database could not have shown it; its maintainer
+could, in one message.
 
 **Say what the Cutover does not remove.** Closing sign-in leaves every stored password hash in the
 database until the later deletion step (ADR-0027), and leaves whatever the spec lets survive: the

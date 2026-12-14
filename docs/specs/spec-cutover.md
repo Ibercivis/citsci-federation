@@ -102,7 +102,8 @@ for all of them.
 - [ ] **Mobile, if any.** A release that signs in through the Broker is in the stores before the date.
       See Pending for builds already installed.
 - [ ] **Machine credentials, if any**, inventoried and their treatment agreed.
-- [ ] **Third-party clients, if the application is an identity provider**, inventoried.
+- [ ] **Third-party clients, if the application is an identity provider**, inventoried with its
+      maintainer, or the role retired.
 - [ ] **Verified**, as below, against the application with its switch closed.
 
 ## The day
@@ -150,7 +151,7 @@ duplicates may need, is authorised explicitly when it is taken (CLAUDE.md).
 | How, when and by what channel existing accounts are told | The maintainers, who know how each application talks to its people |
 | What happens to mobile builds already installed: a minimum-version check, a message from the server, or accepting the loss | The maintainers |
 | Whether machine credentials are revoked and reissued, or survive | The maintainers of the applications that have them |
-| Whether an application's role as an identity provider to third parties stays or goes | Whether anybody uses it, from the inventory |
+| Whether an application's role as an identity provider to third parties stays or goes | Its maintainer, who knows every deployment of the code; one deployment's database cannot show a client registered on another |
 | Whether an address the application never confirmed links, and how duplicates are resolved | The production measurement |
 | Whether a reversal is per application or for all of them, and when the hashes are deleted | Not yet discussed |
 
