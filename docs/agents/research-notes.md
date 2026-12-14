@@ -222,8 +222,9 @@ marker, because it returns lines rather than the file.
   (`2026-12-14-what-the-e2e-tests-cost-with-a-cache.md`) — about 3 minutes a run with the image
   builds in GitHub's cache, against 4¼ to 5½ without. Chromium skips Ubuntu's mirror and its stalls.
   The runner's default builder exports a `gha` cache. One set of images is about 700 MB of the 10 GB
-  limit. A pull request's first run reading `main`'s cache is not yet measured. Open it before
-  changing what `e2e-tests` builds or caches, or when a run or the cache grows.
+  limit. A pull request's first run reads `main`'s cache in about 3½ minutes and writes 31 KB of
+  indexes, no image layers. Open it before changing what `e2e-tests` builds or caches, or when a run
+  or the cache grows.
 - **`resetFlow()` onto a freed address**
   (`2026-12-02-resetflow-restarts-the-first-broker-login-flow-onto-a-freed-address.md`) — the shape
   `issue #148` names is reachable. From the join path, `context.resetFlow()` restarts the **same**
