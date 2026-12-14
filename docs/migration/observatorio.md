@@ -54,8 +54,8 @@ measurements still to take.
   (`issue #327`). An account it makes is a
   `UserSocialAuth(provider='ibercivis', uid=<Person Identifier>)` on a new user row with **no
   usable password**, and with `extra_data` empty.
-- **No identity provider to third parties on `federation`.** `spanish-platform` still mounts one
-  at `/openid/` and one at `/o/` (R6).
+- **No identity provider to third parties on `federation`.** `spanish-platform`, the branch
+  ciencia-ciudadana.es runs, still mounts one at `/openid/` and one at `/o/` (R6).
 - **Argon2 first** in `PASSWORD_HASHERS` in production. The hashes stay in the store after the
   Cutover, until the deletion step the spec schedules.
 - A person's work hangs off the user row: projects they created or edit, organisations, platforms,
