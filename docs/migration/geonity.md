@@ -23,8 +23,9 @@ measurements still to take.
   (`users/adapters.py`, `AUTO_CONNECT_BY_EMAIL_PROVIDERS`).
 - **The Broker** arrives as the `ibercivis` OpenID Connect provider (`issue #31`). An account it
   creates is a `SocialAccount(provider='ibercivis', uid=<Person Identifier>)` on a new `User` with
-  no usable password. An address already held by an account is refused, so today no existing
-  account is ever reached through the Broker.
+  no usable password. An address already held by an account is refused, unless the Account Link in
+  `issue #459` offers that account. The offer requires `IBERCIVIS_ACCOUNT_LINKING`, off until the
+  Cutover. Turning it off leaves existing links in place.
 - A Person's work hangs off Django's own user: projects, observations, memberships, likes and the
   profile. Nothing is keyed on an email address, which is what makes a move possible at all.
 - Anonymous contribution by QR (`/contribute/<token>`) creates no account. Its token belongs to a
@@ -52,8 +53,9 @@ Machine credentials: none known. Role as identity provider to third parties: non
 Described by what each kind of account **has**:
 
 - **A password and a verified address.** The ordinary case. Links on arrival after the Cutover.
-- **A password and an address nobody ever confirmed.** Registered and never activated. Whether it
-  links at the Cutover is the production measurement's (spec).
+- **A password and an address nobody ever confirmed.** Registered and never activated. The guard
+  (R1) refuses it whether linking is on or off. Whether it links at the Cutover is the production
+  measurement's (spec), and linking it is a change to the guard.
 - **A Google provider account and no usable password.** Created through the app's own Google
   button. **These accounts have no other way in**, so they depend on the per-application step being
   in place on the date.
@@ -69,10 +71,9 @@ Described by what each kind of account **has**:
 
 Beyond what the spec requires of every application.
 
-- **R1** — The local guard (ADR-0018) reads `EmailAddress.verified`. It goes on the `ibercivis`
-  path in the API, where `dj-rest-auth` refuses the link outright today, so it is code rather than
-  a setting. The per-application step is a page the web app, the admin panel and the mobile app do
-  not have yet.
+- **R1** — The local guard (ADR-0018) reads a verified `EmailAddress` row, and `auth_user` and
+  `EmailAddress` must name the same single account. `dj-rest-auth` refuses the link outright, so the
+  guard runs on the `ibercivis` path in the API before allauth acts.
 - **R3** — No two `auth_user` rows share an address. allauth enforces uniqueness on its own
   `EmailAddress` table, not on `auth_user.email`, so rows created outside allauth can collide.
 - **R4** — A linked account keeps its projects, observations, memberships and profile. The Person
@@ -142,8 +143,12 @@ The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1.
 - [ ] **The closure is a switch.** Not built.
-- [ ] **The per-application step.** Not built, in any of the three clients.
-- [ ] **The local guard** (R1). Not built.
+- [ ] **The per-application step.** Built for `issue #459` in the web app and the mobile app, shown
+      when the guard (R1) offers an account here; ticked once it is on `federation`. Wording awaits
+      the shared template. The admin panel has no Broker sign-in, so it has no step either; one
+      comes with that sign-in. The composition's assertion (ADR-0010) waits until Geonity enables
+      the link, as ADR-0018 says.
+- [ ] **The local guard** (R1). Built for `issue #459`; ticked once it is on `federation`.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
