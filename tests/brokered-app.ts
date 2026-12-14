@@ -414,11 +414,16 @@ export type Landing =
 const MAX_HOPS = 10;
 
 /** Whether an address is this client's own callback: the one place a flow
- *  ends, whether it ends in a code or in an error. */
+ *  ends, whether it ends in a code or in an error. Compared part by part
+ *  rather than by origin, which is `"null"` for every custom scheme: by
+ *  origin, `another.app:/oauth2redirect` would pass for a mobile client's
+ *  own callback (ADR-0022). */
 function isCallbackOf(client: Client, address: URL): boolean {
   const callback = new URL(client.redirectUri);
   return (
-    address.origin === callback.origin && address.pathname === callback.pathname
+    address.protocol === callback.protocol &&
+    address.host === callback.host &&
+    address.pathname === callback.pathname
   );
 }
 

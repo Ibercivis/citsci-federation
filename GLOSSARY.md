@@ -36,8 +36,11 @@ The checks that show a Brokered App keeps what the Broker asks of every Brokered
 the Broker alone. A Person who signs in there holds a Broker session that lets them into another
 client unasked, as the same Person, and a Broker session started elsewhere lets them in there
 unasked. Signing out there ends the Broker session. The application creates no accounts. Its
-accounts from before the Broker still sign in. Anonymous use never reaches the Broker. One suite,
-run for every Brokered App, whether it is in the Brokered Composition or not.
+accounts from before the Broker still sign in. Anonymous use never reaches the Broker. A mobile app
+signs in in the split flow (ADR-0022). Each check but the crossing is a part the Candidate may
+declare absent, with the reason, when it has no such thing; a part neither checked nor declared
+absent fails. One suite, run for every Brokered App, whether it is in the Brokered Composition or
+not.
 _Avoid_: kit, harness, e2e suite, integration suite (integration names joining the Broker),
 EOSC conformance (that is this project measured against EOSC, not an application against the Broker),
 Mock Brokered App (no second application takes part: the suite crosses to a client of its own,

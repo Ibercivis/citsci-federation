@@ -1,0 +1,62 @@
+/**
+ * The Conformance Suite's existing-accounts part. ADR-0007: an account that
+ * existed before the Broker signs in the way it always did, at the
+ * application's own form, and the Broker never hears of it. Closing
+ * registration took nothing away from the people already there.
+ */
+
+import { expect, it } from "vitest";
+import type { Browser } from "playwright";
+import type { BrokeredApp } from "./apps.ts";
+import { BROKER_HOST, claim, navigating, visit } from "./composition.ts";
+
+/** An account an application held before the Broker, from its own seed
+ *  command: an invented person on a `.invalid` address. */
+export interface ExistingAccount {
+  email: string;
+  password: string;
+  /** What the application's profile page shows that names this account and
+   *  no other. */
+  shownAs: string;
+}
+
+/** Registers the part's cases, inside the `describe` that names it. */
+export function existingAccounts(
+  candidate: BrokeredApp,
+  browser: () => Browser,
+  account: ExistingAccount,
+): void {
+  const { name, base, signInPath, profilePath } = candidate;
+
+  it(`signs an account from before the Broker in at ${name}'s own form, without the Broker`, async () => {
+    const { page, requested, close } = await visit(browser());
+    try {
+      await claim(
+        `ADR-0007: ${account.email} signs in at ${name} the old way`,
+        async () => {
+          await page.goto(`${base}${signInPath}`);
+          await page.getByLabel("Email").fill(account.email);
+          const password = page.getByLabel("Password", { exact: true });
+          await password.fill(account.password);
+          await navigating(page, () => password.press("Enter"));
+
+          await page.goto(`${base}${profilePath}`);
+          await page.getByText(account.shownAs).first().waitFor();
+          expect(
+            new URL(page.url()).pathname,
+            "the profile, not the sign-in page",
+          ).toBe(profilePath);
+        },
+      );
+
+      await claim(
+        `ADR-0007: ${name} signs an existing account in without the Broker`,
+        async () => {
+          expect([...requested], "hosts requested").not.toContain(BROKER_HOST);
+        },
+      );
+    } finally {
+      await close();
+    }
+  });
+}
