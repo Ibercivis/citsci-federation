@@ -112,7 +112,7 @@ export function conformanceSuite(candidate: BrokeredApp): void {
       const { page, close } = await visit(browser);
       try {
         const shown = await claim(
-          `story 14: a Person signs in at ${name} through the Broker`,
+          `a Person signs in at ${name} through the Broker`,
           async () => {
             expectARealSignIn(
               await signInAtTheCandidate(page, candidate, PERSON),
@@ -123,7 +123,7 @@ export function conformanceSuite(candidate: BrokeredApp): void {
 
         // No Person given: a sign-in form on the way fails right there.
         const suite = await claim(
-          `story 14: the Person leaves ${name} for the suite's client without signing in again`,
+          `the Person leaves ${name} for the suite's client without signing in again`,
           () => signInThroughTheSuite(page),
         );
 
@@ -143,7 +143,7 @@ export function conformanceSuite(candidate: BrokeredApp): void {
       const { page, close } = await visit(browser);
       try {
         const suite = await claim(
-          "story 14: a Person signs in through the suite's client",
+          "a Person signs in through the suite's client",
           async () => {
             const signIn = await signInThroughTheSuite(page, PERSON);
             expectARealSignIn(signIn.broker);
@@ -152,7 +152,7 @@ export function conformanceSuite(candidate: BrokeredApp): void {
         );
 
         const shown = await claim(
-          `story 14: the Person arrives at ${name} without signing in again`,
+          `the Person arrives at ${name} without signing in again`,
           async () => {
             await signInAtTheCandidate(page, candidate);
             return candidate.personIdentifier(page);
@@ -175,7 +175,7 @@ export function conformanceSuite(candidate: BrokeredApp): void {
       const { page, close } = await visit(browser);
       try {
         await claim(
-          `story 17: a Person signs in at ${name} through the Broker`,
+          `a Person signs in at ${name} through the Broker`,
           async () =>
             expectARealSignIn(
               await signInAtTheCandidate(page, candidate, PERSON),
@@ -200,7 +200,7 @@ export function conformanceSuite(candidate: BrokeredApp): void {
         // see: one the sign-out left standing hides the Ibercivis offer, and
         // this fails there.
         await claim(
-          `story 17: after signing out at ${name}, the next sign-in there asks for credentials`,
+          `ADR-0025: after signing out at ${name}, the next sign-in there asks for credentials`,
           async () => {
             const asks = await asTheCandidate(page, candidate, async () => {
               await sendToTheBroker(page, candidate);
@@ -221,7 +221,7 @@ export function conformanceSuite(candidate: BrokeredApp): void {
         // keeps its own session after a sign-out elsewhere (ADR-0025, half 2
         // not built), and its sign-in page may then send them on unasked.
         const { idToken } = await claim(
-          "story 17: a Person signs in through the suite's client",
+          "a Person signs in through the suite's client",
           async () => {
             const signIn = await signInThroughTheSuite(page, PERSON);
             expectARealSignIn(signIn.broker);
@@ -235,7 +235,7 @@ export function conformanceSuite(candidate: BrokeredApp): void {
         );
 
         await claim(
-          `story 17: after signing out through the suite's client, the next sign-in at ${name} asks for credentials`,
+          `ADR-0025: after signing out through the suite's client, the next sign-in at ${name} asks for credentials`,
           async () => {
             const asksForCredentials = await asTheCandidate(
               page,

@@ -164,6 +164,12 @@ export async function visit(browser: Browser): Promise<Visit> {
  * Runs one step of a case under the name of the claim it holds. A failure
  * then reads as the claim that broke, in the spec's vocabulary, with the
  * selector or the timeout underneath it as the detail.
+ *
+ * The name is the claim in words, prefixed `ADR-NNNN: ` when an ADR decides
+ * it. An ADR number is part of a file's name and never reused, and it says
+ * why the behaviour is expected. A story number is not cited: the spec
+ * numbers its stories for reading, and a renumbered list would leave the name
+ * pointing at another story without anything noticing.
  */
 export async function claim<T>(
   name: string,
