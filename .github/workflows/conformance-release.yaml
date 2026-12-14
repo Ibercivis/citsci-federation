@@ -1,0 +1,224 @@
+name: Conformance Suite release
+
+# A tag `conformance-vX.Y.Z` on a commit of `main` releases the Conformance
+# Suite: two images, a Broker and a runner, and the compose file that pins
+# both by digest, attached to a GitHub release of that tag. An application
+# runs it with `conformance/action.yml` at the same tag.
+#
+# Nothing is published unless the composition passes the suite at that
+# commit, run by the very images about to be published. A person pushes the
+# tag; this workflow never makes one.
+
+on:
+  push:
+    tags:
+      - conformance-v*
+
+# One release per tag, never interrupted: a cancelled run could leave images
+# pushed and no release beside them.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  BROKER_REPOSITORY: ghcr.io/ibercivis/conformance-suite-broker
+  RUNNER_REPOSITORY: ghcr.io/ibercivis/conformance-suite-runner
+
+jobs:
+  # The composition at the tagged commit, checked by the runner image about
+  # to be published, against the Broker image about to be published. This job
+  # runs the applications' code, so it holds no token that can write.
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A release is cut from `main` and nowhere else, and its version reads
+      # as one.
+      - name: The tag names a version, on a commit of main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! printf '%s\n' "$TAG" | grep -Eq '^conformance-v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "$TAG is not conformance-vX.Y.Z." >&2
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "$TAG is on $GITHUB_SHA, which is not on main." >&2
+            exit 1
+          fi
+
+      # The published Broker is the testing one, and is built with nothing
+      # but the repository's development constants: never in demo mode, and
+      # never with an Identity Source's credentials, which only `.env.local`
+      # carries.
+      - name: The Broker is built in testing mode, from .env alone
+        run: |
+          [ ! -e .env.local ] || { echo ".env.local is present." >&2; exit 1; }
+          set -a; . ./.env; set +a
+          [ "$BROKER_MODE" = testing ] || { echo "BROKER_MODE is $BROKER_MODE, not testing." >&2; exit 1; }
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # For the reason ci.yaml's `tests` job gives.
+      - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
+        with:
+          version: v5.5.0
+
+      - name: Start the Brokered Composition
+        run: pnpm apps:up
+
+      - name: The applications' commits
+        if: always()
+        run: |
+          for app in apps/*/; do
+            [ -d "$app/.git" ] || continue
+            printf '%-24s %s\n' "$app" "$(git -C "$app" log -1 --format='%h %cs %s')"
+          done
+
+      - name: Build the runner
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          docker build --file conformance/runner.Dockerfile \
+            --build-arg SUITE_VERSION="$TAG" --build-arg BROKER_COMMIT="$GITHUB_SHA" \
+            --tag "$RUNNER_REPOSITORY:$TAG" .
+
+      # Every Candidate of the composition: no descriptor. On the host's
+      # network, where the runner's resolver answers `*.localhost` with the
+      # loopback, as Chromium does on its own.
+      - name: Run the Conformance Suite from the runner image
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p test-results
+          docker run --rm --network host --env-file .env --env CONFORMANCE_DESCRIPTOR= \
+            --volume "$PWD/proxy/data/ca:/suite/proxy/data/ca:ro" \
+            --volume "$PWD/test-results:/suite/test-results" \
+            "$RUNNER_REPOSITORY:$TAG"
+
+      # The image the composition just ran as its Broker, under the release's
+      # name, and both images handed to the job that publishes them.
+      - name: Keep both images
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          broker=$(docker inspect --format '{{.Image}}' \
+            "$(docker compose -f compose.yaml -f compose.apps.yaml ps --quiet keycloak)")
+          docker tag "$broker" "$BROKER_REPOSITORY:$TAG"
+          mkdir -p images
+          docker save "$BROKER_REPOSITORY:$TAG" | gzip > images/broker.tar.gz
+          docker save "$RUNNER_REPOSITORY:$TAG" | gzip > images/runner.tar.gz
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conformance-images
+          path: images/
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Every service's log, when something failed
+        if: failure()
+        run: |
+          mkdir -p logs
+          for service in $(docker compose -f compose.yaml -f compose.apps.yaml config --services); do
+            docker compose -f compose.yaml -f compose.apps.yaml logs --no-color --timestamps "$service" \
+              > "logs/$service.log" 2>&1 || true
+          done
+
+      - name: Keep what explains the failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conformance-release-failure
+          path: |
+            logs/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The images pushed, the compose file rendered with their digests, and the
+  # release made. Runs no application code.
+  publish:
+    needs: prove
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: conformance-images
+          path: images
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+
+      - name: Push both images
+        id: push
+        env:
+          TAG: ${{ github.ref_name }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for image in broker runner; do
+            gunzip --stdout "images/$image.tar.gz" | docker load
+          done
+          docker push "$BROKER_REPOSITORY:$TAG"
+          docker push "$RUNNER_REPOSITORY:$TAG"
+          # `name:tag@digest`: the digest is what runs, the tag is for people.
+          # Each read on its own line, so a failure stops the step, and
+          # checked, so an empty digest never reaches a published compose file.
+          digest() {
+            docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$1:$TAG" |
+              grep "^$1@" | cut -d@ -f2
+          }
+          broker_digest=$(digest "$BROKER_REPOSITORY")
+          runner_digest=$(digest "$RUNNER_REPOSITORY")
+          for found in "$broker_digest" "$runner_digest"; do
+            if ! [[ $found =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "A pushed image has no single digest: '$found'." >&2
+              exit 1
+            fi
+          done
+          {
+            echo "broker=$BROKER_REPOSITORY:$TAG@$broker_digest"
+            echo "runner=$RUNNER_REPOSITORY:$TAG@$runner_digest"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Render the release's compose file
+        env:
+          BROKER_IMAGE: ${{ steps.push.outputs.broker }}
+          RUNNER_IMAGE: ${{ steps.push.outputs.runner }}
+        run: node conformance/render.ts > compose.yaml
+
+      - name: Make the release
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          BROKER_IMAGE: ${{ steps.push.outputs.broker }}
+          RUNNER_IMAGE: ${{ steps.push.outputs.runner }}
+        run: |
+          gh release create "$TAG" compose.yaml --verify-tag --title "$TAG" --notes "$(printf \
+            'The Conformance Suite at %s.\n\nBroker: %s\nRunner: %s\n' \
+            "$GITHUB_SHA" "$BROKER_IMAGE" "$RUNNER_IMAGE")"

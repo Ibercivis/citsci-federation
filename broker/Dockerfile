@@ -163,6 +163,12 @@ RUN node derive.ts "$BROKER_MODE" "$MOCK_IDENTITY_SOURCE_ISSUER" > realm-citsci.
 # for an address again. Measured on 26.7.1 in
 # `docs/notes/2026-11-23-trust-email-and-userinfo.md`.
 FROM quay.io/keycloak/keycloak:26.8.1
+# The repository the image comes from, which links the package to it when a
+# Conformance Suite release publishes this image to GHCR, so the release
+# workflow's token may push the next version (ADR-0031).
+LABEL org.opencontainers.image.source="https://github.com/Ibercivis/citsci-federation" \
+  org.opencontainers.image.description="The Broker: Keycloak with this repository's extensions and realm" \
+  org.opencontainers.image.licenses="EUPL-1.2"
 COPY --from=extensions /person-identifier.jar /verified-email.jar /opt/keycloak/providers/
 # Where `--import-realm` looks. The realm is part of the image rather than
 # mounted beside it, so the image is the whole Broker, declaration included.
