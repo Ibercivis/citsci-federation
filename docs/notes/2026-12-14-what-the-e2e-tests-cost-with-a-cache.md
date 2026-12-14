@@ -62,9 +62,10 @@ to go. An entry nobody reads for seven days is evicted regardless.
 
 ## Not measured
 
-- **A pull request's first run, reading `main`'s cache.** `e2e-images.yaml` writes that cache only
-  once this is merged. It should match run 2, because both jobs build the same targets from the same
-  files in the same mode.
+- **A pull request's first run, reading `main`'s cache.** `e2e-images.yaml` first wrote that cache
+  on 14 December, in run 49236988523: 716 MB across `e2e-geonity-api`, `e2e-keycloak`,
+  `e2e-lostatnight` and `e2e-mock-identity-source`. The first run should match run 2, because both
+  jobs build the same targets from the same files in the same mode.
 - **What such a run writes into its own scope.** Unknown whether BuildKit uploads again the blobs
   `main` already holds. If it does, every pull request adds about 700 MB until eviction.
 
