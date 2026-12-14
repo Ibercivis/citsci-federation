@@ -275,6 +275,53 @@ jobs:
         if: failure()
         run: docker compose logs keycloak
 
+  # The images `e2e-tests` builds, built on a push to `main` and written to
+  # GitHub's cache, with no composition started and no test run. A pull
+  # request's cache is hidden from every other pull request, so this is the
+  # only one each of them can read (`.github/compose.cache.yaml`).
+  e2e-images:
+    needs: broker-extensions
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # For the reason the `tests` job gives. A cache key covers the jars too.
+      EXTENSIONS_FROM: context
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: broker-extensions
+          path: broker/extensions
+
+      # The Compose `e2e-tests` builds with, for the reason the `tests` job
+      # gives, and so that both build alike.
+      - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
+        with:
+          version: v5.5.0
+
+      # For the `gha` cache, as in `broker-extensions`.
+      - uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
+
+      - run: ./scripts/checkout-apps.sh
+
+      # The files and the mode `pnpm apps:up` builds with in `e2e-tests`. The
+      # mode comes from `.env`, as it does there.
+      - name: Build the Brokered Composition's images
+        run: |
+          docker compose -f compose.yaml -f compose.apps.yaml \
+            -f .github/compose.cache.yaml build
+
+      # Which commit of each application the cache now holds.
+      - name: The applications' commits
+        if: always()
+        run: |
+          for app in apps/*/; do
+            [ -d "$app/.git" ] || continue
+            printf '%-24s %s\n' "$app" "$(git -C "$app" log -1 --format='%h %cs %s')"
+          done
+
   # The end-to-end tests (ADR-0010, ADR-0020), against the whole Brokered
   # Composition started from nothing. A job of this workflow rather than one of
   # its own, because an artifact reaches only the jobs of its own run, and this
@@ -282,9 +329,9 @@ jobs:
   #
   # Every pull request, on its default events: opened, a push to it, reopened.
   # Never a push to `main`. A run costs minutes of wall time and nothing else
-  # (`docs/notes/2026-12-01-what-the-e2e-tests-cost-a-ci-run.md`). No schedule:
-  # a `federation` branch that moves is caught by the next pull request here,
-  # not the night it moves.
+  # (`docs/notes/2026-12-14-what-the-e2e-tests-cost-with-a-cache.md`). No
+  # schedule: a `federation` branch that moves is caught by the next pull
+  # request here, not the night it moves.
   #
   # A red run here means one of two things: this repository is wrong, or a
   # Brokered App's `federation` branch moved under it. ADR-0010 counts the
@@ -320,14 +367,24 @@ jobs:
         with:
           version: v5.5.0
 
-      # Chromium and the system libraries it needs, which the runner image does
-      # not promise. `pnpm test:e2e` installs the browser again, and finds it.
-      - run: pnpm exec playwright install --with-deps chromium
+      # For the `gha` cache, as in `broker-extensions`.
+      - uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
+
+      # Chromium alone, without `--with-deps`. The runner image already carries
+      # every library Chromium links against; `--with-deps` adds fonts and
+      # `dbus-broker`, from an Ubuntu mirror that has stalled this step for
+      # minutes. A library that leaves the image fails at launch, with
+      # Playwright's message naming what is missing: then this is the line to
+      # change. `pnpm test:e2e` installs the browser again, and finds it; this
+      # step keeps the download's time apart from the tests'.
+      - run: pnpm exec playwright install chromium
 
       # The one command a person runs. Once: Central's rate limit was the only
       # reason it ran twice, and the Broker's image built here takes the jars
       # instead of asking Central for them.
       - name: Start the Brokered Composition
+        env:
+          APPS_EXTRA_COMPOSE_FILE: .github/compose.cache.yaml
         run: pnpm apps:up
 
       # Which commit of each application this run tested, for the day a red

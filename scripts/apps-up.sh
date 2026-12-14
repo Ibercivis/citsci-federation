@@ -37,8 +37,12 @@ if [ "${1-}" = --reset ]; then
   shift
 fi
 
+# APPS_EXTRA_COMPOSE_FILE names one more file to lay on top. CI sets it to
+# `.github/compose.cache.yaml`, which keeps the image builds in GitHub's cache.
+# Compose ignores COMPOSE_FILE once `-f` is given, so it cannot be that.
 compose() {
-  docker compose -f compose.yaml -f compose.apps.yaml "$@"
+  docker compose -f compose.yaml -f compose.apps.yaml \
+    ${APPS_EXTRA_COMPOSE_FILE:+-f "$APPS_EXTRA_COMPOSE_FILE"} "$@"
 }
 
 # Every address the composition serves is declared in `.env` and read from
