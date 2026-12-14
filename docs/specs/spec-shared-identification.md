@@ -268,11 +268,19 @@ What is asserted at this seam:
   client. Seam 1 holds that the Broker sends one Person the same `sub` at every client, so two
   applications that each pass show the same Person Identifier: the project's central claim,
   inferred from those two. Two real applications crossing is walked by hand (ADR-0009).
-- **The registration link is gone** from each web front end this seam walks, and newcomers are sent
-  to the Broker (ADR-0007). The Broker cannot see this; a browser can.
-- **An account that existed before the Broker still signs in the old way**, unchanged (ADR-0007).
-- **Anonymous use still works without touching the Broker**, where the application allows it
-  (ADR-0006).
+
+The rest of the Conformance Suite is parts. An application's descriptor gives each part or
+declares it absent with a reason, and the output shows the absence. A part neither run nor declared
+absent fails, so nothing is skipped in silence:
+
+- **Closed registration.** The registration link is gone from the web front end, and newcomers are
+  sent to the Broker (ADR-0007). The Broker cannot see this; a browser can.
+- **Existing accounts.** An account that existed before the Broker still signs in the old way,
+  unchanged (ADR-0007).
+- **Anonymous use.** It still works without touching the Broker (ADR-0006).
+- **The mobile split flow.** A code obtained in the system browser comes back at the app's custom
+  scheme and is redeemed by the application's API, which hands the app none of the Broker's tokens
+  (ADR-0007, ADR-0022).
 
 What this seam does not do: assert anything about Keycloak's internals, and shrink seam 1. Every
 protocol assertion stays at seam 1, where it is cheaper and more precise. Seam 3 asserts only what a
@@ -293,10 +301,11 @@ One thing, and it is the consequence of a decision rather than an oversight:
 - That each Brokered App actually attaches its roles to the Person (ADR-0003). The Broker emits no
   roles, so nothing outside the application can see whether it did.
 
-The Broker cannot verify closed registration (ADR-0007), but a browser can (ADR-0010), and seam 3
-asserts it for the applications it walks: one entry each in `tests/e2e/apps.ts`, deliberately not every
-application in the Brokered Composition. For every other integrated application it stays a check by
-hand, and it stays the part on which the project's claim to reduce exposure rests.
+The Broker cannot verify closed registration (ADR-0007), but a browser can (ADR-0010), and the
+Conformance Suite asserts it for every candidate it runs against: one entry each in
+`tests/e2e/apps.ts`, deliberately not every application in the Brokered Composition. For every other
+integrated application it stays a check by hand until that application runs the suite, and it stays
+the part on which the project's claim to reduce exposure rests.
 
 ## Out of Scope
 
