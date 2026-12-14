@@ -12,7 +12,9 @@
 
 import type { Frame, Locator, Page } from "playwright";
 import { configured } from "../broker.ts";
+import type { AnonymousUse } from "./anonymous-use.ts";
 import { BROKER_HOST, navigating, setting } from "./composition.ts";
+import type { Part } from "./parts.ts";
 
 /** An account an application held before the Broker, from its own seed
  *  command: an invented person on a `.invalid` address. */
@@ -42,11 +44,8 @@ export interface BrokeredApp {
   /** Signs in the way it did before the Broker, with an address and a
    *  password at the application's own form (ADR-0007). */
   existingAccount: ExistingAccount;
-  /** Uses the application the way it allows without an account, and returns
-   *  once the page has answered the anonymous visitor (ADR-0006). The answer
-   *  may be that there is nothing left to do: a used composition runs out
-   *  (ADR-0020). */
-  useAnonymously(page: Page): Promise<void>;
+  /** Using the application without an account (ADR-0006). */
+  anonymousUse: Part<AnonymousUse>;
   /** Back from the Broker: finishes whatever the application asks of a
    *  Person on arrival that is not a sign-in, and returns once they are in. */
   arrive(page: Page): Promise<void>;
@@ -81,20 +80,24 @@ export const LOSTATNIGHT: BrokeredApp = {
     ),
   },
 
-  async useAnonymously(page) {
-    // The task page asks for a photo to georeference once it loads. While one
-    // is left, it opens the photo's details. When none is, it says so. A used
-    // composition runs out (ADR-0020), so either answer counts. The notice
-    // that the visitor takes part anonymously is in the details whether or
-    // not they open: the server renders it only for a visitor without an
-    // account.
-    const anonymousNotice = page.getByText("You're participating anonymously");
-    await page.goto(`${this.base}/gettask`);
-    await anonymousNotice
-      .or(page.getByText("No more tasks available right now"))
-      .filter({ visible: true })
-      .waitFor();
-    await anonymousNotice.waitFor({ state: "attached" });
+  anonymousUse: {
+    async use(page) {
+      // The task page asks for a photo to georeference once it loads. While one
+      // is left, it opens the photo's details. When none is, it says so. A used
+      // composition runs out (ADR-0020), so either answer counts. The notice
+      // that the visitor takes part anonymously is in the details whether or
+      // not they open: the server renders it only for a visitor without an
+      // account.
+      const anonymousNotice = page.getByText(
+        "You're participating anonymously",
+      );
+      await page.goto(`${LOSTATNIGHT.base}/gettask`);
+      await anonymousNotice
+        .or(page.getByText("No more tasks available right now"))
+        .filter({ visible: true })
+        .waitFor();
+      await anonymousNotice.waitFor({ state: "attached" });
+    },
   },
 
   async arrive(page) {
@@ -137,35 +140,37 @@ export const GEONITY: BrokeredApp = {
     shownAs: setting("GEONITY_EXISTING_SHOWN_AS", "Ada Monegros"),
   },
 
-  async useAnonymously(page) {
-    // A project's public map, which its stewards share as a link. Which
-    // projects have one is read from the public project list, the same
-    // anonymous request any visitor's browser could make.
-    const url = `${configured("GEONITY_API_BASE_URL")}/api/project/`;
-    const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });
-    if (!response.ok) {
-      throw new Error(
-        `The project list at ${url} answered ${response.status}.`,
+  anonymousUse: {
+    async use(page) {
+      // A project's public map, which its stewards share as a link. Which
+      // projects have one is read from the public project list, the same
+      // anonymous request any visitor's browser could make.
+      const url = `${configured("GEONITY_API_BASE_URL")}/api/project/`;
+      const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });
+      if (!response.ok) {
+        throw new Error(
+          `The project list at ${url} answered ${response.status}.`,
+        );
+      }
+      const body: unknown = await response.json();
+      if (!Array.isArray(body)) {
+        throw new Error(`The project list at ${url} is not a list.`);
+      }
+      const shared = body.find(
+        (project: unknown): project is { id: number; name: string } =>
+          typeof project === "object" &&
+          project !== null &&
+          "public_map" in project &&
+          project.public_map === true &&
+          "id" in project &&
+          typeof project.id === "number" &&
+          "name" in project &&
+          typeof project.name === "string",
       );
-    }
-    const body: unknown = await response.json();
-    if (!Array.isArray(body)) {
-      throw new Error(`The project list at ${url} is not a list.`);
-    }
-    const shared = body.find(
-      (project: unknown): project is { id: number; name: string } =>
-        typeof project === "object" &&
-        project !== null &&
-        "public_map" in project &&
-        project.public_map === true &&
-        "id" in project &&
-        typeof project.id === "number" &&
-        "name" in project &&
-        typeof project.name === "string",
-    );
-    if (!shared) throw new Error(`No project at ${url} has a public map.`);
-    await page.goto(`${this.base}/map/${shared.id}`);
-    await page.getByText(shared.name).first().waitFor();
+      if (!shared) throw new Error(`No project at ${url} has a public map.`);
+      await page.goto(`${GEONITY.base}/map/${shared.id}`);
+      await page.getByText(shared.name).first().waitFor();
+    },
   },
 
   async arrive(page) {

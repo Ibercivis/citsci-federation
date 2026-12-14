@@ -22,6 +22,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Browser, Page } from "playwright";
 import { PERSON_IDENTIFIER } from "../broker.ts";
+import { anonymousUse } from "./anonymous-use.ts";
 import { type BrokeredApp, sendToTheBroker, signOutAt } from "./apps.ts";
 import {
   type BrokerVisit,
@@ -34,6 +35,7 @@ import {
   throughTheBroker,
   visit,
 } from "./composition.ts";
+import { part } from "./parts.ts";
 import {
   SUITE_CLIENT_ID,
   asksSilently,
@@ -116,6 +118,11 @@ export function conformanceSuite(candidate: BrokeredApp): void {
     });
 
     theCrossing(candidate, browser);
+    describe("anonymous use", () => {
+      part(candidate.anonymousUse, (present) =>
+        anonymousUse(candidate, browser, present),
+      );
+    });
   });
 }
 
