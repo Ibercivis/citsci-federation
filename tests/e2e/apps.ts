@@ -1,10 +1,11 @@
 /**
- * The Brokered Apps the browser tests walk, one entry each.
+ * The Brokered Apps the Conformance Suite checks, one entry each.
  *
- * An entry is everything a case needs to know about one application: where it
- * lives, how a Person is sent to the Broker from it, and where it shows the
- * Person Identifier. The cases themselves name no application, so adding one
- * is an entry here and a place in the lists at the bottom.
+ * An entry is everything the suite needs to know about one candidate: where
+ * it lives, how a Person is sent to the Broker from it, where it shows the
+ * Person Identifier, and each part of the suite it has or declares absent
+ * (`parts.ts`). The cases themselves name no application, so adding one is an
+ * entry here and a place in `CANDIDATES` at the bottom.
  *
  * Every entry reads the labels a Person reads, in English. A label that moves
  * fails the claim that reads it, which `claim` in `composition.ts` names.
@@ -13,6 +14,7 @@
 import type { Frame, Locator, Page } from "playwright";
 import { configured } from "../broker.ts";
 import type { AnonymousUse } from "./anonymous-use.ts";
+import type { ClosedRegistration } from "./closed-registration.ts";
 import { BROKER_HOST, navigating, setting } from "./composition.ts";
 import type { ExistingAccount } from "./existing-accounts.ts";
 import type { Part } from "./parts.ts";
@@ -24,14 +26,13 @@ export interface BrokeredApp {
   base: string;
   /** Where a Person signs in. */
   signInPath: string;
-  /** Where a Person used to create an account, before the Broker. Old links
-   *  and mails still point there (ADR-0007). */
-  signUpPath: string;
-  /** What a Person presses on either of those two pages to go on with an
-   *  Ibercivis account. */
+  /** What a Person presses on the sign-in page, or at the old registration
+   *  address, to go on with an Ibercivis account. */
   ibercivisOffer(page: Page): Locator;
   /** The page where a signed-in Person sees their own account. */
   profilePath: string;
+  /** Registration, closed now that the Broker makes accounts (ADR-0007). */
+  registration: Part<ClosedRegistration>;
   /** An account that signs in the way it did before the Broker, with an
    *  address and a password at the application's own form (ADR-0007). */
   existingAccounts: Part<ExistingAccount>;
@@ -54,11 +55,11 @@ export const LOSTATNIGHT: BrokeredApp = {
   base: configured("LOSTATNIGHT_BASE_URL"),
 
   signInPath: "/accounts/login/",
-  signUpPath: "/accounts/signup/",
   // "Ibercivis" on the sign-in page, "Sign in with your Ibercivis account"
   // on the page that replaced the sign-up form. Neither page has another.
   ibercivisOffer: (page) => page.getByRole("link", { name: /Ibercivis/ }),
   profilePath: "/user-profile/",
+  registration: { signUpPath: "/accounts/signup/" },
   existingAccounts: {
     email: setting(
       "LOSTATNIGHT_EXISTING_EMAIL",
@@ -119,10 +120,10 @@ export const GEONITY: BrokeredApp = {
   base: configured("GEONITY_WEB_BASE_URL"),
 
   signInPath: "/login",
-  signUpPath: "/register",
   ibercivisOffer: (page) =>
     page.getByRole("button", { name: "Sign in with your Ibercivis account" }),
   profilePath: "/profile",
+  registration: { signUpPath: "/register" },
   // The profile shows a name and not the address, so the name is what tells
   // this account from another.
   existingAccounts: {
@@ -277,9 +278,3 @@ export async function signOutAt(page: Page, app: BrokeredApp): Promise<void> {
  *  each (ADR-0029). One of each shape a Brokered App's sign-in takes
  *  (ADR-0030). */
 export const CANDIDATES: readonly BrokeredApp[] = [LOSTATNIGHT, GEONITY];
-
-/** Where every other claim is walked, one case per application. The same two
- *  for now, on purpose: a list of every integrated application would grow
- *  with each one, and each claim is about how an application behaves, not
- *  about how many there are. */
-export const WALKED: readonly BrokeredApp[] = [LOSTATNIGHT, GEONITY];
