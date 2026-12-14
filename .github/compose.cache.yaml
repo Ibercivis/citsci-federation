@@ -3,7 +3,7 @@
 #
 # GitHub scopes a cache by ref. A pull request reads `main`'s and its own, and
 # nothing it writes reaches the next pull request. So the cache every pull
-# request starts from is the one `ci.yaml`'s `e2e-images` writes on `main`.
+# request starts from is the one `e2e-images.yaml` writes on `main`.
 #
 # A hit cannot hide a `federation` branch that moved, which ADR-0010 counts as
 # most of what `e2e-tests` is for. Every Dockerfile the composition builds
