@@ -37,6 +37,7 @@ import {
   throughTheBroker,
   visit,
 } from "./composition.ts";
+import { mobileSplitFlow } from "./mobile-split-flow.ts";
 import { part } from "./parts.ts";
 import {
   SUITE_CLIENT_ID,
@@ -134,6 +135,9 @@ export function conformanceSuite(candidate: BrokeredApp): void {
       part(candidate.anonymousUse, (present) =>
         anonymousUse(candidate, browser, present),
       );
+    });
+    describe("the mobile split flow", () => {
+      part(candidate.mobile, mobileSplitFlow);
     });
   });
 }

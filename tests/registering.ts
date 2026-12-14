@@ -11,8 +11,9 @@
  * in another browser; `verified-email-join.test.ts`, which stops at the mail,
  * because a registration nobody answers is what seeds an address nobody
  * affirmed on a Person who then meets a verified arrival at it (`issue #148`);
- * and `e2e/mobile-sign-in.test.ts`, which wants none of the steps and
- * only the Person at the end of them (`aPersonWithACredential`).
+ * and the Conformance Suite's mobile part, `e2e/mobile-split-flow.ts`, which
+ * wants none of the steps and only the Person at the end of them
+ * (`aPersonWithACredential`).
  *
  * Every step takes the client that sent the Person, because the Broker
  * conducts the same dialogue for each one and a case may be about any of them.

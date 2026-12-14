@@ -17,7 +17,8 @@ import type { AnonymousUse } from "./anonymous-use.ts";
 import type { ClosedRegistration } from "./closed-registration.ts";
 import { BROKER_HOST, navigating, setting } from "./composition.ts";
 import type { ExistingAccount } from "./existing-accounts.ts";
-import type { Part } from "./parts.ts";
+import type { MobileSplitFlow } from "./mobile-split-flow.ts";
+import { type Part, absent } from "./parts.ts";
 
 export interface BrokeredApp {
   /** The name a Person knows it by. */
@@ -38,6 +39,8 @@ export interface BrokeredApp {
   existingAccounts: Part<ExistingAccount>;
   /** Using the application without an account (ADR-0006). */
   anonymousUse: Part<AnonymousUse>;
+  /** Its mobile app, signing in in the split flow (ADR-0022). */
+  mobile: Part<MobileSplitFlow>;
   /** Back from the Broker: finishes whatever the application asks of a
    *  Person on arrival that is not a sign-in, and returns once they are in. */
   arrive(page: Page): Promise<void>;
@@ -91,6 +94,8 @@ export const LOSTATNIGHT: BrokeredApp = {
       await anonymousNotice.waitFor({ state: "attached" });
     },
   },
+
+  mobile: absent("LostAtNight has no mobile app"),
 
   async arrive(page) {
     // Nothing of its own to ask: the callback signs the Person in and
@@ -162,6 +167,53 @@ export const GEONITY: BrokeredApp = {
       if (!shared) throw new Error(`No project at ${url} has a public map.`);
       await page.goto(`${GEONITY.base}/map/${shared.id}`);
       await page.getByText(shared.name).first().waitFor();
+    },
+  },
+
+  // The Flutter app at its own scheme. Its API answers a sign-in with the
+  // token the app sends as `Authorization: Token ...`, as for a password
+  // sign-in, and nothing else.
+  mobile: {
+    client: {
+      id: configured("GEONITY_CLIENT_ID"),
+      name: "Geonity",
+      secret: configured("GEONITY_CLIENT_SECRET"),
+      redirectUri: "es.ibercivis.geonity:/oauth2redirect",
+    },
+    webCallback: `${configured("GEONITY_WEB_BASE_URL")}/auth/ibercivis/callback`,
+    signIn: `${configured("GEONITY_API_BASE_URL")}/api/users/auth/ibercivis/`,
+    async personIdentifier(answer) {
+      const keys = Object.keys(answer);
+      if (keys.length !== 1 || typeof answer.key !== "string") {
+        throw new Error(
+          `The API answered a sign-in with ${JSON.stringify(keys)}, not the ` +
+            "token alone.",
+        );
+      }
+      const url = `${configured("GEONITY_API_BASE_URL")}/api/users/authentication/user/`;
+      const who = await fetch(url, {
+        headers: { authorization: `Token ${answer.key}` },
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (!who.ok) {
+        throw new Error(
+          `The token the app stored does not authenticate: ${url} answered ` +
+            `${who.status}.`,
+        );
+      }
+      const account: unknown = await who.json();
+      if (
+        typeof account !== "object" ||
+        account === null ||
+        !("ibercivis_account_id" in account) ||
+        typeof account.ibercivis_account_id !== "string"
+      ) {
+        throw new Error(
+          `The account at ${url} carries no Person Identifier: it answered ` +
+            `${JSON.stringify(account)}.`,
+        );
+      }
+      return account.ibercivis_account_id;
     },
   },
 
