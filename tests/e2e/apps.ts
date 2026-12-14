@@ -14,17 +14,8 @@ import type { Frame, Locator, Page } from "playwright";
 import { configured } from "../broker.ts";
 import type { AnonymousUse } from "./anonymous-use.ts";
 import { BROKER_HOST, navigating, setting } from "./composition.ts";
+import type { ExistingAccount } from "./existing-accounts.ts";
 import type { Part } from "./parts.ts";
-
-/** An account an application held before the Broker, from its own seed
- *  command: an invented person on a `.invalid` address. */
-export interface ExistingAccount {
-  email: string;
-  password: string;
-  /** What the application's profile page shows that names this account and
-   *  no other. */
-  shownAs: string;
-}
 
 export interface BrokeredApp {
   /** The name a Person knows it by. */
@@ -41,9 +32,9 @@ export interface BrokeredApp {
   ibercivisOffer(page: Page): Locator;
   /** The page where a signed-in Person sees their own account. */
   profilePath: string;
-  /** Signs in the way it did before the Broker, with an address and a
-   *  password at the application's own form (ADR-0007). */
-  existingAccount: ExistingAccount;
+  /** An account that signs in the way it did before the Broker, with an
+   *  address and a password at the application's own form (ADR-0007). */
+  existingAccounts: Part<ExistingAccount>;
   /** Using the application without an account (ADR-0006). */
   anonymousUse: Part<AnonymousUse>;
   /** Back from the Broker: finishes whatever the application asks of a
@@ -68,7 +59,7 @@ export const LOSTATNIGHT: BrokeredApp = {
   // on the page that replaced the sign-up form. Neither page has another.
   ibercivisOffer: (page) => page.getByRole("link", { name: /Ibercivis/ }),
   profilePath: "/user-profile/",
-  existingAccount: {
+  existingAccounts: {
     email: setting(
       "LOSTATNIGHT_EXISTING_EMAIL",
       "volunteer1@lostatnight.invalid",
@@ -134,7 +125,7 @@ export const GEONITY: BrokeredApp = {
   profilePath: "/profile",
   // The profile shows a name and not the address, so the name is what tells
   // this account from another.
-  existingAccount: {
+  existingAccounts: {
     email: setting("GEONITY_EXISTING_EMAIL", "ada@geonity.invalid"),
     password: setting("GEONITY_EXISTING_PASSWORD", "devpass12345"),
     shownAs: setting("GEONITY_EXISTING_SHOWN_AS", "Ada Monegros"),

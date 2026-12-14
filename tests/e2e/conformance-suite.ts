@@ -24,6 +24,7 @@ import type { Browser, Page } from "playwright";
 import { PERSON_IDENTIFIER } from "../broker.ts";
 import { anonymousUse } from "./anonymous-use.ts";
 import { type BrokeredApp, sendToTheBroker, signOutAt } from "./apps.ts";
+import { existingAccounts } from "./existing-accounts.ts";
 import {
   type BrokerVisit,
   PERSON,
@@ -118,6 +119,11 @@ export function conformanceSuite(candidate: BrokeredApp): void {
     });
 
     theCrossing(candidate, browser);
+    describe("existing accounts", () => {
+      part(candidate.existingAccounts, (present) =>
+        existingAccounts(candidate, browser, present),
+      );
+    });
     describe("anonymous use", () => {
       part(candidate.anonymousUse, (present) =>
         anonymousUse(candidate, browser, present),
