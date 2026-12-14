@@ -43,8 +43,23 @@ each application's module lives, which is what to read before writing the next o
   writing code for a case no flow produces.
 - **What the integration did not change**: the sign-in that already existed, and what anonymous use
   allows. Both measured, not assumed (ADR-0006, ADR-0007).
-- **Who checks by hand the part the Broker cannot see** — registration being closed, above all.
+- **Which Conformance Suite release its CI passes**, and each part its descriptor declares absent,
+  with the reason.
 - **How long the application's own credential lives in a browser.** The next section is the rule.
+
+## Every integration passes the Conformance Suite in its own CI
+
+An application outside the composition runs the Conformance Suite in a workflow on its `federation`
+branch, at an exact `conformance-vX.Y.Z`, before its integration is finished (ADR-0031). The workflow
+starts the application and uses `Ibercivis/citsci-federation/conformance` at that release with the
+application's descriptor. The descriptor gives each part the application has, and declares absent
+each one it has not, with the reason. The suite reports a part it neither ran nor saw declared absent
+as a failure.
+
+The descriptor and the workflow are named in the application's words (`external-repos.md`). The
+application signs in through its own client in the realm, never a generic candidate client. The
+Broker's certificate authority exists only once the Broker is up, so the application starts through
+the Action's `start`, which runs between the two and hands it the authority's folder.
 
 ## The application's own sign-in expires
 
