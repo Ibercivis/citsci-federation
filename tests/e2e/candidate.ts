@@ -2,8 +2,7 @@
  * A Candidate read from a descriptor file: how the published runner learns
  * which application it checks. The file is the application's, written outside
  * this repository and held by no type, so what it exports is checked here
- * before any case is registered. The parts are not: `parts.ts` reports a part
- * the descriptor neither gives nor declares absent as a failing case.
+ * before any case is registered. Its parts are `parts.ts`'s to judge.
  */
 
 import { access } from "node:fs/promises";

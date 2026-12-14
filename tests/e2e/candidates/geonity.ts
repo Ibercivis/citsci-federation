@@ -1,6 +1,5 @@
 /**
- * Geonity's descriptor, written against `#conformance-suite` alone, as
- * LostAtNight's is. It reads the labels a Person reads, in English.
+ * Geonity's descriptor, written as LostAtNight's is.
  */
 
 import { type BrokeredApp, configured, setting } from "#conformance-suite";

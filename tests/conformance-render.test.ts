@@ -1,8 +1,5 @@
 /**
- * The compose file a release publishes is rendered from
- * `conformance/compose.yaml`: what the composition declares is written in, and
- * what the application supplies when it runs the suite is left for compose to
- * read then. Needs neither the Broker nor a browser.
+ * Rendering the compose file a release publishes (`conformance/render.ts`).
  */
 
 import { describe, expect, it } from "vitest";
