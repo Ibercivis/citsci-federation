@@ -12,6 +12,13 @@
     <#if section = "header">
         ${msg("signInTermsTitle")}
     <#elseif section = "form">
+    <#-- The login theme resets lists and paragraph spacing, which ran the
+         Art. 13 items together into one block. -->
+    <style>
+        #citsci-sign-in-terms p { margin-bottom: 0.75em; }
+        #citsci-sign-in-terms ul { list-style: disc; padding-left: 1.25em; margin-bottom: 0.75em; }
+        #citsci-sign-in-terms li { margin-bottom: 0.25em; }
+    </style>
     <div id="citsci-sign-in-terms" class="${properties.kcContentWrapperClass!}">
         ${kcSanitize(msg("signInTermsText"))?no_esc}
         ${kcSanitize(msg("signInTermsNotice"))?no_esc}
