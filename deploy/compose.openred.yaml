@@ -83,44 +83,28 @@ services:
     <<: *django
 
   # The React app has no container recipe of its own: on a laptop it is the
-  # dev server. Here it is built once and served as files.
+  # dev server. Here it is built once and served as files, by the recipe every
+  # static front end on staging shares.
   web:
     build:
       context: ../openred-react
-      dockerfile_inline: |
-        # Node 24, the image its local environment runs the dev server on.
-        FROM node:24-bookworm-slim AS build
-        WORKDIR /app
-        COPY package.json package-lock.json .npmrc ./
-        RUN npm ci --no-audit --no-fund
-        # What the build reads, by name: the checkout has no .dockerignore,
-        # and a whole copy would carry a laptop's node_modules over the one
-        # just installed.
-        COPY tsconfig.json ./
-        COPY public ./public
-        COPY src ./src
-        # Read at build time: Create React App writes them into the bundle.
-        # The client id is public by design.
-        ARG REACT_APP_API_URL
-        ARG REACT_APP_IBERCIVIS_ACCOUNT_ISSUER
-        ARG REACT_APP_IBERCIVIS_ACCOUNT_CLIENT_ID
-        # Mapbox needs a token nobody has here, so the map stays blank. The
-        # Google id is the placeholder the application's .env.example ships:
-        # an empty one takes /login down, the Ibercivis button with it.
-        ENV REACT_APP_MAPBOX_TOKEN=
-        ENV REACT_APP_GOOGLE_CLIENT_ID=000000000000-localdevplaceholder.apps.googleusercontent.com
-        RUN npm run build
-
-        FROM caddy:2.11-alpine
-        COPY --from=build /app/build /srv
-        # Every path the app routes itself, the sign-in callback among them,
-        # is answered with index.html.
-        RUN printf ':80 {\n\troot * /srv\n\ttry_files {path} /index.html\n\tfile_server\n}\n' \
-          > /etc/caddy/Caddyfile
+      # Read from the context, the application's checkout.
+      dockerfile: ../../deploy/static-front-end.Dockerfile
       args:
-        REACT_APP_API_URL: ${OPENRED_API_BASE_URL:?fill it in .env.staging}
-        REACT_APP_IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?fill it in .env.staging}
-        REACT_APP_IBERCIVIS_ACCOUNT_CLIENT_ID: ${OPENRED_CLIENT_ID:?fill it in .env.staging}
+        # The image its local environment runs the dev server on.
+        NODE_VERSION: "24"
+        BUILD_DIR: build
+        # Create React App writes these into the bundle. The client id is
+        # public by design. Mapbox needs a token nobody has here, so the map
+        # stays blank. The Google id is the placeholder the application's
+        # .env.example ships: an empty one takes /login down, the Ibercivis
+        # button with it.
+        BUILD_ENV: |
+          REACT_APP_API_URL=${OPENRED_API_BASE_URL:?fill it in .env.staging}
+          REACT_APP_IBERCIVIS_ACCOUNT_ISSUER=${BROKER_ISSUER:?fill it in .env.staging}
+          REACT_APP_IBERCIVIS_ACCOUNT_CLIENT_ID=${OPENRED_CLIENT_ID:?fill it in .env.staging}
+          REACT_APP_MAPBOX_TOKEN=
+          REACT_APP_GOOGLE_CLIENT_ID=000000000000-localdevplaceholder.apps.googleusercontent.com
     restart: unless-stopped
     networks:
       edge:

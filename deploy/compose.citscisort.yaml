@@ -73,33 +73,23 @@ services:
     <<: *django
 
   # The React app has no container recipe of its own: on a laptop it is the
-  # dev server. Here it is built once and served as files.
+  # dev server. Here it is built once and served as files, by the recipe every
+  # static front end on staging shares.
   react:
     build:
       context: ./react-code
-      dockerfile_inline: |
-        # Node 24, as the application's own CI builds it (ADR-0017).
-        FROM node:24-bookworm-slim AS build
-        WORKDIR /app
-        COPY package.json package-lock.json ./
-        RUN npm ci
-        COPY . .
-        # Read at build time: Vite writes them into the bundle. The client id
-        # is public by design, and an empty API address is this origin.
-        ARG VITE_IBERCIVIS_ACCOUNT_ISSUER
-        ARG VITE_IBERCIVIS_ACCOUNT_CLIENT_ID
-        ENV VITE_API_URL=
-        RUN npm run build
-
-        FROM caddy:2.11-alpine
-        COPY --from=build /app/dist /srv
-        # Every path the app routes itself, the sign-in callback among them,
-        # is answered with index.html.
-        RUN printf ':80 {\n\troot * /srv\n\ttry_files {path} /index.html\n\tfile_server\n}\n' \
-          > /etc/caddy/Caddyfile
+      # Read from the context, the application's checkout.
+      dockerfile: ../../../deploy/static-front-end.Dockerfile
       args:
-        VITE_IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?fill it in .env.staging}
-        VITE_IBERCIVIS_ACCOUNT_CLIENT_ID: ${CITSCISORT_CLIENT_ID:?fill it in .env.staging}
+        # As the application's own CI builds it (ADR-0017).
+        NODE_VERSION: "24"
+        BUILD_DIR: dist
+        # Vite writes these into the bundle. The client id is public by
+        # design, and an empty API address is this origin.
+        BUILD_ENV: |
+          VITE_API_URL=
+          VITE_IBERCIVIS_ACCOUNT_ISSUER=${BROKER_ISSUER:?fill it in .env.staging}
+          VITE_IBERCIVIS_ACCOUNT_CLIENT_ID=${CITSCISORT_CLIENT_ID:?fill it in .env.staging}
     restart: unless-stopped
     networks:
       edge:

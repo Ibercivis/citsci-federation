@@ -22,6 +22,9 @@ repository. `federation` is our main branch in that repository, and it is treate
 - The application's **container recipe** lives here too — a Dockerfile and the environment it
   needs. The Brokered Composition runs it (ADR-0009); outside the composition, the application's local
   environment and staging do (ADR-0026). `main` never sees it.
+- **A front end that builds to static files gets no container recipe here.** None of them runs in
+  Docker on its own side, so a Dockerfile would be a file only our staging reads. Staging builds
+  every one with `deploy/static-front-end.Dockerfile` (ADR-0026).
 - The repository's default branch stays as it is. We don't change it, and we don't ask for it.
 
 If `federation` already exists in a repository, use it rather than recreating it. Refreshing it from

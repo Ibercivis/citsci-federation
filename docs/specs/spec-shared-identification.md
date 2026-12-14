@@ -200,7 +200,7 @@ discarded.
 ### Integration with the Brokered Apps
 
 - Integration is **additive on the way in and subtractive in two steps**: each Brokered App gains delegated sign-in and **closes its own registration path** (ADR-0007), and at the Cutover it **closes every other way in of its own** (ADR-0027). An application integrated after the Cutover takes both steps in one release.
-- What an integration asks of a Brokered App's repository is **the authentication hook, the registration link and a container recipe**, each asked for rather than assumed. The recipe runs the application in the composition or, outside it, in its local environment and on staging (ADR-0026). All of it lands on the `federation` branch: `main` is never touched, and the way those applications are deployed today does not change (ADR-0009).
+- What an integration asks of a Brokered App's repository is **the authentication hook, the registration link and a container recipe**, each asked for rather than assumed. The recipe runs the application in the composition or, outside it, in its local environment and on staging (ADR-0026). All of it lands on the `federation` branch: `main` is never touched, and the way those applications are deployed today does not change (ADR-0009). A front end that builds to static files asks for no recipe: staging builds it with the shared one in `deploy/`, which names no application (ADR-0026).
 - **Before the Cutover, the closure reaches the web front end, not the API endpoint.** Where a Flutter client shares an application's API, the registration endpoint stays alive until the Cutover closes it. Exposure therefore falls on the web and not on mobile, and ADR-0007 states that limit rather than implying otherwise.
 
 ### Deployment

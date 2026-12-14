@@ -53,6 +53,10 @@ checks it out and starts that compose file beside the composition, and the stagi
 hostname to it. Being on staging is not a reason to join the composition, and joining it is not the
 way onto staging.
 
+**A front end that builds to static files has no container recipe of its own.** It runs nowhere in
+Docker on the application's side, so staging builds every one with `deploy/static-front-end.Dockerfile`,
+which names no application.
+
 **`compose.apps.yaml`, the proxy's Caddyfile and `scripts/checkout-apps.sh` name the composition's
 applications.** Another one there is a change to ADR-0030, not to those files.
 
