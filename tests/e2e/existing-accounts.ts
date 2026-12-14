@@ -7,7 +7,7 @@
 
 import { expect, it } from "vitest";
 import type { Browser } from "playwright";
-import type { BrokeredApp } from "./apps.ts";
+import type { BrokeredApp } from "./descriptor.ts";
 import { BROKER_HOST, claim, navigating, visit } from "./composition.ts";
 
 /** An account an application held before the Broker, from its own seed

@@ -10,7 +10,8 @@
 
 import { expect, it } from "vitest";
 import type { Browser } from "playwright";
-import { type BrokeredApp, sendToTheBroker } from "./apps.ts";
+import { sendToTheBroker } from "./apps.ts";
+import type { BrokeredApp } from "./descriptor.ts";
 import { BROKER_HOST, claim, hostOf, visit } from "./composition.ts";
 
 /** What the suite needs from a candidate that created accounts before the

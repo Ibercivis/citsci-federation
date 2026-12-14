@@ -12,7 +12,9 @@ import { ISSUER, configured } from "./broker.ts";
 // The inbox is declared once, as the address the proxy serves it at: the
 // composition's applications send here too, and a second variable for the
 // same URL is a variable that can disagree with the one the proxy reads.
-const MAILBOX = configured("MAIL_BASE_URL");
+// Read when a mail is, not on import: the released runner imports this module
+// for every Candidate, and only the parts that read mail need the inbox.
+const mailbox = (): string => configured("MAIL_BASE_URL");
 
 /** How long a mail may take to arrive before a case calls it never sent. */
 const PATIENCE_MS = 10_000;
@@ -23,17 +25,18 @@ interface Summary {
   Subject: string;
 }
 
-const NOT_RUNNING = [
-  `The mail catcher is not answering at ${MAILBOX}.`,
-  "Start the stack with:  pnpm broker:up",
-].join("\n");
+const notRunning = (): string =>
+  [
+    `The mail catcher is not answering at ${mailbox()}.`,
+    "Start the stack with:  pnpm broker:up",
+  ].join("\n");
 
 async function json<T>(path: string): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${MAILBOX}${path}`);
+    response = await fetch(`${mailbox()}${path}`);
   } catch (cause) {
-    throw new Error(NOT_RUNNING, { cause });
+    throw new Error(notRunning(), { cause });
   }
   if (!response.ok) {
     throw new Error(`The mail catcher answered HTTP ${response.status}.`);

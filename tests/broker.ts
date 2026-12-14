@@ -5,6 +5,7 @@
  * because the issuer differs per environment (ADR-0001).
  */
 
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 const ENV_FILE = join(import.meta.dirname, "..", ".env");
@@ -39,7 +40,9 @@ export const PERSON_IDENTIFIER =
  * thing a Brokered App cannot be lied to about.
  */
 export function configured(name: string): string {
-  if (!process.env[name]) process.loadEnvFile(ENV_FILE);
+  // The published runner carries no `.env`: its compose file sets what it
+  // reads, and a name it does not set is reported as missing below.
+  if (!process.env[name] && existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
   const value = process.env[name];
   if (!value) {
     throw new Error(

@@ -1,0 +1,231 @@
+# The Conformance Suite as a release publishes it: the Broker, the frontier in
+# front of it, and the runner that checks one Candidate against it. This file
+# is the contract a Brokered App's CI runs (ADR-0029); the Action beside it is
+# one way to run it.
+#
+# It is a template. `render.ts` writes every variable in from `.env` and the
+# two images by tag and digest, and the release publishes the result. A
+# `${CONFORMANCE_*}` is left for the application to set when it runs:
+#
+#   CONFORMANCE_DESCRIPTOR  its descriptor (`./descriptor.ts` unless set)
+#   CONFORMANCE_CA          where the proxy's certificate authority is written,
+#                           for the application's API to trust the Broker by
+#   CONFORMANCE_RESULTS     where a failing case leaves its trace
+#   CONFORMANCE_ENV_FILE    what its descriptor reads with `setting()`
+#
+#   docker compose up --detach --wait
+#   docker compose run --rm runner
+#
+# The Broker is the testing one: the base realm and the testing layer, whose
+# `demo` Identity the suite signs in as. Every credential here is a
+# development constant, as in the composition.
+
+name: conformance-suite
+
+services:
+  # The issuer's frontier, as in the composition's compose.yaml, serving the
+  # Broker alone. Its 8080 is the readiness check, never published.
+  proxy:
+    image: caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports:
+      - "8443:8443"
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - proxy-data:/data
+    environment:
+      BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - export BROKER_SITE="$${BROKER_ISSUER%/realms/*}" && exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    networks:
+      default:
+        aliases:
+          # The issuer's host, so that it names this proxy on this network as
+          # it names the host's loopback through public DNS.
+          - broker.localtest.me
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # The proxy's certificate authority, its public half only, copied where the
+  # runner and the application's API read it: alone as `root.crt`, and after
+  # the public authorities as `bundle.crt`, for an API that also calls out to
+  # the internet. As in the composition's compose.yaml.
+  proxy-ca:
+    image: caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    init: true
+    volumes:
+      - proxy-data:/data:ro
+      - ${CONFORMANCE_CA:-./ca}:/ca
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - >-
+        cp /data/caddy/pki/authorities/local/root.crt /ca/.root.crt.tmp &&
+        cat /etc/ssl/certs/ca-certificates.crt /ca/.root.crt.tmp > /ca/.bundle.crt.tmp &&
+        chmod 644 /ca/.root.crt.tmp /ca/.bundle.crt.tmp &&
+        mv /ca/.bundle.crt.tmp /ca/bundle.crt && mv /ca/.root.crt.tmp /ca/root.crt &&
+        exec sleep 2147483647
+    depends_on:
+      proxy:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "cmp -s /ca/root.crt /data/caddy/pki/authorities/local/root.crt && cat /etc/ssl/certs/ca-certificates.crt /data/caddy/pki/authorities/local/root.crt | cmp -s - /ca/bundle.crt",
+        ]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+  keycloak:
+    image: ${BROKER_IMAGE}
+    environment:
+      BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
+      # Every Brokered App's client is in the base layer, so the import needs
+      # each one's values. An application checks itself through its own.
+      LOSTATNIGHT_BASE_URL: ${LOSTATNIGHT_BASE_URL:?declare it in .env}
+      LOSTATNIGHT_CLIENT_ID: ${LOSTATNIGHT_CLIENT_ID:?declare it in .env}
+      LOSTATNIGHT_CLIENT_SECRET: ${LOSTATNIGHT_CLIENT_SECRET:?declare it in .env}
+      GEONITY_WEB_BASE_URL: ${GEONITY_WEB_BASE_URL:?declare it in .env}
+      GEONITY_CLIENT_ID: ${GEONITY_CLIENT_ID:?declare it in .env}
+      GEONITY_CLIENT_SECRET: ${GEONITY_CLIENT_SECRET:?declare it in .env}
+      OPENRED_WEB_BASE_URL: ${OPENRED_WEB_BASE_URL:?declare it in .env}
+      OPENRED_CLIENT_ID: ${OPENRED_CLIENT_ID:?declare it in .env}
+      OPENRED_CLIENT_SECRET: ${OPENRED_CLIENT_SECRET:?declare it in .env}
+      CITSCISORT_WEB_BASE_URL: ${CITSCISORT_WEB_BASE_URL:?declare it in .env}
+      CITSCISORT_CLIENT_ID: ${CITSCISORT_CLIENT_ID:?declare it in .env}
+      CITSCISORT_CLIENT_SECRET: ${CITSCISORT_CLIENT_SECRET:?declare it in .env}
+      OBSERVATORIO_BASE_URL: ${OBSERVATORIO_BASE_URL:?declare it in .env}
+      OBSERVATORIO_CLIENT_ID: ${OBSERVATORIO_CLIENT_ID:?declare it in .env}
+      OBSERVATORIO_CLIENT_SECRET: ${OBSERVATORIO_CLIENT_SECRET:?declare it in .env}
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_DB_URL: jdbc:postgresql://broker-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak
+      SMTP_HOST: ${SMTP_HOST:?declare it in .env}
+      SMTP_PORT: ${SMTP_PORT:?declare it in .env}
+      # The suite reads the realm as this administrator for some parts.
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - exec /opt/keycloak/bin/kc.sh start --optimized --import-realm --hostname "$${BROKER_ISSUER%/realms/*}"
+    depends_on:
+      broker-db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      # The status line of the readiness endpoint, never its body: the
+      # composition's compose.yaml says why.
+      test:
+        [
+          "CMD-SHELL",
+          "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '^HTTP/1.1 200' <&3",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 20s
+
+  broker-db:
+    image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: keycloak
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  # Where the Broker's mail goes, so that none is sent. Its inbox is where the
+  # mobile part reads the confirmation of the Person it registers, so it is
+  # published to the runner on the host's loopback. 8035, because the
+  # applications' own local inboxes hold 8025 to 8029
+  # (`docs/local-development.md`).
+  mailpit:
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    ports:
+      - "127.0.0.1:8035:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    networks:
+      default:
+        aliases:
+          # The testing layer's Mock Identity Sources are configured at this
+          # name, and Keycloak refuses to import a plain-HTTP source whose
+          # name resolves to no private address. None runs here and the suite
+          # signs in through none, so the name only has to resolve while
+          # Keycloak imports. Here, because Keycloak waits for this service
+          # and not for the proxy. Written out, as in the composition's
+          # compose.yaml.
+          - mock-identity-source.localhost
+
+  # The suite, started by `run` and by nothing else. On the host's network,
+  # so its browser opens the addresses the application's own tests would.
+  runner:
+    image: ${RUNNER_IMAGE}
+    profiles: [run]
+    network_mode: host
+    environment:
+      BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
+      MAIL_BASE_URL: http://localhost:8035
+    env_file:
+      - path: ${CONFORMANCE_ENV_FILE:-./conformance.env}
+        required: false
+    volumes:
+      - ${CONFORMANCE_CA:-./ca}:/suite/proxy/data/ca:ro
+      # Long form, so that a path with no file there is refused, naming it,
+      # rather than created as an empty directory. Not `:?`: compose reads
+      # this service on every command, `up` included.
+      - type: bind
+        source: ${CONFORMANCE_DESCRIPTOR:-./descriptor.ts}
+        target: /suite/candidate/descriptor.ts
+        read_only: true
+        bind:
+          create_host_path: false
+      - ${CONFORMANCE_RESULTS:-./results}:/suite/test-results
+
+configs:
+  caddyfile:
+    content: |
+      {
+      	http_port 8080
+      	https_port 8443
+      	auto_https disable_redirects
+      	skip_install_trust
+      	admin off
+      	servers {
+      		strict_sni_host on
+      	}
+      }
+
+      {$$BROKER_SITE} {
+      	tls internal
+      	reverse_proxy keycloak:8080
+      }
+
+      :8080 {
+      	handle /healthz {
+      		respond "ok" 200
+      	}
+      	handle {
+      		respond "Only the Broker is served here, at the issuer, over HTTPS." 404
+      	}
+      }
+
+volumes:
+  proxy-data:

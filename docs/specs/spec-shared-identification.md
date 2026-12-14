@@ -302,8 +302,9 @@ One thing, and it is the consequence of a decision rather than an oversight:
   roles, so nothing outside the application can see whether it did.
 
 The Broker cannot verify closed registration (ADR-0007), but a browser can (ADR-0010), and the
-Conformance Suite asserts it for every candidate it runs against: one entry each in
-`tests/e2e/apps.ts`, deliberately not every application in the Brokered Composition. For every other
+Conformance Suite asserts it for every candidate it runs against: one descriptor each, in
+`tests/e2e/candidates/` for the Brokered Composition's and in its own repository for any other
+application (ADR-0031). For every other
 integrated application it stays a check by hand until that application runs the suite, and it stays
 the part on which the project's claim to reduce exposure rests.
 

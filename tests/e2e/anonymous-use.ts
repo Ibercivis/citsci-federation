@@ -7,7 +7,7 @@
 
 import { expect, it } from "vitest";
 import type { Browser, Page } from "playwright";
-import type { BrokeredApp } from "./apps.ts";
+import type { BrokeredApp } from "./descriptor.ts";
 import { BROKER_HOST, claim, visit } from "./composition.ts";
 
 /** What the suite needs from a candidate that can be used without an

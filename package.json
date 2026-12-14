@@ -3,6 +3,9 @@
   "private": true,
   "license": "EUPL-1.2",
   "type": "module",
+  "imports": {
+    "#conformance-suite": "./tests/e2e/descriptor.ts"
+  },
   "scripts": {
     "broker:up": "docker compose up -d --wait --build",
     "broker:down": "docker compose --profile \"*\" down -v --remove-orphans",
