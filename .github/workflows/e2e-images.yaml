@@ -1,0 +1,78 @@
+name: E2E images
+
+# The images `ci.yaml`'s `e2e-tests` builds, built once CI has run on a push to
+# `main` and written to GitHub's cache, with no composition started and no test
+# run. A pull request's cache is hidden from every other pull request, so this
+# is the only one each of them can read (`.github/compose.cache.yaml`).
+#
+# A workflow of its own, woken by `workflow_run`, so that no pull request lists
+# it as a skipped check. `workflow_run` runs on `main`, so it writes `main`'s
+# cache, and it can still read the run's `broker-extensions` artifact.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+# A newer `main` makes an older build of its images worthless.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  # The artifact of the CI run that woke this one.
+  actions: read
+
+jobs:
+  e2e-images:
+    # A push, never a pull request. Every pull request reads what this job
+    # writes, so it builds only what was merged into `main`. `branches: [main]`
+    # alone matches a pull request whose head branch is named `main`.
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # For the reason `ci.yaml`'s `tests` job gives. A cache key covers the
+      # jars too.
+      EXTENSIONS_FROM: context
+    steps:
+      # The commit that CI ran on, not whatever `main` is by now.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: broker-extensions
+          path: broker/extensions
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      # The Compose `e2e-tests` builds with, so that both build alike.
+      - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
+        with:
+          version: v5.5.0
+
+      # For the `gha` cache, as in `ci.yaml`'s `broker-extensions`.
+      - uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
+
+      - run: ./scripts/checkout-apps.sh
+
+      # The files and the mode `pnpm apps:up` builds with in `e2e-tests`. The
+      # mode comes from `.env`, as it does there.
+      - name: Build the Brokered Composition's images
+        run: |
+          docker compose -f compose.yaml -f compose.apps.yaml \
+            -f .github/compose.cache.yaml build
+
+      # Which commit of each application the cache now holds.
+      - name: The applications' commits
+        if: always()
+        run: |
+          for app in apps/*/; do
+            [ -d "$app/.git" ] || continue
+            printf '%-24s %s\n' "$app" "$(git -C "$app" log -1 --format='%h %cs %s')"
+          done

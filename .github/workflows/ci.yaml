@@ -102,8 +102,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # A builder that can export a cache. The default `docker` driver cannot,
-      # and says so in one line of a long log.
+      # A builder of its own. The runner's default builder exports a cache as
+      # well, because the runner's Docker keeps images in containerd:
+      # `e2e-tests` relies on that.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # The `gha` cache needs the runtime's URL and token, which a `run` step
@@ -282,9 +283,9 @@ jobs:
   #
   # Every pull request, on its default events: opened, a push to it, reopened.
   # Never a push to `main`. A run costs minutes of wall time and nothing else
-  # (`docs/notes/2026-12-01-what-the-e2e-tests-cost-a-ci-run.md`). No schedule:
-  # a `federation` branch that moves is caught by the next pull request here,
-  # not the night it moves.
+  # (`docs/notes/2026-12-14-what-the-e2e-tests-cost-with-a-cache.md`). No
+  # schedule: a `federation` branch that moves is caught by the next pull
+  # request here, not the night it moves.
   #
   # A red run here means one of two things: this repository is wrong, or a
   # Brokered App's `federation` branch moved under it. ADR-0010 counts the
@@ -320,14 +321,24 @@ jobs:
         with:
           version: v5.5.0
 
-      # Chromium and the system libraries it needs, which the runner image does
-      # not promise. `pnpm test:e2e` installs the browser again, and finds it.
-      - run: pnpm exec playwright install --with-deps chromium
+      # For the `gha` cache, as in `broker-extensions`.
+      - uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
+
+      # Chromium alone, without `--with-deps`. The runner image already carries
+      # every library Chromium links against; `--with-deps` adds fonts and
+      # `dbus-broker`, from an Ubuntu mirror that stalls. A library that leaves
+      # the image fails at launch, with Playwright's message naming what is
+      # missing: then this is the line to change. `pnpm test:e2e` installs the
+      # browser again, and finds it; this step keeps the download's time apart
+      # from the tests'.
+      - run: pnpm exec playwright install chromium
 
       # The one command a person runs. Once: Central's rate limit was the only
       # reason it ran twice, and the Broker's image built here takes the jars
       # instead of asking Central for them.
       - name: Start the Brokered Composition
+        env:
+          APPS_EXTRA_COMPOSE_FILE: .github/compose.cache.yaml
         run: pnpm apps:up
 
       # Which commit of each application this run tested, for the day a red
