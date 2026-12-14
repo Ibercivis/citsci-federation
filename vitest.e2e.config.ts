@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import { releaseReporter } from "./tests/e2e/release-reporter.ts";
 import { PROXY_CA } from "./tests/proxy-ca.ts";
 
 // The proxy's certificate authority, trusted by Node in each worker for the
@@ -26,5 +27,8 @@ export default defineConfig({
     // a callback page is several page loads, each waiting on JavaScript.
     testTimeout: 90_000,
     hookTimeout: 120_000,
+    // The default report, then the suite's release and the Broker's commit
+    // when the run failed.
+    reporters: ["default", releaseReporter()],
   },
 });
