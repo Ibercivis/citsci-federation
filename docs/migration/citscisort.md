@@ -42,8 +42,8 @@ It is stated as the requirement it is, and the finding is not described here
 - **The Broker** arrives as an allauth `openid_connect` app with `provider_id = 'ibercivis'`
   (`issue #242`). An account it creates is a `SocialAccount(provider='ibercivis', uid=<Person
   Identifier>)` on a new `auth_user` row with no usable password. The Account Link in
-  `issue #458` requires `IBERCIVIS_ACCOUNT_LINKING`, off until the Cutover. Turning it off
-  leaves existing links in place.
+  `issue #458` requires `IBERCIVIS_ACCOUNT_LINKING` or the switch below, which turns it on; both
+  are off until the Cutover. Turning them off leaves existing links in place.
 - **No version pin moves for the integration.** dj-rest-auth 5.0.2 redeems a code against allauth
   0.57.0 without raising — it calls `provider.get_scope(request)`, which that allauth accepts — so
   the pair this application already runs is the pair the integration runs. ADR-0017's exception is
@@ -69,18 +69,28 @@ It is stated as the requirement it is, and the finding is not described here
 
 ### Inventory for the Cutover
 
-Read in `api/config/urls.py` and `api/config/settings.py` at `e5d2b5e` on `federation`. One
-client, the web front end; the API is reachable by anyone who calls it.
+Read at `a9ea201` on CitSciSort's `close-own-sign-in-behind-a-switch`, cut from `federation` at
+`3479c9a` (`issue #463`). One client, the web front end; the API is reachable by anyone who calls
+it.
+
+**The switch is `IBERCIVIS_ACCOUNT_ONLY`**, one setting in the API. The web app asks the API for
+it and hides what it closes. A test lists every route reachable without an account and fails when
+one is neither closed nor named as harmless, so a new way in cannot open unnoticed.
 
 | Way in | What closes it |
 |---|---|
-| Registration, `POST /api/auth/registration/` | The web page no longer offers it (`issue #242`). Nothing closes the endpoint yet. |
-| Password sign-in, `POST /api/auth/login/` | Nothing yet. |
-| Password reset, dj-rest-auth's under `/api/auth/password/reset/` | Nothing yet. |
-| The application's own Google, `POST /api/auth/google/` | Nothing yet. |
-| Django's admin, `/admin/`, by username; the RQ dashboard at `/django-rq/` rides on its session | Nothing yet. See R5. |
-| DRF tokens, one per account, refused ten hours after sign-in | Revocation: every `authtoken_token` row deleted. |
-| Web sessions (`SessionAuthentication`, bounded by `session_lifetime.py`) | Revocation: every `django_session` row deleted. |
+| Registration, `POST /api/auth/registration/` | The switch. The web page stopped offering it in `issue #242`. |
+| Confirming an address, and asking for the mail again | The switch: confirmation decides whether an account can link, so it stays fixed while the switch is closed. |
+| Password sign-in, `POST /api/auth/login/` | The switch. |
+| Password reset, asking for a link and following one | The switch. |
+| The application's own Google, `POST /api/auth/google/` | The switch. |
+| Django's admin password form, `/admin/login/`; the RQ dashboard at `/django-rq/` rides on its session | The switch. Staff arrive another way: R5. |
+| DRF tokens, one per account, refused ten hours after sign-in | Revocation: `manage.py end_every_sign_in` deletes every `authtoken_token` row. |
+| Web sessions (`SessionAuthentication`, bounded by `session_lifetime.py`) | Revocation: the same command deletes every `django_session` row. |
+
+**Mailed reset and confirmation links are not revoked.** Nothing stores them, so nothing can delete
+them. The switch refuses the routes that take them. Reopening the switch within three days
+(`PASSWORD_RESET_TIMEOUT`, `ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS`) brings them back.
 
 Machine credentials: none known. Role as identity provider to third parties: none.
 
@@ -104,7 +114,8 @@ Described by what each kind of account **has**, because that is what decides its
   identity, and they are the thing most easily dropped by a step that rebuilds profiles.
 - **Staff and superusers.** They sign in at `/admin/` with a **username**, and the username is
   machine-generated and shown nowhere. The Broker sends no username. Unlike the other applications,
-  a staff member here may not know what their username is, which matters for the emergency account.
+  a staff member here may not know what their username is, so nothing after the Cutover asks for
+  it (R5).
 
 ## 3. Requirements
 
@@ -123,8 +134,10 @@ Beyond what the spec requires of every application. One line each, each one test
   not evidence of it, and must not be used as evidence of it. Whether an unconfirmed address links
   at the Cutover is the production measurement's; either way the guard reads this table. This is
   the requirement that rests on the private finding.
-- **R5** — Staff reach `/admin/` after the Cutover, and the emergency account's holder knows its
-  generated username.
+- **R5** — Staff reach `/admin/` with the switch closed, without a username: through the web app's
+  sign-in, whose session the admin reads, or through a single-use link minted from a shell on the
+  host, by email address. The link route answers only while the switch is closed. Opening the link
+  asks, and only its button signs in.
 - **R6** — A linked account keeps its `UserProfile` row rather than getting a fresh one, so the
   legal acceptance and the two dated mail consents survive.
 - **R7** — `IbercivisLinkAcceptance` keeps the terms and privacy versions and acceptance dates
@@ -137,9 +150,8 @@ The order of the day is the spec's. What is particular here:
 
 1. **Resolve R3 before the date.** The guard refuses a duplicate address. Closing the other
    ways in would lock out both accounts.
-2. **Decide `/admin/` before the date.** Django's admin takes a username; a Person arriving from the
-   Broker has none, and the staff who administer the platform would lose the screen they administer
-   it from.
+2. **Close, then revoke.** `end_every_sign_in` refuses to run while the switch is open: anyone it
+   signed out could sign straight back in with a password.
 
 ## 5. Irreversible steps
 
@@ -163,7 +175,7 @@ The team performs every step. These touch the production database:
 |---|---|
 | The counts in section 7 | read |
 | Resolving a duplicate or case-colliding address (R3) | write, authorised when taken |
-| Revocation on the day: deleting every `authtoken_token` and `django_session` row | write, authorised when taken |
+| Revocation on the day: `end_every_sign_in`, deleting every `authtoken_token` and `django_session` row | write, authorised when taken |
 
 **Last sign of use**, when it is measured: the latest of
 `authtoken_token.created`, the `SocialAccount`'s `last_login`, classifications,
@@ -187,9 +199,7 @@ What is not known, and the measurement that would settle each.
 - **Do `auth_user.email` and `account_emailaddress.email` agree, and does any pair of rows collide
   on case?** A row count for each. R3 rests on both answers.
 - **How many staff and superusers are there, and does any of them sign in only at `/admin/`?** A
-  count of `is_staff` rows and their last login. It settles who holds the emergency account.
-- **How does `/admin/` recognise a staff member who arrives through the Broker?** Settled by trying
-  it against the local environment with the switch closed.
+  count of `is_staff` rows and their last login. It settles which account is the emergency one.
 
 Each count is a measurement of a production database. Taken, the figures go to `docs/private/`,
 never here.
@@ -198,24 +208,30 @@ never here.
 
 `not started` — nothing has been agreed with the maintainer. Written 2026-11-28 against
 `Ibercivis/citscisort` at `6adcbce` on `main`, read for `issue #242`. The inventory was read at
-`e5d2b5e` on `federation`. The two items built for `issue #458` require a separate merge
-into CitSciSort's `federation` branch before deployment.
+`a9ea201`, on a branch of CitSciSort's `federation`. The two items built for `issue #458`, and
+the switch and revocation built for `issue #463`, require a separate merge into that branch before
+deployment.
 
 The spec's per-application checklist:
 
-- [ ] **Inventory.** Drafted in section 1; `/admin/` is open.
-- [ ] **The closure is a switch.** Not built.
+- [x] **Inventory.** Section 1; a test fails on a way in it does not name.
+- [x] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY`.
 - [x] **The per-application step** (R6, R7). Wording awaits the shared template.
 - [x] **The local guard** (R3, R4). Both tables must identify the same single account.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
-- [ ] **Revocation is ready.** Not built.
-- [ ] **Staff reviewed** (R5). Open.
+- [x] **Revocation is ready.** `end_every_sign_in`. Mailed links are the exception in section 1.
+- [ ] **Staff reviewed** (R5). Both routes are built. Which account is the emergency one waits on
+      the staff count in section 7, and is recorded in `docs/private/`.
 - [x] **Mobile.** None.
 - [x] **Machine credentials.** None known.
 - [x] **Third-party clients.** Not an identity provider.
-- [ ] **Verified.** Waits on the switch.
+- [x] **Verified** against the local environment and the Broker on 2026-12-14, at `a9ea201`. With
+      the switch closed every way in in section 1 was refused, on the API and in the web app. A
+      staff account at a confirmed address linked on arrival and reached `/admin/`, then signed in
+      again straight to it. A token issued before revocation was refused after it. Opening the
+      single-use link asked, and its button signed in once. With the switch open each way in worked again.
 
 **What the Cutover does not remove.** Every password hash stays in `auth_user` until the deletion
 step the spec schedules after the date. An API token or a web session issued before the ways in
