@@ -232,6 +232,21 @@ classifications and debates invented. Sixty abstracts, five accounts.
 was the only way to start its application: no `pnpm apps:up`, and no stack in
 `compose.apps.yaml`.
 
+**The first application to run the released Conformance Suite in its own CI**
+(ADR-0031): `.github/workflows/ibercivis-sign-in.yml` on its `federation`
+branch, with its descriptor and `start.sh` under `ibercivis-sign-in/`.
+`docker-compose.ibercivis.yml` lays the Broker's settings and its certificate
+authority over the local stack, and its `LOCAL-DEV.md` says how. `start.sh`
+runs in a compose project of its own, emptied first, so a local stack's
+database is never touched; its ports are the local stack's, so one has to
+stop.
+
+**The released images are built for amd64 only**, so they do not start on an
+Apple Silicon laptop. To check CitSciSort there, run the suite from this
+repository against the composition's Broker, which has CitSciSort's client
+too: copy the descriptor anywhere under this repository, so that
+`#conformance-suite` resolves, and name the copy in `CONFORMANCE_DESCRIPTOR`.
+
 Four things this one taught that the first three did not:
 
 - **An application's `requirements.txt` may be uninstallable anywhere but its
