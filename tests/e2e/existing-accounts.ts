@@ -20,6 +20,12 @@ export interface ExistingAccount {
   shownAs: string;
 }
 
+/** The password field's label, and no other: not "Confirm password", not a
+ *  "Show password" toggle. A required field's marker may follow it, as in
+ *  MUI's "Password *": `getByLabel` reads the whole of a label's text, the
+ *  `aria-hidden` asterisk included. */
+const PASSWORD_LABEL = /^\s*Password\s*\*?\s*$/;
+
 /** Registers the part's cases, inside the `describe` that names it. */
 export function existingAccounts(
   candidate: BrokeredApp,
@@ -36,7 +42,7 @@ export function existingAccounts(
         async () => {
           await page.goto(`${base}${signInPath}`);
           await page.getByLabel("Email").fill(account.email);
-          const password = page.getByLabel("Password", { exact: true });
+          const password = page.getByLabel(PASSWORD_LABEL);
           await password.fill(account.password);
           await navigating(page, () => password.press("Enter"));
 
