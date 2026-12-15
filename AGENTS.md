@@ -113,7 +113,8 @@ rewriting it under them is worse than the merge commit it saves.
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. Before writing or editing an ADR,
+read `docs/agents/domain.md`: when a decision earns one, its shape, and where the rest goes.
 
 ### Orientation docs
 
