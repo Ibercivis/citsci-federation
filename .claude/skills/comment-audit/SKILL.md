@@ -1,0 +1,41 @@
+---
+name: comment-audit
+description: Classify code comments as keep, restates, rename, move or stale, and propose the cut for each. Use when cutting an area's comments, or when reviewing the comments a branch adds before its pull request.
+---
+
+# Comment audit
+
+ADR-0036 is the rule, and this skill applies it one block at a time. Read the ADR first. A block is a run of comment lines with no code or blank line between
+them.
+
+## Steps
+
+1. **Fix the scope.** An area is every tracked file under a path. A branch is the comment lines in
+   `git diff origin/main...HEAD`, read in the files they sit in. Skip SPDX tags and tool
+   directives. Done when the list of blocks is written down with `file:line`.
+2. **Classify every block** under exactly one category below. Read the code around it. Grep
+   `docs/adr/`, `docs/notes/`, `GLOSSARY.md`, `docs/agents/` and the other source files for its key
+   phrases before calling it *keep* or *move*. Done when every block in the list has a category, and
+   every *restates* and *move* names its owner by path.
+3. **Report**: a table of category against blocks and lines, then one line per block giving
+   `file:line`, the category and the proposed cut. List *move* first, because its owner is edited
+   before its comment shrinks.
+4. **Apply only what the user approved in this turn.** Write each *move* into its owner first, then
+   make the cuts. Then run `pnpm comment-ratchet:update` and `pnpm check`. Done when both pass and
+   `scripts/comment-ratchet.json` holds the lower figures.
+
+## Categories
+
+- **keep**: a trap, of the kinds ADR-0036's first paragraph names. Propose the shortest wording that
+  still springs it.
+- **restates**: the code, a name, a type or another file already says it. Delete it when the code
+  says it. Use a one-line pointer to the owner when another file says it.
+- **rename**: a name, a helper, a type, the `it(...)` or `expect(value, message)` would carry it.
+  Propose the name or the message.
+- **move**: a decision or a measurement written nowhere else. Name the ADR, note or migration record
+  it belongs in.
+- **stale**: it contradicts the code. Propose a correction that drops the number or version that
+  went stale, so the comment cannot go stale the same way twice.
+
+Inside any category, what ADR-0036's second paragraph leaves out goes too, and so does a note
+written to a future session.
