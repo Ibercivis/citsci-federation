@@ -69,9 +69,8 @@ It is stated as the requirement it is, and the finding is not described here
 
 ### Inventory for the Cutover
 
-Read at `a9ea201` on CitSciSort's `close-own-sign-in-behind-a-switch`, cut from `federation` at
-`3479c9a` (`issue #463`). One client, the web front end; the API is reachable by anyone who calls
-it.
+Read at `a9ea201` (`issue #463`), merged into CitSciSort's `federation` at `c573e1f`. One client,
+the web front end; the API is reachable by anyone who calls it.
 
 **The switch is `IBERCIVIS_ACCOUNT_ONLY`**, one setting in the API. The web app asks the API for
 it and hides what it closes. A test lists every route reachable without an account and fails when
@@ -208,9 +207,8 @@ never here.
 
 `not started` — nothing has been agreed with the maintainer. Written 2026-11-28 against
 `Ibercivis/citscisort` at `6adcbce` on `main`, read for `issue #242`. The inventory was read at
-`a9ea201`, on a branch of CitSciSort's `federation`. The two items built for `issue #458`, and
-the switch and revocation built for `issue #463`, require a separate merge into that branch before
-deployment.
+`a9ea201`. The two items built for `issue #458` and the switch and revocation built for
+`issue #463` are on CitSciSort's `federation`, merged at `3479c9a` and `c573e1f`.
 
 The spec's per-application checklist:
 
