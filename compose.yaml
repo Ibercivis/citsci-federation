@@ -270,8 +270,9 @@ services:
       POSTGRES_USER: keycloak
       POSTGRES_PASSWORD: keycloak
     volumes:
-      # PostgreSQL 18 wants a single mount one level up, so that its data
-      # lands in a version-named subdirectory and pg_upgrade can work.
+      # From PostgreSQL 18 on, the image expects one mount at the parent
+      # directory. The image then keeps the data in a subdirectory named after
+      # the major version, and that layout lets pg_upgrade work.
       - broker-db-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U keycloak -d keycloak"]
@@ -293,7 +294,7 @@ services:
   # Its inbox is at MAIL_BASE_URL through the proxy, like every other address
   # here, and it publishes no port of its own: each application's own local
   # stack publishes one for a catcher of its own, and docs/local-development.md
-  # has 8025, 8026 and 8027 spoken for already.
+  # lists the ports those catchers use.
   #
   # It accepts any SMTP credential, and an insecure one, because the
   # applications send with the settings their own stacks use: a catcher that

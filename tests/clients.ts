@@ -52,9 +52,9 @@ export const CLIENT_TYPES: ReadonlyArray<[string, Client]> = [
 
 /**
  * Not a Brokered App: a client registered carelessly on purpose, with no PKCE
- * method and the implicit flow switched on. Every refusal in
- * `hardening.test.ts` runs against it, and it is the only client there whose
- * refusals come from the realm's policy rather than from its own settings.
+ * method and the implicit flow switched on. The unsafe-request and nonce
+ * refusals in `hardening.test.ts` run against it. It is the only client there
+ * whose refusals come from the realm's policy, not from its own settings.
  * Drop it from those cases and nothing shows the policy works.
  *
  * It is declared in the testing layer, `broker/realm/testing.json`, so a
