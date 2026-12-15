@@ -18,8 +18,8 @@ measurements still to take.
   nobody types it, except in Django's own admin.
 - **Registration** is `POST /dj-rest-auth/registration/`. Since `issue #30` the React app no longer
   offers it. The Flutter client still does — `lib/api_service.dart` posts to it — and the endpoint
-  stays open for that, although the client offers the Broker too on its `federation` branch
-  (`issue #245`).
+  stays open for that until the switch below closes it, although the client offers the Broker too
+  on its `federation` branch (`issue #245`).
 - **A Google provider of its own**: `POST /dj-rest-auth/google/`, with the application's own Google
   client. It does not pass through the Broker. A new Google login is connected to an existing
   account holding the same address (`users/adapters.py`,
@@ -28,8 +28,9 @@ measurements still to take.
 - **The Broker** arrives as the `ibercivis` OpenID Connect provider (`issue #30`). An account it
   creates is a `SocialAccount(provider='ibercivis', uid=<Person Identifier>)` on a new `User` with
   no usable password. An address already held by an account is refused, unless the Account Link in
-  `issue #460` offers that account. The offer requires `IBERCIVIS_ACCOUNT_LINKING`, off until the
-  Cutover. Turning it off leaves existing links in place.
+  `issue #460` offers that account. The offer requires `IBERCIVIS_ACCOUNT_LINKING` or the switch
+  below, which turns it on; both are off until the Cutover. Turning them off leaves existing links
+  in place.
 - **One library version differs between the branches.** `dj-rest-auth` is 7.2.0 on `federation`,
   in both of its dependency lists. On 6.0.0 two call sites raise a `TypeError` against the pinned
   allauth before any request leaves the process — the mechanism sits beside the pin in that
@@ -51,21 +52,37 @@ measurements still to take.
 
 ### Inventory for the Cutover
 
-Read from this record's own sources at the commits in section 8. A row marked "not read" is an open
-question, not an absence.
+Read on `federation` at `042aa22` in OpenRed, `e267787` in openred-react and `df69529` in
+openred-flutter, with the change `issue #466` builds on the first two.
+
+**The switch is `IBERCIVIS_ACCOUNT_ONLY`**, one setting in the API, refused without the Broker's
+issuer. The web app asks the API for it and hides what it closes. The Flutter client is unchanged:
+it shows the API's refusal on its password and Google sign-ins, and a generic failure on its sign-up
+screen; R6 is the release that drops them. A test lists every route reachable without an account
+and fails when one is neither closed nor named as harmless, so a new way in cannot open unnoticed.
 
 | Way in | Clients | What closes it |
 |---|---|---|
-| Registration, `POST /dj-rest-auth/registration/` | Flutter | Nothing yet; open for the Flutter client. |
-| Password sign-in, `POST /dj-rest-auth/login/` | web, Flutter | Nothing yet. |
-| Password reset | not read | Nothing yet. |
-| The application's own Google, `POST /dj-rest-auth/google/` | Flutter; the web not read | Nothing yet. |
-| Django's admin, `/admin/`, by username | staff | Nothing yet. |
-| DRF tokens | web, Flutter | Revocation: every row deleted. |
+| Registration, `POST /dj-rest-auth/registration/` | Flutter | The switch. |
+| Confirming an address, and asking for the mail again | web, Flutter | The switch: confirmation decides whether an account can link, so it stays fixed while the switch is closed. |
+| Password sign-in, `POST /dj-rest-auth/login/` | web, Flutter | The switch. |
+| Password reset, dj-rest-auth's: asking for a link and following one | web, Flutter | The switch. The web's reset pages say passwords are over. |
+| Password reset, Django's own form at `/password-reset-confirm/`, which takes the same link with no client | none | The switch. |
+| Changing a password, `POST /dj-rest-auth/password/change/`: with a token, it gives a password to an account that had none | web, Flutter | The switch. |
+| The application's own Google, `POST /dj-rest-auth/google/` | web, Flutter | The switch. |
+| allauth's own pages under `/accounts/`: sign-in, sign-up, reset, its Google and OpenID Connect flows | none | The switch closes every route under the prefix. |
+| Django's admin password form, `/admin/login/`; the RQ dashboard at `/django-rq/` rides on its session | staff | The switch. Staff arrive another way: R5. |
+| DRF tokens, one per account, shared by the web and Flutter, with no expiry | web, Flutter | Revocation: `manage.py end_every_sign_in` deletes every `authtoken_token` row. |
+| Sessions, the admin's only: `REST_AUTH['SESSION_LOGIN']` is `False` | staff | Revocation: the same command deletes every `django_session` row. |
+| Address confirmation links, stored (`ACCOUNT_EMAIL_CONFIRMATION_HMAC = False`) | mail | Revocation: the same command deletes every `account_emailconfirmation` row. |
 
-Machine credentials: one ingest token per `Device`, authenticating an upload with no session. What
-happens to them at the Cutover is pending in the spec. Role as identity provider to third parties:
-none known.
+**Mailed reset links are not revoked.** Nothing stores them, so nothing can delete them. The switch
+refuses every route that takes one. Reopening the switch within an hour (`PASSWORD_RESET_TIMEOUT`)
+brings them back.
+
+Machine credentials: one ingest token per `Device`, authenticating an upload with no session.
+Revocation leaves them as they are; R7 and `issue #451` decide whether that stands. Role as identity
+provider to third parties: none known.
 
 ## 2. Populations
 
@@ -83,7 +100,9 @@ Described by what each kind of account **has**, because that is what decides its
   ingest token. Whether the token is revoked on the day is pending (spec), and section 5 says what
   revoking costs.
 - **Staff and superusers.** They sign in at `/admin/` with a **username**, which the Broker does not
-  send. They arrive through the Broker like anyone else, and one emergency account survives (spec).
+  send. A sign-in on the web app opens no admin session either: in production the web app and the
+  API are different origins, and the web app sends no cookie. So staff reach the admin by R5's link,
+  and one emergency account survives (spec).
 
 ## 3. Requirements
 
@@ -96,7 +115,11 @@ Beyond what the spec requires of every application. One line each, each one test
 - **R4** — The local guard (ADR-0018) reads a verified `account_emailaddress` row, and both tables
   must name the same single account. `dj-rest-auth` refuses the link outright, so the guard runs on
   the `ibercivis` path before allauth acts.
-- **R5** — Staff reach `/admin/` after the Cutover, which takes a username the Broker does not send.
+- **R5** — Staff reach `/admin/` with the switch closed, without a username: through a single-use
+  link minted from a shell on the host, by email address or username, for an active staff account.
+  The link route answers only while the switch is closed. Opening the link asks, and only its button
+  signs in. A Broker button on the admin is possible later and needs a callback registered at the
+  Broker; it is not built.
 - **R6** — A Flutter release that signs in only through the Broker, without its own registration,
   password form or Google button, is published before the date.
 - **R7** — The treatment of device ingest tokens is agreed before the date: they survive, or every
@@ -108,6 +131,8 @@ The order of the day is the spec's. What is particular here:
 
 - **The Flutter release (R6) ships early enough to be installed before the date.** Every build still
   calling the registration, password or Google endpoint stops working at the Cutover.
+- **Close, then revoke.** `end_every_sign_in` refuses to run while the switch is open: anyone it
+  signed out could sign straight back in with a password.
 - **The `dj-rest-auth` move travels with the integration**, which is why both of `federation`'s
   lists carry it. Separated, the first sign-in through the Broker raises rather than answers.
 
@@ -126,7 +151,7 @@ The team performs every step. These touch the production database:
 |---|---|
 | The counts in section 7 | read |
 | Resolving a shared address (R3) | write, authorised when taken |
-| Revocation on the day: deleting every DRF token row, and ingest tokens if R7 says so | write, authorised when taken |
+| Revocation on the day: `end_every_sign_in`, deleting every `authtoken_token`, `django_session` and `account_emailconfirmation` row, and ingest tokens if R7 says so | write, authorised when taken |
 
 **Last sign of use**, when it is measured: the latest of
 `authtoken_token.created`, the `SocialAccount`'s `last_login`, measurements, tracks and spectra
@@ -147,10 +172,8 @@ What is not known, and the measurement that would settle each.
 - **Do `auth_user.email` and `account_emailaddress.email` agree, and does any address repeat when
   compared case-insensitively?** R3 rests on the answer.
 - **How many staff and superusers are there, and does any of them sign in only at `/admin/`?** A
-  count of `is_staff` rows and their last login.
+  count of `is_staff` rows and their last login. It settles which account is the emergency one.
 - **How many devices upload, and how often?** It sizes what revoking ingest tokens would cost (R7).
-- **Does the web offer the application's own Google button, and where is password reset served?**
-  Settled by reading `openred-react` and the API's URL configuration.
 - **Which Flutter versions are installed, and which call the endpoints that close?** Settled by the
   release history and the stores' version distribution.
 
@@ -163,12 +186,14 @@ Each of those is a measurement of a production database or a store. Taken, the f
 `Ibercivis/OpenRed` at `1c3de09`, `Ibercivis/openred-react` at `cdc134e`, and
 `Ibercivis/openred-flutter` at `6cfc892`, all on `federation`. The two items built for
 `issue #460` reach `federation` through Ibercivis/OpenRed#11, Ibercivis/openred-react#5 and
-Ibercivis/openred-flutter#4.
+Ibercivis/openred-flutter#4. The inventory was read at the commits it names; the switch and
+revocation built for `issue #466` reach `federation` through Ibercivis/OpenRed#12 and
+Ibercivis/openred-react#7.
 
 The spec's per-application checklist:
 
-- [ ] **Inventory.** Drafted in section 1; password reset and the web's Google button not read.
-- [ ] **The closure is a switch.** Not built.
+- [x] **Inventory.** Section 1; a test fails on a way in it does not name.
+- [x] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY`.
 - [x] **The per-application step.** In both clients, shown when the guard (R4) offers an account
       here. An arrival at an address no account here holds is shown no terms. Wording awaits the
       shared template.
@@ -176,13 +201,20 @@ The spec's per-application checklist:
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
-- [ ] **Revocation is ready.** Not built.
-- [ ] **Staff reviewed** (R5). Open.
+- [x] **Revocation is ready.** `end_every_sign_in`. Mailed reset links are the exception in
+      section 1.
+- [ ] **Staff reviewed** (R5). The link route is built and recorded in `docs/private/`. Which
+      account is the emergency one waits on the staff count in section 7.
 - [ ] **Mobile** (R6). The Broker sign-in exists (`issue #245`); the release without the old ways in
       does not.
 - [ ] **Machine credentials** (R7). Inventoried; their treatment is pending.
 - [x] **Third-party clients.** Not an identity provider, as far as known.
-- [ ] **Verified.** Waits on the switch.
+- [ ] **Verified.** Waits on the Flutter client run with the switch closed, and on the same Person
+      reaching their account in a second application. On 2026-12-15, against the local environment
+      and the Broker, the API refused every way in in section 1 and the web app offered only the
+      Broker's button. An arrival at a confirmed address reached the account here with
+      `IBERCIVIS_ACCOUNT_LINKING` off. Revocation signed the web app out, and the link opened the
+      admin once.
 
 **What the Cutover does not remove.** Every password hash stays until the deletion step the spec
 schedules after the date. Device ingest tokens stay too, unless R7 revokes them.
