@@ -187,8 +187,8 @@ Each of those is a measurement of a production database or a store. Taken, the f
 `Ibercivis/openred-flutter` at `6cfc892`, all on `federation`. The two items built for
 `issue #460` reach `federation` through Ibercivis/OpenRed#11, Ibercivis/openred-react#5 and
 Ibercivis/openred-flutter#4. The inventory was read at the commits it names; the switch and
-revocation built for `issue #466` require a separate merge into OpenRed's and openred-react's
-`federation` before deployment.
+revocation built for `issue #466` reach `federation` through Ibercivis/OpenRed#12 and
+Ibercivis/openred-react#7.
 
 The spec's per-application checklist:
 
