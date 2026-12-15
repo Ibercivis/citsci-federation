@@ -87,9 +87,14 @@ when work lands on an `issue-<n>` branch, which is what a claim means here.
 
 `mattpocock-skills:pr` holds the template — Summary, Evidence, Merge Danger — and it stays as it is.
 
-One thing on top of it: say what the pull request does in two or three sentences, early, so a
+Two things on top of it. Say what the pull request does in two or three sentences, early, so a
 reviewer knows what they are looking at before scrolling. Below that, go as deep as the change
 needs — nothing limits the total length.
+
+And **a pull request that changes what a person sees carries a screenshot of it** — a page, a
+screen, a mail, an admin form, before and after where both exist. Take it against the local
+environment and attach it with `gh pr edit <n> --attach ./shot.png`; `gh pr edit --help` says how
+a reference in the body is rewritten.
 
 ### Review replies
 
