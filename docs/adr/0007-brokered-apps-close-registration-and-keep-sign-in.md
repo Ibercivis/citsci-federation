@@ -22,11 +22,11 @@ This is a change to each application **beyond the authentication hook**, which t
 would be the only change. The amended promise is "the authentication hook and the registration link".
 It is one link, but it has to be asked for rather than assumed, and the spec says so.
 
-**The closure reaches the web front end, not the API endpoint.** Two of the integrated applications are a
-Django API serving both a React front end and a Flutter client, and mobile is out of scope. So the
-registration *link* closes while the registration *endpoint* stays alive for as long as a mobile client
-depends on it. The honest consequence is that exposure falls on the web and not on mobile, and this ADR
-promises exactly that much and no more. Mobile closes when mobile enters scope.
+**Before the Cutover, the closure reaches the web front end, not the API endpoint.** Two of the
+integrated applications are a Django API serving both a React front end and a Flutter client. The
+registration *link* closes while the registration *endpoint* stays alive for the mobile builds already
+installed, which still call it. It closes at the Cutover, on every client (ADR-0027). Until then
+exposure falls on the web and not on mobile.
 
 **Which client shape a native app takes depends on its backend, not on being mobile.** An application
 whose API already authenticates its users, as Geonity's does, uses the split flow: the client starts the
@@ -34,10 +34,7 @@ code flow with PKCE and receives the code, and the API redeems it with the secre
 confidential and the secret never reaches the phone. An application with no such backend uses a public
 client with PKCE. The Broker serves both already, so **nothing in it has to change** for a Flutter
 client: only a redirect URI for the application's own scheme. With the split flow the application pays
-one more thing: its API redeems with one redirect URI, and has to accept the mobile one as well. That is
-why working the integration out once, in a single application, is worth doing even though mobile is out
-of scope: the cost is a redirect URI and an example, and the value is a reference for the teams who will
-not be in the room when they need it.
+one more thing: its API redeems with one redirect URI, and has to accept the mobile one as well.
 
 A person who already had an account and signs in through the Broker instead is **refused** wherever
 the application holds one account per address, as `django-allauth` does by default and Geonity keeps.

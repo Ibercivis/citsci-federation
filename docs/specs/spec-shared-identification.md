@@ -202,6 +202,7 @@ discarded.
 - Integration is **additive on the way in and subtractive in two steps**: each Brokered App gains delegated sign-in and **closes its own registration path** (ADR-0007), and at the Cutover it **closes every other way in of its own** (ADR-0027). An application integrated after the Cutover takes both steps in one release.
 - What an integration asks of a Brokered App's repository is **the authentication hook, the registration link and a container recipe**, each asked for rather than assumed. The recipe runs the application in the composition or, outside it, in its local environment and on staging (ADR-0026). All of it lands on the `federation` branch: `main` is never touched, and the way those applications are deployed today does not change (ADR-0009). A front end that builds to static files asks for no recipe: staging builds it with the shared one in `deploy/`, which names no application (ADR-0026).
 - **Before the Cutover, the closure reaches the web front end, not the API endpoint.** Where a Flutter client shares an application's API, the registration endpoint stays alive until the Cutover closes it. Exposure therefore falls on the web and not on mobile, and ADR-0007 states that limit rather than implying otherwise.
+- **Mobile clients are a committed deliverable.** Geonity's and OpenRed's Flutter apps sign in through the Broker in the split flow, at the cost of one redirect URI on the application's existing client (ADR-0022). Each app's release is in the stores before the Cutover, and what the builds already installed show at it is in that application's migration record (`spec-cutover.md`, issue #448).
 
 ### Deployment
 
@@ -322,7 +323,6 @@ the part on which the project's claim to reduce exposure rests.
 - **A custom Broker theme** beyond the foundation's name and logo.
 - **The central Profile service.** Out of scope and deliberately not foreclosed — which is why tokens must not become the transport for Profile data.
 - **An Organization entity.**
-- **Mobile clients**, as a committed deliverable. Geonity's Flutter client is the reference integration, at the cost of one redirect URI on the application's existing client (ADR-0022).
 - **Claiming an anonymous contribution** for a Person afterwards. That anonymous use produces no Person is now decided (ADR-0006); whether a past anonymous contribution can ever be attributed is recorded as undecided, and making it possible would be work in the application, not in the Broker.
 - **Roles, entitlements or group membership issued by the Broker.**
 - **Outbound federation** — other organisations consuming identities we issue — and any test of it.
