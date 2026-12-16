@@ -158,8 +158,9 @@ Described by what each kind of account **has**, because that is what decides its
   in its migration record, with the reason. Nothing in section 2 argues for it: the population that
   most needs linking is the one with no usable password, which this route cannot serve. So
   `issue #326` refuses it, at the matching address too, with the link switched off and on, and a
-  case asserts each. Raising it later costs one branch in `offer_to_connect`, and it does not
-  reopen anything closed here.
+  case asserts each. Raising it later costs one branch in `offer_to_connect` and the condition in
+  `existing_account.connect` that refuses a signed-in session, and it does not reopen anything
+  closed here.
 - **R5 — retired: nothing picks a backend by position.** `accounts/views.py` names `ModelBackend`
   outright (`refactored_platform` PR #110); it used to read `AUTHENTICATION_BACKENDS[1]`, and the
   Broker's backend being appended rather than inserted was all that kept an activation link from
