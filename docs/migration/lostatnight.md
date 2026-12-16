@@ -120,8 +120,8 @@ creation.
 `Ibercivis/gdalface` at commit `99c560a09` on `main`. The inventory was read at `e347808` on
 `federation`.
 
-Blocked on the security findings recorded privately for this app: two of them should be fixed before
-its accounts are worth moving anywhere.
+Two of the security findings recorded privately for this app hold its Cutover date: they are fixed
+before the date is set. They do not block building the Account Link or the closure.
 
 The spec's per-application checklist:
 
