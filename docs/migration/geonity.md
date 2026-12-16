@@ -136,6 +136,13 @@ The sign-in screen shows nothing from the server. Everything behind it does. So:
 3. **After the date, a tombstone token.** Password and Google sign-in answer 200 with a token that
    grants nothing, and a revoked token gets the same treatment instead of a 401. A user who never
    signed out reaches the home screen at the next launch and finds one project: the notice.
+   - **It is served only to a request without R9's header.** The stored token survives an update,
+     so a revoked token presented by the new release gets a real 401 and its sign-in screen.
+   - **It is no user.** No row in `auth_user` stands behind it, and nothing resolves it to one, so
+     no permission check can match it to an account.
+   - **It opens an explicit list of routes**, the ones the home screen calls. Every other route
+     answers an error that is not 401.
+   - **The pseudo-project takes no contribution** and is not one the app can keep for offline use.
    - It checks no password, creates no account, returns no personal data, and answers every input
      alike, so it reveals no account either.
    - It answers no write with success. The app keeps observations offline, and a 200 to an upload
