@@ -1,20 +1,20 @@
-# Brokered Apps close their own registration and keep their own sign-in
+# Brokered Apps close their own registration, and keep their own sign-in until the Cutover
 
-Each Brokered App removes its own registration path and sends new people to the Broker, while
-keeping its existing sign-in working **indefinitely** for accounts that already exist. There is no
-sunset date, and no phase of this work promises to remove it.
+Each Brokered App removes its own registration path and sends new people to the Broker. Its existing
+sign-in keeps working for accounts that already exist until the Cutover, when ADR-0027 closes it on
+every client.
 
 The reason is arithmetic. If an application keeps taking new registrations of its own, the foundation
 ends with exactly as many password stores as it started with, plus one more in the Broker. Closing
-registration is the only part of the integration that makes the number go down.
+registration stops a store from growing. Only closing sign-in, at the Cutover, removes it.
 
 ## Considered Options
 
 - **Keep application registration open alongside the Broker.** Rejected: the project could then not
   honestly claim to reduce the foundation's exposure, which is one of the things it exists to show.
-- **Migrate the existing accounts now and close local sign-in too.** Rejected: migration is out of
-  scope, and breaking what people already rely on while the Broker is being rolled out is
-  the fastest way to have it judged on the wrong thing.
+- **Close local sign-in together with registration.** Rejected: breaking what people already rely
+  on while the Broker is being rolled out is the fastest way to have it judged on the wrong thing.
+  ADR-0027 closes it on one date instead, with the Account Link in place.
 
 ## Consequences
 
@@ -39,10 +39,6 @@ why working the integration out once, in a single application, is worth doing ev
 of scope: the cost is a redirect URI and an example, and the value is a reference for the teams who will
 not be in the room when they need it.
 
-Local sign-in with no sunset is an acceptable **end state**, not a temporary concession. If the
-migration never happens, two ways in coexist forever and nothing is broken — which is also what makes
-it safe to defer the migration decision for as long as it takes.
-
 A person who already had an account and signs in through the Broker instead is **refused** wherever
 the application holds one account per address, as `django-allauth` does by default and Geonity keeps.
 Nobody ends up with a second, empty account they take for their own. Only someone arriving with an
@@ -57,17 +53,10 @@ hand-written code in the application (ADR-0016). Where the column is not unique 
 `auth.User`, which CitSciSort keeps — nothing in the database forbids a second row, and the guard is
 `django-allauth`'s `ACCOUNT_UNIQUE_EMAIL` at its default. That one is a setting rather than code, and
 **global**: it governs the application's own sign-up and its own social sign-in too, which this ADR
-requires to keep working exactly as before. Nothing scopes it to arrivals through the Broker.
+keeps working until the Cutover. Nothing scopes it to arrivals through the Broker.
 
-The cost: someone with an existing account cannot use the Broker at that application until migration
-links the two. ADR-0018 holds what that linking is, and no application has enabled it.
-
-## Amended on 2026-12-10
-
-ADR-0027 ends the sign-in this record keeps. On the Cutover date every Brokered App closes its own
-sign-in as well as its registration, on every client, and the Broker is the only way in. The
-arithmetic above is the reason: closing registration stops a password store from growing, and only
-closing sign-in removes it. Until that date, everything above holds.
+The cost: someone with an existing account cannot use the Broker at that application until the
+Account Link joins the two at the Cutover (ADR-0018, ADR-0027).
 
 ## Amended on 2026-11-24
 
@@ -78,10 +67,3 @@ a self-service way forward — the confirmation mail they were already sent stil
 it is an administrator. The closure is still right; it is the combination that strands them, and an
 application with such accounts should know the number before it closes anything
 (`docs/migration/openred.md`, section 7).
-
-## Amended on 2026-11-20
-
-Geonity's integration (issue #31) rewrote two paragraphs above. The mobile paragraph assumed a public
-client; which shape applies depends on whether the application's API redeems the code, and Geonity's
-does. An existing account holder signing in through the Broker got a separate Person; where the
-application holds one account per address, they are refused.
