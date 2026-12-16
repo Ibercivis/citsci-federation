@@ -1,9 +1,18 @@
 # Every Brokered App closes its own sign-in on one date
 
-On one date, the day the Broker starts serving production, every Brokered App closes **every way in
+On one date, the day the Broker opens to the public, every Brokered App closes **every way in
 of its own**: registration, sign-in, password reset and its own provider buttons, on every client:
 web, mobile, API and admin. It also revokes every session and token it issued to a person. From that
 moment the Broker is the only way in. GLOSSARY.md calls that moment the **Cutover**.
+
+**Before the day, both halves are already in production.**
+- **Every application** runs its Broker integration with the switch open (ADR-0033). To the public it
+  looks and behaves as it does today.
+- **The Broker** serves production for the team only. The barrier is at the Broker, never only a
+  hidden button: whoever reaches it from outside the team is refused.
+
+On the day, one configuration change in each application closes its ways in, and one at the Broker
+lifts the barrier. Nothing is deployed and no pull request is merged on the day.
 
 This is the answer ADR-0024 waited for. It is one answer, for every integrated application, taken
 before production.
@@ -81,10 +90,10 @@ reversal is per application or for all five is not decided.
 - **The legal work comes first.** `docs/specs/spec-legal-basis.md` is a precondition of setting the
   date: a legal basis for every purpose, a DPIA, review by a DPO or a lawyer, and new privacy
   notices.
-- **Mobile builds already in the stores stop working.** A build that calls an application's own
-  endpoints is refused by them after the Cutover, and installed builds cannot be withdrawn. Some
-  people will be locked out until they update, and some will not come back. The spec records what is
-  done to reduce that.
+- **Mobile builds older than ADR-0034's release stop working.** A build that calls an application's
+  own endpoints is refused by them after the Cutover, and installed builds cannot be withdrawn. Some
+  people will be locked out until they update, and some will not come back. Each application's
+  record holds what its server shows them.
 - **A person reachable at two unrelated addresses** still finds the second account unreachable.
   Moving an old account to a new Person is out of scope. Using a different address at the Broker is
   the route for anyone who wants separate Persons, and it starts that application from empty.

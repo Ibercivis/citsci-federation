@@ -14,11 +14,18 @@ next writes another.
 
 ## Solution
 
-One date for every integrated application, on which the Broker starts serving production. Each
-application passes a checklist or fails it, and the Cutover happens only when all of them pass. On
-the day, the applications enter a maintenance window, close every way in of their own, revoke what
-they issued, and come back with the Broker as the only door. Existing accounts link to a Person
-when that Person arrives.
+One date for every integrated application, on which the Broker opens to the public.
+
+Weeks before it, both halves are in production:
+- each application runs its integration with its switch open, and looks as it does today
+  (ADR-0033);
+- the Broker serves production for the team only (ADR-0027).
+
+Each application passes a checklist or fails it, and the Cutover happens only when all of them
+pass. On the day, the applications enter a maintenance window, close every way in of their own and
+revoke what they issued, the Broker opens, and they come back with the Broker as the only door.
+Every step of the day is configuration. Existing accounts link to a Person when that Person
+arrives.
 
 ## Scope of the closure
 
@@ -79,10 +86,14 @@ for all of them.
 - [x] The Broker's terms screen exists and records acceptance.
 - [ ] The text of the per-application step and of the announcement is agreed, as a template.
 - [ ] The announcement has gone to every existing account, the period agreed ahead of the date.
-- [ ] The Broker is ready to serve production on the date.
+- [ ] The Broker serves production for the team only, and refuses anybody else. Its operator and
+      its backups, with one restore tested, are named.
 
 ### Per application
 
+- [ ] **In production with the switch open** (ADR-0033). `federation` is merged into `main` and
+      deployed. To the public the application looks as it does today, and only the team reaches the
+      Broker through it.
 - [ ] **Inventory.** Every client and every way in from the scope above, recorded in the application's
       record, with what closes each one.
 - [ ] **The closure is a switch.** Every way in closes through configuration and reopens the same way,
@@ -99,8 +110,8 @@ for all of them.
 - [ ] **Revocation is ready**: a step that ends every session and token in the scope above.
 - [ ] **Staff reviewed.** How the application recognises its staff today, how staff arrive through
       the Broker, and the emergency account.
-- [ ] **Mobile, if any.** A release that signs in through the Broker is in the stores before the date.
-      See Pending for builds already installed.
+- [ ] **Mobile, if any.** ADR-0034's release is in the stores, and the test of its contract runs in
+      the application's CI. The application's record says what its server shows builds older than it.
 - [ ] **Machine credentials, if any**, inventoried and their treatment agreed.
 - [ ] **Third-party clients, if the application is an identity provider**, inventoried with its
       maintainer, or the role retired.
@@ -114,7 +125,7 @@ In this order. Each step names what goes wrong if it moves.
    ingests during a deploy writes under credentials that are about to be revoked.
 2. **Close every way in, then revoke.** Revoking first leaves a moment in which a person signs in
    locally and gets a fresh token that survives.
-3. **The Broker serves production.** Before step 2, a Person could be created while the old sign-in
+3. **The Broker opens to the public.** Before step 2, a Person could be created while the old sign-in
    still works, and the two ways in would coexist on the day ADR-0027 says they stop.
 4. **Verify, then leave maintenance.** Leaving first means the first real arrivals are the test.
 
@@ -139,8 +150,9 @@ What must be shown, not how. ADR-0010 and ADR-0019 decide which suite shows it f
 
 ## Who acts
 
-The team performs every step. The one distinction this spec keeps is access to a production
-database. Measuring there is read-only and needs no authorisation. Writing there, which resolving
+Ibercivis sets the date and performs the day. The integration team prepares every step before it
+leaves on 2027-01-15, and helps on the day and afterwards with work that is small and low in risk.
+The one distinction this spec keeps is access to a production database. Measuring there is read-only and needs no authorisation. Writing there, which resolving
 duplicates may need, is authorised explicitly when it is taken (CLAUDE.md).
 
 ## Pending with the maintainers
@@ -149,7 +161,9 @@ duplicates may need, is authorised explicitly when it is taken (CLAUDE.md).
 |---|---|
 | What declining means beyond "nothing is written", and how the page puts it | The maintainers, with `spec-legal-basis.md` |
 | How, when and by what channel existing accounts are told | The maintainers, who know how each application talks to its people |
-| What happens to mobile builds already installed: a minimum-version check, a message from the server, or accepting the loss | The maintainers |
+| What the server shows mobile builds older than ADR-0034's release | Each application's record, with its maintainer |
+| The store accounts, who builds and publishes each release, which iOS builds exist, and the dates | The maintainer who holds the store accounts |
+| Who operates the Broker in production: hosting, backups, upgrades, secrets | The maintainers (question 1 of `issue #457`) |
 | Whether machine credentials are revoked and reissued, or survive | The maintainers of the applications that have them |
 | Whether an application's role as an identity provider to third parties stays or goes | Its maintainer, who knows every deployment of the code; one deployment's database cannot show a client registered on another |
 | Whether an address the application never confirmed links, and how duplicates are resolved | The production measurement |
