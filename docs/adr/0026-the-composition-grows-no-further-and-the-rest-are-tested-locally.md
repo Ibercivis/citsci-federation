@@ -32,8 +32,8 @@ credential for it. Any application of ours that is private brings the same.
   on localhost, declared in `.env`.
 - **A Broker started from a checkout of this repository**, with `pnpm broker:up`, for its local
   environment. Its CI starts the Broker a Conformance Suite release publishes instead (ADR-0031).
-- **Its own suite**, covering what it stores, verifies and refuses, and that its registration is
-  closed (ADR-0019, "What goes where").
+- **Its own suite**, covering what it stores, verifies and refuses, and that its registration
+  closes with its switch (ADR-0019, "What goes where").
 - **A place on staging** (ADR-0023), started from the compose file its own repository already has
   rather than from `compose.apps.yaml`.
 

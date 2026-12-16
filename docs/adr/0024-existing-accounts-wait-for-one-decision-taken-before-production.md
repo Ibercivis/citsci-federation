@@ -30,8 +30,8 @@ Three questions that look separate and are one:
   application offers one. It does not say that any application will.
 - **What happens meanwhile to an address the application already holds.** Today: the arrival is
   refused, and the page says so before the button. That is the behaviour that touches nothing.
-- **When each application closes its own registration.** ADR-0007 keeps every application's own
-  sign-in with no sunset date, so this one is open by that record already.
+- **When each application closes its own registration and sign-in.** ADR-0027 answers it: all of
+  them, on one date.
 
 ## Why one decision and not five
 
@@ -50,8 +50,8 @@ Five decisions would re-answer one question, each time with less evidence than t
   not a deletion.
 - **The Person Identifier is the only thing stored** (ADR-0002), so offering a link later is an
   insert beside an existing account and never a migration of it.
-- **Each application keeps its own sign-in** (ADR-0007), so no existing account is locked out while
-  the decision waits.
+- **Each application keeps its own sign-in until the Cutover** (ADR-0007, ADR-0027), so no
+  existing account is locked out before it.
 - **Requirements are recorded as the integration turns them up**, per application, in
   `docs/migration/<app>.md` — and a record is not a commitment.
 

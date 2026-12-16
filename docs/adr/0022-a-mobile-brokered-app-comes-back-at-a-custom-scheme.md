@@ -15,6 +15,10 @@ application that catches the redirect holds a code it cannot exchange: the secre
 the PKCE verifier never left the application that generated the challenge. Both would have to be
 obtained as well, and neither is on the device's URL bus.
 
+**That covers interception, not impersonation.** An app that starts a request of its own, with the
+application's client and its own PKCE pair, has a verifier and gets its code redeemed. ADR-0032
+accepts that gap and names what reopens it.
+
 **What it costs is two files on a production domain, in step with the signing keys.** Android reads
 `/.well-known/assetlinks.json` for the signing certificate's SHA-256 fingerprint, Apple reads
 `apple-app-site-association` for the team and bundle identifiers. Both are served by the
@@ -55,4 +59,5 @@ refused and nothing else in the suite would notice.
 **The condition that reopens this is a public mobile client** — a mobile Brokered App with no
 backend of its own to redeem the code. Then PKCE alone stands between an interceptor and a token,
 the exclusivity is worth having, and the application pays the two files. ADR-0007 already says
-which shape an application takes depends on whether its API redeems.
+which shape an application takes depends on whether its API redeems. ADR-0032 names the conditions
+that reopen it for impersonation.

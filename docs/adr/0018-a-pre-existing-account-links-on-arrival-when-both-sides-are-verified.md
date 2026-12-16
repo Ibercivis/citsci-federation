@@ -6,9 +6,9 @@ Identity arrives through the Broker carrying a Verified Email that account alrea
 links on an address alone, nothing links an address the application never confirmed, and nothing
 links in bulk.
 
-**No application enables it yet.** Migration is outside the committed scope and
-ADR-0007 keeps each application's own sign-in with no sunset date, so the switch waits. What this
-record settles is the rule, which was already written three times — `R1` in
+**No application enables it before the Cutover**, when each application's own sign-in closes and
+the switch turns on (ADR-0027). What this record settles is the rule, which was already written
+three times — `R1` in
 `docs/migration/geonity.md`, `R1` in `docs/migration/lostatnight.md`, and `R4` in the record for
 OpenRed, which states it incompatibly. INT-001 in the internal register is the same question asked
 from the applications' side.
@@ -24,9 +24,8 @@ choice rather than afterwards. So the application asks, where it shows the refus
 on the answer.
 
 An arrival that declines is left where ADR-0007 already leaves it: refused, because the application
-holds one account per address, with its own sign-in working as before. Declining is not a route to a
-second account at the same address, and the page says so rather than implying a choice between two
-accounts.
+holds one account per address. Declining is not a route to a second account at the same address,
+and the page says so rather than implying a choice between two accounts.
 
 ## What evidence is enough
 

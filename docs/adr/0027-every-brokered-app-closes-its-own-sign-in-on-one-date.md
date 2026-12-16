@@ -10,8 +10,8 @@ before production.
 
 ## Why strict, and why at once
 
-ADR-0007 closed registration and kept sign-in because of arithmetic: an application that keeps
-registering people keeps a password store. The same arithmetic says that keeping sign-in keeps the
+ADR-0007 closes registration because of arithmetic: an application that keeps registering people
+keeps a password store. The same arithmetic says that keeping sign-in keeps the
 store forever. The Cutover is the step that brings the count down.
 
 Coexistence also leaves two kinds of person in one application: those who arrive through the Broker
@@ -88,4 +88,4 @@ reversal is per application or for all five is not decided.
 - **A person reachable at two unrelated addresses** still finds the second account unreachable.
   Moving an old account to a new Person is out of scope. Using a different address at the Broker is
   the route for anyone who wants separate Persons, and it starts that application from empty.
-- **ADR-0007, ADR-0018 and ADR-0024** carry amendments pointing here.
+- **ADR-0007, ADR-0018 and ADR-0024** point here.

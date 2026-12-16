@@ -27,7 +27,7 @@ repository can host them.
 
 | In this repository | In the application's repository |
 |---|---|
-| The client in `broker/realm/base.json`, under the same refusals as the others | Everything about the application's own behaviour: what it stores, what it verifies, what it refuses, that registration is closed, that its own sign-in is unchanged |
+| The client in `broker/realm/base.json`, under the same refusals as the others | Everything about the application's own behaviour: what it stores, what it verifies, what it refuses, that its own sign-in and registration work with its switch open and every way in of its own is refused with it closed |
 | Seam 1 and seam 2, which never read an application | A CI workflow on the `federation` branch only, running that application's suite |
 | Seam 3, for the applications in the composition | — |
 
@@ -48,9 +48,10 @@ suite at a pinned release, against the Broker that release publishes. A new rele
 pull request into its `federation` branch, and its CI runs there. A change on the Broker's side
 therefore turns that application's CI red on the bump, not when somebody signs in.
 
-The suite also checks its closed registration in a browser, as a part the application cannot skip
-without declaring it absent. Until an application runs the suite in its own CI, that closure is a
-check by hand, and **the integration records who performs it**, by name, in the pull request.
+The suite also checks its registration in a browser, offered with the switch open and refused with
+it closed, as parts the application cannot skip without declaring them absent. Until an application
+runs the suite in its own CI, that check is done by hand, and **the integration records who
+performs it**, by name, in the pull request.
 
 ## Considered Options
 
@@ -64,7 +65,7 @@ check by hand, and **the integration records who performs it**, by name, in the 
   argument the same way for every later application.
 - **Integrate it and test it nowhere.** Rejected, and it is the option this record exists to
   refuse. Everything the integration is held to — what it stores, what it verifies, the four
-  refusals, the closed registration, the unchanged sign-in — would be asserted by nobody and
+  refusals, the registration and sign-in that work until the Cutover and are refused after it — would be asserted by nobody and
   rechecked by hand at every change. An application outside the composition is the one that most
   needs its own suite, because nothing else watches it.
 - **Both layers everywhere**: the application-side suite for every Brokered App, in the composition

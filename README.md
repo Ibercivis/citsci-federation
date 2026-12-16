@@ -99,8 +99,9 @@ else does not work yet.
 
 Each application is seeded with accounts that **existed before the Broker** —
 invented, on `.invalid` addresses, from each application's own `seed_local`
-command — so that "an existing sign-in keeps working" is something to click
-rather than a claim. No production data and no personal data is in any of it.
+command — so that both halves are something to click rather than a claim: such
+an account signs in with its password until the Cutover, and is reached through
+the Broker after it. No production data and no personal data is in any of it.
 
 **The composition as it stands is the development build** (ADR-0009):
 development constants in plain sight, DEBUG on, the Django development server,

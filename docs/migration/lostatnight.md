@@ -30,7 +30,7 @@ Read in `gdalface/urls.py`, `gdalface/adapters.py` and `user_profile/` at `e3478
 
 | Way in | What closes it |
 |---|---|
-| Registration, `/accounts/signup/` | Closed: `AccountAdapter.is_open_for_signup` answers no. |
+| Registration, `/accounts/signup/` | Closed at all times: `AccountAdapter.is_open_for_signup` answers no. It answers yes until the Cutover, from the switch (ADR-0007). |
 | A first arrival through the application's own Google button | Not closed: `SocialAccountAdapter.is_open_for_signup` answers yes for every provider, so it still makes accounts. |
 | Password sign-in, `/accounts/login/` | Nothing yet. |
 | Password reset, `/accounts/password/reset/` | Nothing yet. |
@@ -126,7 +126,8 @@ its accounts are worth moving anywhere.
 The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1; the export token is open.
-- [ ] **The closure is a switch.** Registration is closed by its adapter; nothing else is.
+- [ ] **The closure is a switch.** Not built. Registration is closed by its adapter at all times,
+  not by a switch.
 - [ ] **The per-application step.** Not built.
 - [ ] **The local guard** (R1). Not built.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database

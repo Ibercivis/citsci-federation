@@ -78,7 +78,7 @@ one is neither closed nor named as harmless, so a new way in cannot open unnotic
 
 | Way in | What closes it |
 |---|---|
-| Registration, `POST /api/auth/registration/` | The switch. The web page stopped offering it in `issue #242`. |
+| Registration, `POST /api/auth/registration/` | The switch. The web page has offered none since `issue #242`, and offers it again while the switch is open (ADR-0007). |
 | Confirming an address, and asking for the mail again | The switch: confirmation decides whether an account can link, so it stays fixed while the switch is closed. |
 | Password sign-in, `POST /api/auth/login/` | The switch. |
 | Password reset, asking for a link and following one | The switch. |
@@ -99,9 +99,8 @@ Described by what each kind of account **has**, because that is what decides its
 
 - **A password and a confirmed address.** The ordinary case. Links on arrival after the Cutover.
 - **A password and an address nobody confirmed.** Registered and never activated. It holds the
-  address, so the Broker route is refused for it until the Cutover, and since `issue #242` the web
-  offers no second registration. Its confirmation mail still works. Whether it links at the Cutover
-  is the measurement's (R4).
+  address, so the Broker route is refused for it until the Cutover. Its confirmation mail still
+  works. Whether it links at the Cutover is the measurement's (R4).
 - **A Google account of the application's own**, with no password. It links when the Person arrives
   through the Broker at the same address, with Google or any other Identity: the address is the only
   thing that matches the two. If the per-application step is not in place on the date, closing the

@@ -15,8 +15,8 @@ measurements still to take.
 - The email address **is** the sign-in identifier: `ACCOUNT_AUTHENTICATION_METHOD = 'email'`,
   `ACCOUNT_EMAIL_VERIFICATION = 'mandatory'`. The username is generated from the address and nobody
   types it, except in Django's own admin.
-- **Registration** is `POST /api/users/registration/`. Since `issue #31` the web app no longer
-  offers it. The mobile app still does, and the endpoint stays open for it.
+- **Registration** is `POST /api/users/registration/`. The web app has offered none since
+  `issue #31`, and offers it again until the Cutover (ADR-0007). The mobile app still offers it.
 - **A Google provider of its own**: `POST /api/users/auth/google/`, used by the web app's and the
   admin panel's Google buttons, with the application's own Google client. It does not pass through
   the Broker. A new Google login is connected to an existing account with the same address
@@ -82,7 +82,8 @@ Beyond what the spec requires of every application.
 - **R6** — Staff reach Django's admin after the Cutover, which takes a username the Broker does not
   send.
 - **R7** — A mobile release that signs in only through the Broker, without its own sign-up screen,
-  password form or Google button, is in both stores before the date.
+  password form or Google button, is in both stores before the date. It keeps the custom-scheme
+  redirect (ADR-0032).
 
 ## 4. Order
 

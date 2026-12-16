@@ -16,8 +16,8 @@ measurements still to take.
 - The email address **is** the sign-in identifier: `ACCOUNT_AUTHENTICATION_METHOD = 'email'`,
   `ACCOUNT_EMAIL_VERIFICATION = 'mandatory'`. The username is generated from the address and
   nobody types it, except in Django's own admin.
-- **Registration** is `POST /dj-rest-auth/registration/`. Since `issue #30` the React app no longer
-  offers it. The Flutter client still does — `lib/api_service.dart` posts to it — and the endpoint
+- **Registration** is `POST /dj-rest-auth/registration/`. The React app has offered none since
+  `issue #30`, and offers it again until the Cutover (ADR-0007). The Flutter client still does — `lib/api_service.dart` posts to it — and the endpoint
   stays open for that until the switch below closes it, although the client offers the Broker too
   on its `federation` branch (`issue #245`).
 - **A Google provider of its own**: `POST /dj-rest-auth/google/`, with the application's own Google
@@ -91,8 +91,7 @@ Described by what each kind of account **has**, because that is what decides its
 - **A password and a confirmed address.** The ordinary case. Links on arrival after the Cutover.
 - **A password and an address nobody confirmed.** Registered and never activated. It holds the
   address, and the guard (R4) refuses it whether linking is on or off. The spec links it once the
-  production measurement is taken and does not reverse this, which is a change to the guard. Since
-  `issue #30` the web offers no second registration.
+  production measurement is taken and does not reverse this, which is a change to the guard.
 - **A Google account of the application's own**, with no password. Its address was affirmed by
   Google, so it links on arrival like the first kind. **It has no other way in**, so it depends on
   the per-application step being in place on the date.
@@ -121,7 +120,8 @@ Beyond what the spec requires of every application. One line each, each one test
   signs in. A Broker button on the admin is possible later and needs a callback registered at the
   Broker; it is not built.
 - **R6** — A Flutter release that signs in only through the Broker, without its own registration,
-  password form or Google button, is published before the date.
+  password form or Google button, is published before the date. It keeps the custom-scheme redirect
+  (ADR-0032).
 - **R7** — The treatment of device ingest tokens is agreed before the date: they survive, or every
   device in the field is given a new one.
 
