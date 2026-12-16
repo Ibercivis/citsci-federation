@@ -109,10 +109,10 @@ x-lostatnight: &lostatnight
   DB_HOST: lostatnight-db
   DB_PORT: "5432"
   REDIS_HOST: lostatnight-redis
-  # Not a key, and nothing here reaches NASA with it. `config('NASA_API_KEY')`
-  # has no default in that application, so the jobs its scheduler registers
-  # raise rather than run without one. Its own LOCAL-DEV.md says the same thing
-  # for the same reason.
+  # A placeholder, as LostAtNight's own docker-compose.local.yml and CI hand it:
+  # `config('NASA_API_KEY')` has no default, and four of that application's
+  # tests read it without making a request. What does reach NASA with it —
+  # creating a batch, the catalogue commands — needs a real key nobody has here.
   NASA_API_KEY: "composition-not-a-real-key"
 
 # What every Geonity process is told, worker included: its datastores, the
