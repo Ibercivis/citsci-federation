@@ -105,6 +105,25 @@ is not its case. Where web and mobile share one credential, the shorter lifetime
 happens with dj-rest-auth's default, one `Token` per Person. Mobile keeps a longer credential only if
 the application issues each client its own.
 
+That longer credential ends after 30 days without use, and each use renews it. One that never
+expires stays valid on a lost or sold phone, which cannot sign itself out, and every sign-in never
+signed out leaves one alive for good. A limit counted from sign-in instead signs out the people who
+use the app every day, in the field and offline. Thirty days is a choice, not a measurement: a
+longer gap between field campaigns would argue for more.
+
+The shape, at Geonity and OpenRed (issue #546, issue #547):
+- **The token records which client it went to** when it is created. The Broker's sign-in knows from
+  its `redirect_uri`. The application's own sign-ins know from the request: the mobile release's
+  header (ADR-0034), or a `User-Agent` starting with `Dart/`, which every installed Flutter build
+  sends. Anything else is a browser. A forged header buys its sender a longer token of their own and
+  nothing else.
+- **A `last_used` field, written at most once a day**, so a request does not cost a write.
+- **The authentication class deletes the token it refuses.** No periodic task deletes the rest: a
+  row nobody presents again grants nothing.
+- **The refusal is the 401 a revoked token gets**, so an installed build reads nothing new.
+- **Tokens that exist at deploy become phone tokens.** Nothing says which client holds them, and a
+  browser mark would sign out every phone at once.
+
 Signing out is ADR-0025's, not this section's: it ends the application's credential and the Broker
 session.
 
