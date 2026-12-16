@@ -215,12 +215,12 @@ The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1.
 - [ ] **The closure is a switch.** Not built.
-- [ ] **The per-application step.** Built for `issue #459` in the web app and the mobile app, shown
-      when the guard (R1) offers an account here; ticked once it is on `federation`. Its text comes
+- [x] **The per-application step.** On `federation` in the web app and the mobile app
+      (`issue #459`), shown when the guard (R1) offers an account here. Its text comes
       from the API with the offer (R11), so the shared template changes the API alone. The admin
       panel has no Broker sign-in, so it has no step either; one comes with that sign-in. The composition's assertion (ADR-0010) waits until Geonity enables
       the link, as ADR-0018 says.
-- [ ] **The local guard** (R1). Built for `issue #459`; ticked once it is on `federation`.
+- [x] **The local guard** (R1). On `federation` (`issue #459`).
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
