@@ -85,6 +85,12 @@ Beyond what the spec requires of every application.
   and after it the Broker alone, with no sign-up screen, password form or Google button. Broker
   sign-in ships in it behind that answer and keeps the custom-scheme redirect (ADR-0032). It is in
   both stores before the date, as early as it can be approved (ADR-0034).
+- **R8** — An installed build that calls a closed way in tells its user to update, on a screen that
+  build already renders. Section 5 says how.
+- **R9** — The R7 release names itself and its version in a header on every request, and stops at
+  launch below a minimum version the server sets.
+- **R10** — The R7 release installs on every OS version the installed builds run on, or the notice
+  in R8 names the web app as the way in.
 
 ## 4. Order
 
@@ -95,11 +101,58 @@ The order of the day is the spec's. What is particular here:
   at the Cutover.
 - **The Google route closes in three places at once**: the web app, the admin panel and the Android
   build. Closing two leaves the third as a way in.
+- **The header in R9 is in the R7 release before the date.** Without it the server cannot tell an
+  installed build from the new one, and shows the update notice to people who did update.
+- **The notice in the project list goes up weeks before the date**, while updating still costs the
+  user nothing. It runs in production, so it reaches `main` with the routes the R7 release reads,
+  ahead of the integration if that comes later (ADR-0034).
 
 ## 5. Irreversible steps
 
 - **Installed mobile builds.** A build that calls the application's own endpoints cannot be
-  withdrawn. What is done about it is pending in the spec.
+  withdrawn, and nothing forces it to update: it has no minimum-version check, no in-app update and
+  no push notifications, and neither store can force one. What the server does about it follows.
+
+### What an installed build shows
+
+Read in `flutter/` at `a56caca`, build 1.3.1+12:
+
+| Route | Shows the server's text |
+|---|---|
+| Password sign-in | No. A fixed message. |
+| The application's own Google (Android) | No. A fixed message. |
+| Registration | Yes, verbatim, on any error status. |
+| Password reset | Yes, verbatim. |
+| Any 401 | Clears the token and returns to sign-in. |
+| The project list, signed in | Name, description and cover image. The detail renders the description as HTML, links included. |
+
+The sign-in screen shows nothing from the server. Everything behind it does. So:
+
+1. **Registration and password reset answer with the notice** once the switch closes: a 400 with
+   `{"detail": "<notice>"}`. A user told their password is wrong tries the reset next.
+2. **Before the date, a notice in the project list.** A pseudo-project at the top, its cover image
+   carrying the text, its description linking to both stores. It is served only to installed
+   builds, which identify as `Dart/… (dart:io)` and send no header of their own.
+3. **After the date, a tombstone token.** Password and Google sign-in answer 200 with a token that
+   grants nothing, and a revoked token gets the same treatment instead of a 401. A user who never
+   signed out reaches the home screen at the next launch and finds one project: the notice.
+   - **It is served only to a request without R9's header.** The stored token survives an update,
+     so a revoked token presented by the new release gets a real 401 and its sign-in screen.
+   - **It is no user.** No row in `auth_user` stands behind it, and nothing resolves it to one, so
+     no permission check can match it to an account.
+   - **It opens an explicit list of routes**, the ones the home screen calls. Every other route
+     answers an error that is not 401.
+   - **The pseudo-project takes no contribution** and is not one the app can keep for offline use.
+   - It checks no password, creates no account, returns no personal data, and answers every input
+     alike, so it reveals no account either.
+   - It answers no write with success. The app keeps observations offline, and a 200 to an upload
+     discards them. Any error but 401 keeps them for the new release.
+   - The user-info call carries a `terms_accepted_at`, or the app opens the consent screen instead.
+   - Every call the home screen makes answers 200. One 401 loops back to sign-in.
+4. **The new release does not repeat this**: R9.
+
+The mailed notice (issue #447) and a banner on the web app back these up. They reach nobody who
+does not read them.
 
 ## 6. Who acts
 
@@ -129,8 +182,10 @@ acceptance migration `users/0007` wrote in bulk, nor `Observation.timestamp`, wh
   Google access token to `POST /api/users/auth/google/` — and at the production host specifically,
   which `app_config.dart` says in a comment. The button is shown on Android only; the iOS build
   offers a password and the Broker.
-- **Which mobile app versions are installed, and which call the endpoints that close?** Settled by
-  the release history and the stores' version distribution.
+- **Which mobile app versions are installed, and does each behave as section 5's table says?**
+  The imported history of `flutter/` starts at 1.3.1+12, so older builds' code is not in the
+  repository. Settled by the stores' version distribution, and by running the tombstone against
+  each build still in use in the local environment.
 - **Does anything use allauth's pages at `/accounts/`?** Settled by the access logs.
 - **How does Django's admin recognise a staff member who arrives through the Broker?** Settled by
   trying it against the local environment with the switch closed.
@@ -156,8 +211,8 @@ The spec's per-application checklist:
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
 - [ ] **Revocation is ready.** Not built.
 - [ ] **Staff reviewed** (R6). Open.
-- [ ] **Mobile** (R7). The Broker sign-in exists (`issue #244`); the release without the old ways
-      in does not.
+- [ ] **Mobile** (R7–R10). The Broker sign-in exists (`issue #244`); the release without the old
+      ways in does not, and neither does anything section 5 asks of the server.
 - [x] **Machine credentials.** None known.
 - [x] **Third-party clients.** Not an identity provider.
 - [ ] **Verified.** Waits on the switch.
