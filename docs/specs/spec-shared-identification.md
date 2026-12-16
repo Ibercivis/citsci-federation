@@ -275,8 +275,12 @@ absent fails, so nothing is skipped in silence:
 
 - **Closed registration.** The registration link is gone from the web front end, and newcomers are
   sent to the Broker (ADR-0007). The Broker cannot see this; a browser can.
-- **Existing accounts.** An account that existed before the Broker still signs in the old way,
-  unchanged (ADR-0007).
+- **The closed state.** With the application's switch closed, every way in of its own is refused:
+  the password form, registration on the web and at its API endpoint, password reset and its own
+  provider buttons. An account that existed before the Broker is reached through the Broker as the
+  same Person (ADR-0027). It replaces the existing-accounts part in `conformance-v0.2.0` (issue #530).
+  The state with the switch open is held by production only until the Cutover, so it is not a part:
+  reopening the switch is a step of the rehearsal, checked by hand (issue #475).
 - **Anonymous use.** It still works without touching the Broker (ADR-0006).
 - **The mobile split flow.** A code obtained in the system browser comes back at the app's custom
   scheme and is redeemed by the application's API, which hands the app none of the Broker's tokens

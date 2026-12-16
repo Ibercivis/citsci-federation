@@ -227,8 +227,8 @@ password is whatever the seed command printed — `devpass12345` unless somebody
 Everything but Django's own admin signs in by **email address**: both applications set
 `ACCOUNT_AUTHENTICATION_METHOD = 'email'`.
 
-This is the half of the project's claim that is not about the Broker at all: an account that existed
-before it still signs in, unchanged.
+This is the state before the Cutover. At the Cutover the form refuses these accounts, and each one is
+reached through the Broker at its own address, as the same Person (ADR-0027).
 
 ### 8. Mail nobody outside this machine can receive
 

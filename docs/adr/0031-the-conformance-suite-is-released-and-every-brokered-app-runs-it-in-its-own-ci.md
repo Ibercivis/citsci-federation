@@ -16,6 +16,16 @@ A release is published only when the composition passes the suite at the tagged 
 images about to be published. A job then consumes the published release as an application would,
 for LostAtNight, before anybody else uses it. `.github/workflows/conformance-release.yaml` does both.
 
+## What a release tests
+
+**The state production runs after the Cutover** (ADR-0027): every way in of the application's own
+refused with its switch closed, and an account from before the Broker reached through the Broker.
+The state with the switch open is not tested. Production holds it only until the day, and a part
+for it would freeze in the contract a state no Person meets for long. Reopening the switch is a step
+of the rehearsal, checked by hand (issue #475). `conformance-v0.2.0` makes the change (issue #530),
+and CitSciSort, whose switch exists, runs it first. An application without a switch declares the
+closed-state part absent until it has one.
+
 ## Pins and the signal before a merge
 
 - **An application pins an exact release.** It receives one rolling bump pull request per release
