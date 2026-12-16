@@ -221,6 +221,9 @@ another meaning.
 | R9's header, on every request | Nothing: the server reads it | Not built |
 | The minimum version, at launch | A version; R6 stops below it | Not built |
 | `GET /dj-rest-auth/sign-in-options/`, at the sign-in screen | `ibercivis_account_only`: true shows the Broker alone, false today's ways in | On `federation`, read by the web app, unauthenticated |
+| `POST /dj-rest-auth/ibercivis/`, with the code the Broker returned | A token, as the password sign-in gives today | On `federation`, called by the Flutter `federation` branch |
+| `POST /dj-rest-auth/ibercivis/link/`, when an account here already holds the address | A token, once the person accepts the Account Link | On `federation`, called by the Flutter `federation` branch; refused while `IBERCIVIS_ACCOUNT_LINKING` is off |
+| The hidden gesture's request (ADR-0034), with the switch open | Where to send the team to sign in through the Broker | Not built |
 
 Every other route R6 calls keeps the answer it gives today's builds.
 
