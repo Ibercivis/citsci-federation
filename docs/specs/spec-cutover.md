@@ -123,8 +123,10 @@ In this order. Each step names what goes wrong if it moves.
 
 1. **Every application enters maintenance.** Ingest and every other write answers 503. A device that
    ingests during the closure writes under credentials that are about to be revoked.
-2. **Close every way in, then revoke.** Revoking first leaves a moment in which a person signs in
-   locally and gets a fresh token that survives.
+2. **Close every way in, open the Account Link, then revoke.** Revoking first leaves a moment in
+   which a person signs in locally and gets a fresh token that survives. An application whose link
+   is still off when step 3 opens the Broker refuses every existing account, and one with no
+   password has no other way in.
 3. **The Broker opens to the public.** Before step 2, a Person could be created while the old sign-in
    still works, and the two ways in would coexist on the day ADR-0027 says they stop.
 4. **Verify, then leave maintenance.** Leaving first means the first real arrivals are the test.
