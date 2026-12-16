@@ -16,7 +16,7 @@ measurements still to take.
   `ACCOUNT_EMAIL_VERIFICATION = 'mandatory'`. The username is generated from the address and nobody
   types it, except in Django's own admin.
 - **Registration** is `POST /api/users/registration/`. The web app has offered none since
-  `issue #31`. `issue #464` brings it back to the web while the switch is open (ADR-0007). The mobile app still offers it.
+  `issue #31`. `issue #464` brings it back to the web for as long as the switch stays open (ADR-0007). The mobile app still offers it.
 - **A Google provider of its own**: `POST /api/users/auth/google/`, used by the web app's and the
   admin panel's Google buttons, with the application's own Google client. It does not pass through
   the Broker. A new Google login is connected to an existing account with the same address
