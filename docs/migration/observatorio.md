@@ -190,6 +190,11 @@ The order of the day is the spec's. What is particular here:
   taken; without a decision on it, the Cutover either strands working accounts or links them blind.
 - **Google, JOGL and the password form close together**, by the same switch. Closing the providers
   alone leaves the form as a way in, and the form alone leaves the providers.
+- **The link opens as the switch closes.** `IBERCIVIS_CONNECTS_EXISTING_ACCOUNTS` is off on
+  `federation`. It has to follow the switch, as `REGISTRATION_OPEN` does (R4), so that it is on
+  from the moment every other way in is shut (`issue #467`). Closed with the link off, every
+  arrival at an account here is refused and sent to a password or a provider button the closure has
+  just shut, and the accounts with no usable password have no way in at all.
 
 ## 5. Irreversible steps
 
