@@ -121,7 +121,8 @@ Beyond what the spec requires of every application. One line each, each one test
   signs in. A Broker button on the admin is possible later and needs a callback registered at the
   Broker; it is not built.
 - **R6** — A Flutter release that signs in only through the Broker, without its own registration,
-  password form or Google button, is published before the date.
+  password form or Google button, is published before the date. It keeps the custom-scheme redirect
+  (ADR-0032).
 - **R7** — The treatment of device ingest tokens is agreed before the date: they survive, or every
   device in the field is given a new one.
 

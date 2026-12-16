@@ -336,7 +336,7 @@ marker, because it returns lines rather than the file.
   is an `https` page of the application's own: Keycloak's remembered grant already auto-approves
   from the second visit. A silent token for an impersonating app where a custom scheme is
   registered, because Geonity's API redeems a code and verifier from any caller (RFC 8252 §8.6).
-  ADR-0028 keeps the screen. Anonymous client registration is refused only by Keycloak's default
+  ADR-0028 keeps the screen, and ADR-0032 accepts the impersonation gap. Anonymous client registration is refused only by Keycloak's default
   Trusted Hosts policy, which nothing declares; `tests/client-registration.test.ts` holds it in
   place. Open it before reopening ADR-0028, or before adding a redirect URI, a public client or
   `offline_access`, or opening client registration.

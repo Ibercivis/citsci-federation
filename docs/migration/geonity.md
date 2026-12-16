@@ -82,7 +82,8 @@ Beyond what the spec requires of every application.
 - **R6** — Staff reach Django's admin after the Cutover, which takes a username the Broker does not
   send.
 - **R7** — A mobile release that signs in only through the Broker, without its own sign-up screen,
-  password form or Google button, is in both stores before the date.
+  password form or Google button, is in both stores before the date. It keeps the custom-scheme
+  redirect (ADR-0032).
 
 ## 4. Order
 
