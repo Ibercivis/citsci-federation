@@ -363,3 +363,12 @@ marker, because it returns lines rather than the file.
   `--host-resolver-rules` work too, and so does a forwarder, but only if the application listens
   beyond its loopback. A dev server bound to `127.0.0.1` fails with `ERR_EMPTY_RESPONSE`. Open it
   when writing the runner's compose file, or where host networking is unavailable.
+- **Reaching production around the Cutover** (`2026-12-16-reaching-production-around-the-cutover.md`)
+  — production follows each application's `main`, and the Cutover's switch existed only on
+  `federation`, so nothing could reach the day. No installed mobile build can be forced to update
+  or told to stop. Old OpenRed builds show the server's `detail` on a refused sign-in. Old Geonity
+  builds show server text only on registration, reset and the project list. The token they store
+  survives an update. Broker sign-in is already built on both `federation` branches. Store review
+  takes one to seven days; the real lead time is how long installed builds take to update, which
+  only the store accounts measure. Open it before planning a production deploy, a mobile release,
+  or what an installed build shows at the Cutover.
