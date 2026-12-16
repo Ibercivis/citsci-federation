@@ -18,13 +18,19 @@ for LostAtNight, before anybody else uses it. `.github/workflows/conformance-rel
 
 ## What a release tests
 
-**The state production runs after the Cutover** (ADR-0027): every way in of the application's own
-refused with its switch closed, and an account from before the Broker reached through the Broker.
-The state with the switch open is not tested. Production holds it only until the day, and a part
-for it would freeze in the contract a state no Person meets for long. Reopening the switch is a step
-of the rehearsal, checked by hand (issue #475). `conformance-v0.2.0` makes the change (issue #530),
-and CitSciSort, whose switch exists, runs it first. An application without a switch declares the
-closed-state part absent until it has one.
+**Both states, before and after the Cutover** (ADR-0027). An application's CI runs the suite twice.
+
+- **With the switch open**, an account from before the Broker signs in with its email and password
+  in the application's own form: the existing-accounts part. This is how we know that the
+  `federation` branch reaches production with the old sign-in still working. The part is removed
+  after the Cutover, together with the form it tests.
+- **With the switch closed**, every way in of the application's own is refused, and an account from
+  before the Broker is reached through the Broker as the same Person: the closed-state part.
+
+`conformance-v0.2.0` adds the closed-state part (issue #530), and CitSciSort, whose switch exists,
+runs it first. An application without a switch declares that part absent until it has one.
+Reopening the switch in production, if the day goes wrong, is a step of the rehearsal, checked by
+hand (issue #475).
 
 ## Pins and the signal before a merge
 

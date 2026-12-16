@@ -36,8 +36,10 @@ The checks that show a Brokered App keeps what the Broker asks of every Brokered
 the Broker alone. A Person who signs in there holds a Broker session that lets them into another
 client unasked, as the same Person, and a Broker session started elsewhere lets them in there
 unasked. Signing out there ends the Broker session. The application creates no accounts. With its
-switch closed, no way in of its own opens, and an account from before the Broker is reached
-through the Broker as the same Person (ADR-0027). Anonymous use never reaches the Broker. A mobile app
+switch open, as it runs until the Cutover, its accounts from before the Broker sign in with their
+email and password in its own form. With its switch closed, as it runs after the Cutover, no way in
+of its own opens, and an account from before the Broker is reached through the Broker as the same
+Person (ADR-0027). Anonymous use never reaches the Broker. A mobile app
 signs in in the split flow (ADR-0022). Each check but the crossing is a part the Candidate may
 declare absent, with the reason, when it has no such thing; a part neither checked nor declared
 absent fails. One suite, run for every Brokered App, whether it is in the Brokered Composition or

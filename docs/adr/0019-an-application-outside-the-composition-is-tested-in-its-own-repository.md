@@ -27,7 +27,7 @@ repository can host them.
 
 | In this repository | In the application's repository |
 |---|---|
-| The client in `broker/realm/base.json`, under the same refusals as the others | Everything about the application's own behaviour: what it stores, what it verifies, what it refuses, that registration is closed, that its own ways in close behind its switch |
+| The client in `broker/realm/base.json`, under the same refusals as the others | Everything about the application's own behaviour: what it stores, what it verifies, what it refuses, that registration is closed, that its own sign-in works with its switch open and every way in of its own is refused with it closed |
 | Seam 1 and seam 2, which never read an application | A CI workflow on the `federation` branch only, running that application's suite |
 | Seam 3, for the applications in the composition | — |
 
@@ -64,7 +64,7 @@ check by hand, and **the integration records who performs it**, by name, in the 
   argument the same way for every later application.
 - **Integrate it and test it nowhere.** Rejected, and it is the option this record exists to
   refuse. Everything the integration is held to — what it stores, what it verifies, the four
-  refusals, the closed registration, the ways in that close at the Cutover — would be asserted by nobody and
+  refusals, the closed registration, the sign-in that works until the Cutover and is refused after it — would be asserted by nobody and
   rechecked by hand at every change. An application outside the composition is the one that most
   needs its own suite, because nothing else watches it.
 - **Both layers everywhere**: the application-side suite for every Brokered App, in the composition
