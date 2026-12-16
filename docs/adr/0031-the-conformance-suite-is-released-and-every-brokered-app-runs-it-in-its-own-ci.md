@@ -21,9 +21,10 @@ for LostAtNight, before anybody else uses it. `.github/workflows/conformance-rel
 **Both states, before and after the Cutover** (ADR-0027). An application's CI runs the suite twice.
 
 - **With the switch open**, an account from before the Broker signs in with its email and password
-  in the application's own form: the existing-accounts part. This is how we know that the
-  `federation` branch reaches production with the old sign-in still working. The part is removed
-  after the Cutover, together with the form it tests.
+  in the application's own form, and the application still offers its own registration: the
+  existing-accounts part. This is how we know that the `federation` branch reaches production with
+  the old sign-in and registration still working. The part is removed after the Cutover, together
+  with the form it tests.
 - **With the switch closed**, every way in of the application's own is refused, and an account from
   before the Broker is reached through the Broker as the same Person: the closed-state part.
 

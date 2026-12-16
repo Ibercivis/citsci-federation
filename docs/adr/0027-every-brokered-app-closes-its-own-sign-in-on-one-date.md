@@ -10,8 +10,8 @@ before production.
 
 ## Why strict, and why at once
 
-ADR-0007 closed registration and kept sign-in because of arithmetic: an application that keeps
-registering people keeps a password store. The same arithmetic says that keeping sign-in keeps the
+ADR-0007 closes registration because of arithmetic: an application that keeps registering people
+keeps a password store. The same arithmetic says that keeping sign-in keeps the
 store forever. The Cutover is the step that brings the count down.
 
 Coexistence also leaves two kinds of person in one application: those who arrive through the Broker

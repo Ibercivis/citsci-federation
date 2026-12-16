@@ -134,7 +134,9 @@ Described by what each kind of account **has**, because that is what decides its
   `A@example.org` and `a@example.org` are two rows the database will accept. Any lookup that
   decides a link compares case-insensitively; the refusal written for `issue #326` already does.
 - **R4 — every registration path closes, or none does.** Met on `federation`: the three in section 1
-  read one setting. A migration that reopens one reopens all three, by that setting.
+  read one setting. A migration that reopens one reopens all three, by that setting. The spain theme
+  sets it false at all times. It has to follow the switch instead, so that the three stay open
+  until the Cutover (ADR-0007).
 - **R4b — the one link this application could already have offered is refused, and this record is
   where it would be asked for.** `python-social-auth` associates an arriving Identity with whatever
   account the session holds, because `social_django` passes `user=request.user` into the pipeline,

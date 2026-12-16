@@ -1,32 +1,41 @@
-# Brokered Apps close their own registration, and keep their own sign-in until the Cutover
+# Brokered Apps close their own registration at the Cutover
 
-Each Brokered App removes its own registration path and sends new people to the Broker. Its existing
-sign-in keeps working for accounts that already exist until the Cutover, when ADR-0027 closes it on
-every client.
+Each Brokered App sends new people to the Broker and closes its own registration at the Cutover,
+behind the same switch that closes its other ways in (ADR-0027). Until then its registration stays
+as it is today. The integration reaches production weeks before the Cutover (ADR-0033) and the
+Broker there serves only the team, so a registration closed at the integration would leave a
+newcomer with no way in at all.
 
-The reason is arithmetic. If an application keeps taking new registrations of its own, the foundation
-ends with exactly as many password stores as it started with, plus one more in the Broker. Closing
-registration stops a store from growing. Only closing sign-in, at the Cutover, removes it.
+The reason for closing it is arithmetic. An application that keeps taking registrations of its own
+keeps a password store, and the foundation ends with as many as it started with, plus one more in
+the Broker. Registration and sign-in close together because either one left open keeps the store.
+
+The cost is that each application's own password store grows until the Cutover. Those accounts
+are linked or carried over like every other account that existed on the day.
 
 ## Considered Options
 
-- **Keep application registration open alongside the Broker.** Rejected: the project could then not
+- **Keep application registration open after the Cutover.** Rejected: the project could then not
   honestly claim to reduce the foundation's exposure, which is one of the things it exists to show.
-- **Close local sign-in together with registration.** Rejected: breaking what people already rely
-  on while the Broker is being rolled out is the fastest way to have it judged on the wrong thing.
+- **Close registration at the integration.** Rejected: the integration reaches production weeks
+  before the Cutover (ADR-0033), and the Broker there serves only the team (ADR-0027). A newcomer
+  would find no way in at all. The `federation` branches that closed it this way reopen it behind
+  the switch.
+- **Close local sign-in at the integration too.** Rejected: breaking what people already rely on
+  while the Broker is being rolled out is the fastest way to have it judged on the wrong thing.
   ADR-0027 closes it on one date instead, with the Account Link in place.
 
 ## Consequences
 
 This is a change to each application **beyond the authentication hook**, which the spec had promised
 would be the only change. The amended promise is "the authentication hook and the registration link".
-It is one link, but it has to be asked for rather than assumed, and the spec says so.
+It is one link, and it follows the switch rather than disappearing. It has to be asked for rather
+than assumed, and the spec says so.
 
-**Before the Cutover, the closure reaches the web front end, not the API endpoint.** Two of the
-integrated applications are a Django API serving both a React front end and a Flutter client. The
-registration *link* closes while the registration *endpoint* stays alive for the mobile builds already
-installed, which still call it. It closes at the Cutover, on every client (ADR-0027). Until then
-exposure falls on the web and not on mobile.
+**Registration closes on every client at once.** Two of the integrated applications are a Django
+API serving both a React front end and a Flutter client. The web page and the endpoint both
+clients call close on the same day, by the same switch. What an installed mobile build shows then
+is in that application's migration record.
 
 **Which client shape a native app takes depends on its backend, not on being mobile.** An application
 whose API already authenticates its users, as Geonity's does, uses the split flow: the client starts the
