@@ -91,6 +91,21 @@ Beyond what the spec requires of every application.
   launch below a minimum version the server sets.
 - **R10** — The R7 release installs on every OS version the installed builds run on, or the notice
   in R8 names the web app as the way in.
+- **R11** — The R7 release's contract (ADR-0034) for the Broker sign-in and the Account Link:
+
+  ```text
+  POST /api/users/auth/ibercivis/       {code, code_verifier, redirect_uri}
+    200 {key}
+    202 {link_ticket, email, wording: {version, title, body, terms, decline_note, accept, decline}}
+    400 {email: [message]}                the message is shown as it comes
+  POST /api/users/auth/ibercivis/link/  {link_ticket, wording: <wording.version>}
+    200 {key}
+    400                                   any answer without `key` is a refusal
+  ```
+
+  The release shows no text of its own about linking or about a refused address. The shared
+  wording and the closure therefore change the API alone. `users/test_mobile_app_contract.py` in
+  `citsci-api` holds this contract. R9's header and the ways-in route join it when they are built.
 
 ## 4. Order
 
@@ -201,9 +216,9 @@ The spec's per-application checklist:
 - [ ] **Inventory.** Drafted in section 1.
 - [ ] **The closure is a switch.** Not built.
 - [ ] **The per-application step.** Built for `issue #459` in the web app and the mobile app, shown
-      when the guard (R1) offers an account here; ticked once it is on `federation`. Wording awaits
-      the shared template. The admin panel has no Broker sign-in, so it has no step either; one
-      comes with that sign-in. The composition's assertion (ADR-0010) waits until Geonity enables
+      when the guard (R1) offers an account here; ticked once it is on `federation`. Its text comes
+      from the API with the offer (R11), so the shared template changes the API alone. The admin
+      panel has no Broker sign-in, so it has no step either; one comes with that sign-in. The composition's assertion (ADR-0010) waits until Geonity enables
       the link, as ADR-0018 says.
 - [ ] **The local guard** (R1). Built for `issue #459`; ticked once it is on `federation`.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
