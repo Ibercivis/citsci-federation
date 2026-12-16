@@ -15,13 +15,13 @@ repository. `federation` is our main branch in that repository, and it is treate
 - **Nothing lands on it except through a reviewed pull request.** Changes are written on a topic
   branch cut from `federation` and reach `federation` by a PR with `--base federation`. A commit
   made directly on `federation` is a commit nobody read.
-- Pull requests target `federation`, never `main` — unless a defect in `main` itself argues for
-  one. See **A pull request against `main`** below; the default is never.
+- Pull requests target `federation`. Two kinds go to `main`, both below: `federation` itself, once
+  its integration is ready, and a defect in `main`.
 - The composition deploys from `federation`. The application's own deployment keeps following
-  `main`, and the one exception below is the only thing we ever put there.
+  `main`, which receives `federation` at the integration release (ADR-0033).
 - The application's **container recipe** lives here too — a Dockerfile and the environment it
   needs. The Brokered Composition runs it (ADR-0009); outside the composition, the application's local
-  environment and staging do (ADR-0026). `main` never sees it.
+  environment and staging do (ADR-0026). It reaches `main` with the rest of `federation`.
 - **A front end that builds to static files gets no container recipe here.** None of them runs in
   Docker on its own side, so a Dockerfile would be a file only our staging reads. Staging builds
   every one with `deploy/static-front-end.Dockerfile` (ADR-0026).
@@ -30,12 +30,22 @@ repository. `federation` is our main branch in that repository, and it is treate
 If `federation` already exists in a repository, use it rather than recreating it. Refreshing it from
 `main` is a deliberate act: take `main`'s latest commit, and say in the pull request that you did it.
 
-## A pull request against `main`, exceptionally
+## A pull request against `main`
 
-**The default is never, and it is there for safety.** `main` is what production follows, and a
-change we put on it is not ours to take back.
+**`main` is what production follows, and a change we put on it is not ours to take back.** Two
+kinds of pull request go there, and nothing else does.
 
-One thing lifts the default: **a clear defect in `main` itself** — the application broken on its own
+**`federation` itself, at the integration release** (ADR-0033). The rules:
+- It is one pull request, weeks before the Cutover, with the switch open.
+- Its body says, in the application's words, what changes for whoever runs production: nothing a
+  visitor sees, and what the switch does on the day.
+- After it, a later change reaches `main` the same way, as a pull request from `federation`.
+- The few routes a mobile release needs in production before it is published go ahead of it in a
+  small pull request of their own (ADR-0034).
+
+**A defect in `main` itself.** Otherwise the default is never, and it is there for safety.
+
+What lifts it: **a clear defect in `main` itself** — the application broken on its own
 terms, by the standard of whoever maintains it, whether or not we ever touched it. Not our own work
 with a good reason behind it, and not an improvement we would like the application to have. A defect we are
 unsure of waits.
@@ -76,8 +86,8 @@ these are the acts that spend it.
 - **A write to a production database stays under CLAUDE.md's rule**: the user authorises each one,
   in the turn, in so many words. Nothing about working in an application's repository reaches its
   data.
-- **A pull request against the branch production follows still argues that it fixes a defect**, per
-  the section above.
+- **A pull request against the branch production follows argues for itself**: it is the integration
+  release, or it fixes a defect, per the section above.
 
 The maintainer of these applications has given this project standing trust with their repositories.
 What that trust asks of us is not a smaller change set but a better record: the pull request body

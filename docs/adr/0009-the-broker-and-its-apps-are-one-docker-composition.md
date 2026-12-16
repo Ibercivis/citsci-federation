@@ -9,7 +9,7 @@ It runs wherever Docker runs. It starts on a laptop, which is what keeps the wor
 for a machine to be provisioned. Publishing it as a demo for the team is ADR-0023.
 
 Each Brokered App gains, on its `federation` branch and nowhere else, whatever it takes to build and
-run as a container: a Dockerfile, an entrypoint, the environment it needs. `main` never sees it. None
+run as a container: a Dockerfile, an entrypoint, the environment it needs. It reaches `main` with the rest of `federation` (ADR-0033). None
 of those applications is containerised on its own machines and this decision does not propose that
 they should be.
 
@@ -39,8 +39,9 @@ HTTP surface shows it to a person who is not reading test output.
 **The promise made to the application repositories changes, for the third time, and out loud.** It was
 "the authentication hook"; ADR-0007 made it "the authentication hook and the registration link"; it is
 now "the authentication hook, the registration link, and a container recipe on the `federation`
-branch". Every part of it still lands on a branch that is ours by convention, `main` is still never
-touched, and the way those applications are deployed on their own machines still does not change.
+branch". Every part of it lands on a branch that is ours by convention and reaches `main` only by
+ADR-0033's pull request. The way those applications are deployed on their own machines still does
+not change.
 
 **It overturns the spec's "no Brokered App's infrastructure is declared here".** What this repository
 declares is how an application runs **in the composition**, which is not that application's infrastructure.

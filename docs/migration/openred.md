@@ -119,9 +119,11 @@ Beyond what the spec requires of every application. One line each, each one test
   The link route answers only while the switch is closed. Opening the link asks, and only its button
   signs in. A Broker button on the admin is possible later and needs a callback registered at the
   Broker; it is not built.
-- **R6** — A Flutter release that signs in only through the Broker, without its own registration,
-  password form or Google button, is published before the date. It keeps the custom-scheme redirect
-  (ADR-0032).
+- **R6** — A Flutter release shows the ways in its server reports open: today's until the Cutover,
+  and after it the Broker alone, with no registration, password form or Google button. Broker
+  sign-in and the Account Link ship in it behind that answer and keep the custom-scheme redirect
+  (ADR-0032). It sends its version on every request and stops below the server's minimum. It is
+  published before the date, as early as it can be approved (ADR-0034).
 - **R7** — The treatment of device ingest tokens is agreed before the date: they survive, or every
   device in the field is given a new one.
 

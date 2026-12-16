@@ -39,7 +39,7 @@ The Broker and the Brokered Apps that show the crossing run as **one Docker comp
 up with a single command (ADR-0009); every other Brokered App is tested in its own repository
 (ADR-0026, ADR-0030). The composition runs on a laptop and is published for the team (ADR-0023).
 Accounts that already exist in the applications keep their per-application sign-in until the
-Cutover: the date the Broker starts serving production, on which every application closes every way
+Cutover: the date the Broker opens to the public, on which every application closes every way
 in of its own and existing accounts link to a Person on arrival (ADR-0027, `spec-cutover.md`). The first phase closes at the end of January.
 
 **This is built in phases, and every phase goes to production.** The code written now will change a
@@ -200,7 +200,7 @@ discarded.
 ### Integration with the Brokered Apps
 
 - Integration is **additive first and subtractive at the Cutover**: each Brokered App gains delegated sign-in, and at the Cutover it **closes every way in of its own**, its registration among them, behind one switch (ADR-0007, ADR-0027). An application integrated after the Cutover takes both steps in one release.
-- What an integration asks of a Brokered App's repository is **the authentication hook, the registration link and a container recipe**, each asked for rather than assumed. The recipe runs the application in the composition or, outside it, in its local environment and on staging (ADR-0026). All of it lands on the `federation` branch: `main` is never touched, and the way those applications are deployed today does not change (ADR-0009). A front end that builds to static files asks for no recipe: staging builds it with the shared one in `deploy/`, which names no application (ADR-0026).
+- What an integration asks of a Brokered App's repository is **the authentication hook, the registration link and a container recipe**, each asked for rather than assumed. The recipe runs the application in the composition or, outside it, in its local environment and on staging (ADR-0026). All of it lands on the `federation` branch, which reaches `main` by reviewed pull requests, the first at the integration release, weeks before the Cutover and with the switch open. The way those applications are deployed today does not change (ADR-0033). A front end that builds to static files asks for no recipe: staging builds it with the shared one in `deploy/`, which names no application (ADR-0026).
 - **Registration stays open until the Cutover.** The integration reaches production weeks before it (ADR-0033), and the Broker there serves only the team (ADR-0027), so a registration closed earlier would leave a newcomer no way in (ADR-0007).
 - **The mobile apps are part of this phase, not a later one.** Geonity's and OpenRed's Flutter apps sign in through the Broker in the split flow. Each costs one redirect URI on the application's existing client (ADR-0022). Each app publishes a release in the stores before the Cutover. What the builds people already have installed show at the Cutover is in that application's migration record (`spec-cutover.md`, issue #448).
 

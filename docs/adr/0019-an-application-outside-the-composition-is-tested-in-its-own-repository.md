@@ -36,10 +36,10 @@ being added: `declaration.test.ts` drives an authorization request for every cli
 declare, so the registration of an application nobody here can start is exercised exactly as the
 others are. What stops at the frontier is the application.
 
-The workflow runs **on that branch only** — pushes to `federation` and pull requests into it. It is
-our branch by convention (`docs/agents/external-repos.md`); a workflow that also ran on `main` would
-put a check of ours on the application's own line of development, which is the thing that rule
-exists to prevent.
+The workflow runs **on that branch only** — pushes to `federation` and pull requests into it. It
+reaches `main` with the rest of `federation` (ADR-0033) and does not run there: the pinned release
+moves on `federation`, by the bump pull request. The mobile contract test (ADR-0034) is the
+application's own test and runs wherever its CI runs, `main` included.
 
 ## How a Broker change reaches it
 
@@ -91,7 +91,7 @@ makes the application startable and the composition is what makes two of them cr
 authentication hook, the registration link, and a container recipe on the `federation` branch". For
 an application outside the composition it is "the authentication hook, the registration link, a
 local environment and a test suite with a workflow to run it" — no container recipe for the
-composition, and a CI workflow instead. Both are branch-local, `main` is still never touched, and
+composition, and a CI workflow instead. Both live on `federation` until ADR-0033's pull request, and
 the net change in somebody else's repository is smaller than the composition's.
 
 **`pnpm apps:up` does not bring up every integrated application**, and `scripts/apps-up.sh` checking
