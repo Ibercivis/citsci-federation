@@ -137,12 +137,16 @@ Described by what each kind of account **has**, because that is what decides its
   an account this site never confirmed links too, unless the production measurement keeps it
   excluded (ADR-0027). The unconfirmed active population is where that measurement matters most.
   The guard reads both halves: the claim from the ID token, whose signature was checked, and not
-  from the userinfo body merged over it; and `email_verified` on the account's `Profile`. It also
-  asks that the account be active and hold no Broker identity already. The guard refuses an
-  account this site never confirmed whether the link is on or off: the exclusion the measurement
-  may keep, taken before it. If the measurement lets those accounts link, the change lands before
-  the date, because the link opens on it (section 4). For an active account it is the
-  `email_verified` condition in `account_to_connect`; an inactive one is held by `is_active` as well.
+  from the userinfo body merged over it; and `email_verified` on the account's `Profile`, at the
+  address it was confirmed at. That address is `accounts.ConfirmedAddress`, because
+  `email_verified` survives a change of address in the profile form; the migration that adds it
+  fills it from every account already verified. It also asks that the account be active and hold
+  no Broker identity already. The guard refuses an account this site never confirmed whether the
+  link is on or off: the exclusion the measurement may keep, taken before it. If the measurement
+  lets those accounts link, the change lands before the date, because the link opens on it
+  (section 4). For an active account it is two conditions in `account_to_connect`, `email_verified`
+  and the `ConfirmedAddress` row, which such an account has neither of; an inactive one is held by
+  `is_active` as well.
 - **R3 — the address comparison is case-insensitive or it is wrong.** `authtools`'s manager
   normalises only the domain part of an address (`BaseUserManager.normalize_email`), so
   `A@example.org` and `a@example.org` are two rows the database will accept. Any lookup that
