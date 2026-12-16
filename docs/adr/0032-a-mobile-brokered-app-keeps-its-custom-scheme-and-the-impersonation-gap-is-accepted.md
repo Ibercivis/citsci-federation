@@ -10,8 +10,8 @@ interaction there every time.
 **Why it is accepted.** The attack needs an app built against that one application, installed on
 the Person's device, and a live Broker session in the browser the sign-in tab shares. It yields one
 application's token for one Person, and nothing at the Broker or at another application. Keeping the
-redirect lets the first mobile release carry the Broker sign-in dormant, shown once the server says
-so. No second store release is then needed after the team leaves on 2027-01-15. This trades a
+redirect lets the first mobile release include the Broker button, hidden until the server says to
+show it. Nothing then has to be published to the stores after the team leaves on 2027-01-15. This trades a
 security gap for the schedule, and `docs/agents/brokered-app-integration.md` puts security first and
 says it is not traded away. The Broker's refusals all hold. What is accepted is a gap they do not
 close, and it is written down here rather than argued away.
