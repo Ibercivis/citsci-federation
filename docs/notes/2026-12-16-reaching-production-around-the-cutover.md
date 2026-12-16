@@ -62,8 +62,10 @@ release, or the message an installed build shows at the Cutover.
 | Version sent to the server | none: `package_info_plus` only displays it | none |
 | Password sign-in failure | a fixed message: `login_screen.dart` shows "Error al iniciar sesión. Verifica tus credenciales." | the server's `non_field_errors[0]` or `detail` (`api_service.dart:240-243`) |
 | Own Google sign-in failure | a fixed message | the server's text |
-| Registration and password reset failure | the server's text | the server's text |
-| A 401 | clears the stored token and returns to sign-in | handled (401 and 403) |
+| Registration failure | the server's text | the server's field errors or `non_field_errors`, never `detail` |
+| Password reset failure | the server's text | not in the app |
+| Track sync failure | — | the server's text, as "Sync failed: …"; the track stays on the phone |
+| A 401 | clears the stored token and returns to sign-in | retries with the other auth scheme and keeps the token |
 
 The consequences:
 
@@ -72,9 +74,10 @@ The consequences:
   ([in-app updates](https://developer.android.com/guide/playcore/in-app-updates)). A build without
   the library never shows it.
 - **The server can still reach some old builds with text.**
-  - **OpenRed:** an old build shows whatever `detail` the server sends on a refused sign-in.
-    OpenRed's `IbercivisAccountOnlyMiddleware` already answers 403 with a `detail`. Its text tells
-    the reader to sign in with their Ibercivis account, which an old build has no button for.
+  - **OpenRed:** an old build shows the server's text on a refused sign-in and on a failed track
+    sync. OpenRed's `IbercivisAccountOnlyMiddleware` already answers 403 with a `detail`. Its text
+    tells the reader to sign in with their Ibercivis account, which an old build has no button for.
+    `docs/migration/openred.md` holds what its server shows them.
   - **Geonity:** an old build shows server text only on registration and reset, and in the
     signed-in project list. PR #529 builds its proposal on that.
 - **The token in `shared_preferences` survives an app update.** A measure aimed at old builds that

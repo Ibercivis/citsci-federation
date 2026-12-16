@@ -126,10 +126,6 @@ Beyond what the spec requires of every application. One line each, each one test
   published before the date, as early as it can be approved (ADR-0034).
 - **R7** — The treatment of device ingest tokens is agreed before the date: they survive, or every
   device in the field is given a new one.
-- **R8** — Once the switch closes, the `detail` of the 403 that refuses an own way in tells the
-  reader to update the app. Installed builds show that text verbatim on a refused sign-in, and they
-  have no Ibercivis button to follow, so it does not tell them to sign in with an Ibercivis account
-  (`docs/notes/2026-12-16-reaching-production-around-the-cutover.md`).
 
 ## 4. Order
 
