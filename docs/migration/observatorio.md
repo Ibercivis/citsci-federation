@@ -189,8 +189,8 @@ Described by what each kind of account **has**, because that is what decides its
 
 The order of the day is the spec's. What is particular here:
 
-- **Decide on the unconfirmed-address population before the date** (R2, `issue #328`). The count is
-  taken; without a decision on it, the Cutover either strands working accounts or links them blind.
+- **Decide on the unconfirmed-address population before the date** (R2, `issue #328`). The count waits
+  on the same question as the measurement in section 8; without a decision on it, the Cutover either strands working accounts or links them blind.
 - **Google, JOGL and the password form close together**, by the same switch. Closing the providers
   alone leaves the form as a way in, and the form alone leaves the providers.
 - **The link opens as the switch closes.** `IBERCIVIS_CONNECTS_EXISTING_ACCOUNTS` is off on
