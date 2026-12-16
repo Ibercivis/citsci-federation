@@ -35,9 +35,9 @@ own, so the suite no longer needs a third application either.
   top, the way CitSciSort and the Observatorio are.
 
 Its API's side of the sign-in, the mobile callback included, is in those tests. That its web front
-end offers no registration never was: it was walked by hand in the composition, and is walked by
-hand on staging until OpenRed runs the Conformance Suite in its own CI (`issue #490`). The pull
-request that moved it out names who walks it.
+end offers its registration only while the switch is open never was: it was walked by hand in the
+composition, and is walked by hand on staging until OpenRed runs the Conformance Suite in its own
+CI (`issue #490`). The pull request that moved it out names who walks it.
 
 ## Considered Options
 
