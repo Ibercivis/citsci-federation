@@ -180,7 +180,8 @@ application redeems the code itself. The consent screen is there because the cli
 
 Then http://lostatnight.localhost:8080/user-profile/: the personal area names the **Ibercivis
 account** and shows the identifier the Broker minted — the same string every application in the
-composition is told (ADR-0002), and the only thing LostAtNight stores about that account.
+composition is told, and the only record LostAtNight keeps of how the Person arrived (ADR-0002).
+The address the Broker sends becomes the account's email.
 
 `/accounts/signup/` is closed there: it offers the same button and creates nothing. LostAtNight's
 adapter closes it at all times today; ADR-0007 puts it behind the switch (issue #468).
