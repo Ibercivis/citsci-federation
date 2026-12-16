@@ -91,8 +91,8 @@ Broker sign-in exists on both `federation` branches and on neither `main`:
   login screen.
 - **OpenRed:** the same, plus the Account Link dialog (`ibercivis_account_link_dialog.dart`).
 
-So a release that carries Broker sign-in dormant is mostly gating code that already exists behind
-the server's answer.
+So a release that includes the Broker button, hidden until the server says to show it, mostly
+puts code that already exists behind the server's answer.
 
 ## 4. The stores
 
