@@ -136,8 +136,8 @@ are denied in `.claude/settings.json`.
 
 Work on the Ibercivis application repositories lands on a branch named `federation`, cut from the
 latest commit of `main`: PRs target it and the composition deploys from it. Nothing of ours is
-committed to `main` or `master`. `federation` reaches them by one pull request the maintainer
-merges at the integration release (ADR-0033). **What we add there is named in that application's words, never in ours** — our vocabulary stays
+committed to `main` or `master`. `federation` reaches them by pull requests the maintainer
+merges, the first at the integration release (ADR-0033). **What we add there is named in that application's words, never in ours** — our vocabulary stays
 in this repository. See `docs/agents/external-repos.md`.
 
 ### Brokered App integrations

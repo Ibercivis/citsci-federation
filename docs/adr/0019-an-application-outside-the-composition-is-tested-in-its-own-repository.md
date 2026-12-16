@@ -36,10 +36,10 @@ being added: `declaration.test.ts` drives an authorization request for every cli
 declare, so the registration of an application nobody here can start is exercised exactly as the
 others are. What stops at the frontier is the application.
 
-The workflow runs **on that branch only** — pushes to `federation` and pull requests into it. It is
-our branch by convention (`docs/agents/external-repos.md`); a workflow that also ran on `main` would
-put a check of ours on the application's own line of development, which is the thing that rule
-exists to prevent.
+The workflow runs **on that branch only** — pushes to `federation` and pull requests into it. It
+reaches `main` with the rest of `federation` (ADR-0033) and does not run there: the pinned release
+moves on `federation`, by the bump pull request. The mobile contract test (ADR-0034) is the
+application's own test and runs wherever its CI runs, `main` included.
 
 ## How a Broker change reaches it
 

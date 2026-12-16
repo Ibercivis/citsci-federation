@@ -122,7 +122,7 @@ for all of them.
 In this order. Each step names what goes wrong if it moves.
 
 1. **Every application enters maintenance.** Ingest and every other write answers 503. A device that
-   ingests during a deploy writes under credentials that are about to be revoked.
+   ingests during the closure writes under credentials that are about to be revoked.
 2. **Close every way in, then revoke.** Revoking first leaves a moment in which a person signs in
    locally and gets a fresh token that survives.
 3. **The Broker opens to the public.** Before step 2, a Person could be created while the old sign-in
@@ -163,7 +163,7 @@ duplicates may need, is authorised explicitly when it is taken (CLAUDE.md).
 | How, when and by what channel existing accounts are told | The maintainers, who know how each application talks to its people |
 | What the server shows mobile builds older than ADR-0034's release | Each application's record, with its maintainer |
 | The store accounts, who builds and publishes each release, which iOS builds exist, and the dates | The maintainer who holds the store accounts |
-| Who operates the Broker in production: hosting, backups, upgrades, secrets | The maintainers (question 1 of `issue #457`) |
+| Who operates the Broker in production: hosting, backups, upgrades, secrets | The maintainers (`issue #536`) |
 | Whether machine credentials are revoked and reissued, or survive | The maintainers of the applications that have them |
 | Whether an application's role as an identity provider to third parties stays or goes | Its maintainer, who knows every deployment of the code; one deployment's database cannot show a client registered on another |
 | Whether an address the application never confirmed links, and how duplicates are resolved | The production measurement |
