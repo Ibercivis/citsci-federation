@@ -124,6 +124,16 @@ Beyond what the spec requires of every application. One line each, each one test
   password form or Google button, is published before the date.
 - **R7** — The treatment of device ingest tokens is agreed before the date: they survive, or every
   device in the field is given a new one.
+- **R8** — An installed build that calls a closed way in, or syncs a track under a revoked token,
+  tells its user to update, on a screen that build already renders. Section 5 says how.
+- **R9** — The R6 release names itself and its version in a header on every request, and stops at
+  launch below a minimum version the server sets.
+- **R10** — The R6 release installs on every OS version the installed builds run on, or the notice
+  in R8 names the web app as the way in. Their iOS target is 13.0.
+- **R11** — The R6 release is published wherever installed builds came from. The repository's
+  `download_page.html` offers an Android APK, and a build installed that way updates only when its
+  user downloads another.
+- **R12** — The R6 release syncs the tracks an older build left on the phone, once its user signs in.
 
 ## 4. Order
 
@@ -131,6 +141,8 @@ The order of the day is the spec's. What is particular here:
 
 - **The Flutter release (R6) ships early enough to be installed before the date.** Every build still
   calling the registration, password or Google endpoint stops working at the Cutover.
+- **The header in R9 is in the R6 release before the date.** Without it the server cannot tell an
+  installed build from the new one, and shows the update notice to people who did update.
 - **Close, then revoke.** `end_every_sign_in` refuses to run while the switch is open: anyone it
   signed out could sign straight back in with a password.
 - **The `dj-rest-auth` move travels with the integration**, which is why both of `federation`'s
@@ -141,7 +153,44 @@ The order of the day is the spec's. What is particular here:
 - **Revoking a device's ingest token.** The token is shown once and a device in the field carries
   it. Revoked, every device needs a new one, and a Person who cannot reach theirs reflashes it.
 - **Installed Flutter builds.** A build that calls the application's own endpoints cannot be
-  withdrawn. What is done about it is pending in the spec.
+  withdrawn, and nothing forces it to update: it has no minimum-version check, no in-app update and
+  no push notifications, and an APK installed from the download page is outside every store. What
+  the server does about it follows.
+
+### What an installed build shows
+
+Read in `Ibercivis/openred-flutter` at `c57c117` (`main`, 1.0.1+3), and checked against `f29dd08`
+(1.0.0+1), which reads the same fields:
+
+| Route | What the build shows |
+|---|---|
+| Password sign-in | `non_field_errors[0]`, else `detail`, verbatim. |
+| The application's own Google | The same. |
+| Registration | The first of `email`, `password1`, `username` and `non_field_errors`. Never `detail`. |
+| Password reset | Not in the app. |
+| Track sync, `POST /tracks/upload_json/` | "Sync failed: " and `non_field_errors[0]`, else `detail`. A text holding "unauthorized" or "not authenticated" becomes a bare "Unauthorized". The track stays on the phone. |
+| The track list | A 401 whose text holds "invalid token" shows the sign-in prompt. |
+| Any 401 or 403 | Retried once with the other authorization scheme. The token is never cleared. |
+| At launch | The main screen whenever a token is stored, valid or not. |
+
+Recording needs no server: it checks a stored user id. So after the Cutover an installed build keeps
+recording, and fails only when it syncs. That makes the stored token the channel, and no tombstone
+is needed:
+
+1. **The closure's refusal carries the notice in `non_field_errors` as well as `detail`.** One body
+   then reaches sign-in, Google and registration. A request without R9's header that identifies as
+   `Dart/… (dart:io)` gets the update notice. The web app keeps today's text, which points at its
+   own Ibercivis button.
+2. **A sync under a revoked token answers 401 with the notice as its `detail`**, for the same
+   requests. DRF's own answer would show "Sync failed: Invalid token.". The track stays on the phone
+   for the R6 release (R12). The notice holds neither "unauthorized" nor "not authenticated", which
+   would replace it.
+3. **The track list keeps DRF's own 401.** Its "Invalid token." brings up the sign-in prompt, which
+   leads to the sign-in form and the notice of step 1.
+4. **The R6 release does not repeat this**: R9.
+
+The mailed notice (issue #447) and the download page back these up. Before the date nothing reaches
+an installed build: every screen it shows while signed in is the user's own data.
 
 ## 6. Who acts
 
@@ -174,8 +223,11 @@ What is not known, and the measurement that would settle each.
 - **How many staff and superusers are there, and does any of them sign in only at `/admin/`?** A
   count of `is_staff` rows and their last login. It settles which account is the emergency one.
 - **How many devices upload, and how often?** It sizes what revoking ingest tokens would cost (R7).
-- **Which Flutter versions are installed, and which call the endpoints that close?** Settled by the
-  release history and the stores' version distribution.
+- **Which Flutter versions are installed, and from where?** The repository's history holds 1.0.0+1
+  and 1.0.1+3, and both read the fields section 5 relies on. Whether a build of either is in a store,
+  and whether any iOS build exists, is the store maintainer's to say. Settled by the download page's
+  history and the stores' version distribution, and by running each build in use against the local
+  environment with the switch closed.
 
 Each of those is a measurement of a production database or a store. Taken, the figures go to
 `docs/private/`, never here.
