@@ -182,9 +182,8 @@ Then http://lostatnight.localhost:8080/user-profile/: the personal area names th
 account** and shows the identifier the Broker minted — the same string every application in the
 composition is told (ADR-0002), and the only thing LostAtNight stores about that account.
 
-`/accounts/signup/` is closed there: it offers the same button and creates nothing. Registration on
-a Brokered App is the Broker's job now (ADR-0007), and LostAtNight is the first application where
-that has landed.
+`/accounts/signup/` is closed there: it offers the same button and creates nothing. LostAtNight's
+adapter closes it at all times today; ADR-0007 puts it behind the switch (issue #468).
 
 Geonity does the same from http://geonity.localhost:8080/login (`issue #31`). There the web app
 sends you to the Broker and comes back to `/auth/ibercivis/callback`, and the API redeems the code.

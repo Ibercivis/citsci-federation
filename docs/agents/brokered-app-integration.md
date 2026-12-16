@@ -44,7 +44,8 @@ each application's module lives, which is what to read before writing the next o
 - **What the integration closes, and what it leaves alone.** With the switch closed, every way in
   of the application's own is refused (ADR-0027), shown by the Conformance Suite's closed-state part.
   With it open, an account from before the Broker signs in with its password as it did before the
-  integration, shown by the existing-accounts part until the Cutover. Anonymous
+  integration, and its own registration is still offered (ADR-0007), shown by the existing-accounts
+  part until the Cutover. Anonymous
   use allows what it did. All measured, not assumed (ADR-0006).
 - **Which Conformance Suite release its CI passes**, and each part its descriptor declares absent,
   with the reason.
