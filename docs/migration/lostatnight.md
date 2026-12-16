@@ -104,7 +104,7 @@ creation.
 
 ## 7. Open questions
 
-- **Is the app's own Google client registration retired, or kept dormant?** Retiring it is one
+- **Is the app's own Google client deleted at Google, or kept and left unused?** Deleting it is one
   fewer secret to hold, but it cannot be undone quickly if the Cutover is reversed. Settled by the
   spec's pending question on reversal.
 - **Does anything outside the web front end authenticate against this app?** No mobile client is
