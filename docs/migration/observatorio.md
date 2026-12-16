@@ -55,6 +55,12 @@ measurements still to take.
   (`issue #327`). An account it makes is a
   `UserSocialAuth(provider='ibercivis', uid=<Person Identifier>)` on a new user row with **no
   usable password**, and with `extra_data` empty.
+- **The link is built and switched off.** With `IBERCIVIS_CONNECTS_EXISTING_ACCOUNTS` on, an arrival the
+  guard admits (R2, R3) is asked first instead of refused, and accepting attaches the same
+  `UserSocialAuth` row to the existing user (`issue #461`). The question waits in the session,
+  not in `social_auth_partial`, so no token is written for an arrival that walks away. With it
+  on, the sign-in page's notice says an existing account is reached, and a refusal names a person
+  rather than a password.
 - **No identity provider to third parties on `federation`.** `spanish-platform`, the branch
   ciencia-ciudadana.es runs, still mounts one at `/openid/` and one at `/o/` (R6).
 - **Argon2 first** in `PASSWORD_HASHERS` in production. The hashes stay in the store after the
@@ -124,16 +130,22 @@ Described by what each kind of account **has**, because that is what decides its
 - **R1 — the shared pipeline's join is not the link.**
   `themes.netherlands.auth.pipeline.associate_by_email` joins on an address that this site never
   verified, and that only Google's route checks at the source. It is **not** ADR-0018's link and must not be reached for as one. The
-  Broker's backend runs a pipeline that leaves it out; a migration that enabled linking adds the
-  guard ADR-0018 requires rather than pointing the Broker's route at this function.
+  Broker's backend runs a pipeline that leaves it out. The link is a step of that pipeline,
+  `accounts.existing_account.offer_to_connect` (`issue #461`), and never calls this function.
 - **R2 — what a link needs from this site.** Until the Cutover, `Profile.email_verified` on the
   account being linked, and the Verified Email claim on the arriving Identity (ADR-0018). After it,
   an account this site never confirmed links too, unless the production measurement keeps it
   excluded (ADR-0027). The unconfirmed active population is where that measurement matters most.
+  The guard reads both halves: the claim from the ID token, whose signature was checked, and not
+  from the userinfo body merged over it; and `email_verified` on the account's `Profile`. It also
+  asks that the account be active and hold no Broker identity already. With the link switched on,
+  an account this site never confirmed is still refused: that answers for it before the
+  measurement does, and widening it is one condition in `account_to_connect`.
 - **R3 — the address comparison is case-insensitive or it is wrong.** `authtools`'s manager
   normalises only the domain part of an address (`BaseUserManager.normalize_email`), so
   `A@example.org` and `a@example.org` are two rows the database will accept. Any lookup that
-  decides a link compares case-insensitively; the refusal written for `issue #326` already does.
+  decides a link compares case-insensitively, and both the refusal written for `issue #326` and
+  the guard do.
 - **R4 — every registration path closes, or none does.** Met on `federation`: the three in section 1
   read one setting. A migration that reopens one reopens all three, by that setting. The spain theme
   sets it false at all times. It has to follow the switch instead, so that the three stay open
@@ -145,8 +157,8 @@ Described by what each kind of account **has**, because that is what decides its
   code to *stop*. ADR-0018 rejects that as the rule and says an application may still require it,
   in its migration record, with the reason. Nothing in section 2 argues for it: the population that
   most needs linking is the one with no usable password, which this route cannot serve. So
-  `issue #326` refuses it, at the matching address too, and a case asserts that. Raising it later
-  costs one branch in `refuse_an_existing_account` plus the page ADR-0018 asks for, and it does not
+  `issue #326` refuses it, at the matching address too, with the link switched off and on, and a
+  case asserts each. Raising it later costs one branch in `offer_to_connect`, and it does not
   reopen anything closed here.
 - **R5 — retired: nothing picks a backend by position.** `accounts/views.py` names `ModelBackend`
   outright (`refactored_platform` PR #110); it used to read `AUTHENTICATION_BACKENDS[1]`, and the
@@ -219,13 +231,20 @@ remembered session, which runs up to 30 days without a sign-in. Not `activeday` 
 `Ibercivis/refactored_platform` at `a5e4efb` on `federation`, which is where `issue #326`'s and
 `issue #327`'s work has landed. The registration paths were read again at `0d85487`, after
 `issue #328`'s, and the shared pipeline at `751c320`, after `refactored_platform` PR #120. Section 1 describes what they add.
+The link (`issue #461`) is on the branch `link-existing-account`, cut from `federation` at
+`751c320`.
 
 The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1.
 - [ ] **The closure is a switch.** Registration only (R4); the rest not built.
-- [ ] **The per-application step.** Not built.
-- [ ] **The local guard** (R2). Not built; the refusal from `issue #326` compares case-insensitively.
+- [ ] **The per-application step.** Built for an arrival at an account this site holds: a page of
+      the site's own, at `/login/ibercivis/connect/`, behind `IBERCIVIS_CONNECTS_EXISTING_ACCOUNTS`,
+      off (`issue #461`). It shows the terms, and accepting records the acceptance and the version
+      of the text in `accounts.IbercivisAccountConnection`. A first arrival with no account here
+      still gets a new account with no step, no terms and no record. Wording awaits the shared
+      template.
+- [x] **The local guard** (R2, R3). In the same step (`issue #461`).
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
