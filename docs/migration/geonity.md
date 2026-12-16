@@ -81,9 +81,10 @@ Beyond what the spec requires of every application.
 - **R5** — Anonymous contribution is untouched and still reaches no Broker route.
 - **R6** — Staff reach Django's admin after the Cutover, which takes a username the Broker does not
   send.
-- **R7** — A mobile release that signs in only through the Broker, without its own sign-up screen,
-  password form or Google button, is in both stores before the date. It keeps the custom-scheme
-  redirect (ADR-0032).
+- **R7** — A mobile release shows the ways in its server reports open: today's until the Cutover,
+  and after it the Broker alone, with no sign-up screen, password form or Google button. Broker
+  sign-in ships in it behind that answer and keeps the custom-scheme redirect (ADR-0032). It is in
+  both stores before the date, as early as it can be approved (ADR-0034).
 
 ## 4. Order
 
