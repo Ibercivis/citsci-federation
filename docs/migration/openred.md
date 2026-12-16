@@ -17,7 +17,7 @@ measurements still to take.
   `ACCOUNT_EMAIL_VERIFICATION = 'mandatory'`. The username is generated from the address and
   nobody types it, except in Django's own admin.
 - **Registration** is `POST /dj-rest-auth/registration/`. The React app has offered none since
-  `issue #30`, and offers it again until the Cutover (ADR-0007). The Flutter client still does — `lib/api_service.dart` posts to it — and the endpoint
+  `issue #30`. `issue #537` offers it again until the Cutover (ADR-0007). The Flutter client still does — `lib/api_service.dart` posts to it — and the endpoint
   stays open for that until the switch below closes it, although the client offers the Broker too
   on its `federation` branch (`issue #245`).
 - **A Google provider of its own**: `POST /dj-rest-auth/google/`, with the application's own Google
@@ -280,9 +280,9 @@ The measurements among those are of a production database or a store. Taken, the
 `not started` — nothing has been agreed with the maintainer. Written 2026-12-09 against
 `Ibercivis/OpenRed` at `1c3de09`, `Ibercivis/openred-react` at `cdc134e`, and
 `Ibercivis/openred-flutter` at `6cfc892`, all on `federation`. The two items built for
-`issue #460` reach `federation` through Ibercivis/OpenRed#11, Ibercivis/openred-react#5 and
+`issue #460` are on `federation` through Ibercivis/OpenRed#11, Ibercivis/openred-react#5 and
 Ibercivis/openred-flutter#4. The inventory was read at the commits it names; the switch and
-revocation built for `issue #466` reach `federation` through Ibercivis/OpenRed#12 and
+revocation built for `issue #466` are on `federation` through Ibercivis/OpenRed#12 and
 Ibercivis/openred-react#7.
 
 The spec's per-application checklist:

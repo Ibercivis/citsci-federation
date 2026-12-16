@@ -35,11 +35,12 @@ measurements still to take.
 - **Two providers of its own, both through `python-social-auth`**, and both reached under
   `/oauth2/`: **Google** (`google-oauth2`) and **JOGL** (`jogl`, the Netherlands theme's backend,
   listed in the Spain theme's backends as well). Neither passes through the Broker.
-- **Its shared pipeline associates by email, on the address alone.**
-  `themes.netherlands.auth.pipeline.associate_by_email` takes any arriving address, looks for a
-  local account holding it, and attaches the arriving identity to that account. It checks neither
-  that the arriving source affirmed the address nor that this site ever confirmed it. That
-  behaviour predates the Broker and governs the Google and JOGL routes. R1 below is about it.
+- **Its shared pipeline associates by email.**
+  `themes.netherlands.auth.pipeline.associate_by_email` takes an arriving address, looks for a
+  local account holding it, and attaches the arriving identity to that account if it is active.
+  For Google it also requires that Google confirmed the address (`refactored_platform` PR #120).
+  It never checks that this site confirmed the address. That behaviour predates the Broker and
+  governs the Google and JOGL routes. R1 below is about it.
   Since `issue #327` it runs for **named backends only** — a tuple beside it holding
   `google-oauth2` and `jogl`, which is every backend either theme configures — so those two are
   unchanged and anything else, the Broker's backend included, is declined by name. A migration that
@@ -121,8 +122,8 @@ Described by what each kind of account **has**, because that is what decides its
 ## 3. Requirements
 
 - **R1 — the shared pipeline's join is not the link.**
-  `themes.netherlands.auth.pipeline.associate_by_email` joins on an address alone, with nothing
-  verified on either side. It is **not** ADR-0018's link and must not be reached for as one. The
+  `themes.netherlands.auth.pipeline.associate_by_email` joins on an address that this site never
+  verified, and that only Google's route checks at the source. It is **not** ADR-0018's link and must not be reached for as one. The
   Broker's backend runs a pipeline that leaves it out; a migration that enabled linking adds the
   guard ADR-0018 requires rather than pointing the Broker's route at this function.
 - **R2 — what a link needs from this site.** Until the Cutover, `Profile.email_verified` on the
@@ -217,7 +218,7 @@ remembered session, which runs up to 30 days without a sign-in. Not `activeday` 
 `not started` — nothing has been agreed with the maintainer. Read 2026-12-04 against
 `Ibercivis/refactored_platform` at `a5e4efb` on `federation`, which is where `issue #326`'s and
 `issue #327`'s work has landed. The registration paths were read again at `0d85487`, after
-`issue #328`'s. Section 1 describes what they add.
+`issue #328`'s, and the shared pipeline at `751c320`, after `refactored_platform` PR #120. Section 1 describes what they add.
 
 The spec's per-application checklist:
 

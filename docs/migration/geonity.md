@@ -16,7 +16,7 @@ measurements still to take.
   `ACCOUNT_EMAIL_VERIFICATION = 'mandatory'`. The username is generated from the address and nobody
   types it, except in Django's own admin.
 - **Registration** is `POST /api/users/registration/`. The web app has offered none since
-  `issue #31`, and offers it again until the Cutover (ADR-0007). The mobile app still offers it.
+  `issue #31`. `issue #464` brings it back to the web for as long as the switch stays open (ADR-0007). The mobile app still offers it.
 - **A Google provider of its own**: `POST /api/users/auth/google/`, used by the web app's and the
   admin panel's Google buttons, with the application's own Google client. It does not pass through
   the Broker. A new Google login is connected to an existing account with the same address
@@ -215,12 +215,12 @@ The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1.
 - [ ] **The closure is a switch.** Not built.
-- [ ] **The per-application step.** Built for `issue #459` in the web app and the mobile app, shown
-      when the guard (R1) offers an account here; ticked once it is on `federation`. Its text comes
+- [x] **The per-application step.** On `federation` in the web app and the mobile app
+      (`issue #459`), shown when the guard (R1) offers an account here. Its text comes
       from the API with the offer (R11), so the shared template changes the API alone. The admin
       panel has no Broker sign-in, so it has no step either; one comes with that sign-in. The composition's assertion (ADR-0010) waits until Geonity enables
       the link, as ADR-0018 says.
-- [ ] **The local guard** (R1). Built for `issue #459`; ticked once it is on `federation`.
+- [x] **The local guard** (R1). On `federation` (`issue #459`).
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
