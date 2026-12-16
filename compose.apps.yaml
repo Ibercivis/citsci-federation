@@ -132,6 +132,8 @@ x-geonity: &geonity-env
   DB_PASSWORD: citsci
   DB_HOST: geonity-db
   REDIS_HOST: geonity-redis
+  # Filler. Staging sets a real one, from GEONITY_SECRET_KEY.
+  SECRET_KEY: composition-not-a-real-key
   # Filler, and it has to be present: that settings file reads these
   # without a default. Nothing is sent to SES — the mail goes to the
   # catcher above.
