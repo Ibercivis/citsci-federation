@@ -66,7 +66,7 @@ Persons**, and the Broker offers no merge. A later merge must add an alias, neve
 | Removed | at the Cutover, every way in of its own, registration among them, on every client (ADR-0007, ADR-0027) |
 | Untouched | its own session and its own roles |
 
-All of it lands on that application's `federation` branch; `main` is never touched (ADR-0009).
+All of it lands on that application's `federation` branch, which reaches `main` and production by one reviewed pull request, weeks before the Cutover (ADR-0033).
 
 ## Read next
 

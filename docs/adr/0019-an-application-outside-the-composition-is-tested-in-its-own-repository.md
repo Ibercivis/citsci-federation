@@ -91,7 +91,7 @@ makes the application startable and the composition is what makes two of them cr
 authentication hook, the registration link, and a container recipe on the `federation` branch". For
 an application outside the composition it is "the authentication hook, the registration link, a
 local environment and a test suite with a workflow to run it" — no container recipe for the
-composition, and a CI workflow instead. Both are branch-local, `main` is still never touched, and
+composition, and a CI workflow instead. Both live on `federation` until ADR-0033's pull request, and
 the net change in somebody else's repository is smaller than the composition's.
 
 **`pnpm apps:up` does not bring up every integrated application**, and `scripts/apps-up.sh` checking
