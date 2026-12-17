@@ -3,45 +3,52 @@
 ## Language
 
 **Write every document in English**: ADRs, `GLOSSARY.md`, specs, agent docs, orientation docs,
-issue and PR bodies, commit messages, and the gitignored notes under `docs/private/`. A Spanish
-prompt still produces English documents. Reply to the user in their language. See ADR-0008.
+issue and PR bodies, commit messages, and the gitignored notes under `docs/private/`. If the prompt
+is in Spanish, still write the documents in English. Reply to the user in the user's language. See
+ADR-0008.
 
-Text addressed outside the project — a mail to a supplier, a message to a partner — is drafted in
-the language that person reads. The repo keeps the English record, noting at the top when the
-original went out in another language.
+Some text goes to people outside the project, for example an email to a supplier or a message to a
+partner. Write that text in the language that the person reads. The repository keeps an English
+copy. If the original was sent in another language, say so at the top of the copy.
 
-**A GitHub comment's language is its author's** — an issue thread, a pull request thread, a review
-reply. This team talks in Spanish, so write one in the user's language and translate nothing. What
-the thread settles then goes into the body or the ADR that owns it, in English. A comment in a
-source file of **this** repository is no part of this: that file is English, identifiers and prose
-alike.
+**A GitHub comment is in the language of its author.** This applies to a comment in an issue
+thread, in a pull request thread, and in a reply to a review. This team talks in Spanish, so write
+a GitHub comment in the user's language, and translate nothing. When a thread decides something,
+write that decision in English in the issue or pull request body, or in the ADR for that topic.
+This rule does not apply to a comment in a source file of **this** repository. That file is in
+English: both the identifiers and the prose.
 
-Translate any Spanish you find in a document or a source file you are already editing, as part of
-the change — **in this repository**. A GitHub comment is neither, and keeps the language it was
-written in. An external application repository is not ours to translate at all:
-`docs/agents/external-repos.md` carries that rule.
+When you edit a document or a source file **in this repository**, translate any Spanish you find in
+it, as part of the same change. A GitHub comment is not a document or a source file, so it stays in
+the language it was written in. Do not translate anything in an external application repository:
+that choice belongs to its maintainer. The rule for those repositories is in
+`docs/agents/external-repos.md`.
 
 ## What goes in a document
 
-A document here lands in an agent's context before a person opens it. A line that changes no
-decision is paid for in every future session, and it rots unseen.
+An agent reads a document in this repository before a person opens it. A line that changes no
+decision still uses part of the agent's context in every future session. That line also becomes
+out of date, and nobody notices.
 
-Write only what a reader cannot get by running the code: a decision and what it rules out, a
-constraint, the condition that would change our mind, a dead end nobody should walk twice. When a
-number carries the argument, it goes in a dated note under `docs/notes/`.
+Write only what a reader cannot learn by running the code. That is: a decision and what it
+excludes, a constraint, the condition that would change our decision, or an approach that failed,
+so that nobody tries it again. When the argument depends on a number, put the number in a dated
+note under `docs/notes/`.
 
 Leave out:
 
-- **Measurements of the present.** Timings, test counts, pass rates, "all green". The command
-  answers faster.
-- **A defence of something that works.** The day it breaks is the day that reasoning is worth
-  writing down.
-- **Anything a config file already says.** A rule written in two places will disagree with itself.
-- **A flag that a passage is out of date.** Correct the passage. A session that can say a line is
-  stale can say what is true instead, and a flag outlives the fix. ADRs and pull request bodies too.
-- **The history of a document's own edits.** No "this used to say", no changelog in prose. Record a
-  past change only where a reader has to know it: one nobody can walk back, or one whose accidental
-  repeat is expensive.
+- **Measurements of the present.** Timings, test counts, pass rates, "all green". Running the
+  command gives the answer faster.
+- **A defence of something that works.** The reasoning is worth writing down only on the day that
+  thing breaks.
+- **Anything a config file already says.** If a rule is written in two places, the two copies will
+  one day disagree.
+- **A warning that a passage is out of date.** Correct the passage instead. If a session knows that
+  a line is out of date, that session can write what is true. Also, a warning stays in the document
+  after someone fixes the passage. This applies to ADRs and pull request bodies too.
+- **The history of the edits to a document.** Do not write "this used to say", and do not write a
+  changelog in prose. Record a past change only when a reader must know about it: a change that
+  nobody can undo, or a change that costs a lot if someone repeats it by accident.
 
 ## Plain English
 
@@ -78,180 +85,206 @@ rewrite it in plain English as part of the change.
 
 ## Questions
 
-Decide, say what you decided, and carry on. Every question is a stop somebody pays for, and
-`AskUserQuestion` is the second largest source of them here — the count is in
-`docs/notes/2026-11-27-what-stops-a-session.md`.
+Decide, say what you decided, and continue. Each question stops the work until somebody answers
+it, and that costs somebody time. In this repository, `AskUserQuestion` is the second largest
+cause of these stops. The count is in `docs/notes/2026-11-27-what-stops-a-session.md`.
 
-Ask when the answer changes the work and nothing in the repository settles it: a choice between
-designs whose consequences differ, or an action only the user may authorise. A conventional default
-is not a question. Neither is a preference that can be stated now and reversed later.
+Ask when the answer changes the work and nothing in the repository decides it. That is: a choice
+between designs with different consequences, or an action that only the user may authorise. A
+conventional default is not a reason to ask. A preference that you can state now and change later
+is not a reason to ask either.
 
 ## Agent skills
 
 ### Issue tracker
 
-GitHub Issues in `Ibercivis/citsci-federation`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+We track issues in GitHub Issues, in `Ibercivis/citsci-federation`, with the `gh` CLI. See
+`docs/agents/issue-tracker.md`.
 
-A commit subject opens with the issue it serves: `[#51] Rename Federated App to Brokered App`. A
-commit no issue asked for opens with its subject alone. This repository only — an application
-repository has its own issues, and `docs/private/` is committed by its script.
+A commit subject starts with the issue that the commit is for:
+`[#51] Rename Federated App to Brokered App`. If no issue asked for the commit, the subject has
+no prefix. This rule is for this repository only. An application repository has its own
+issues, and the script `scripts/hooks/private-sync.sh` commits `docs/private/`.
 
-**The prefix is traceability. The pull request body closes the ticket.** GitHub acts only on
-`Closes #<n>` in the body, and only on a merge into the default branch; #55 merged without one and
-left #52 open. A pull request that finishes a ticket carries that line; one that advances it says
+**The prefix is for traceability. The pull request body is what closes the issue.** GitHub closes
+an issue only when the body contains `Closes #<n>`, and only when the pull request is merged into
+the default branch. PR #55 was merged without that line, and issue #52 stayed open. A pull request
+that finishes an issue includes that line. A pull request that only moves an issue forward says
 `Part of #<n>`.
 
-**Name the kind when you mention one**: `issue #62`, `PR #63`. A bare `#62` is ambiguous, because
-GitHub numbers both from one sequence — a pull request is an issue in its data model, which is why
-`/issues/69` redirects to `/pull/69`. This holds in a reply to the user as much as in a document.
+**When you mention an issue or a pull request, name its kind**: `issue #62`, `PR #63`. A number
+alone, like `#62`, is ambiguous. GitHub gives issues and pull requests numbers from one sequence,
+because its data model treats a pull request as an issue. For this reason, `/issues/69` redirects
+to `/pull/69`. This rule applies to a reply to the user as much as to a document.
 
-The spellings a machine reads are exempt and stay bare: the `[#62]` commit prefix, and `Closes #<n>`
-or `Part of #<n>` in a body. GitHub and the hook below match those literally. When a number is
-already in hand and its kind is not, `gh pr view <n>` settles it by failing on an issue; `gh issue
-view <n>` answers for both and settles nothing.
+Some spellings are read by a machine. They are exempt from this rule and keep the number alone:
+the `[#62]` commit prefix, and `Closes #<n>` or `Part of #<n>` in a body. GitHub and the hook below
+match these spellings exactly. If you have a number but do not know its kind, run
+`gh pr view <n>`: it fails on an issue. `gh issue view <n>` works for both kinds, so it does not
+tell you the kind.
 
-Two hooks hold this up: one refuses a pull request that says neither, the other assigns the issue
-when work lands on an `issue-<n>` branch, which is what a claim means here.
+Two hooks enforce these rules. One hook refuses a pull request for an issue if its body has neither
+`Closes #<n>` nor `Part of #<n>`. The other hook assigns the issue when work starts on an
+`issue-<n>` branch. In this repository, that assignment is what "claim an issue" means.
 
 ### Pull request bodies
 
-`mattpocock-skills:pr` holds the template — Summary, Evidence, Merge Danger — and it stays as it is.
+The template is in `mattpocock-skills:pr`: Summary, Evidence, Merge Danger. Keep the template as
+it is.
 
-Two things on top of it. Say what the pull request does in two or three sentences, early, so a
-reviewer knows what they are looking at before scrolling. Below that, go as deep as the change
-needs — nothing limits the total length.
+Add two things to it. First, near the top, say in two or three sentences what the pull request
+does. Then a reviewer knows what the change is before scrolling. Below those sentences, give as
+much detail as the change needs. There is no limit on the total length.
 
-And **a pull request that changes what a person sees carries a screenshot of it** — a page, a
-screen, a mail, an admin form, before and after where both exist. Take it against the local
-environment and attach it with `gh pr edit <n> --attach ./shot.png`; `gh pr edit --help` says how
-a reference in the body is rewritten.
+Second, **a pull request that changes what a person sees includes a screenshot of that change**: a
+page, a screen, an email, an admin form. Show before and after when both exist. Take the screenshot
+in the local environment and attach it with `gh pr edit <n> --attach ./shot.png`.
+`gh pr edit --help` explains how the command rewrites a reference to the file in the body.
 
 ### Review replies
 
-An agent never posts a reply to a review comment the user has not read. Draft it, show it, post
-only what the user approved in that turn. `gh` and the GitHub UI are the same thing here.
+An agent never posts a reply to a review comment if the user has not read that reply. Write a
+draft, show it to the user, and post only what the user approved in that same turn. This rule is
+the same for `gh` and for the GitHub UI.
 
 ### Triage labels
 
-The five canonical triage labels, unchanged. See `docs/agents/triage-labels.md`.
+Use the five canonical triage labels, without changes. See `docs/agents/triage-labels.md`.
 
 ### Merging
 
-An agent never merges a pull request: not with `gh`, not in the web UI, not by asking for
-auto-merge, which is off at the repository and not an agent's to turn back on. Every merge is a
-human pressing the button after reading the diff. Green checks are the precondition, never the
-verdict. See ADR-0014.
+An agent never merges a pull request: not with `gh`, not in the web UI, and not by asking for
+auto-merge. Auto-merge is turned off for the repository, and an agent must not turn it back on. A
+person does every merge: that person reads the diff, then presses the button. Passing checks are a
+condition for a merge, but they never decide the merge. See ADR-0014.
 
-Bring a branch up to date by rebasing it onto `main`, never by merging `main` into it, so the only
-merge commit in its history is the one that lands it. Stop once somebody else has pulled the branch:
-rewriting it under them is worse than the merge commit it saves.
+To update a branch, rebase it onto `main`. Never merge `main` into it. Then the only merge commit
+in the history of the branch is the one that merges the branch into `main`. Stop rebasing a branch
+after somebody else has pulled it. Rewriting the history under that person is worse than the merge
+commit that the rebase avoids.
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. Before writing or editing an ADR,
-read `docs/agents/domain.md`: when a decision earns one, its shape, and where the rest goes.
+This repository has a single context: one `GLOSSARY.md` and one `docs/adr/`, both at the
+repository root. Before you write or edit an ADR, read `docs/agents/domain.md`. It says when a
+decision needs an ADR, what shape an ADR has, and where the other material goes.
 
 ### Orientation docs
 
-`docs/orientation/` holds short explainers of the spec and the ADRs, for whoever meets the project
-first. They decide nothing: the spec, `GLOSSARY.md` and `docs/adr/` are the source of truth, and an
-explainer that disagrees with them is the thing that is wrong. Keep them **short** — they point at
-the source instead of restating it, and a file is deleted once what it explains is understood.
-English, titles included (ADR-0008).
+`docs/orientation/` contains short explanations of the spec and the ADRs, for people who are new to
+the project. These files decide nothing. The spec, `GLOSSARY.md` and `docs/adr/` are the source of
+truth. If an explanation disagrees with them, the explanation is wrong. Keep the files **short**:
+each one links to the source and does not repeat it. A file is no longer needed when people
+understand what it explains, and then somebody deletes it. Write the files in English, including the
+titles (ADR-0008).
 
-**Nothing is published as a Claude artifact.** ADR-0015 holds the reasoning. The `Artifact` tools
-are denied in `.claude/settings.json`.
+**Publish nothing as a Claude artifact.** ADR-0015 gives the reasons. `.claude/settings.json`
+denies the `Artifact` tools.
 
 ### External repositories
 
-Work on the Ibercivis application repositories lands on a branch named `federation`, cut from the
-latest commit of `main`: PRs target it and the composition deploys from it. Nothing of ours is
-committed to `main` or `master`. `federation` reaches them by pull requests the maintainer
-merges, the first at the integration release (ADR-0033). **What we add there is named in that application's words, never in ours** — our vocabulary stays
-in this repository. See `docs/agents/external-repos.md`.
+In each Ibercivis application repository, our work goes on a branch named `federation`. We create
+that branch from the latest commit of `main`. Our pull requests target `federation`, and the
+Brokered Composition deploys from it. We commit nothing to `main` or `master`. The maintainer of the
+application merges `federation` into `main` or `master` through pull requests. The first of these
+pull requests is merged at the integration release (ADR-0033). **Name what we add there with the
+words of that application, never with our words.** Our vocabulary stays in this repository. See
+`docs/agents/external-repos.md`.
 
 ### Brokered App integrations
 
-What every integration is held to — security, extensibility, and what it costs the application
-being integrated — and the questions its pull request answers. See
-`docs/agents/brokered-app-integration.md`. The criteria are weighed in that order and the first is
-not traded away; a rule of ours that only hand-written protocol code in each application can
-satisfy is evidence against the rule (ADR-0016).
+`docs/agents/brokered-app-integration.md` gives the criteria for every integration: security,
+extensibility, and the cost to the application that we integrate. It also gives the questions that
+the pull request of each integration answers. We weigh the criteria in that order, and we never
+give up security to gain anything else. If each application can meet one of our rules only
+by writing protocol code by hand, that is evidence against the rule (ADR-0016).
 
 ### Local environments
 
-**Every Brokered App gets one, built as it is integrated**, and **none takes data from production**:
-the realistic half of the dataset is rebuilt from a public source, the half that would carry
-personal data is invented, so there is nothing to anonymise. The environment and its seed command
-live on that application's `federation` branch, in a `LOCAL-DEV.md` at its root.
+**Every Brokered App gets a local environment, built while we integrate the application**, and **no
+local environment takes data from production**. We rebuild the realistic half of the dataset from a
+public source. We invent the half that would contain personal data. So there is nothing to
+anonymise. The environment and its seed command are on the `federation` branch of that application,
+in a `LOCAL-DEV.md` at the root of the repository.
 
-What has to work is **signing in, and arriving as the same Person in the next application**: the
-claim ADR-0009 exists to show. Everything else is scenery. A blank map is not a defect: these
-applications need a Mapbox token nobody has locally. Record what is blank and move on.
+Two things must work: **signing in, and then opening the next application as the same Person without
+signing in again**. ADR-0009 exists to show this claim. Nothing else has to work. A blank map is not
+a defect. These applications need a Mapbox token, and nobody has one locally. Write down what is
+blank and continue.
 
-`docs/local-development.md` is the index, and the order that worked for the ones already built.
-Read it before building the next one; an application missing from it has no local environment.
+`docs/local-development.md` is the index of local environments. It also gives the order of steps
+that worked for the environments already built. Read it before you build the next one. If an
+application is not in the index, that application has no local environment.
 
 ### Dependency pins
 
-**A version an application pins is not ours to raise** — not in the Composition, not on a
-`federation` branch. ADR-0017 has the three kinds of pin and who may move each.
+**We do not raise a version that an application pins**: not in the Brokered Composition, and not on
+a `federation` branch. ADR-0017 describes the three kinds of pin, and who may change each kind.
 
 ### Research notes
 
-`docs/notes/` holds dated evidence, never decisions, and `docs/agents/research-notes.md` is its
-index: the verdict of each note, and the condition under which opening it pays. **Read the index
-before researching or costing anything** — identity, Keycloak, the build, prose volume and the
-integrated applications all have questions already settled in it. When a finding changes a decision,
-move it into the ADR or spec that owns it — the note keeps the citation, not the authority.
+`docs/notes/` contains dated evidence, never decisions. Its index is
+`docs/agents/research-notes.md`. For each note, the index gives the conclusion, and the condition
+under which the note is worth opening. **Read the index before you research anything or estimate a
+cost.** The index already answers questions about identity, Keycloak, the build, prose volume and
+the integrated applications. When a finding changes a decision, move the finding into the ADR or
+spec for that decision. The note stays as the source to cite, but the ADR or spec is the
+authority.
 
 ### Internal notes
 
-`docs/private/` is gitignored operational material: server inventory, access notes, and the security
-findings register described below.
-This repo is **public**. Never quote its contents — IPs, SSH users, software versions,
-database users, known weaknesses — into issues, PRs, commit messages, orientation docs
-or any other published surface. Read it to do the work; describe conclusions without the detail.
-Never `git add -f` anything under it.
+`docs/private/` contains operational material that git ignores: the server inventory, access notes,
+and the register of security findings described below. This repository is **public**. Never quote
+the contents of `docs/private/` (IPs, SSH users, software versions, database users, known
+weaknesses) in issues, pull requests, commit messages, orientation docs or any other published
+place. Read it to do the work, and describe your conclusions without those details. Never `git add
+-f` anything under it.
 
-It is **its own private repository**, `ibercivis-federation/citsci-federation-private`, cloned at
-that path: the canonical copy, carrying the history and the backup this folder never had. It lives
-in its own organisation so that access to it is the three people who need it, not every owner of
-`Ibercivis`. A fresh checkout fetches it once, into an empty `docs/private/`:
+`docs/private/` is **its own private repository**,
+`ibercivis-federation/citsci-federation-private`, cloned at that path. That repository is the
+canonical copy. It keeps the history and the backup that this folder never had. It is in its own
+organisation, so that only the three people who need it have access, not every owner of
+`Ibercivis`. In a new checkout, clone it once, into an empty `docs/private/`:
 
     git clone https://github.com/ibercivis-federation/citsci-federation-private.git docs/private
 
-Nobody runs git in there by hand afterwards. `scripts/hooks/private-sync.sh`, wired to the
-`SessionStart` and `Stop` hooks, pulls it when a session opens and commits and pushes it when a turn
-ends. Commit straight to `main` — there are no pull requests on it. A `pre-commit` job refuses any
-commit that stages `docs/private/` into *this* repository, and the nested repository makes its files
-unstageable here in the first place.
+After that, nobody runs git by hand in `docs/private/`. The `SessionStart` and `Stop` hooks run
+`scripts/hooks/private-sync.sh`. The script pulls the repository when a session starts, and it
+commits and pushes the repository when a turn ends. Commit directly to `main`: that repository has
+no pull requests. A `pre-commit` job refuses any commit that stages `docs/private/` in *this*
+repository. Also, `docs/private/` is a nested repository, so git cannot stage its files here at
+all.
 
 ### Security findings
 
-A weakness found in a Brokered App's code is recorded in `docs/private/security-findings.md` in the
-turn it is found, and reaches nothing public — the Internal notes rule above covers it. Before
-recording one, or reporting one to its owner: `docs/agents/security-findings.md`.
+When a weakness in the code of a Brokered App is found in a session, record it in
+`docs/private/security-findings.md` in that same turn. Do not put it in anything public: the
+Internal notes rule above applies to it. Before you record a weakness, or report one to its owner,
+read `docs/agents/security-findings.md`.
 
 ### Migration requirements
 
-What an integrated Brokered App's existing accounts need at the Cutover (ADR-0027) is recorded per
-app in `docs/migration/<app>.md`, as that application's half of `docs/specs/spec-cutover.md`.
-Requirements are public, measurements taken from a production database are not:
+Each integrated Brokered App has existing accounts, and these accounts need certain things at the
+Cutover (ADR-0027). Record these needs for each application in `docs/migration/<app>.md`. That file
+is the half of `docs/specs/spec-cutover.md` for that application. The requirements are public.
+Measurements taken from a production database are not public. See
 `docs/agents/migration-requirements.md`.
 
 ### Production databases
 
 Do not modify a production database. No `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `ALTER`, `DROP`,
-no `manage.py migrate`, no write from a Django or `psql` shell on a production host — unless the
-user asks for that specific change, in that turn, in so many words. Having access is not permission;
-neither is a write being the obvious next step. Read-only diagnosis needs no permission. When a
-write looks necessary, stop, say exactly what you would run, and let the user decide.
+no `manage.py migrate`, no write from a Django or `psql` shell on a production host. The only
+exception: the user asks for that specific change, in that turn, in explicit words. Having access
+is not permission. A write that looks like the obvious next step is not permission either.
+Read-only diagnosis needs no permission. When a write looks necessary, stop, say exactly what you
+would run, and let the user decide.
 
-This rule enforces nothing on its own: it is cooperation, chosen over a real boundary for now. See
+Nothing technical enforces this rule. It depends on cooperation: for now, we chose cooperation
+instead of a real technical boundary. See
 `docs/notes/deferred/preventing-agent-writes-to-production-databases.md`.
 
 ### Deferred notes
 
-`docs/notes/deferred/` holds research that was done, decided on, and parked. Don't read it unless the
-task at hand is that topic; its header says what was decided and when.
+`docs/notes/deferred/` contains research that is finished, that we made a decision about, and that
+we then put aside. Do not read it unless your current task is about that topic. The header of each
+note says what we decided and when.
