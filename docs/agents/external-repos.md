@@ -106,6 +106,10 @@ the local container's dependency list, so it was jargon *and* wrong about what t
 is what [OpenRed#1](https://github.com/Ibercivis/OpenRed/pull/1#discussion_r4548674206) was asked
 to change, and the reviewer was right on both counts.
 
+Where one of our terms would go, write the everyday word for what it means there: *the person
+signing in*, not *the Person*; *a confirmed email*, not *a Verified Email*. A relative clause built
+to avoid the term is still jargon. The plain-English rule in `CLAUDE.md` covers the rest.
+
 The defaults cover almost everything:
 
 - the local environment and its files — `local`, `local_dev/`, `LOCAL-DEV.md`
@@ -117,6 +121,11 @@ term. Never in a filename, never repeated comment by comment. Someone who does n
 still has to understand what the file does.
 
 This binds the pull request body and the replies to review comments exactly as it binds the code.
+
+Before you open a pull request here or rewrite its body, give the body to a fresh subagent with this
+prompt: "You are a Spanish developer with intermediate English. Mark every sentence you had to read
+twice, and say why." Rewrite what it marks. The agent that wrote the text cannot judge it, because it
+already knows what each sentence means.
 
 ## Comments keep the language they were written in
 

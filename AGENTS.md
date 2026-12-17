@@ -43,8 +43,36 @@ Leave out:
   past change only where a reader has to know it: one nobody can walk back, or one whose accidental
   repeat is expensive.
 
-Say it plainly: short sentences, one point each, no preamble and no summing up. An agent copies the
-register of whatever it reads, which is why this file is written the way it is.
+## Plain English
+
+Write plain English for a reader whose first language is Spanish. This team reads English as a
+second language, so a sentence that needs a second read has failed. Write in the spirit of
+ASD-STE100 Simplified Technical English, held to these rules:
+
+- **One word, one meaning: its most common one.** *Email*, not *address*; *is registered*, not
+  *holds*. A verb used as a figure of speech (*carry*, *arrive*, *say*, *door*) breaks this rule.
+- **One name for each thing.** Use the word the user sees on screen, or else the name in the code,
+  and keep that word to the end. A button that says "Connect" makes the verb *connect*.
+- **Active voice: say who does what.** "The site asks", "the user accepts".
+- **Keep articles and verbs.** Write the noun after "this". Write "the email the user confirmed",
+  not "user email confirmation".
+- **Aim for under 25 words a sentence**, one point each, no preamble and no summing up. A
+  condition and its result stay in one sentence.
+- **Show a rule that depends on order with a short example**: who did what first, and what the
+  code does then.
+- **After a template heading, say in plain words what it means for this change.**
+
+We do not use the ASD-STE100 dictionary of approved words. Technical terms stay as they are: field
+names, class names, commands.
+
+Before: "Somebody who signs in with Ibercivis for the first time, at an address an account here
+already holds, can now be asked whether to connect that account."
+
+After: "If someone signs in with Ibercivis for the first time with an email already registered
+here, the site can now offer to connect the two accounts."
+
+An agent copies the style of what it reads. When a passage you are editing is hard to read,
+rewrite it in plain English as part of the change.
 
 ## Questions
 
