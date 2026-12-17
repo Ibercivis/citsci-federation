@@ -459,3 +459,12 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
 
   Open it before you plan a production deploy, a mobile release, or what an installed build shows at
   the Cutover.
+- **A blind test of the Plain English rules**
+  (`2026-12-17-a-blind-test-of-the-plain-english-rules.md`) — the current rules make a passage
+  easier to read than the original. No change to the rules that we tested gave a gain that held on
+  new passages: a narrower active-voice rule removed invented actors on the six passages that we
+  tuned it on, and made more meaning changes on six others. With planted defects, the meaning check
+  found 12 of 12. The total number of rereads did not change, so it is not a measure.
+
+  Open it before you change the Plain English rules, or before you trust a number from
+  `.claude/workflows/plain-english-eval.js`.
