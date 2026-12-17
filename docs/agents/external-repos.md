@@ -1,242 +1,270 @@
 # External repositories: the `federation` branch
 
-Scope: every repository that is **not this one** — the Ibercivis application repositories that become
-Brokered Apps, and anything else whose code this project has to change. Work inside
-`citsci-federation` itself is unaffected.
+Scope: this file applies to every repository that is **not this one**. That means the Ibercivis
+application repositories that become Brokered Apps, and any other repository whose code this
+project has to change. It does not apply to work inside `citsci-federation` itself.
 
 ## The rule
 
-**Never commit to `main` or `master` in an external repository — and never commit to `federation`
-either.** All of our work lives on a branch named exactly `federation` — no prefix, no suffix, one per
-repository. `federation` is our main branch in that repository, and it is treated like one:
+**Never commit to `main` or `master` in an external repository, and never commit to `federation`
+either.** All of our work goes on a branch named exactly `federation`, with no prefix and no suffix.
+Each repository has one `federation` branch. `federation` is our main branch in that repository,
+and we treat it as a main branch:
 
-- It is created from the **latest commit of `main`**, and refreshed from there. One repository
-  deviates; see **Where `federation` is cut from** below.
-- **Nothing lands on it except through a reviewed pull request.** Changes are written on a topic
-  branch cut from `federation` and reach `federation` by a PR with `--base federation`. A commit
-  made directly on `federation` is a commit nobody read.
-- Pull requests target `federation`. Two kinds go to `main`, both below: `federation` itself, once
-  its integration is ready, and a defect in `main`.
-- The composition deploys from `federation`. The application's own deployment keeps following
-  `main`, which receives `federation` at the integration release (ADR-0033).
-- The application's **container recipe** lives here too — a Dockerfile and the environment it
-  needs. The Brokered Composition runs it (ADR-0009); outside the composition, the application's local
-  environment and staging do (ADR-0026). It reaches `main` with the rest of `federation`.
-- **A front end that builds to static files gets no container recipe here.** None of them runs in
-  Docker on its own side, so a Dockerfile would be a file only our staging reads. Staging builds
-  every one with `deploy/static-front-end.Dockerfile` (ADR-0026).
-- The repository's default branch stays as it is. We don't change it, and we don't ask for it.
+- We create it from the **latest commit of `main`**, and we refresh it from the same place. One
+  repository is different: see **Where `federation` is created from** below.
+- **A change gets into `federation` only through a reviewed pull request.** Write each change on a
+  topic branch created from `federation`. Then open a PR with `--base federation` to bring it into
+  `federation`. A commit made directly on `federation` is a commit that nobody reviewed.
+- Pull requests target `federation`. Two kinds of pull request target `main`, and the next section
+  describes both: `federation` itself, when its integration is ready, and a fix for a defect in
+  `main`.
+- The composition deploys from `federation`. The application's own deployment continues to deploy
+  from `main`. At the integration release, `federation` is merged into `main` (ADR-0033).
+- The application's **container recipe** is on `federation` too: a Dockerfile and the environment
+  that the container needs. The Brokered Composition runs the container recipe (ADR-0009). Outside
+  the composition, the application's local environment and staging run it (ADR-0026). The
+  container recipe gets into `main` together with the rest of `federation`.
+- **A front end that builds to static files gets no container recipe on `federation`.** No such
+  front end runs in Docker anywhere on the application's side, so only our staging would read that
+  Dockerfile. Staging builds every such front end with `deploy/static-front-end.Dockerfile`
+  (ADR-0026).
+- We do not change the repository's default branch, and we do not ask anyone to change it.
 
-If `federation` already exists in a repository, use it rather than recreating it. Refreshing it from
-`main` is a deliberate act: take `main`'s latest commit, and say in the pull request that you did it.
+If `federation` already exists in a repository, use it. Do not create it again. Refresh it from
+`main` only as a deliberate step: take `main`'s latest commit, and say in the pull request that you
+did it.
 
 ## A pull request against `main`
 
-**`main` is what production follows, and a change we put on it is not ours to take back.** Two
-kinds of pull request go there, and nothing else does.
+**Production follows `main`. After we put a change on `main`, it is not our decision to take it
+back.** Only two kinds of pull request target `main`. No other pull request does.
 
-**`federation` itself, at the integration release** (ADR-0033). The rules:
-- It is one pull request, weeks before the Cutover, with the switch open.
-- Its body says, in the application's words, what changes for whoever runs production: nothing a
-  visitor sees, and what the switch does on the day.
-- After it, a later change reaches `main` the same way, as a pull request from `federation`.
-- The few routes a mobile release needs in production before it is published go ahead of it in a
-  small pull request of their own (ADR-0034).
+**The first kind: `federation` itself, at the integration release** (ADR-0033). The rules:
+- It is one pull request. We open it weeks before the Cutover, with the switch open.
+- Its body says, in the application's words, what changes for the people who run production:
+  nothing that a visitor sees, and what the switch does on the day of the Cutover.
+- After this pull request, each later change gets into `main` in the same way: as a pull request
+  from `federation`.
+- A mobile release needs a few routes in production before the release is published. Those routes
+  go to `main` before the integration release, in a small pull request of their own (ADR-0034).
 
-**A defect in `main` itself.** Otherwise the default is never, and it is there for safety.
+**The second kind: a fix for a defect in `main` itself.** For any other pull request against
+`main`, the default answer is never. This default exists for safety.
 
-What lifts it: **a clear defect in `main` itself** — the application broken on its own
-terms, by the standard of whoever maintains it, whether or not we ever touched it. Not our own work
-with a good reason behind it, and not an improvement we would like the application to have. A defect we are
-unsure of waits.
+Only one thing removes the default: **a clear defect in `main` itself**. That means the application
+is broken by its own standard, the standard of the people who maintain it. It does not matter
+whether we ever changed that code. Our own work does not count, even with a good reason for it. An
+improvement that we would like the application to have does not count either. If we are not sure
+about a defect, we wait.
 
-The pull request **says what the defect is and argues for itself**, in the application's own words
-(below). One that does not is the rule being broken rather than applied. Merging it is still a human
-reading the diff (ADR-0014).
+The pull request **says what the defect is and gives the reasons for the change**, in the
+application's own words (see the Vocabulary section below). A pull request against `main` that does
+not do this breaks the rule. A human still reads the diff and merges the pull request (ADR-0014).
 
-Two have gone through. [OpenRed#3](https://github.com/Ibercivis/OpenRed/pull/3) fixed a CI workflow
-that failed on Python versions the runners no longer offer, and two dependencies missing from
-`requirements.txt` without which a fresh clone does not start — both states of `main` that were not
-our doing, though re-pointing `main` is what made the first one visible.
-[OpenRed#4](https://github.com/Ibercivis/OpenRed/pull/4) added a compose file for running the suite
-locally, which is **no defect at all** and would not have opened the door by itself. Convenience
-travels well beside a real fix; that is the thing to watch for.
+Two such pull requests have been merged. [OpenRed#3](https://github.com/Ibercivis/OpenRed/pull/3)
+fixed two problems. First, a CI workflow failed on Python versions that the runners no longer
+offer. Second, `requirements.txt` was missing two dependencies, and without them a fresh clone did
+not start. We did not cause either problem in `main`. But the first problem became visible only
+because we re-pointed `main`. [OpenRed#4](https://github.com/Ibercivis/OpenRed/pull/4) added a
+compose file to run the test suite locally. That is **no defect at all**, and on its own it would
+not have been a reason for a pull request against `main`. A convenience change is easy to add next
+to a real fix. Watch for that.
 
-**A question in the body is not a gate.** `OpenRed#3` put three judgement calls to the owner and
-merged with no reply, so all three stand as it proposed them. A pull request against `main` is
-merged like any other. An answer that matters is obtained before the merge — the body is where it
-gets recorded, not where it gets asked.
+**A question in the pull request body does not stop the merge.** `OpenRed#3` asked the owner three
+questions that needed the owner's judgement. The pull request was merged with no reply, so all three
+decisions stay as the pull request proposed them. A pull request against `main` is merged like any
+other pull request. If an answer matters, get it before the merge. The body records the answer. It
+is not the place to ask the question.
 
 ## Reversibility is the line
 
-These applications are in production and are not ours. Every change we make to one is held to a
-single standard: **it is one revert away from gone.** That is what the `federation` branch buys, and
-these are the acts that spend it.
+These applications are in production, and they are not ours. Every change that we make to one of
+them must meet one standard: **a single revert removes it completely.** The `federation` branch
+gives us that. The rules below cover the actions that could lose it.
 
-- **Never force-push, rebase or reset a branch of theirs.** `federation` included, once anybody else
-  has pulled it. Their history is not ours to rewrite, and a rewrite is the one thing a revert
-  cannot undo.
-- **Never let a write end the only copy of something.** Before committing something that exists in
-  one place, copy it out and verify the copy. `issue #243`'s 373 migration files were taken off the
-  server and checked by sha256, all 373, before one of them was committed — because a deploy pull
-  overwrites an *ignored* file silently, so a commit that differed by a byte would have destroyed
-  the only record of the history that production's `django_migrations` holds.
-- **A human merges**, there as here (ADR-0014). Green checks are the precondition, never the
-  verdict.
-- **A write to a production database stays under CLAUDE.md's rule**: the user authorises each one,
-  in the turn, in so many words. Nothing about working in an application's repository reaches its
-  data.
-- **A pull request against the branch production follows argues for itself**: it is the integration
-  release, or it fixes a defect, per the section above.
+- **Never force-push, rebase or reset a branch of theirs.** This includes `federation`, after
+  anybody else has pulled it. It is not our right to rewrite their history, and a rewrite is the one
+  change that a revert cannot undo.
+- **Never let a write destroy the only copy of something.** Before you commit something that exists
+  in only one place, copy it to another place and check the copy. In `issue #243`, we copied 373
+  migration files from the server. We checked all 373 by sha256 before we committed any of them.
+  The reason: the `git pull` of a deploy overwrites an *ignored* file without any warning. So a
+  committed file that differed by one byte would have destroyed the only record of the history that
+  production's `django_migrations` table holds.
+- **A human merges**, in their repositories as in this one (ADR-0014). Green checks are required
+  before a merge, but they never decide the merge.
+- **A write to a production database still follows the rule in CLAUDE.md**: the user authorises
+  each write, in the same turn, in explicit words. Work in an application's repository gives no
+  permission to touch its data.
+- **A pull request against the branch that production follows gives its reasons**: it is the
+  integration release, or it fixes a defect, as the section above says.
 
-The maintainer of these applications has given this project standing trust with their repositories.
-What that trust asks of us is not a smaller change set but a better record: the pull request body
-says what we did and why, in time for whoever merges to disagree with it. A question they have to
-answer before we can start is a worse way to use the same trust — `OpenRed#3` merged with three
-judgement calls unanswered, and recording them was what made that safe.
+The maintainer of these applications has given this project ongoing trust in their repositories.
+That trust does not ask us for a smaller set of changes. It asks us for a better record: the pull
+request body says what we did and why, early enough that the person who merges can disagree. A
+question that the maintainer must answer before we can start is a worse way to use the same trust.
+`OpenRed#3` was merged with three judgement calls unanswered, and that was safe because the body
+recorded them.
 
 ## Vocabulary: the application's words, never ours
 
-**Everything we add to an external repository is named and explained in that application's own
-terms.** The words this project runs on — Broker, Brokered App, Person, Brokered Composition,
-ADR-0009 — are
-defined in `citsci-federation` and resolve nowhere else. To the people who maintain the application
-they name nothing, and a name that explains nothing misleads instead: `requirements-pilot.txt` was
-the local container's dependency list, so it was jargon *and* wrong about what the file was. That
-is what [OpenRed#1](https://github.com/Ibercivis/OpenRed/pull/1#discussion_r4548674206) was asked
-to change, and the reviewer was right on both counts.
+**We name and explain everything we add to an external repository in that application's own
+words.** This project uses its own words: Broker, Brokered App, Person, Brokered Composition,
+ADR-0009. They are defined in `citsci-federation`, and they mean nothing anywhere else. To the
+people who maintain the application, these words name nothing. A name that explains nothing also
+misleads. For example, `requirements-pilot.txt` was the dependency list of the local container. So
+the name was jargon, *and* it was wrong about what the file was. The reviewer of
+[OpenRed#1](https://github.com/Ibercivis/OpenRed/pull/1#discussion_r4548674206) asked us to change
+it, and the reviewer was right on both points.
 
-Where one of our terms would go, write the everyday word for what it means there: *the person
-signing in*, not *the Person*; *a confirmed email*, not *a Verified Email*. A relative clause built
-to avoid the term is still jargon. The plain-English rule in `CLAUDE.md` covers the rest.
+Where you would use one of our terms, write the everyday word for what it means in that place:
+*the person signing in*, not *the Person*; *a confirmed email*, not *a Verified Email*. A relative
+clause written to avoid the term is still jargon. The plain-English rule in `CLAUDE.md` covers
+everything else.
 
-The defaults cover almost everything:
+The default names below cover almost every case:
 
-- the local environment and its files — `local`, `local_dev/`, `LOCAL-DEV.md`
-- what exists only because of the Broker — `federation`
+- for the local environment and its files: `local`, `local_dev/`, `LOCAL-DEV.md`
+- for something that exists only because of the Broker: `federation`
 
-Where our context is genuinely needed — usually *why a file exists at all* — it goes **once**, in
-prose, in `LOCAL-DEV.md` or in the pull request body, with a link to the document that defines the
-term. Never in a filename, never repeated comment by comment. Someone who does not follow that link
-still has to understand what the file does.
+Sometimes a reader really needs our context, usually to know *why a file exists at all*. Then write
+that context **once**, in prose, in `LOCAL-DEV.md` or in the pull request body, with a link to the
+document that defines the term. Never put it in a filename, and never repeat it in comment after
+comment. A reader who does not follow that link must still be able to understand what the file does.
 
-This binds the pull request body and the replies to review comments exactly as it binds the code.
+This rule applies to the pull request body and to the replies to review comments exactly as it
+applies to the code.
 
-Before you open a pull request here or rewrite its body, give the body to a fresh subagent with this
-prompt: "You are a Spanish developer with intermediate English. Mark every sentence you had to read
-twice, and say why." Rewrite what it marks. The agent that wrote the text cannot judge it, because it
-already knows what each sentence means.
+Before you open a pull request in an external repository, or rewrite its body, give the body to a
+fresh subagent with this prompt: "You are a Spanish developer with intermediate English. Mark every
+sentence you had to read twice, and say why." Rewrite what the subagent marks. The agent that wrote
+the text cannot judge it, because that agent already knows what each sentence means.
 
 ## Comments keep the language they were written in
 
-**A comment already in the file stays as it is**, Spanish included, and so does a string the
-application prints. This repository translates the Spanish it finds in a file it is already editing
-(ADR-0008); that rule stops at this repository's edge. A comment **we** add is English, like the
-rest of an integration — but a string the application will show somebody is in the language the
-application speaks to them in, which is not a comment and not ours to choose.
+**A comment already in the file stays as it is**, even a Spanish one. A string that the application
+prints also stays as it is. In this repository, we translate the Spanish that we find in a file we
+are already editing (ADR-0008). That rule applies only inside this repository. A comment that **we**
+add is in English, like the rest of an integration. But a string that the application will show to
+a person is in the language that the application uses with that person. That string is not a
+comment, and its language is not ours to choose.
 
-Translating costs the maintainer a review of a diff that changes nothing a reader of the code can
-act on, and that cost is the third criterion in
+A translation makes the maintainer review a diff that changes nothing a reader of the code can act
+on. That cost is the third criterion in
 [`brokered-app-integration.md`](brokered-app-integration.md). On
-[OpenRed#6](https://github.com/Ibercivis/OpenRed/pull/6) it reached the comments of four modules
-the branch had to touch anyway. The maintainer raised it twice — the churn, and separately the two
-`print()` strings it rewrote — and the translations were
+[OpenRed#6](https://github.com/Ibercivis/OpenRed/pull/6), we translated the comments of four modules
+that the branch had to change anyway. The maintainer objected twice: once to the number of changed
+lines, and once to the two `print()` strings that the translation rewrote. The translations were
 [reverted](https://github.com/Ibercivis/OpenRed/pull/6#issuecomment-7308861360).
 
-A maintainer asking for English in their own files lifts this. It is their call, in their
-repository.
+If a maintainer asks for English in their own files, this rule no longer applies. That is their
+decision, in their repository.
 
 ## Our issues close by hand
 
-A pull request in an application repository says what becomes of the issue of ours it serves, in
-GitHub's cross-repository spelling, in its body:
+When a pull request in an application repository serves one of our issues, its body says what
+happens to that issue. The body uses GitHub's cross-repository format:
 
     Closes Ibercivis/citsci-federation#62     the pull request finishes the issue
     Part of Ibercivis/citsci-federation#62    it advances the issue, which stays open
 
-An integration ticket here is wider than one pull request there — `Part of` is the usual answer, and
-the acceptance criteria say which it is. Pick the true one, as in this repository.
+An integration issue in this repository covers more than one pull request in the application
+repository, so `Part of` is usually the correct line. The acceptance criteria of the issue tell you
+which line is correct. Choose the true one, as you do in this repository.
 
-**Neither line closes anything, `Closes` included.** A closing keyword is read only when the pull
-request targets its own repository's default branch, and ours target `federation`: the keyword is
-ignored, no link is made, and the merge leaves the issue open. The branch is what disqualifies it,
-and the branch is not for trading — `main` is what production follows.
+**Neither line closes the issue, not even `Closes`.** GitHub reads a closing keyword only when the
+pull request targets the default branch of its own repository. Our pull requests target
+`federation`, so GitHub ignores the keyword and makes no closing link. The issue stays open after
+the merge. The target branch is the reason, and we do not change the target branch to fix this:
+production follows `main`.
 
-The line earns its place as a mention. The bare `Ibercivis/citsci-federation#62` registers a
-cross-reference on that issue's timeline, so the issue shows which external pull request answers it
-without anybody linking them by hand. **Whoever merges closes the issue**, in the pass they already
-read the diff in (ADR-0014).
+The line is still useful as a mention. The reference `Ibercivis/citsci-federation#62` on its own
+adds a cross-reference to the timeline of that issue. So the issue shows which external pull request
+answers it, and nobody has to link them by hand. **The person who merges the pull request closes the
+issue**, in the same pass in which they read the diff (ADR-0014).
 
-Two things would automate it: a token with write access to this tracker, held in a repository that
-is not ours, or a scheduled job here that closes an issue once a cross-referenced pull request has
-merged. The second, if the volume ever argues for it.
+Two things could automate this. One is a token with write access to this issue tracker, stored in a
+repository that is not ours. The other is a scheduled job in this repository that closes an issue
+after a cross-referenced pull request is merged. If the number of issues ever makes automation worth
+it, choose the second.
 
-## Where `federation` is cut from
+## Where `federation` is created from
 
-`main`'s latest commit, in every repository but one. OpenRed had the other exception until
-12 November 2026, and the paragraph below is why that one went away rather than being granted.
+In every repository but one, we create `federation` from `main`'s latest commit. OpenRed was also
+an exception until 12 November 2026. The OpenRed section below explains why that exception ended
+instead of being granted.
 
-### The Observatorio is cut from `spanish-platform`
+### The Observatorio's `federation` is created from `spanish-platform`
 
-`Ibercivis/refactored_platform` serves ciencia-ciudadana.es from **`spanish-platform`**, and its
-`main` is not a stale trunk that could be re-pointed the way OpenRed's was: `main` is a **second
-live deployment** (EU/ECSA) with 409 commits of its own. Re-pointing it would relabel a running
-service as something it is not. So `federation` is cut from `spanish-platform`, and the two
-deployments stay on their own lines — including their migration histories, which differ, and their
-`.gitignore`, which differs because of it.
+`Ibercivis/refactored_platform` serves ciencia-ciudadana.es from the branch **`spanish-platform`**.
+Its `main` is not an old, unused branch that we could re-point as we did with OpenRed's `main`.
+`main` is a **second live deployment** (EU/ECSA), with 409 commits of its own. If we re-pointed it,
+a running service would get a label that is wrong. So we create `federation` from
+`spanish-platform`, and the two deployments stay on separate branches. Their migration histories
+stay separate too, because they differ, and so do their `.gitignore` files, which differ because of
+the migration histories.
 
 The evidence is in
-[`docs/notes/2026-12-01-the-observatorio-runs-spanish-platform-and-commits-no-migrations.md`](../notes/2026-12-01-the-observatorio-runs-spanish-platform-and-commits-no-migrations.md):
-five independent sources for the branch, the cleanest being an OpenAPI document the live site serves
-whose title exists nowhere on `main`.
+[`docs/notes/2026-12-01-the-observatorio-runs-spanish-platform-and-commits-no-migrations.md`](../notes/2026-12-01-the-observatorio-runs-spanish-platform-and-commits-no-migrations.md).
+It gives five independent sources that show which branch runs. The clearest source is an OpenAPI
+document that the live site serves: its title does not exist anywhere on `main`.
 
-Cutting from a branch written **on the server** needs one reading the other repositories do not.
-That checkout commits locally and pushes afterwards, so its tip can lag what runs: on 1 December
-2026 the deployed `HEAD` was a commit GitHub answered `422` for. Compare `HEAD` with the branch tip
-before cutting, and if they differ, the gap is the maintainer's to push — not ours to close.
+People commit to `spanish-platform` **on the server**. To create `federation` from a branch like
+this, you must do one check that the other repositories do not need. The checkout on the server
+commits locally and pushes later, so the branch tip on GitHub can be behind the code that runs. On 1
+December 2026, the deployed `HEAD` was a commit for which GitHub answered `422`. Before you create
+`federation`, compare `HEAD` on the server with the branch tip. If they differ, pushing the missing
+commits is the maintainer's job, not ours.
 
 ### OpenRed's `main` was re-pointed, once
 
-Until 12 November 2026 `Ibercivis/OpenRed` deployed the branch `feature/weather-cache-and-stats`,
-while `main` had stood still since July 2025 — it predated a model rewrite, holding neither the data
-model nor the sign-in path the integration changes, so a `federation` cut from it would have
-described a different application with nothing to integrate. We moved `main` to that deployed
-commit, so the default branch, the CI workflow and the documented update procedure now all describe
-the application that actually runs, and `federation` is cut from `main`'s latest commit like
-everywhere else. The deployed tree did not change by a byte; `main` was relabelled, not rebuilt.
+Until 12 November 2026, `Ibercivis/OpenRed` deployed the branch `feature/weather-cache-and-stats`.
+Nobody had changed `main` since July 2025. `main` was older than a rewrite of the models. It had
+neither the data model nor the sign-in path that the integration changes. So a `federation` created
+from it would have described a different application, with nothing to integrate. We moved `main` to
+the deployed commit. Now the default branch, the CI workflow and the documented update procedure
+all describe the application that actually runs. And we create `federation` from `main`'s latest
+commit, as in every other repository. The deployed files did not change by one byte: we changed the
+commit that the name `main` points to, and we did not rebuild anything.
 
-This was a one-off on the application's own line of development, **not** a commit of our work onto
-`main`, and it is not a precedent. Nor is it the exception above: that one is a pull request, and
-this was not. The two commits the old `main` carried are preserved on
-`legacy-main-user-groups-heatmap` and left to the application owner to accept or close in
+This was a one-time change on the application's own line of development. It was **not** a commit of
+our work onto `main`, and it is not a precedent. It is also not the defect exception in **A pull
+request against `main`**: that exception is a pull request, and this move was not. The old `main`
+had two commits. They are kept on the branch `legacy-main-user-groups-heatmap`. The application
+owner decides whether to accept them or close them in
 [OpenRed#2](https://github.com/Ibercivis/OpenRed/pull/2).
 
-The measurements that argued for the move are in
-[`docs/notes/openred-live-branch.md`](../notes/openred-live-branch.md), which was written **before**
-it and whose verdict the move overtook. Read it for the evidence, not for the recommendation.
+The measurements that supported the move are in
+[`docs/notes/openred-live-branch.md`](../notes/openred-live-branch.md). That note was written
+**before** the move, and the move made its verdict obsolete. Read it for the evidence, not for the
+recommendation.
 
 ## CI runs on `federation` only if somebody puts it there
 
-An application's workflow is filtered to its own default branch, so a pull request into
-`federation` reports **no checks at all** and the suite runs only where somebody runs it by hand.
-`federation` goes in both filters — `on.push.branches` and `on.pull_request.branches` — the first
-time we touch a repository that has one. `Ibercivis/OpenRed#6` merged without it: the branch added
-a dependency to the list the workflow installs from, and nothing but a laptop ever installed it.
+An application's CI workflow runs only for its own default branch. So a pull request into
+`federation` shows **no checks at all**, and the test suite runs only when somebody runs it by hand.
+The first time we change a repository that has a workflow, we add `federation` to both branch
+filters: `on.push.branches` and `on.pull_request.branches`. `Ibercivis/OpenRed#6` was merged
+without this change. That branch added a dependency to the list that the workflow installs from,
+and only a laptop ever installed it.
 
-**The filter takes effect on the pull request that adds it.** For a `pull_request` event GitHub
-reads the workflow from the merge of head and base, and matches `branches:` against the base, so
-there is no lead-in pull request to spend. Measured on
-[OpenRed#7](https://github.com/Ibercivis/OpenRed/pull/7); it could as easily have been read from
-the base branch alone, which is why it was measured rather than assumed.
+**The filter already works on the pull request that adds it.** For a `pull_request` event, GitHub
+reads the workflow from the merge of head and base, and it compares `branches:` with the base. So
+you do not need an earlier pull request only to add the filter. We tested this on
+[OpenRed#7](https://github.com/Ibercivis/OpenRed/pull/7). Before the test, it was
+just as likely that GitHub reads the workflow from the base branch alone. That is why we tested it
+and did not assume it.
 
-**A workflow that has never run is a bigger job than the filter**, and the filter on its own makes
-that repository worse: every pull request of ours turns red on a cause that is not ours.
-`gdalface`'s died in "Set up job" on an `actions/cache` version GitHub has closed down, and getting
-to green took six repairs to the workflow and one to the application, each found by the run before
-it ([gdalface#43](https://github.com/Ibercivis/gdalface/pull/43)) — so budget the iterations, not
-the fix. Finish it in the same pull request, and say in that application's `LOCAL-DEV.md` what the
-suite needs that a laptop was giving it for free. A check nobody expects to be green is a check
-nobody reads, which is worse than the silence it replaced.
+**A workflow that has never run is more work than the filter.** If you add only the filter, that
+repository becomes worse: every pull request of ours fails, for a cause that is not ours. The
+workflow of `gdalface` failed in "Set up job", because it used an `actions/cache` version that
+GitHub has shut down. To make it pass, we needed six repairs to the workflow and one to the
+application. Each run showed the problem that the next repair fixed
+([gdalface#43](https://github.com/Ibercivis/gdalface/pull/43)). So plan for many runs, not for one
+fix. Finish the workflow in the same pull request. In that application's `LOCAL-DEV.md`, say what
+the test suite needs that a laptop was giving it for free. Nobody reads a check that nobody expects
+to pass. That is worse than the silence it replaced.
 
 ## Commands
 
@@ -249,7 +277,7 @@ git push -u origin federation
 
 # Every change after that
 git switch federation && git pull --ff-only
-git switch -c <topic>            # topic branches come off federation
+git switch -c <topic>            # topic branches start from federation
 # ... commit on <topic> ...
 git push -u origin <topic>
 gh pr create --base federation   # never --base main
@@ -257,50 +285,54 @@ gh pr create --base federation   # never --base main
 
 ## Transition: a `federation` that was committed to directly
 
-Until 11 November 2026 we committed straight onto `federation`. Moving such a repository to
-the reviewed shape loses nothing, because the commits are on the topic branch before `federation`
-moves anywhere:
+Until 11 November 2026, we committed directly onto `federation`. You can move such a repository to
+the reviewed workflow without losing anything, because the commits are on the topic branch before
+`federation` moves:
 
 ```bash
 git fetch origin
-git status --porcelain           # must be empty before going further
-git branch <topic> federation    # the work, kept
+git status --porcelain           # must be empty before you continue
+git branch <topic> federation    # keeps the work on <topic>
 git switch federation
-git reset --hard origin/main     # federation becomes main's latest commit
+git reset --hard origin/main     # federation now points at main's latest commit
 git rebase federation <topic>    # only if main moved on; stop and report conflicts, don't force them
 ```
 
-Then push both and open the pull request, whose body says that `federation` was refreshed from
-`main`'s latest commit as part of the move.
+Then push both branches and open the pull request. Its body says that `federation` was refreshed
+from `main`'s latest commit as part of the move.
 
-`git reset --hard` is only safe here because `<topic>` already points at the commits and the working
-tree is clean. Check both, and check that **no other session is working in that clone** — a reset
-moves `HEAD` out from under anyone who is on `federation`.
+`git reset --hard` is safe here only because `<topic>` already points at the commits and the
+working tree is clean. Check both of these. Also check that **no other session is working in that
+clone**: a reset moves `HEAD` without warning for anyone who is on `federation`.
 
 ## Before the first commit
 
-- `git branch --show-current` prints a **topic branch** — never `federation`, never `main`.
-- `gh pr create` carries `--base federation`.
-- The body carries `Closes Ibercivis/citsci-federation#<n>`, or `Part of` it, when an issue of ours
-  is served by this change. Nothing acts on it; see **Our issues close by hand**.
+- `git branch --show-current` prints the name of a **topic branch**, never `federation` and never
+  `main`.
+- `gh pr create` includes `--base federation`.
+- When this change serves one of our issues, the body includes
+  `Closes Ibercivis/citsci-federation#<n>` or `Part of Ibercivis/citsci-federation#<n>`. Nothing
+  acts on this line; see **Our issues close by hand**.
 - `scripts/check-foreign-vocabulary.sh`, from this repository, run in the external clone, prints
-  nothing — or every line it printed has been read and kept deliberately. Give it the pull request
-  body as well, before `gh pr create` writes it.
-- `scripts/check-repeated-prose.sh`, the same way, for the **Vocabulary** rule above: our context
-  goes once, and this prints the paragraphs that went twice. Same contract — nothing, or every pair
-  read and kept. It reads the diff alone unless given more; `--help` says how.
-  `docs/notes/2026-11-20-repeated-prose.md` says what it can and cannot see.
+  nothing. Or you have read every line it printed and decided to keep it. Give it the pull request
+  body too, before `gh pr create` publishes the body.
+- `scripts/check-repeated-prose.sh`, run in the same way, checks the **Vocabulary** rule above. Our
+  context goes in once, and this script prints the paragraphs that appear twice. The same condition
+  applies: it prints nothing, or you have read every pair it printed and decided to keep it. It
+  reads only the diff unless you give it more; `--help` explains how.
+  `docs/notes/2026-11-20-repeated-prose.md` explains what the script can detect and what it cannot.
 - No hunk in the diff translates a comment that was already in the file. See **Comments keep the
   language they were written in**.
-- The application's CI workflow, where it has one, names `federation` in both branch filters. See
+- If the application has a CI workflow, the workflow names `federation` in both branch filters. See
   **CI runs on `federation` only if somebody puts it there**.
-- `git log --oneline origin/main..<topic>` shows only our work, so the branch is still a
-  descendant of `main` and nothing unrelated rode in.
+- `git log --oneline origin/main..<topic>` shows only our work. This shows that the branch still
+  descends from `main` and that no unrelated commit came in with it.
 
 ## Why
 
-The applications are in production and are not ours. A branch that is ours by convention keeps the
-integration reviewable and reversible: the change set for each application is exactly
-`origin/main..federation`, a deploy is a branch name, and withdrawing the integration costs deleting
-a branch rather than reverting commits in someone else's main line. Review before `federation`
-rather than after keeps that change set something we have each read.
+The applications are in production, and they are not ours. One branch in each repository is ours by
+convention, and that branch keeps the integration reviewable and reversible. The set of changes for
+each application is exactly `origin/main..federation`. A deploy is a branch name. To withdraw the
+integration, we delete a branch, and we do not revert commits in another person's main line. We
+review each change before it gets into `federation`, not after. So each of us has read every change
+in that set.
