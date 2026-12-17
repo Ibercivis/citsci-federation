@@ -87,7 +87,7 @@ Beyond what the spec requires of every application.
   both stores before the date, as early as it can be approved (ADR-0034).
 - **R8** — An installed build that calls a closed way in tells its user to update, on a screen that
   build already renders. Section 5 says how.
-- **R9** — The R7 release names itself and its version in a header on every request, and stops at
+- **R9** — The R7 release names itself and its version in `X-Citsci-App` (ADR-0034) on every request, and stops at
   launch below a minimum version the server sets.
 - **R10** — The R7 release installs on every OS version the installed builds run on, or the notice
   in R8 names the web app as the way in.

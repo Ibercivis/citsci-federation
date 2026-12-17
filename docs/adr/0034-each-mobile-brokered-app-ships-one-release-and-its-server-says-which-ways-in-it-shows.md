@@ -4,6 +4,12 @@
 it can be built and approved, and before the team leaves on 2027-01-15. It does three things:
 - It sends a header naming the app and its version on every request. At launch it asks the server
   for a minimum version, and below it shows a message to update and stops.
+  - The header is `X-Citsci-App: <app>/<version>+<build>`, the app's `pubspec.yaml` name and version
+    as they stand: `X-Citsci-App: geonity/1.4.0+15`. One name for every mobile app, so each server
+    reads it the same way.
+  - The minimum version compares the build number, the one part that only grows.
+  - A server may treat the header's presence as "a phone" without checking its value. A forged
+    header earns its sender nothing but treatment as a phone.
 - At the sign-in screen it asks the server which ways in are open and shows only those: today's
   until the Cutover, the Broker alone after it. Broker sign-in ships in the release, unused until
   the server reports it.
