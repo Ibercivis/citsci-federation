@@ -49,10 +49,12 @@ Write plain English for a reader whose first language is Spanish. This team read
 second language, so a sentence that needs a second read has failed. Write in the spirit of
 ASD-STE100 Simplified Technical English, held to these rules:
 
-- **One word, one meaning: its most common one.** *Email*, not *address*; *is registered*, not
-  *holds*. A verb used as a figure of speech (*carry*, *arrive*, *say*, *door*) breaks this rule.
-- **One name for each thing.** Use the word the user sees on screen, or else the name in the code,
-  and keep that word to the end. A button that says "Connect" makes the verb *connect*.
+- **One word, one meaning: its most common one.** *Is registered*, not *holds*; *starts*, not
+  *lands*. A word used as a figure of speech (*carry*, *arrive*, *say*, *door*) breaks this rule.
+- **One name for each thing, kept to the end.** In this repository, the name is the term
+  `GLOSSARY.md` defines, and its _Avoid_ list applies. In an application repository, the name is
+  the word the user sees on screen, or else the name in the code. A button that says "Connect"
+  makes the verb *connect*.
 - **Active voice: say who does what.** "The site asks", "the user accepts".
 - **Keep articles and verbs.** Write the noun after "this". Write "the email the user confirmed",
   not "user email confirmation".
@@ -65,7 +67,7 @@ ASD-STE100 Simplified Technical English, held to these rules:
 We do not use the ASD-STE100 dictionary of approved words. Technical terms stay as they are: field
 names, class names, commands.
 
-Before: "Somebody who signs in with Ibercivis for the first time, at an address an account here
+Before, in an application repository: "Somebody who signs in with Ibercivis for the first time, at an address an account here
 already holds, can now be asked whether to connect that account."
 
 After: "If someone signs in with Ibercivis for the first time with an email already registered
