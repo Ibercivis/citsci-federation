@@ -62,7 +62,13 @@ ASD-STE100 Simplified Technical English, held to these rules:
   `GLOSSARY.md` defines, and its _Avoid_ list applies. In an application repository, the name is
   the word the user sees on screen, or else the name in the code. A button that says "Connect"
   makes the verb *connect*.
-- **Active voice: say who does what.** "The site asks", "the user accepts".
+- **Name the thing again instead of *it* or *this* when the sentence before names more than one
+  thing.** "The Broker sends the code to the application, and the application checks the code",
+  not "..., and it checks it".
+- **Active voice when you know who acts: say who does what.** "The site asks", "the user accepts".
+  When you rewrite a text that names nobody, keep the passive, and keep the subject as wide as the
+  text: "The file is never edited by hand", not "Developers never edit the file by hand"; "Nothing
+  may change the log", not "No script may change the log".
 - **Keep articles and verbs.** Write the noun after "this". Write "the version of the text the user
   saw", not "user text version".
 - **Aim for under 25 words a sentence**, one point each, no preamble and no summing up. A
