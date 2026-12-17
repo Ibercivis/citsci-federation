@@ -128,7 +128,7 @@ Beyond what the spec requires of every application. One line each, each one test
   device in the field is given a new one.
 - **R8** — A build older than R6 that calls a closed way in, or syncs a track under a revoked token,
   tells its user to update, on a screen that build already renders. Section 5 says how.
-- **R9** — The R6 release names itself and its version in a header on every request, and stops at
+- **R9** — The R6 release names itself and its version in `X-Citsci-App` (ADR-0034) on every request, and stops at
   launch below a minimum version the server sets. A launch that cannot reach the server starts as
   usual: recording in the field needs no network.
 - **R10** — The R6 release installs on every OS version the older builds run on, or the notice in R8
