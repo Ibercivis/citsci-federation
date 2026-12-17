@@ -42,8 +42,10 @@ export const meta = {
 // The rewriters, the readers and the judge are Explore agents, so they never
 // load AGENTS.md: the only rules that they apply are the ones in the prompt.
 // They also cannot open GLOSSARY.md, so a reader counts a term that the
-// glossary defines as undefined. The results of the first runs, and how much
-// two runs of the same text differ, are in
+// glossary defines as undefined. The total number of rereads is not a
+// measure, and a rule tuned on one set of passages must be run on another.
+// The results of the runs, and how much two runs of the same text differ,
+// are in
 // docs/notes/2026-12-17-a-blind-test-of-the-plain-english-rules.md.
 
 // ---------- arguments ----------

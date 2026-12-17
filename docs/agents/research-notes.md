@@ -461,10 +461,10 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
   the Cutover.
 - **A blind test of the Plain English rules**
   (`2026-12-17-a-blind-test-of-the-plain-english-rules.md`) — the current rules make a passage
-  easier to read than the original, but not easier than a rewrite with no rules. The active-voice
-  rule makes the rewriter name an actor that the source does not name, and this changes the meaning.
-  A version that keeps the passive when the source names nobody removed these changes. Between two
-  runs of the same text, the rereads differ by up to six, so a smaller difference is noise.
+  easier to read than the original. No change to the rules that we tested gave a gain that held on
+  new passages: a narrower active-voice rule removed invented actors on the six passages that we
+  tuned it on, and made more meaning changes on six others. With planted defects, the meaning check
+  found 12 of 12. The total number of rereads did not change, so it is not a measure.
 
   Open it before you change the Plain English rules, or before you trust a number from
   `.claude/workflows/plain-english-eval.js`.
