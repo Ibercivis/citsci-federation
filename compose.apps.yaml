@@ -5,7 +5,7 @@
 #     docker compose -f compose.yaml -f compose.apps.yaml up -d --build --wait
 #
 # `name:` below replaces the Broker-only project's, so the composition is its
-# own set of containers: `pnpm broker:up` keeps starting the four services the
+# own set of containers: `pnpm broker:up` still starts the services the
 # test suite needs and nothing else, and the two cannot be confused for each
 # other. They cannot run at the same time either — one proxy, one port 8080 —
 # and that is right, because this one contains the other.

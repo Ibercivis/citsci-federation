@@ -54,14 +54,16 @@ updates:
   # file, and ADR-0017 says a mirrored pin moves when they move it. Dependabot
   # cannot tell the two kinds apart, so it proposed raising them: PR #131 and
   # PR #132 landed in `main` with every check green, and `issue #140` undid
-  # both — #132 after it stopped Geonity's database from starting on any clone
+  # both — PR #132 after it stopped Geonity's database from starting on any clone
   # that had run the composition before.
   #
   # Per-file, because `ignore` by `dependency-name` cannot reach this. One
   # entry at `/` read both compose files, and `postgres` is pinned in each:
-  # LostAtNight's `:16` there, the Broker's `:18-alpine` here. One name would
-  # silence both. Excluding the file leaves this entry one file to read, which
-  # also retires the shadowing `issue #139` asked about.
+  # LostAtNight's in `compose.apps.yaml` and the Broker's in `compose.yaml`.
+  # An ignore rule for the name would stop the updates for both. With the file
+  # excluded, this entry reads one file only. That also ends the shadowing that
+  # `issue #139` asked about: one entry read the two `postgres` pins as one
+  # dependency.
   #
   # What it costs: the two `node:26-bookworm-slim` pins behind Geonity's Vite
   # dev servers are ours, and nothing watches them now. A major still shows up

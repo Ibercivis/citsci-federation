@@ -259,8 +259,9 @@ describe("an unverified address joins no existing Person until its mail is answe
    *     joined     the Person at advisory@    <- the takeover
    *
    * Every arrival below is that shape, and each is mailed rather than joined.
-   * The note says which versions do this; `broker/Dockerfile` carries the
-   * floor that keeps us above them.
+   * `docs/notes/2026-11-23-trust-email-and-userinfo.md` says which versions
+   * have this defect. `broker/Dockerfile` pins a version above them, and its
+   * comment gives the lowest version we may pin.
    */
   it.each([
     {
