@@ -26,8 +26,8 @@ them.
 
 ## Categories
 
-- **keep**: a trap, of the kinds ADR-0036's first paragraph names. Propose the shortest wording that
-  still springs it.
+- **keep**: a trap: the behaviour of an external system, a constraint, a security reason, or what
+  breaks if the line moves. Propose the shortest wording that still warns the reader.
 - **restates**: the code, a name, a type or another file already says it. Delete it when the code
   says it. Use a one-line pointer to the owner when another file says it.
 - **rename**: a name, a helper, a type, the `it(...)` or `expect(value, message)` would carry it.
@@ -37,5 +37,5 @@ them.
 - **stale**: it contradicts the code. Propose a correction that drops the number or version that
   went stale, so the comment cannot go stale the same way twice.
 
-Inside any category, what ADR-0036's second paragraph leaves out goes too, and so does a note
-written to a future session.
+In any category, cut what `AGENTS.md` keeps out of documents: a measurement of the present, a
+defence of something that works, and the history of an edit. Cut a note to a future session too.
