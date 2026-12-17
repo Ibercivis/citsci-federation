@@ -141,10 +141,10 @@ fresh subagent with this prompt: "You are a Spanish developer with intermediate 
 sentence you had to read twice, and say why." Rewrite what the subagent marks. The agent that wrote
 the text cannot judge it, because that agent already knows what each sentence means.
 
-**One exception: the switch for the Cutover.** Its settings have the same names in every
-application, because the operator changes them in every application on the same day. The names are
+**One exception: the switch for the Cutover.** Its setting has the same name in every
+application, because the operator changes it in every application on the same day. The name is
 in `docs/specs/spec-cutover.md`, under "The closure is a switch". Do not invent another name for
-them, and do not rename them into an application's words.
+it, do not rename it into an application's words, and do not add a second setting beside it.
 
 ## Comments keep the language they were written in
 
