@@ -64,15 +64,67 @@ application. Every client keeps it (ADR-0028).
 
 ## The Account Link
 
-ADR-0018 holds the rule, as amended by ADR-0027.
+ADR-0018 gives the rule, and ADR-0027 amends it.
 
-- On arrival, one application at a time. Never in bulk, never by an operator.
+- An Account Link happens when the Person arrives, in one application at a time. It never happens
+  in bulk, and an operator never makes one.
 - The arriving half is the Broker's `email_verified` claim. The local half is the application's own
-  record of the address.
-- An address the application never confirmed links too, once the production measurement in the
-  checklist has been taken and has not reversed this.
-- An address held by more than one account is resolved by a human before the Cutover.
+  confirmation of the address.
+- An address that the application never confirmed links too, unless the production measurement in
+  the checklist keeps those accounts out. The migration record of the application gives the result.
+- A human resolves an address that more than one account has, before the Cutover.
 - There is no detaching. An Account Link ends when the account is deactivated or deleted.
+- When an application refuses an Account Link, the team follows "When the application refuses the
+  Account Link" below.
+
+## The address after the Cutover
+
+ADR-0035 gives the decision: after the Cutover, a Person changes their address only at the Broker.
+In each application, `IBERCIVIS_ACCOUNT_ONLY` turns on four things.
+
+- **Every local route that changes the address closes.** Examples are a profile form, an API
+  endpoint and allauth's `/accounts/email/` page. The migration record of each application lists
+  its routes. In the Django admin the address becomes read-only. Staff change an address only
+  through the admin action of the protocol below.
+- **The profile page shows the address as read-only**, with a link to the Broker's Account Console.
+  There the Person changes it, and the Broker confirms the new address by mail before it changes
+  anything (ADR-0005).
+- **The application copies the `email` claim onto the account at each sign-in.** It compares
+  addresses case-insensitively. If another account of the application already has that address,
+  the application changes nothing and writes a log line.
+- **The application clears its stale confirmations.** A confirmation mark is the field that says
+  that the address of an account is confirmed, such as `Profile.email_verified`. Some profile forms
+  change the address and leave the mark on. A stale confirmation is a mark that is on for an
+  address that nobody confirmed. An application with such a form also stores the address that it
+  confirmed: the confirmed address. Its local guard compares the two.
+
+After the Cutover, the address of an account without an Account Link cannot change any more,
+because every local route is closed. So on the day of the Cutover, a command turns the mark off on
+each account without an Account Link whose address is not its confirmed address. A migration cannot
+do this. A migration runs at the deploy, weeks before the routes close, and an address that changes
+after it keeps its mark. The application keeps the confirmed addresses until the accounts that
+nobody links are erased, because the protocol below reads them. The migration record of each
+application says whether it needs the command.
+
+## When the application refuses the Account Link
+
+Some Persons arrive at an address that an account of the application has, and the application
+refuses the Account Link. The refusal tells them to write to the team through the contact page.
+**The team never creates an Account Link by hand.** First the Person gives a proof. Then the team
+corrects the data that the local guard reads, and the Person accepts on the usual page. So the
+application records the acceptance and the version of the text, as in every other case.
+
+| Case | What the account shows | Proof | What the team corrects |
+|---|---|---|---|
+| The address changed in a profile form before the Cutover | the confirmed address is not the present one | a code sent to the confirmed address | the confirmed address becomes the present one, and the mark turns on |
+| The address was never confirmed, and the measurement keeps these accounts out | the mark is off. The account is active, or inactive because nobody activated it | none is possible: the team judges from the activity of the account | if the activity matches, the mark turns on, and an account that nobody activated becomes active |
+| Two accounts have one address, in different letter case | two rows | a code sent to the address, and a question about which account is theirs | the team deactivates the other account, with the consent of its owner if that is another person |
+| An administrator deactivated the account | `is_active` is false | none | the person who deactivated it decides. The protocol does not reactivate it |
+| The Person changed their Verified Email at the Broker before their first arrival | no account has that Verified Email | a code sent to the address of the account here | the Person sets the old address at the Broker for one sign-in, or the team sets the Verified Email on the account here |
+
+If the Person cannot receive the code, the team judges as in the second row. Each application needs
+an admin action that makes these corrections and records who made each one and why. Without that
+action, the team would have to write to the production database by hand.
 
 ## The checklist
 
@@ -107,6 +159,13 @@ for all of them.
 - [ ] **The per-application step exists:** terms, the link, and the record of the acceptance.
 - [ ] **The local guard exists.** A link happens only to an account whose address matches, and not to
       an address held by two accounts.
+- [ ] **The address changes only at the Broker** (ADR-0035). The migration record lists every local
+      route that changes the address, and the switch closes each one. The profile page links to the
+      Account Console, and each sign-in copies the `email` claim.
+- [ ] **The stale confirmations are cleared**, where the migration record says that the application
+      has them. The command exists, and step 2 of the day runs it.
+- [ ] **The admin action of the protocol exists.** It makes the corrections in "When the
+      application refuses the Account Link", and it records who made each one and why.
 - [ ] **Measured in production:** the accounts with an address the application never confirmed, and
       the addresses held by more than one account, compared case-insensitively. Measured under
       CLAUDE.md's rule on production databases. The count goes in `docs/private/`, the conclusion in
@@ -129,10 +188,12 @@ In this order. Each step names what goes wrong if it moves.
 
 1. **Every application enters maintenance.** Ingest and every other write answers 503. A device that
    ingests during the closure writes under credentials that are about to be revoked.
-2. **Close every way in, open the Account Link, then revoke.** Revoking first leaves a moment in
-   which a person signs in locally and gets a fresh token that survives. An application whose link
-   is still off when step 3 opens the Broker refuses every existing account, and one with no
-   password has no other way in.
+2. **Close every way in, open the Account Link, revoke, then clear the stale confirmations.**
+   Revoking first leaves a moment in which a person signs in locally and gets a fresh token that
+   survives. An application whose link is still off when step 3 opens the Broker refuses every
+   existing account, and an account with no password has no other way in. Clearing the stale
+   confirmations before the closure lets a person change an address after the command, and that
+   address keeps its mark.
 3. **The Broker opens to the public.** Before step 2, a Person could be created while the old sign-in
    still works, and the two ways in would coexist on the day ADR-0027 says they stop.
 4. **Verify, then leave maintenance.** Leaving first means the first real arrivals are the test.
@@ -175,6 +236,7 @@ duplicates may need, is authorised explicitly when it is taken (CLAUDE.md).
 | Whether machine credentials are revoked and reissued, or survive | The maintainers of the applications that have them |
 | Whether an application's role as an identity provider to third parties stays or goes | Its maintainer, who knows every deployment of the code; one deployment's database cannot show a client registered on another |
 | Whether an address the application never confirmed links, and how duplicates are resolved | The production measurement |
+| Whether the Broker tells the old address that the address changed. Today it sends nothing (`docs/notes/2026-12-17-the-broker-tells-the-old-address-nothing.md`) | The maintainers |
 | Whether a reversal is per application or for all of them, and when the hashes are deleted | Not yet discussed |
 
 ## Out of Scope

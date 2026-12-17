@@ -89,6 +89,25 @@ Read from this record's own sources at the commits in section 8.
 
 Machine credentials: none known. Role as identity provider to third parties: none; retired (R6).
 
+### Routes that change the address
+
+After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
+`714461a`.
+
+| Route | What closes it |
+|---|---|
+| The profile form, `users/me/edit/` | The switch. Not built. |
+| djoser's account endpoints | The switch. Not built. |
+| Django admin, the user form | The switch (spec, "The address after the Cutover"). Not built. |
+
+**Stale confirmations** (spec, "The address after the Cutover"): needed. `Profile.email_verified`
+survives a change of address in the profile form, so `accounts.ConfirmedEmail` stores the confirmed
+address (R2). The command is not built.
+
+**The `email` claim at each sign-in:** not copied. `social-core`'s `user_details` step does not
+write `email`, so the account keeps the address of its first arrival. The copy at each sign-in is
+not built.
+
 ## 2. Populations
 
 Described by what each kind of account **has**, because that is what decides its steps.
@@ -132,21 +151,21 @@ Described by what each kind of account **has**, because that is what decides its
   verified, and that only Google's route checks at the source. It is **not** ADR-0018's link and must not be reached for as one. The
   Broker's backend runs a pipeline that leaves it out. The link is a step of that pipeline,
   `accounts.existing_account.offer_to_connect` (`issue #461`), and never calls this function.
-- **R2 — what a link needs from this site.** Until the Cutover, `Profile.email_verified` on the
-  account being linked, and the Verified Email claim on the arriving Identity (ADR-0018). After it,
-  an account this site never confirmed links too, unless the production measurement keeps it
-  excluded (ADR-0027). The unconfirmed active population is where that measurement matters most.
-  The guard reads both halves: the claim from the ID token, whose signature was checked, and not
-  from the userinfo body merged over it; and `email_verified` on the account's `Profile`, at the
-  address it was confirmed at. That address is `accounts.ConfirmedAddress`, because
-  `email_verified` survives a change of address in the profile form; the migration that adds it
-  fills it from every account already verified. It also asks that the account be active and hold
-  no Broker identity already. The guard refuses an account this site never confirmed whether the
-  link is on or off: the exclusion the measurement may keep, taken before it. If the measurement
-  lets those accounts link, the change lands before the date, because the link opens on it
-  (section 4). For an active account it is two conditions in `account_to_connect`, `email_verified`
-  and the `ConfirmedAddress` row, which such an account has neither of; an inactive one is held by
-  `is_active` as well.
+- **R2 — what an Account Link needs from this site.** Two halves (ADR-0018). The arriving half is
+  the `email_verified` claim from the ID token, whose signature was checked, and not from the
+  userinfo body merged over it. This site's half is `Profile.email_verified` on the account, at the
+  address it was confirmed at. `email_verified` survives a change of address in the profile form,
+  so `accounts.ConfirmedEmail` stores the confirmed address. The migration that adds it fills it
+  from every account already verified. The guard also asks that the account is active and has no
+  Broker identity already.
+  After the Cutover, an account this site never confirmed links too, unless the production
+  measurement keeps it out (ADR-0027). The unconfirmed active population is where that measurement
+  matters most. Until then, the guard refuses such an account whether the link is on or off. If the
+  measurement lets these accounts link, that change lands before the date, because the link opens
+  on that date (section 4). If the measurement keeps them out, the spec's protocol for a refused
+  Account Link handles them. For an active account, two conditions in `account_to_connect` refuse
+  it: `email_verified`, and the `ConfirmedEmail` row. For an inactive account, `is_active` refuses
+  it as well.
 - **R3 — the address comparison is case-insensitive or it is wrong.** `authtools`'s manager
   normalises only the domain part of an address (`BaseUserManager.normalize_email`), so
   `A@example.org` and `a@example.org` are two rows the database will accept. Any lookup that
@@ -246,8 +265,8 @@ remembered session, which runs up to 30 days without a sign-in. Not `activeday` 
 `Ibercivis/refactored_platform` at `a5e4efb` on `federation`, which is where `issue #326`'s and
 `issue #327`'s work has landed. The registration paths were read again at `0d85487`, after
 `issue #328`'s, and the shared pipeline at `751c320`, after `refactored_platform` PR #120. Section 1 describes what they add.
-The link (`issue #461`) is on the branch `link-existing-account`, cut from `federation` at
-`751c320`.
+The link (`issue #461`) is on `federation` at `714461a` (`refactored_platform` PR #122). The
+routes that change the address were read at the same commit.
 
 The spec's per-application checklist:
 
@@ -260,6 +279,10 @@ The spec's per-application checklist:
       still gets a new account with no step, no terms and no record. Wording awaits the shared
       template.
 - [x] **The local guard** (R2, R3). In the same step (`issue #461`).
+- [ ] **The address changes only at the Broker** (ADR-0035). Section 1 lists three routes and the
+      claim copy. None built.
+- [ ] **Stale confirmations cleared.** Needed (section 1). The command is not built.
+- [ ] **The admin action of the protocol.** Not built.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.

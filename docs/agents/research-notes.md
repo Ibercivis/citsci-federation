@@ -118,6 +118,14 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
   `issue #319` fixed that: the tests now read mail by identifier, not by count.
   `tests/mailbox.test.ts` tests that fix. On a stack that has run for a long time, a "no mail
   reached" comes from that other reason, not from this limit.
+- **The Broker tells the old address nothing**
+  (`2026-12-17-the-broker-tells-the-old-address-nothing.md`) — when a Person changes their address
+  in the Account Console, the Broker mails only the new address. The old address gets nothing,
+  either when the change is asked or when it is confirmed. No event listener in the realm sends a
+  notice.
+
+  Open it before somebody adds a notice to the old address, or after a change to the Keycloak pin
+  or to `eventsListeners`.
 - **Signing out across the Brokered Apps** (`2026-11-24-signing-out-across-the-brokered-apps.md`) —
   at every version that the four applications pin (65.15.0, OpenRed's 65.0.2 and CitSciSort's
   0.57.0), `django-allauth` has neither half of logout as a relying party. The Observatorio's

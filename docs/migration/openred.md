@@ -83,6 +83,23 @@ Machine credentials: one ingest token per `Device`, authenticating an upload wit
 Revocation leaves them as they are; R7 and `issue #451` decide whether that stands. Role as identity
 provider to third parties: none known.
 
+### Routes that change the address
+
+After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
+`10fd4b5` in OpenRed.
+
+| Route | What closes it |
+|---|---|
+| The API's user endpoints, through `UserSerializer` | The switch makes `email` read-only in `UserSerializer`. Not built. |
+| allauth's `/accounts/email/` | The switch, already: it closes everything under `accounts/`. |
+| Django admin: the user form, and allauth's email addresses | The switch (spec, "The address after the Cutover"). Not built. |
+
+**Stale confirmations** (spec, "The address after the Cutover"): not needed. The local guard reads
+allauth's `EmailAddress.verified` for the present address.
+
+**The `email` claim at each sign-in:** copied only when the sign-in creates the account. The copy at
+each sign-in is not built.
+
 ## 2. Populations
 
 Described by what each kind of account **has**, because that is what decides its steps:
@@ -292,6 +309,10 @@ The spec's per-application checklist:
       here. An arrival at an address no account here holds is shown no terms. Wording awaits the
       shared template.
 - [x] **The local guard** (R3, R4).
+- [ ] **The address changes only at the Broker** (ADR-0035). Section 1 lists two routes still open
+      and the claim copy. None built.
+- [x] **Stale confirmations cleared.** Not needed (section 1).
+- [ ] **The admin action of the protocol.** Not built.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.

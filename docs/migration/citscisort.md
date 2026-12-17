@@ -93,6 +93,25 @@ them. The switch refuses the routes that take them. Reopening the switch within 
 
 Machine credentials: none known. Role as identity provider to third parties: none.
 
+### Routes that change the address
+
+After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
+`5c61ea5`.
+
+No route lets a person change their own address: the API serializers have `email` read-only, and
+allauth's pages are not mounted.
+
+| Route | What closes it |
+|---|---|
+| Django admin: the user form, and allauth's email addresses | The switch (spec, "The address after the Cutover"). Not built: today the switch closes only `admin:login`. |
+
+**Stale confirmations** (spec, "The address after the Cutover"): not needed. The local guard reads
+allauth's `EmailAddress.verified` for the present address.
+
+**The `email` claim at each sign-in:** copied only when the sign-in creates the account. A returning
+account is found by `uid`, and allauth then updates only `SocialAccount.extra_data`. The copy at
+each sign-in is not built.
+
 ## 2. Populations
 
 Described by what each kind of account **has**, because that is what decides its steps:
@@ -215,6 +234,10 @@ The spec's per-application checklist:
 - [x] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY`.
 - [x] **The per-application step** (R6, R7). Wording awaits the shared template.
 - [x] **The local guard** (R3, R4). Both tables must identify the same single account.
+- [ ] **The address changes only at the Broker** (ADR-0035). Section 1 lists one route, the admin,
+      and the claim copy. None built.
+- [x] **Stale confirmations cleared.** Not needed (section 1).
+- [ ] **The admin action of the protocol.** Not built.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
