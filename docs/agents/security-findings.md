@@ -1,36 +1,40 @@
 # Security Findings
 
-How to record a weakness found in a Brokered App while integrating it with the Broker.
+This file says how to record a weakness that you find in a Brokered App while you integrate that
+app with the Broker.
 
-**This file is tracked in a public repository. No finding goes in it** — not as an example, not
-paraphrased. The findings live in `docs/private/security-findings.md`, which is gitignored. This
-file holds only the procedure.
+**Git tracks this file in a public repository. Never write a finding in it**: not as an example,
+and not in other words. The findings are in the register, `docs/private/security-findings.md`,
+which is gitignored. This file contains only the procedure.
 
 ## When this applies
 
-Reading a Brokered App's code for an integration turns up defects that are not the integration's
-work: a secret committed to the repository, an endpoint with no permission class, a shell command
-built by string concatenation. They belong to that application, not to this one.
+When you read the code of a Brokered App for an integration, you find defects that are outside the
+integration work. For example: a secret committed to the repository, an endpoint with no permission
+class, a shell command built by string concatenation. Fixing these defects is the work of the owner
+of that application, not of this repository.
 
-Record each one **in the turn you find it**, before writing the integration issue, the ADR or
-anything else. A finding that exists only in a reply is gone when the conversation ends.
+Record each defect **in the same turn in which you find it**, before you write the integration
+issue, the ADR or anything else. If a finding is only in a reply, it is lost when the conversation
+ends.
 
 ## Verify before you record
 
-A grep is a reason to go read the code, not a finding. Establish that the thing is actually
-reachable — is there a project-wide default that closes it? does the validation layer actually see
-that value? — and write the reasoning into the entry so the next reader can check it rather than
-take it on trust.
+A grep result is not a finding. It is a reason to go and read the code. Make sure that the weakness
+is actually reachable. For example: does a default for the whole project make it unreachable? Does
+the validation layer actually receive that value? Write your reasoning in the entry for the finding.
+Then the next reader can check the reasoning, and does not have to trust it.
 
-A wrong entry costs more than a missing one: it spends the owner's credit, and the owner is the
-person who has to act on everything else in the file.
+A wrong entry costs more than a missing entry. A wrong entry makes the owner of the application
+trust our findings less. The owner is the person who must act on every other entry in the file.
 
 ## The entry
 
-The register's own header defines the fields and the severity scale. Follow the entries already
-there. Two fields decide whether the file stays trustworthy:
+The header of the register defines the fields and the severity scale. Follow the format of the
+entries that are already in the register. Two fields decide whether people can continue to trust
+the file:
 
-**`Verified`** — how far you actually took the claim:
+**`Verified`** — how far you actually checked the claim:
 
 | | |
 |---|---|
@@ -38,57 +42,71 @@ there. Two fields decide whether the file stays trustworthy:
 | `local` | Reproduced against the application on a laptop |
 | `live` | Reproduced against the running service |
 
-**Never `live` without the user's explicit authorisation for that specific service**, and record
-that authorisation in the entry. Read-only access to a server is not authorisation to exploit
-something on it. When a reproduction would help, run the application locally and say so.
+**Never reproduce a claim `live` without the user's explicit authorisation for that specific
+service**, and record that authorisation in the entry. Read-only access to a server is not
+authorisation to exploit something on it. When a reproduction would help, run the application
+locally and say that you did.
 
-**`Reported`** — the date the owner was told, and by whom. A finding that is only in the register
-has not been reported. Ask the user who receives it; don't pick a recipient.
+**`Reported`** — the date when somebody told the owner, and who told the owner. A finding that is
+only in the register is not reported. Ask the user who must receive the finding. Do not choose a
+recipient yourself.
 
-The hand-over need not be a written notice: a meeting counts, recorded with its date and who was
-there. What does not count is an intention to raise it. Fixing these is not in the committed
-scope, so when a finding is deliberately held for a conversation, write that decision and its date
-into the entry — otherwise the next reader cannot tell a held finding from a forgotten one.
+The report to the owner does not have to be a written notice. A meeting counts, if the entry
+records its date and who was there. An intention to tell the owner does not count. Fixing these
+findings is not in the scope that we committed to. Sometimes we decide to tell the owner about a
+finding later, in a meeting. Then write that decision and its date in the entry. Without them, the
+next reader cannot tell a finding that waits for a meeting from a forgotten one.
 
 ## Keep the boundary
 
-A published surface — an issue, a PR, a commit message, an orientation doc — may say that an
-integration is blocked on a security fix in that repository, reported privately. It may not say
-which weakness, where, or how. That holds until the owner has fixed it or has said it is public.
+A published text, such as an issue, a PR, a commit message or an orientation doc, may say this:
+an integration waits for a security fix in the repository of the application, and somebody
+reported the weakness privately. That text must not say which weakness, where it is, or how it
+works. This rule applies until the owner has fixed the weakness or has said that it is public.
 
-The register is gitignored here, and `docs/private/` is its own private git repository cloned
-at that path: that repository is the canonical copy, and it is where the register's history and
-its backup live. Commit there, never here — the `pre-commit` guard refuses a commit that stages
-anything under `docs/private/`, and the session hooks in `.claude/settings.json` pull and push
-that repository for you.
+Git ignores the register in this repository. `docs/private/` is a separate private git repository,
+cloned at that path. That repository is the canonical copy, and it keeps the history and the backup
+of the register. Commit there, never here. The `pre-commit` guard, a check that runs before each
+commit, refuses a commit that stages anything under `docs/private/`. The session hooks in
+`.claude/settings.json` pull and push that repository for you.
 
 ## When we write the fix
 
-A fix we write travels in a draft repository security advisory on the application's repository,
-never in a public branch. Its pull requests live in the advisory's temporary private fork and target
+When we write a fix, we put it in a draft repository security advisory on the repository of the
+application. We never put it in a public branch. A draft repository security advisory is a private
+draft on GitHub of the public notice about a weakness. Only the maintainers of the repository and
+the collaborators that they invite can see the draft. GitHub can create a temporary private fork
+for it. The pull
+requests of the fix are in the temporary private fork of the advisory, and they target
 `federation`.
 
-**One advisory per repository for everything below Critical, and one more for each Critical.** A
-temporary fork belongs to one advisory and only that advisory's collaborators see it, so fixes share
-a fork only by sharing an advisory. The next finding below Critical joins the repository's existing
-advisory as another pull request in its fork. A Critical goes alone: an advisory carries one severity
-and one CWE, so a mixed one misstates either; a CVE is requested per advisory; and a Critical in a
-list gets lost in it.
+**Use one advisory for each repository for every finding below Critical, and one more advisory for
+each Critical finding.** A temporary fork is part of one advisory, and only the collaborators of
+that advisory can see the fork. So two fixes can be in the same fork only if they are in the same
+advisory. The fix for the next finding below Critical goes into the existing advisory of the
+repository, as another pull request in the fork of that advisory. A Critical finding gets an
+advisory of its own, for three reasons. An advisory has one severity and one CWE, so an advisory
+with mixed findings states one of them wrongly. GitHub gives a CVE for each advisory, on request.
+And a Critical finding in a list is easy to miss.
 
-**Nothing is merged before the deployment that ships it.** Merging publishes the commits. On the day,
-the repository's reviewed branches are stacked into one, each rebased onto the latest `federation`,
-and that branch reaches `federation` through one ordinary pull request that a human merges. The
-advisory's own merge button is not used: GitHub documents it only for `main` and does not say where
-it lands.
+**Nobody merges a fix before the deployment that releases it.** A merge makes the commits public.
+On the day of the deployment, we take the reviewed branches from the advisory forks of that
+repository. We rebase the first branch onto the latest `federation`. Then we rebase each next
+branch onto the branch before it. For example, with branches A and B, we rebase A onto
+`federation`, then B onto A. The result is one branch. That branch goes into `federation` through
+one ordinary pull request, and a person merges that pull request. Do not use
+the merge button of the advisory. GitHub documents that button only for `main`, and does not say
+which branch it merges into.
 
-**Commit messages, branch names and pull request titles in the fork stay neutral**: no finding id,
-nothing that names the weakness. They become public at the merge.
+**Keep commit messages, branch names and pull request titles in the fork neutral**: no finding id,
+and nothing that names the weakness. They become public when the branch is merged.
 
-An owner invited to an advisory has been told of every finding it describes, and that date is the
-entry's `Reported`. Who is invited is still the user's call.
+When we invite an owner to an advisory, that owner learns about every finding that the advisory
+describes. The date of the invitation is the `Reported` date of each of these entries. The user
+still decides whom we invite.
 
 ## Absent is not clean
 
-An application missing from the register has **not been looked at**. Keep its "Still to review"
-list in step with the integration issues, so that the difference between reviewed and unreviewed
-stays visible.
+If an application is not in the register, **nobody has reviewed it**. Keep the "Still to review"
+list of the register consistent with the integration issues. Then everybody can see which
+applications are reviewed and which are not.
