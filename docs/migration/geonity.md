@@ -49,6 +49,26 @@ Read in `citsci-api/urls.py`, `users/api/urls.py` and `citsci-api/settings.py` a
 
 Machine credentials: none known. Role as identity provider to third parties: none.
 
+### Routes that change the address
+
+After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
+`c8623d8` in `citsci-api`.
+
+The API serializers have `email` read-only, and neither client sends a change of address. On
+`federation` the switch is still named `IBERCIVIS_ACCOUNT_LINKING`, and it closes none of these
+routes.
+
+| Route | What closes it |
+|---|---|
+| allauth's `/accounts/email/` | The switch. Not built. |
+| Django admin: the user form, and allauth's email addresses | The switch (spec, "The address after the Cutover"). Not built. |
+
+**Stale confirmations** (spec, "The address after the Cutover"): not needed. The local guard reads
+allauth's `EmailAddress.verified` for the present address.
+
+**The `email` claim at each sign-in:** copied only when the sign-in creates the account. The copy at
+each sign-in is not built.
+
 ## 2. Populations
 
 Described by what each kind of account **has**:
@@ -222,6 +242,10 @@ The spec's per-application checklist:
       panel has no Broker sign-in, so it has no step either; one comes with that sign-in. The composition's assertion (ADR-0010) waits until Geonity enables
       the link, as ADR-0018 says.
 - [x] **The local guard** (R1). On `federation` (`issue #459`).
+- [ ] **The address changes only at the Broker** (ADR-0035). Section 1 lists two routes and the
+      claim copy. None built.
+- [x] **Stale confirmations cleared.** Not needed (section 1).
+- [ ] **The admin action of the protocol.** Not built.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
