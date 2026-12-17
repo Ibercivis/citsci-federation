@@ -67,6 +67,9 @@ ASD-STE100 Simplified Technical English, held to these rules:
   saw", not "user text version".
 - **Aim for under 25 words a sentence**, one point each, no preamble and no summing up. A
   condition and its result stay in one sentence.
+- **One *which* or *whose* clause a sentence.** When a sentence needs a second one, split it.
+- **Say what a term means where it first appears**, unless `GLOSSARY.md` defines it: "the install
+  guard, which installs again unless its stamp file matches the lock", not "the guard".
 - **Show a rule that depends on order with a short example**: who did what first, and what the
   code does then.
 - **After a template heading, say in plain words what it means for this change.**
