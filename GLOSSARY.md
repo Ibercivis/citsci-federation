@@ -22,32 +22,48 @@ _Avoid_: Federated App (federation is kept for its OpenID Federation sense), cli
 relying party, RP, app federada
 
 **Brokered Composition**:
-The Broker and the Brokered Apps that this repository declares beside it, as one set of
-containers. A single command starts them. The composition contains two applications,
-LostAtNight and Geonity (ADR-0030). Every other Brokered App is tested in its own repository instead
-(ADR-0026). In the composition, people try single sign-on by hand, and the end-to-end tests run. It
-is built from the `federation` branch of each application. It is **grown rather than replaced**:
-each phase makes the same composition more robust, instead of throwing it away.
+The Broker and the Brokered Apps that this repository declares beside it, as one set of containers.
+A single command starts them. The composition contains two applications, LostAtNight and Geonity
+(ADR-0030). Every other Brokered App is tested in its own repository instead (ADR-0026). In the
+composition, people try the crossing by hand, and the end-to-end tests run. It is built from the
+`federation` branch of each application. It is **grown rather than replaced**: each phase makes the
+same composition more robust, instead of throwing it away.
 _Avoid_: Pilot Composition (a name from before this was delivered in phases; the composition
 outlives any one of them, which is why no command is named after a phase), staging, the
 environment, dev environment, deployment, entorno de pruebas, disposable, throwaway, desechable
 (the code grows, it is not expendable)
 
+**Crossing**:
+A Person who is signed in at one client of the Broker opens another client, and that client lets
+them in as the same Person, without asking them to sign in again. When the Person then signs out at
+either client, the Broker session ends. In the Brokered Composition, people try a crossing between
+two real applications by hand. The Conformance Suite checks a crossing between the Candidate
+and the suite's own client (ADR-0029).
+_Avoid_: single sign-on (the name of what the Broker offers, not of one Person using it), hop,
+salto entre aplicaciones
+
 **Conformance Suite**:
-The checks that show that a Brokered App does what the Broker asks of every Brokered App. The checks
-run against the Broker alone. When a Person signs in at the Brokered App, they get a Broker session.
-That session lets them into another client as the same Person, and nobody asks them to sign in. A
-Broker session that started somewhere else lets them into the Brokered App, and nobody asks them to
-sign in. When the Person signs out at the Brokered App, the Broker session ends. The application
-creates no accounts. Until the Cutover, the application runs with its switch open. With the switch
-open, an account from before the Broker signs in with its email and password, in the application's
-own form. After the Cutover, the application runs with its switch closed. With the switch closed,
-none of the application's own ways in is open, and the owner of an account from before the Broker
-reaches that account through the Broker, as the same Person (ADR-0027). Anonymous use never reaches
-the Broker. A mobile app signs in through the split flow (ADR-0022). Each check except the crossing
-is a part that the Candidate may declare absent, with the reason, when the Candidate does not have
-what that part checks. A part that is neither checked nor declared absent fails. There is one suite,
-and it runs for every Brokered App, whether that Brokered App is in the Brokered Composition or not.
+The checks that show that a Brokered App does what the Broker asks of every Brokered App. There is
+one suite, and it runs for every Brokered App, whether that Brokered App is in the Brokered
+Composition or not. Each run checks one Candidate, against the Broker alone. The suite has five
+parts:
+
+- **The crossing.** When a Person signs in at the Candidate, they get a Broker session. That session
+  lets them into another client as the same Person, and nobody asks them to sign in. A Broker
+  session that started at another client lets them into the Candidate in the same way. When the
+  Person signs out at the Candidate or at the other client, the Broker session ends (ADR-0025).
+- **Closed registration.** The Candidate creates no accounts.
+- **Existing accounts.** Until the Cutover, the Candidate runs with its switch open: an account
+  from before the Broker signs in with its email and password, in the Candidate's own form. After
+  the Cutover, the switch is closed: none of the Candidate's own ways in is open, and the owner of
+  an account from before the Broker reaches that account through the Broker, as the same Person
+  (ADR-0027).
+- **Anonymous use.** Anonymous use never reaches the Broker.
+- **The mobile split flow.** A mobile app signs in through the split flow (ADR-0022).
+
+For each part except the crossing, the Candidate may declare the part absent, with the reason,
+when the Candidate does not have what that part checks. A part that is neither checked nor declared
+absent fails.
 _Avoid_: kit, harness, e2e suite, integration suite (integration names joining the Broker),
 EOSC conformance (that is this project measured against EOSC, not an application against the Broker),
 Mock Brokered App (no second application takes part: the suite crosses to a client of its own,
