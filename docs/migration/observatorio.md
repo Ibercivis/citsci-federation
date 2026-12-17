@@ -55,7 +55,7 @@ measurements still to take.
   (`issue #327`). An account it makes is a
   `UserSocialAuth(provider='ibercivis', uid=<Person Identifier>)` on a new user row with **no
   usable password**, and with `extra_data` empty.
-- **The link is built and switched off.** With `IBERCIVIS_CONNECTS_EXISTING_ACCOUNTS` on, an arrival the
+- **The link is built and switched off.** With `IBERCIVIS_ACCOUNT_LINKING` on, an arrival the
   guard admits (R2, R3) is asked first instead of refused, and accepting attaches the same
   `UserSocialAuth` row to the existing user (`issue #461`). The question waits in the session,
   not in `social_auth_partial`, so no token is written for an arrival that walks away. With it
@@ -197,9 +197,10 @@ The order of the day is the spec's. What is particular here:
   on the same question as the measurement in section 8; without a decision on it, the Cutover either strands working accounts or links them blind.
 - **Google, JOGL and the password form close together**, by the same switch. Closing the providers
   alone leaves the form as a way in, and the form alone leaves the providers.
-- **The link opens as the switch closes.** `IBERCIVIS_CONNECTS_EXISTING_ACCOUNTS` is off on
-  `federation`. It has to follow the switch the other way from `REGISTRATION_OPEN` (R4): closing
-  the switch turns registration off and the link on, so that the link is on from the moment every
+- **The link opens as the switch closes.** `IBERCIVIS_ACCOUNT_LINKING` is off on `federation`.
+  The switch will be `IBERCIVIS_ACCOUNT_ONLY`, the name in every application (spec, "The closure is
+  a switch"). It moves the link the other way from `REGISTRATION_OPEN` (R4): turning the switch on
+  turns registration off and the link on, so that the link is on from the moment every
   other way in is shut (`issue #467`). Neither follows it yet. Closed with the link off, every
   arrival at an account here is refused and sent to a password or a provider button the closure has
   just shut, and the accounts with no usable password have no way in at all.
@@ -252,7 +253,7 @@ The spec's per-application checklist:
 - [ ] **Inventory.** Drafted in section 1.
 - [ ] **The closure is a switch.** Registration only (R4); the rest not built.
 - [ ] **The per-application step.** Built for an arrival at an account this site holds: a page of
-      the site's own, at `/login/ibercivis/connect/`, behind `IBERCIVIS_CONNECTS_EXISTING_ACCOUNTS`,
+      the site's own, at `/login/ibercivis/connect/`, behind `IBERCIVIS_ACCOUNT_LINKING`,
       off (`issue #461`). It shows the terms, and accepting records the acceptance and the version
       of the text in `accounts.IbercivisAccountConnection`. A first arrival with no account here
       still gets a new account with no step, no terms and no record. Wording awaits the shared

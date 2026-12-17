@@ -141,6 +141,11 @@ fresh subagent with this prompt: "You are a Spanish developer with intermediate 
 sentence you had to read twice, and say why." Rewrite what the subagent marks. The agent that wrote
 the text cannot judge it, because that agent already knows what each sentence means.
 
+**One exception: the switch for the Cutover.** Its settings have the same names in every
+application, because the operator changes them in every application on the same day. The names are
+in `docs/specs/spec-cutover.md`, under "The closure is a switch". Do not invent another name for
+them, and do not rename them into an application's words.
+
 ## Comments keep the language they were written in
 
 **A comment already in the file stays as it is**, even a Spanish one. A string that the application

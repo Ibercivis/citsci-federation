@@ -97,7 +97,14 @@ for all of them.
 - [ ] **Inventory.** Every client and every way in from the scope above, recorded in the application's
       record, with what closes each one.
 - [ ] **The closure is a switch.** Every way in closes through configuration and reopens the same way,
-      without touching stored password hashes.
+      without touching stored password hashes. Every application uses the same names, so that the
+      day is one change of one setting everywhere:
+  - `IBERCIVIS_ACCOUNT_ONLY`, off by default. On, it closes every way in of the application's own,
+    and it turns the Account Link on.
+  - `IBERCIVIS_ACCOUNT_LINKING`, off by default. On, it turns the Account Link on alone. It exists
+    for local testing.
+  - A client that asks its server which ways in are open reads the field `ibercivis_account_only`.
+    A route that the switch closes answers with the code `ibercivis_account_only`.
 - [ ] **The per-application step exists:** terms, the link, and the record of the acceptance.
 - [ ] **The local guard exists.** A link happens only to an account whose address matches, and not to
       an address held by two accounts.
