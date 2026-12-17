@@ -81,8 +81,9 @@ site is on <http://localhost:8000/>.
 Django REST + PostGIS, Redis, a mail catcher, an `rq` worker and a scheduler. None of this existed
 before: the Dockerfile, the compose file and the dataset are new. The two front ends have **no
 container recipe at all**. Here, they run with `npm run dev` on the host. In the Brokered
-Composition, they run the same command with `--host` on a stock Node image. Vite needs no
-host-check configuration either: without changes, it accepts requests to a `.localhost` hostname.
+Composition, they run the same command with `--host` on the unmodified `node` image from Docker Hub.
+Vite needs no host-check configuration either: without changes, it accepts requests to a
+`.localhost` hostname.
 
 ```sh
 docker compose up -d --build
@@ -108,11 +109,11 @@ production by default when its `.env` is missing, so write that file before you 
 Maps need a Mapbox token, and everything else works without one.
 
 The **Flutter client** also has an Ibercivis sign-in (`issue #244`). `LOCAL-DEV.md` in
-`Ibercivis/Geonity` lists which `--dart-define`s turn it on, and how a device connects to the
-Broker at the issuer that the API expects. It also lists which of those paths somebody has run.
-Read `docs/notes/2026-12-02-a-flutter-lock-names-its-sdk.md` before you install a Flutter SDK for
-this client: **one release line builds it**. Any other release line either fails or rewrites the
-application's `pubspec.lock`.
+`Ibercivis/Geonity` lists which `--dart-define`s turn it on, and how a device connects to the Broker
+at the issuer that the API expects. It also lists which of those paths somebody has run. Read
+`docs/notes/2026-12-02-a-flutter-lock-names-its-sdk.md` before you install a Flutter SDK for this
+client: **only one series of Flutter versions builds it**. A version from any other series either
+fails or rewrites the application's `pubspec.lock`.
 
 **A default that names a production host does not prove that it connects to production.** From
 outside, a dead port and a filtered port look the same, and we needed access to the machine to tell
@@ -333,11 +334,11 @@ record the workflow. This application taught five things that the first four did
   failed 23 tests. Two of the three images are in the repository, under the static files of the
   theme. The third is in no branch at all, and `local_media_placeholders` draws it.
 - **Empty reCAPTCHA keys block the form instead of turning the check off.** With no keys, the
-  widget renders with an empty site key, and Google answers `invalid-input-response`. So nobody can
-  submit the sign-up form or the contact form. Google's published pair of test keys fixes this.
-  Then django-recaptcha raises a *system check* about those keys, and that check stops `manage.py`
-  completely, including the worker, until somebody silences it.
-- **A red test can be an out-of-date expectation instead of a defect.** The two tests that fail
+widget renders with an empty site key, and Google answers `invalid-input-response`. So nobody can
+submit the sign-up form or the contact form. Google's published pair of test keys fixes this. Then
+django-recaptcha raises a *system check* about those keys, and that check stops `manage.py`
+completely, including the worker, until somebody silences it.
+- **A failing test can be an out-of-date expectation instead of a defect.** The two tests that fail
   assert that `/comunidad/` and `/chat/` redirect an anonymous visitor to the sign-in page. Somebody
   opened both pages to anonymous visitors on purpose, and nobody updated the tests. The anonymous
   rate limits and the anonymous visit counter prove that the change was on purpose. The application

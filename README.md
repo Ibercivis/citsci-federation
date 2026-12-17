@@ -74,9 +74,9 @@ through a network alias in `compose.yaml`. If your router drops public names tha
 127.0.0.1, or if you have no network, add `127.0.0.1 broker.localtest.me` to `/etc/hosts`.
 
 Only the Broker is served over HTTPS, and not under `.localhost`, for the reasons that ADR-0012
-gives. The proxy's own certificate authority signs the certificate of the Broker. Each machine
-makes its own certificate authority on the first `up`, and keeps it in `proxy/data/`. Machines
-share nothing. Trust the certificate authority once, after the first `up`:
+gives. The proxy's own certificate authority signs the certificate of the Broker. Each machine makes
+its own certificate authority on the first `up`, and keeps it in `proxy/data/`. No two machines
+share a certificate authority. Trust the certificate authority once, after the first `up`:
 
 ```sh
 # macOS: Safari and Chrome read this; Firefox has its own store
@@ -116,9 +116,9 @@ tests can decide what a source reports about an address. No part of it is a laun
 Mock Identity Source, one server acts as several Identity Sources. The reason is that a Person
 cannot have two Identities from the same source, and the rule that the tests check is about the
 second Identity of a Person. The proxy is in front of the OpenID provider **in every environment,
-including local**. The reason is parity of form: a proxy is in front of the provider in every
-environment, so the issuer has the same shape everywhere. Otherwise, the cookie, TLS, redirect-URI
-and CORS failures that depend on that shape appear for the first time in production (ADR-0001).
+including local**. So the issuer has the same shape in every environment. Otherwise, the cookie,
+TLS, redirect-URI and CORS failures that depend on that shape appear for the first time in
+production (ADR-0001).
 
 `compose.apps.yaml` declares how each Brokered App runs **in the Brokered Composition**. That is
 not the same as declaring the infrastructure of that application. The development environment,

@@ -14,7 +14,7 @@ This repository keeps its issues and specs as GitHub issues. Use the `gh` CLI fo
   `gh api --method POST repos/<owner>/<repo>/issues/<parent>/sub_issues -F sub_issue_id=<child-db-id>`.
   Here `<child-db-id>` is the database id of the child, as in **Blocking** below. If sub-issues are not
   available, put `Part of #<parent>` at the top of the body of the child.
-- **Blocking**: blocking is recorded as GitHub's **native issue dependencies**. This is the
+- **Blocking**: we record blocking as GitHub's **native issue dependencies**. This is the
   canonical representation, and the GitHub UI shows it. To record a blocker, use
   `gh issue create --blocked-by <n>,<n> ...` or `gh issue edit <child> --add-blocked-by <blocker>`
   (`gh` 2.94+). Older `gh`:
