@@ -1,64 +1,65 @@
 # Local environments for the Brokered Apps
 
-Every Brokered App gets an environment that runs on a laptop with a sample of data. **One is
-built for each application, as it is integrated** — what we run is a composition of applications
-(ADR-0009), and an application nobody can start is an application nobody can integrate.
+Every Brokered App gets an environment that runs on a laptop with a sample of data. **We build one
+for each application while we integrate that application.** What we run is a composition of
+applications (ADR-0009), and nobody can integrate an application that nobody can start.
 
-**No local environment takes data from production.** The rule that makes that cheap rather than
-virtuous is the same in every one of these applications so far:
+**No local environment takes data from production.** In every one of these applications so far,
+the same pattern makes this rule cheap to follow, not a cost that we accept on principle:
 
-> The personal data is in the accounts tables, and almost nowhere else. The domain data carries
-> nothing about anybody. So the half of the dataset that should be realistic is exactly the half
-> that can be rebuilt from a public source, and the half that would have carried personal data is
-> the half that is cheapest to invent. Nothing is copied, so there is nothing to anonymise.
+> The personal data is in the accounts tables, and almost nowhere else. The domain data contains
+> nothing about any person. So the half of the dataset that should be realistic is exactly the half
+> that we can rebuild from a public source. The half that would contain personal data is the half
+> that is cheapest to invent. Nothing is copied, so there is nothing to anonymise.
 
-Each environment lives on that application's `federation` branch, in a `LOCAL-DEV.md` at the root
-of its repository. This file is the index and holds no instructions of its own.
+Each environment is on the `federation` branch of its application, in a `LOCAL-DEV.md` at the root
+of its repository. This file is the index and contains no instructions of its own.
 
-**This is not the Brokered Composition.** An environment here starts one application on its own, with
-ports on localhost, for building and debugging it. The composition starts the Broker and two
-applications together behind one proxy, each at a hostname, and is what the crossing is tried in:
-`pnpm apps:up`, and [`trying-it-by-hand.md`](trying-it-by-hand.md) is what to click once it is up.
-It builds from the same `federation` branches and reuses the Dockerfile and the `seed_local` command
-the work below produced.
+**This is not the Brokered Composition.** An environment here starts one application alone, with
+ports on localhost, so that you can build and debug that application. The composition starts the
+Broker and two applications together behind one proxy, each at its own hostname. The crossing is
+tried in the composition: start it with `pnpm apps:up`, and when it is up, follow
+[`trying-it-by-hand.md`](trying-it-by-hand.md) for what to click. The composition builds from the
+same `federation` branches. It reuses the Dockerfile and the `seed_local` command that the work
+below produced.
 
-**For every application outside the composition, this environment is where it is tested** (ADR-0026,
-ADR-0030). It
-signs in against a Broker started from this repository with `pnpm broker:up`, at the localhost
-address `.env` declares for it.
+**Every application outside the composition is tested in this environment** (ADR-0026, ADR-0030).
+The application signs in against a Broker that `pnpm broker:up` starts from this repository. The
+application signs in from the localhost address that `.env` declares for it, because the Broker
+registers the application at that address.
 
-**Mail is caught, never printed.** Every one of these applications requires the address to be
-confirmed before a sign-up is finished, as production does — four through allauth's
-`ACCOUNT_EMAIL_VERIFICATION = 'mandatory'`, the Observatorio through djoser's
-`SEND_ACTIVATION_EMAIL` — so the message has to be read; `mailpit` catches it and shows it in a web
-inbox. The inboxes hold 8025, 8026, 8027, 8028 and 8029, one per stack, because the compose files
-are meant to come up together.
+**Mail goes to a mail catcher, and nothing prints it.** Every one of these applications requires a
+confirmed email address before a sign-up is finished, as production does. Four applications do this
+with allauth's `ACCOUNT_EMAIL_VERIFICATION = 'mandatory'`. The Observatorio does it with djoser's
+`SEND_ACTIVATION_EMAIL`. So somebody has to read the message, and `mailpit` catches it and shows it
+in a web inbox. The inboxes use ports 8025, 8026, 8027, 8028 and 8029, one for each stack, because
+the compose files are designed to run at the same time.
 
 **An application missing from this list has no local environment**, not an undocumented one.
 
 ## What these environments are for, and what not to spend time on
 
-The project's claim is **one Person, several applications, no second sign-in** (ADR-0009). What has
-to work in a local environment is therefore signing in, and arriving as the same Person in the
-next application without signing in again. Everything else is scenery: it exists so the screens
-are not empty while you click through a sign-in.
+The claim of the project is **one Person, several applications, no second sign-in** (ADR-0009). So
+in a local environment, two things must work: signing in, and then opening the next application as
+the same Person without signing in again. Everything else is only there so that the screens are not
+empty while you click through a sign-in.
 
-So, concretely: **a blank map is not a defect and is not worth a minute.** Most of these
-applications draw their maps with Mapbox, which needs an access token nobody has locally; every
-other screen works without one. Do not hunt for a token, do not take one from a production bundle,
-and do not swap the map library. The same goes for anything else that only affects how the domain
-data is displayed. The Observatorio is the exception and needs no token, because it draws with
-Leaflet over OpenStreetMap.
+**A blank map is not a defect, and it is not worth a minute of work.** Most of these applications
+draw their maps with Mapbox. Mapbox needs an access token, and nobody has one locally. Every other
+screen works without a token. Do not search for a token, do not take one from a production bundle,
+and do not replace the map library. The same applies to anything else that only changes how the
+domain data is displayed. The Observatorio is the exception and needs no token, because it draws
+its maps with Leaflet over OpenStreetMap.
 
-Build the environment up to the point where you can sign in as a seeded account and read a profile,
-say in `LOCAL-DEV.md` what is blank and why, and stop there.
+Build the environment until you can sign in as a seeded account and read a profile. Then write in
+`LOCAL-DEV.md` what is blank and why, and stop.
 
 ## LostAtNight
 
 - [`Ibercivis/gdalface`](https://github.com/Ibercivis/gdalface) · `federation` · `LOCAL-DEV.md`
 
-Django with templates, PostgreSQL, Redis, GDAL. Additive: `Dockerfile.local`,
-`docker-compose.local.yml`, `settings_local.py`, `local_dev/`, one `seed_local` command.
+Django with templates, PostgreSQL, Redis, GDAL. The environment only adds files: `Dockerfile.local`,
+`docker-compose.local.yml`, `settings_local.py`, `local_dev/`, and one `seed_local` command.
 
 ```sh
 docker compose -f docker-compose.local.yml up -d --build
@@ -67,53 +68,55 @@ docker compose -f docker-compose.local.yml exec web python manage.py seed_local
 ```
 
 Public source: real ISS night frames from NASA's public-domain archive, with their published
-coordinates, downloaded at seed time. Everything else invented. Mail is caught by `mailpit`
-(<http://localhost:8025/>), because email verification is mandatory and a real address typed into a
-local form would otherwise reach a real person. Site on <http://localhost:8000/>.
+coordinates. The seed downloads them. Everything else is invented. `mailpit` catches the mail
+(<http://localhost:8025/>) for two reasons. Email verification is mandatory, and without `mailpit`,
+the application would send mail to the real person who owns an address typed into a local form. The
+site is on <http://localhost:8000/>.
 
 ## Geonity
 
 - [`Ibercivis/citsci-api`](https://github.com/Ibercivis/citsci-api) · `federation` · `LOCAL-DEV.md` — API, data
 - [`Ibercivis/Geonity`](https://github.com/Ibercivis/Geonity) · `federation` · `LOCAL-DEV.md` — web app, admin panel
 
-Django REST + PostGIS, Redis, a mail catcher, an `rq` worker and a scheduler. Nothing of it
-existed: the Dockerfile and the compose file are new, as is the dataset. The two front ends have
-**no container recipe at all**: here they are `npm run dev` on the host, and in the Brokered
-Composition the same thing with `--host` on a stock Node image. Vite needs no host-check
-configuration either: it answers to a `.localhost` hostname as it stands.
+Django REST + PostGIS, Redis, a mail catcher, an `rq` worker and a scheduler. None of this existed
+before: the Dockerfile, the compose file and the dataset are new. The two front ends have **no
+container recipe at all**. Here, they run with `npm run dev` on the host. In the Brokered
+Composition, they run the same command with `--host` on a stock Node image. Vite needs no
+host-check configuration either: without changes, it accepts requests to a `.localhost` hostname.
 
 ```sh
 docker compose up -d --build
 docker compose exec citsci-api python manage.py seed_local
 ```
 
-Public source: real GBIF occurrence records under CC0 — species, coordinates and dates as
-recorded — from a snapshot committed in `local_dev/`, so seeding never touches the network. The
-fetch script keeps an **allow-list** of fields so the observer's name is dropped on download, not
-on seeding. Accounts, organization and photographs invented. Four projects, six accounts, sixty
-observations.
+Public source: real GBIF occurrence records under CC0, with species, coordinates and dates as
+recorded. They come from a snapshot committed in `local_dev/`, so seeding never uses the network.
+The fetch script keeps an **allow-list** of fields, so the script drops the observer's name at
+download, not at seeding. Accounts, the organization and photographs are invented. The dataset has
+four projects, six accounts and sixty observations.
 
 API on <http://localhost:8000/>, inbox on <http://localhost:8027/>.
 
-This application sends mail from two places — inline from a view, and from the `rq` worker — and
-that is what retires the console backend here: its output splits across two containers' logs, and
-following only the API's misses half the messages.
+This application sends mail from two places: inline from a view, and from the `rq` worker. That is
+why this environment does not use the console backend. With the console backend, the output is
+split across the logs of two containers, and if you follow only the API's log, you miss half the
+messages.
 
-Two things to know before starting the front ends: the API sends **no CORS headers**, so both must
-go through their dev server's proxy; and the **admin panel** defaults to production when its `.env`
-is missing, so write that file before starting it. Maps need a Mapbox token; everything else works
-without one.
+Know two things before you start the front ends. First, the API sends **no CORS headers**, so both
+front ends must go through the proxy of their dev server. Second, the **admin panel** uses
+production by default when its `.env` is missing, so write that file before you start the panel.
+Maps need a Mapbox token, and everything else works without one.
 
-The **Flutter client** has an Ibercivis sign-in too (`issue #244`), and `LOCAL-DEV.md` in
-`Ibercivis/Geonity` says which `--dart-define`s turn it on, how a device reaches the Broker at the
-issuer the API expects, and which of those paths have been run. Read
-`docs/notes/2026-12-02-a-flutter-lock-names-its-sdk.md` before installing a Flutter SDK for it:
-**one release line builds it**, and any other either fails or rewrites the application's
-`pubspec.lock`.
+The **Flutter client** also has an Ibercivis sign-in (`issue #244`). `LOCAL-DEV.md` in
+`Ibercivis/Geonity` lists which `--dart-define`s turn it on, and how a device connects to the
+Broker at the issuer that the API expects. It also lists which of those paths somebody has run.
+Read `docs/notes/2026-12-02-a-flutter-lock-names-its-sdk.md` before you install a Flutter SDK for
+this client: **one release line builds it**. Any other release line either fails or rewrites the
+application's `pubspec.lock`.
 
-**A default that names a production host is not evidence that it reaches production.** From outside
-a dead port and a filtered one look the same, and telling them apart took access to the machine. The
-case that taught it is a comment in Geonity's `react/vite.config.ts`.
+**A default that names a production host does not prove that it connects to production.** From
+outside, a dead port and a filtered port look the same, and we needed access to the machine to tell
+them apart. A comment in Geonity's `react/vite.config.ts` describes the case that taught us this.
 
 ## OpenRed
 
@@ -121,98 +124,101 @@ case that taught it is a comment in Geonity's `react/vite.config.ts`.
 - [`Ibercivis/openred-react`](https://github.com/Ibercivis/openred-react) · `federation` · `LOCAL-DEV.md` — web app
 - [`Ibercivis/openred-flutter`](https://github.com/Ibercivis/openred-flutter) · `federation` · `LOCAL-DEV.md` — mobile app
 
-**Not in the Brokered Composition** (ADR-0030): it left, as Geonity's shape again, so this
-environment is the only way to start it on a laptop. On staging, `deploy/compose.openred.yaml` runs
-this compose file and serves the React app as a production build.
+**Not in the Brokered Composition** (ADR-0030): OpenRed left the composition because it is
+Geonity's shape again. So this environment is the only way to start it on a laptop. On staging,
+`deploy/compose.openred.yaml` runs this compose file and serves the React app as a production build.
 
-**Its compose file does not hand the API the Broker's variables yet**, nor the `extra_hosts` line
-CitSciSort's entry below explains, so signing in with an Ibercivis account here needs both added
-first. The Conformance Suite in its CI (`issue #490`) needs them too. Until then, the sign-in
-through the Broker is walked on staging.
+**Its compose file does not give the API the Broker's variables yet.** It also does not have the
+`extra_hosts` line that CitSciSort's entry below explains. So before you can sign in here with an
+Ibercivis account, both must be added. The Conformance Suite in its CI (`issue #490`) needs them
+too. Until then, people test the sign-in through the Broker on staging.
 
-Django REST + PostGIS, Redis, **three** `rq` queues and a scheduler. The first one where the
-environment had to be **built rather than reused**: there was no Dockerfile and no compose file, so
-both are new, along with the database image — see below. The React app has **no container recipe
-of its own**: here it is `npm ci && npm start` on the host. It needs no host-check configuration
-either, though not for Vite's reason: `react-scripts` 5.0.1 turns webpack's host check on only when `package.json`
-carries a `proxy` key, and removing that key is what stopped the dev server pointing at
-production.
+Django REST + PostGIS, Redis, **three** `rq` queues and a scheduler. This was the first application
+where the environment had to be **built instead of reused**. There was no Dockerfile and no compose
+file, so both are new, and so is the database image (see below). The React app has **no container
+recipe of its own**: here, it runs with `npm ci && npm start` on the host. It needs no host-check
+configuration either, but for a different reason than Vite. `react-scripts` 5.0.1 turns on
+webpack's host check only when `package.json` has a `proxy` key. Removing that key is the change
+that stopped the dev server from proxying to production.
 
 ```sh
 docker compose up -d --build          # first build compiles an extension, a few minutes
 docker compose exec api python manage.py seed_local
 ```
 
-API on <http://localhost:8020/>, app on <http://localhost:3010/>. **The ports are deliberately
-unusual**: by the third application, a laptop already has the other stacks on 8000, 8010, 5432, 3000
-and 3001.
+API on <http://localhost:8020/>, app on <http://localhost:3010/>. **The ports are unusual on
+purpose**: by the third application, a laptop already runs the other stacks on ports 8000, 8010,
+5432, 3000 and 3001.
 
-Public sources, two, because the application has two measurement domains: real gamma readings from
-**Safecast** (CC0) and real night-sky brightness from **Globe at Night** (CC BY 4.0), both at the
-coordinates in Spain where they were really taken, from a snapshot committed in `local_dev/`. EURDEP
-and the CSN's REA network were the institutional alternatives and are not usable: EURDEP is behind a
-registration, the CSN publishes a web map rather than a dataset.
+Public sources: two, because the application has two measurement domains. One is real gamma
+readings from **Safecast** (CC0). The other is real night-sky brightness readings from **Globe at
+Night** (CC BY 4.0). Both keep the coordinates in Spain where the readings were really taken, and
+both come from a snapshot committed in `local_dev/`. EURDEP and the REA network of the CSN were the
+institutional alternatives, and they are not usable. EURDEP requires a registration, and the CSN
+publishes a web map, not a dataset.
 
-Four things this one taught that the first two did not:
+This application taught four things that the first two did not:
 
-- **The allow-list has to drop the record's own id, not just the obvious fields.** A Safecast
-  measurement id resolves to a page naming whoever submitted it, so the id is a back-reference to a
-  person; the snapshot keeps a one-way `ref` instead. Same reasoning retires `device_id` (one
-  instrument, therefore one owner) and Globe at Night's `SQMSerial`.
-- **An open dataset publishes impossible values, and the fetch script is where to catch them.**
-  Globe at Night's 2025 file has sky-brightness readings brighter than daylight and a row at
-  latitude 0.0 filed under Spain; seeded unchecked they produced a "brightest sky" above direct
-  sunlight.
-- **Dropping the device id costs you the ability to tell two contributors apart**, so routes from
-  different people in the same area at the same time merge. Cutting a track wherever the step
-  between readings implies a speed no vehicle reaches separates them again without knowing who
-  either was.
-- **Real timestamps, kept in order, give real geometry for free.** Keeping one reading per ~1 km
-  cell preserves the shape of each volunteer's drive, so tracks, their distances and their speeds
-  are all real rather than arranged.
+- **The allow-list has to drop the record's own id, not only the obvious fields.** A Safecast
+  measurement id resolves to a page that names the person who submitted the measurement. So the id
+  is a reference back to a person, and the snapshot keeps a one-way `ref` instead. For the same
+  reason, the allow-list drops `device_id` (one instrument means one owner) and Globe at Night's
+  `SQMSerial`.
+- **An open dataset publishes impossible values, and the fetch script is the place to catch them.**
+  Globe at Night's 2025 file has sky-brightness readings brighter than daylight. It also has a row
+  at latitude 0.0 filed under Spain. When these values were seeded without a check, they produced a
+  "brightest sky" brighter than direct sunlight.
+- **If you drop the device id, you can no longer tell two contributors apart**, so routes from
+  different people in the same area at the same time merge. The fix is to cut a track wherever the
+  step between two readings implies a speed that no vehicle can reach. This separates the routes
+  again, without knowing who either person was.
+- **Real timestamps, kept in order, give real geometry at no extra cost.** Keeping one reading in
+  each cell of ~1 km keeps the shape of each volunteer's drive. So the tracks, their distances and
+  their speeds are all real, not arranged.
 
-Before starting the app: `npm install` produces a tree that does not compile, so **use `npm ci`**.
-The lock file gained one package with the integration (`issue #30`), written with
-`--package-lock-only` so no other version moved; it is not a file to regenerate. The dev server
-proxies to the API `setupProxy.js` names, which defaults to the local one and warns on a non-local
-target; `master` keeps `package.json`'s proxy to production. Maps need a Mapbox
-token; everything else works without one.
+Before you start the app, know that `npm install` produces a tree that does not compile, so **use
+`npm ci`**. The integration (`issue #30`) added one package to the lock file. That change was
+written with `--package-lock-only`, so no other version changed. Do not regenerate the lock file.
+The dev server proxies to the API that `setupProxy.js` names. By default, that is the local API, and
+`setupProxy.js` shows a warning for a target that is not local. `master` keeps the proxy to
+production in `package.json`. Maps need a Mapbox token, and everything else works without one.
 
-The **Flutter client** has an Ibercivis sign-in (`issue #245`), on the same terms as Geonity's: the
-same `--dart-define`s, the same SDK line, the same three things before a phone reaches the
-Broker. Its `LOCAL-DEV.md` says what differs, above all that `lib/config.dart` is gitignored
-with no tracked example, so a fresh clone does not build until somebody writes one, and that an
-Android build needs JDK 21 for Gradle and exactly 17 for the app. The sign-in has been run on an
-Android 17 phone; iOS has not been built, and its devices talk BLE and need hardware and were not
-exercised.
+The **Flutter client** has an Ibercivis sign-in (`issue #245`) that works as Geonity's does. It uses
+the same `--dart-define`s and the same SDK line. It needs the same three things before a phone can
+connect to the Broker. Its `LOCAL-DEV.md` lists what is different. Most important, `lib/config.dart`
+is gitignored and has no tracked example, so a fresh clone does not build until somebody writes one.
+Also, an Android build needs JDK 21 for Gradle and exactly JDK 17 for the app. Somebody has run the
+sign-in on an Android 17 phone. Nobody has built the app for iOS. The app also talks to the
+measuring devices over BLE. That part needs the hardware, and nobody has run it.
 
-**Four production addresses stay in that front end's own code, where no configuration reaches
-them**, so an environment built from this branch is not free of them and cannot be made so from
-outside: `setupProxy.js` forwards `/sdgsat_tiles` to `lostatnight.org` and `MapComponent.tsx` names
-a tile layer at `map.open-red.es`, both of which a browser with the app open really calls;
-`config/api.ts` keeps `api.open-red.es` as the fallback for a build given no `REACT_APP_API_URL`,
-which development never reads; and `DevicesPage.tsx` prints it in an example request on screen.
-They are read-only, they are that application's to change, and a change belongs on its own branch
+**Four production addresses stay in the code of that front end, and no configuration setting can
+change them.** So an environment built from this branch still contains them, and nobody can remove
+them from outside the application. `setupProxy.js` forwards `/sdgsat_tiles` to `lostatnight.org`.
+`MapComponent.tsx` names a tile layer at `map.open-red.es`. A browser with the app open really calls
+both of these addresses. `config/api.ts` keeps `api.open-red.es` as the fallback for a build that
+gets no `REACT_APP_API_URL`, and development never reads that fallback. `DevicesPage.tsx` shows
+`api.open-red.es` on screen, in an example request. These addresses are read-only. Only that
+application can decide to change them, and that change belongs on the application's own branch
 (ADR-0009).
 
-One deviation worth knowing about, recorded in the application's `LOCAL-DEV.md`. The database
-image is **not** `postgis/postgis`: OpenRed's raw SQL calls a server-side `h3` function for the H3
-aggregations and the PDF reports, h3-pg is not in those images, and it could not be added to the
-tags tried: they are Debian bullseye, and `apt.postgresql.org` no longer serves that suite, so
-`apt-get update` fails inside them before anything can be installed.
+One deviation is worth knowing about, and the application's `LOCAL-DEV.md` records it. The database
+image is **not** `postgis/postgis`. OpenRed's raw SQL calls a server-side `h3` function for the H3
+aggregations and the PDF reports. h3-pg is not in those images, and it could not be added to the
+tags that we tried. Those tags are Debian bullseye, and `apt.postgresql.org` no longer serves that
+suite. So `apt-get update` fails inside them before anything can be installed.
 
-**The map's data is served; only its basemap is blank, for the Mapbox reason above.** Both of the
-map's data paths answer with seeded rows: `…/h3-aggregation/`, which it calls below zoom 15, and
-`…/compact/`, which it calls at zoom 15 and above — for radiation and for light pollution alike.
+**The API serves the map's data. Only the basemap is blank, for the Mapbox reason above.** Both data
+paths of the map return seeded rows: `…/h3-aggregation/`, which the map calls below zoom 15, and
+`…/compact/`, which the map calls at zoom 15 and above. This is true for radiation and for light
+pollution.
 
 ## CitSciSort
 
 - [`Ibercivis/citscisort`](https://github.com/Ibercivis/citscisort) · `federation` · `LOCAL-DEV.md` — the API and the React app, one repository
 
-Django REST + PostgreSQL, Redis, an `rq` worker and a scheduler, and a mail
-catcher. Nothing of it existed: `Dockerfile.local`, `docker-compose.local.yml`
-and the dataset are all new. The React app has **no container recipe**: here it
-is `npm ci && npm run dev` on the host.
+Django REST + PostgreSQL, Redis, an `rq` worker and a scheduler, and a mail catcher. None of this
+existed before: `Dockerfile.local`, `docker-compose.local.yml` and the dataset are all new. The
+React app has **no container recipe**: here, it runs with `npm ci && npm run dev` on the host.
 
 ```sh
 docker compose -f docker-compose.local.yml up -d --build
@@ -221,70 +227,65 @@ docker compose -f docker-compose.local.yml exec api python manage.py seed_local
 ```
 
 API on <http://localhost:8030/>, app on <http://localhost:3020/>, inbox on
-<http://localhost:8028/>. The fourth stack, so the fourth set of ports.
+<http://localhost:8028/>. This is the fourth stack, so it uses the fourth set of ports.
 
-Public source: real citizen-science literature from **OpenAlex** (metadata CC0)
-— titles, abstract texts, years, journals, citation counts and subject areas as
-published, from a snapshot committed in `local_dev/`. Accounts, profiles,
-classifications and debates invented. Sixty abstracts, five accounts.
+Public source: real citizen-science literature from **OpenAlex** (metadata CC0), with titles,
+abstract texts, years, journals, citation counts and subject areas as published. It comes from a
+snapshot committed in `local_dev/`. Accounts, profiles, classifications and debates are invented.
+The dataset has sixty abstracts and five accounts.
 
-**Not in the Brokered Composition** (ADR-0019), and the first entry here that
-was the only way to start its application: no `pnpm apps:up`, and no stack in
-`compose.apps.yaml`.
+**Not in the Brokered Composition** (ADR-0019). This was the first entry here that was the only way
+to start its application: there is no `pnpm apps:up` for it, and no stack in `compose.apps.yaml`.
 
-**The first application to run the released Conformance Suite in its own CI**
-(ADR-0031): `.github/workflows/ibercivis-sign-in.yml` on its `federation`
-branch, with its descriptor and `start.sh` under `ibercivis-sign-in/`.
-`docker-compose.ibercivis.yml` lays the Broker's settings and its certificate
-authority over the local stack, and its `LOCAL-DEV.md` says how. `start.sh`
-runs in a compose project of its own, emptied first, so a local stack's
-database is never touched; its ports are the local stack's, so one has to
-stop.
+**The first application to run the released Conformance Suite in its own CI** (ADR-0031). The
+workflow is `.github/workflows/ibercivis-sign-in.yml` on its `federation` branch, and its
+descriptor and `start.sh` are under `ibercivis-sign-in/`. `docker-compose.ibercivis.yml` adds the
+Broker's settings and the Broker's certificate authority on top of the local stack, and its
+`LOCAL-DEV.md` explains how. `start.sh` runs in its own compose project and empties that project
+first, so it never touches the database of a local stack. `start.sh` uses the same ports as the
+local stack, so one of the two has to stop.
 
-**The released images are built for amd64 only**, so they do not start on an
-Apple Silicon laptop. To check CitSciSort there, run the suite from this
-repository against the composition's Broker, which has CitSciSort's client
-too: copy the descriptor anywhere under this repository, so that
-`#conformance-suite` resolves, and name the copy in `CONFORMANCE_DESCRIPTOR`.
+**The released images are built for amd64 only**, so they do not start on an Apple Silicon laptop.
+To check CitSciSort on such a laptop, run the suite from this repository against the composition's
+Broker. That Broker also has a client for CitSciSort. Copy the descriptor anywhere under this
+repository, so that `#conformance-suite` resolves, and name the copy in `CONFORMANCE_DESCRIPTOR`.
 
-Four things this one taught that the first three did not:
+This application taught four things that the first three did not:
 
-- **An application's `requirements.txt` may be uninstallable anywhere but its
-  own server.** This one is a `pip freeze` of a whole working environment, and
-  `bluepy` — a Linux Bluetooth library nothing in the application imports —
-  fails to build a wheel in a clean `python:3.12-slim-bookworm`. The branch
-  gains a `requirements-core.txt` of what the application actually imports, at
-  the versions `requirements.txt` already pins, plus a script that refuses a
-  divergence. Both CI and the image run that script before installing.
-- **A container cannot resolve the Broker's name when the Broker is another
-  compose project.** The name answers with the loopback, which inside a
-  container is the container: public DNS answers so for
-  `broker.localtest.me`. `extra_hosts: ["broker.localtest.me:host-gateway"]`
-  on the application's services fixes it; the applications in the composition
-  reach the Broker over its own network instead. The Broker is HTTPS, so such
-  a container needs the proxy's `proxy/data/ca/bundle.crt` as well, the way
-  `compose.apps.yaml` gives it to those two.
-- **The bibliography is the personal-data question here, not the observations.**
-  The domain data is published literature, so the usual seam does not apply as
-  cleanly: the records are public, but the author and affiliation lines name
-  real people. The fetch script's allow-list drops every field OpenAlex has
-  about a person and the seed invents an author line; the DOI is kept, so the
-  real paper is one lookup away.
-- **A `post_save` receiver can make a nullable column unusable.** Creating a
-  classification with no user raises in that application, although the column
-  is nullable and its own account-deletion path sets it to null — that path
-  uses `.update()`, which sends no signal. The seed makes its one unattached
-  row the same way. Written up in that application's `LOCAL-DEV.md`, which is
-  where a defect we found but did not cause belongs.
+- **An application's `requirements.txt` may be impossible to install anywhere except on its own
+  server.** This one is a `pip freeze` of a whole working environment. It includes `bluepy`, a
+  Linux Bluetooth library that nothing in the application imports, and `bluepy` fails to build a
+  wheel in a clean `python:3.12-slim-bookworm`. The branch adds a `requirements-core.txt` of what
+  the application really imports, at the versions that `requirements.txt` already pins. The branch
+  also adds a script that rejects any difference between the two. Both CI and the image run that
+  script before they install anything.
+- **A container cannot resolve the Broker's name when the Broker is in another compose project.**
+  Public DNS resolves `broker.localtest.me` to the loopback address, and inside a container, the
+  loopback address is the container itself. `extra_hosts: ["broker.localtest.me:host-gateway"]` on
+  the services of the application fixes this. The applications in the composition connect to the
+  Broker over the Broker's own network instead. The Broker uses HTTPS, so such a container also
+  needs the proxy's `proxy/data/ca/bundle.crt`, as `compose.apps.yaml` gives it to those two
+  applications.
+- **Here, the personal-data question is about the bibliography, not the observations.** The domain
+  data is published literature, so the usual division between personal data and domain data is not
+  as clean. The records are public, but the author and affiliation lines name real people. The
+  allow-list of the fetch script drops every field that OpenAlex has about a person, and the seed
+  invents an author line. The seed keeps the DOI, so one lookup finds the real paper.
+- **A `post_save` receiver can make a nullable column unusable.** In that application, creating a
+  classification with no user raises an error, although the column is nullable. The application's
+  own account-deletion path sets that column to null, but that path uses `.update()`, which sends
+  no signal. The seed creates its one row with no user in the same way. The application's
+  `LOCAL-DEV.md` describes this, because that is the place for a defect that we found but did not
+  cause.
 
 ## Observatorio de la Ciencia Ciudadana
 
 - [`Ibercivis/refactored_platform`](https://github.com/Ibercivis/refactored_platform) · `federation` · `LOCAL-DEV.md` — the website, the API and the admin, one repository
 
-Django with templates + DRF, PostGIS, pgvector, Redis, an `rq` worker and a
-mail catcher. Nothing of it existed: `Dockerfile.local`,
-`docker-compose.local.yml`, a `local.py` settings module and the dataset are
-all new, as is the database image. There is no front end to start separately.
+Django with templates + DRF, PostGIS, pgvector, Redis, an `rq` worker and a mail catcher. None of
+this existed before: `Dockerfile.local`, `docker-compose.local.yml`, a `local.py` settings module
+and the dataset are all new, and so is the database image. There is no front end to start
+separately.
 
 ```sh
 docker compose -f docker-compose.local.yml up -d --build
@@ -293,107 +294,99 @@ docker compose -f docker-compose.local.yml exec web python manage.py local_media
 docker compose -f docker-compose.local.yml exec web python manage.py seed_local
 ```
 
-Site on <http://localhost:8040/>, inbox on <http://localhost:8029/>, database on
-5437. The fifth stack, so the fifth set of ports.
+Site on <http://localhost:8040/>, inbox on <http://localhost:8029/>, database on port 5437. This is
+the fifth stack, so it uses the fifth set of ports.
 
-Public sources, two: **Wikidata** (CC0) for citizen science projects, for
-research institutes and universities in Spain with their real coordinates, and
-for six well known platforms; and **Zenodo** for open-access reports, guides
-and datasets, with their real titles, abstracts, dates, licences and DOIs.
-Accounts, profiles, contact details, community posts, events and news
-invented. Forty projects, twenty-four organisations, six platforms, thirty
-resources, five accounts.
+Public sources: two. **Wikidata** (CC0) is the source for citizen science projects; for research
+institutes and universities in Spain, with their real coordinates; and for six well known
+platforms. **Zenodo** is the source for open-access reports, guides and datasets, with their real
+titles, abstracts, dates, licences and DOIs. Accounts, profiles, contact details, community posts,
+events and news are invented. The dataset has forty projects, twenty-four organisations, six
+platforms, thirty resources and five accounts.
 
-**The map is not blank here.** This is the first application in this list that
-draws with Leaflet over OpenStreetMap tiles instead of Mapbox, so it needs no
-access token. What is blank instead is the chat assistant, which answers 503
-without `DEEPSEEK_API_KEY` and without the embeddings microservice the server
-runs on port 8900 — and a seed therefore leaves a few hundred failed `rq` jobs,
-one per saved row.
+**The map is not blank here.** This is the first application in this list that draws with Leaflet
+over OpenStreetMap tiles instead of Mapbox, so it needs no access token. Here, the chat assistant
+is blank instead. It answers 503 without `DEEPSEEK_API_KEY` and without the embeddings microservice
+that the server runs on port 8900. For this reason, a seed leaves a few hundred failed `rq` jobs,
+one for each saved row.
 
-**The suite had never run anywhere**, and now runs in CI on every pull request
-into `federation`, in the local environment's own images: the database needs
-PostGIS and pgvector, and `local_dev/db/` builds the only image that carries
-both. `issue #325` and
+**The application's test suite had never run anywhere.** Now it runs in CI on every pull request
+into `federation`, in the images of the local environment. The database needs PostGIS and
+pgvector, and `local_dev/db/` builds the only image that contains both. `issue #325` and PR
 [`refactored_platform#107`](https://github.com/Ibercivis/refactored_platform/pull/107)
-are where the first run is recorded, `issue #330` and
+record the first run. `issue #330` and PR
 [`refactored_platform#114`](https://github.com/Ibercivis/refactored_platform/pull/114)
-the workflow. Five things this one taught that the first four did not:
+record the workflow. This application taught five things that the first four did not:
 
-- **A `requirements.txt` can be short of packages the application imports**,
-  not just full of ones it does not. Five are missing here, two of them in
-  `INSTALLED_APPS`, so Django does not start from a clean clone. They are
-  installed on the server, which is why nothing there notices. CitSciSort's
-  lesson was the opposite shape — a `pip freeze` holding a library nothing
-  imports — so both failure modes are now real.
-- **A module-level constructor can make the URLconf unimportable.**
-  `projects/forms.py` builds a geopy `Nominatim` at import time, geopy refuses
-  an empty user agent, and the setting defaults to the empty string. Nothing to
-  do with containers: a clean clone that sets no environment behaves the same
-  way.
-- **An ignored `media/` directory can be load-bearing.** Three placeholder
-  images live only there, every template that renders a card without a picture
-  asks easy_thumbnails for one of them, and a missing source raises rather than
-  degrading — 23 tests on the first run. Two of the three are in the repository under
-  the theme's static files; the third is in no branch at all and is drawn.
-- **Empty reCAPTCHA keys close the form rather than opening it.** With no keys
-  the widget renders with an empty site key and Google answers
-  `invalid-input-response`, so sign-up and contact cannot be submitted.
-  Google's published test pair fixes it, and django-recaptcha then raises a
-  *system check* about those keys — which stops `manage.py` outright, worker
-  included, until it is silenced.
-- **A red test can be a stale expectation rather than a defect.** The two that
-  fail assert that `/comunidad/` and `/chat/` redirect an anonymous visitor to
-  the sign-in page. Both were deliberately opened to anonymous visitors —
-  there are anonymous rate limits and an anonymous visit counter to prove it —
-  and nobody updated the tests. Which way round to fix it is the
-  application's call, so both are marked `@unittest.expectedFailure`: the check
-  is green, and whichever side changes has to take the decorator with it,
-  because an unexpected success fails the run.
+- **A `requirements.txt` can lack packages that the application imports**, not only contain
+  packages that it does not import. Here, five are missing, and two of them are in
+  `INSTALLED_APPS`, so Django does not start from a clean clone. They are installed on the server,
+  so nothing on the server shows the problem. CitSciSort's lesson was the opposite: a `pip freeze`
+  that contained a library that nothing imports. So both kinds of failure have now really happened.
+- **A module-level constructor can make it impossible to import the URLconf.**
+  `projects/forms.py` builds a geopy `Nominatim` at import time. geopy refuses an empty user agent,
+  and the setting is the empty string by default. This has nothing to do with containers: a clean
+  clone that sets no environment behaves the same way.
+- **The application may need a `media/` directory that git ignores.** Three placeholder images are
+  only in that directory. Every template that renders a card without a picture asks easy_thumbnails
+  for one of them. A missing source raises an error instead of degrading, and on the first run this
+  failed 23 tests. Two of the three images are in the repository, under the static files of the
+  theme. The third is in no branch at all, and `local_media_placeholders` draws it.
+- **Empty reCAPTCHA keys block the form instead of turning the check off.** With no keys, the
+  widget renders with an empty site key, and Google answers `invalid-input-response`. So nobody can
+  submit the sign-up form or the contact form. Google's published pair of test keys fixes this.
+  Then django-recaptcha raises a *system check* about those keys, and that check stops `manage.py`
+  completely, including the worker, until somebody silences it.
+- **A red test can be an out-of-date expectation instead of a defect.** The two tests that fail
+  assert that `/comunidad/` and `/chat/` redirect an anonymous visitor to the sign-in page. Somebody
+  opened both pages to anonymous visitors on purpose, and nobody updated the tests. The anonymous
+  rate limits and the anonymous visit counter prove that the change was on purpose. The application
+  decides which side to fix, so both tests are marked `@unittest.expectedFailure`. The check is
+  green. Whoever changes either side must remove the decorator in the same change, because an
+  unexpected success fails the run.
 
-**The Broker's button is shown only where the Broker is configured**, which is
-the one way this environment differs from the other four: the other
-applications' buttons are always there and fail when unconfigured. Three
-settings turn it on, and `LOCAL-DEV.md` on that branch says what else a
-container needs to reach a Broker on the same laptop — the name mapped to the
-host, as CitSciSort already needed, and the proxy's root certificate, which
-`REQUESTS_CA_BUNDLE` is where `python-social-auth` looks for.
+**The Broker's button is shown only where the Broker is configured.** This is the one way this
+environment differs from the other four: in the other applications, the button is always there and
+fails when it is not configured. Three settings turn it on. `LOCAL-DEV.md` on that branch explains
+what else a container needs to connect to a Broker on the same laptop. It needs the Broker's name
+mapped to the host, as CitSciSort already needed. It also needs the proxy's root certificate, and
+`python-social-auth` reads the path of that certificate from `REQUESTS_CA_BUNDLE`.
 
-Two deviations worth knowing about. The database image is **built**, from
-`pgvector`'s rather than PostGIS's: the application needs both extensions, no
-published image carries both, and the PostGIS images are still Debian bullseye,
-where `apt.postgresql.org` no longer serves the suite, so nothing can be
-installed into them — OpenRed hit the same wall from the other side. And
-PostgreSQL is 16 as on the server while PostGIS is 3.7 against the server's
-3.4, that being the only version the repository offers for bookworm.
+Two deviations are worth knowing about. First, the database image is **built**, from `pgvector`'s
+image and not from PostGIS's. The application needs both extensions, and no published image contains
+both. The PostGIS images are still Debian bullseye, where `apt.postgresql.org` no longer serves the
+suite, so nothing can be installed into them. OpenRed had the same problem when it tried to add an
+extension to those images. Second, PostgreSQL is 16, the same as on the server. PostGIS is 3.7, and
+the server has 3.4: 3.7 is the only version that the repository offers for bookworm.
 
 ## Building one for a new application
 
 The order that worked five times:
 
-1. **Find the seam.** Which tables hold personal data, and which hold domain data. The answer
-   decides everything else. It is mostly accounts, emails and profile — but **check rather than
-   assume**: OpenRed also keeps every recipient's address in its email-log tables, which a "domain
-   only" extract of that database would have carried straight out. Look for the columns that point
-   at a user, and for anything the application stores *about* having contacted somebody.
-2. **Find the public source for the domain half**, and verify it answers without a key before
-   building on it. Download it with a script that writes a **committed snapshot**, so the seed
-   command never touches the network, and filter it by **allow-list** with an assertion, so fields
-   naming people are dropped on download.
-3. **Invent the other half** — accounts on the reserved `.invalid` domain, with verified email rows
-   so they can sign in, and whatever tokens the API authenticates with.
-4. **Cover the shapes that behave differently**, not just the happy one: an empty published object,
-   a draft, an anonymous contribution, each answer or field type a screen renders.
-5. **Guard the command**: refuse `DEBUG=False`, refuse a database holding accounts it did not
-   create, and make `--reset` undo exactly what it made.
-6. **Verify by running**: `down -v`, up from nothing, seed, then open the screens.
-7. **Write `LOCAL-DEV.md`** on that application's `federation` branch, recording the defects found
-   on the way — they reproduce without the tooling and are not yours to fix — and add three lines
-   here.
+1. **Separate personal data from domain data.** Find which tables contain personal data, and which
+   contain domain data. The answer decides everything else. The personal data is mostly accounts,
+   emails and profile, but **check, and do not assume**. OpenRed also keeps the address of every
+   recipient in its email-log tables, and an extract of "domain only" tables from that database
+   would have copied those addresses out. Look for the columns that point to a user. Also look for
+   anything that the application stores *about* having contacted somebody.
+2. **Find the public source for the domain half**, and before you build on it, check that it
+   answers without a key. Download it with a script that writes a **committed snapshot**, so the
+   seed command never uses the network. Filter it by **allow-list** with an assertion, so the
+   script drops the fields that name people at download.
+3. **Invent the other half**: accounts on the reserved `.invalid` domain, with verified email rows
+   so that they can sign in, and any tokens that the API authenticates with.
+4. **Cover the shapes that behave differently**, not only the normal one: an empty published object,
+   a draft, an anonymous contribution, and each answer or field type that a screen renders.
+5. **Guard the command**: refuse `DEBUG=False`, refuse a database that contains accounts the command
+   did not create, and make `--reset` undo exactly what the command made.
+6. **Verify by running**: `down -v`, start from nothing, seed, then open the screens.
+7. **Write `LOCAL-DEV.md`** on the `federation` branch of that application. Record the defects that
+   you found on the way: they reproduce without the tooling, and they are not yours to fix. Then add
+   three lines here.
 
-Everything these seven steps write lands in somebody else's repository, so it is named in that
-application's words and not in ours — `docs/agents/external-repos.md`, *Vocabulary*, says what that
-rules out and what to call things instead.
+Everything that these seven steps write goes into somebody else's repository. So name it with the
+words of that application, not with ours. `docs/agents/external-repos.md`, *Vocabulary*, explains
+what this excludes and what to call things instead.
 
 Weaknesses found while reading the code go to `docs/private/security-findings.md` in the turn they
 are found, and to nothing public.
