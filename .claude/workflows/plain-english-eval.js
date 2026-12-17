@@ -30,7 +30,9 @@ export const meta = {
 // Without arguments, this compares the original passages, a rewrite with no
 // rules and a rewrite with the current "Plain English" rules. Pass the full
 // text of a candidate rules section as `args.variant` to compare the current
-// rules with the candidate instead.
+// rules with the candidate instead. Pass `args.base` as well to compare the
+// candidate with a rule set that is not on the ref yet, such as the rules of
+// a pull request that is still open.
 //
 // To compare two candidates on the same passages, resume from the run that
 // picked them (`resumeFromRunId`): the Prepare call comes from the cache, and
@@ -55,6 +57,7 @@ const REF = A.ref || "origin/main";
 const COUNT = A.count || 6;
 const RULES_FILE = A.rulesFile || "AGENTS.md";
 const VARIANT = A.variant || null; // full text of a candidate rule set
+const BASE = A.base || null; // full text of the rules for R, instead of the rules file
 const ROT = (A.seed || 0) % 3;
 
 const CAUSES = [
@@ -313,7 +316,7 @@ const block = (list) =>
   list.map((p) => `--- ${p.id} ---\n${p.text}`).join("\n\n");
 
 function rewriter(cond) {
-  const rules = cond === "R" ? prep.rules : VARIANT;
+  const rules = cond === "R" ? BASE || prep.rules : VARIANT;
   const prompt = rules
     ? `${BASE_REWRITE}\n\nApply these writing rules:\n\n${rules}\n\nPassages:\n\n${block(passages)}`
     : `${BASE_REWRITE}\n\nUse your own judgement about how to make the text clearer.\n\nPassages:\n\n${block(passages)}`;
@@ -495,7 +498,7 @@ phase("Analyse");
 const analysis = await agent(
   `You analyse a blind readability test of the "Plain English" rules of this repository. The rules that were tested:
 
-${conditions.includes("V") ? `Condition R used the current rules:\n\n${prep.rules}\n\nCondition V used this candidate:\n\n${VARIANT}` : prep.rules}
+${conditions.includes("V") ? `Condition R used the current rules:\n\n${BASE || prep.rules}\n\nCondition V used this candidate:\n\n${VARIANT}` : prep.rules}
 
 Conditions: ${conditions.map((c) => `${c} = ${NAMES[c]}`).join("; ")}. ${passages.length} passages; three readers with one persona each read every passage once, in a Latin square, so each condition was read ${passages.length} times. A judge ranked the three versions of every passage (rank 1 = easiest).
 
