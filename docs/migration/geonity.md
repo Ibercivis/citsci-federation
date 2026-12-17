@@ -25,8 +25,9 @@ measurements still to take.
   creates is a `SocialAccount(provider='ibercivis', uid=<Person Identifier>)` on a new `User` with
   no usable password. An address already held by an account is refused, unless the Account Link in
   `issue #459` offers that account. The offer requires the switch, `IBERCIVIS_ACCOUNT_ONLY`, which
-  is off until the Cutover. Today it turns on only the link (`issue #464` builds the rest). Turning
-  it off leaves existing links in place.
+  is off until the Cutover. On `federation` it turns on only the link. A branch in review also makes
+  it close the routes that change the address (below), and `issue #464` builds the rest. Turning it
+  off leaves existing links in place.
 - A Person's work hangs off Django's own user: projects, observations, memberships, likes and the
   profile. Nothing is keyed on an email address, which is what makes a move possible at all.
 - Anonymous contribution by QR (`/contribute/<token>`) creates no account. Its token belongs to a
@@ -52,22 +53,32 @@ Machine credentials: none known. Role as identity provider to third parties: non
 ### Routes that change the address
 
 After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
-`c8623d8` in `citsci-api`.
+`2035552` in `citsci-api`. Everything that the switch closes below is built on the branch
+`email-changes-only-at-ibercivis`, in `citsci-api` (PR #26) and in `Geonity` (PR #42). Both are in
+review and not yet in `federation`.
 
-The API serializers have `email` read-only, and neither client sends a change of address. On
-`federation` the switch is still named `IBERCIVIS_ACCOUNT_LINKING`, and it closes none of these
-routes.
+No API route changes the address. `PATCH /api/users/profile/` writes no address, and every field of
+`/api/users/authentication/user/` is read-only. Connecting a social account adds no address. The
+web app, the admin panel and the mobile app send no change of address.
 
 | Route | What closes it |
 |---|---|
-| allauth's `/accounts/email/` | The switch. Not built. |
-| Django admin: the user form, and allauth's email addresses | The switch (spec, "The address after the Cutover"). Not built. |
+| allauth's `/accounts/email/` | The switch: a 403 with the code `ibercivis_account_only` (`users/ibercivis_account_only.py`). Issue #464 can add the other routes to the same list. |
+| Django admin: the user form, and allauth's email addresses | The switch: `email` is read-only on the user form, and every field is read-only on the addresses. Staff cannot add an address row or mark one confirmed, because the local guard reads `verified`. |
 
 **Stale confirmations** (spec, "The address after the Cutover"): not needed. The local guard reads
 allauth's `EmailAddress.verified` for the present address.
 
-**The `email` claim at each sign-in:** copied only when the sign-in creates the account. The copy at
-each sign-in is not built.
+**The `email` claim at each sign-in:** with the switch closed, `copy_address` in
+`users/ibercivis_account.py` copies the claim at each sign-in. It compares addresses
+case-insensitively. It changes nothing and logs a warning in two cases: `email_verified` is not
+true, or another account has the address in `auth_user` or in `account_emailaddress`. The warning
+names the account ids. Otherwise, a verified, primary `EmailAddress` row for the new address
+replaces the row for the old one.
+
+**The profile page:** "who am I", `/api/users/authentication/user/`, also answers
+`ibercivis_account_only`. With it true, the web app's profile page shows the address read-only. It
+links to the Account Console, which the web app builds from its own `VITE_IBERCIVIS_ACCOUNT_ISSUER`.
 
 ## 2. Populations
 
@@ -242,8 +253,8 @@ The spec's per-application checklist:
       panel has no Broker sign-in, so it has no step either; one comes with that sign-in. The composition's assertion (ADR-0010) waits until Geonity enables
       the link, as ADR-0018 says.
 - [x] **The local guard** (R1). On `federation` (`issue #459`).
-- [ ] **The address changes only at the Broker** (ADR-0035). Section 1 lists two routes and the
-      claim copy. None built.
+- [ ] **The address changes only at the Broker** (ADR-0035). The two routes, the claim copy
+      and the profile page (section 1) are built and in review.
 - [x] **Stale confirmations cleared.** Not needed (section 1).
 - [ ] **The admin action of the protocol.** Not built.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database

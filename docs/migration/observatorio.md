@@ -92,21 +92,28 @@ Machine credentials: none known. Role as identity provider to third parties: non
 ### Routes that change the address
 
 After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
-`714461a`.
+`714461a`. Everything that the switch closes below is built on the branch
+`email-changes-only-at-ibercivis` (`refactored_platform` PR #123), which is in review and not yet in
+`federation`.
 
 | Route | What closes it |
 |---|---|
-| The profile form, `users/me/edit/` | The switch. Not built. |
-| djoser's account endpoints | The switch. Not built. |
-| Django admin, the user form | The switch (spec, "The address after the Cutover"). Not built. |
+| The profile form, `users/me/edit/` | The switch makes the field read-only, with a link to the Account Console (`SOCIAL_AUTH_IBERCIVIS_OIDC_ENDPOINT` + `/account`). A form that changes the email gets a form error and saves nothing. |
+| djoser's `set_email/`, `reset_email/` and `reset_email_confirm/`, under `/api/auth/users/` | The switch: a 403 with the code `ibercivis_account_only`. `PATCH users/me/` never writes the address, because djoser keeps it read-only. |
+| Django admin, the user form | The switch makes the address of an existing account read-only. |
 
 **Stale confirmations** (spec, "The address after the Cutover"): needed. `Profile.email_verified`
 survives a change of address in the profile form, so `accounts.ConfirmedEmail` stores the confirmed
 address (R2). The command is not built.
 
-**The `email` claim at each sign-in:** not copied. `social-core`'s `user_details` step does not
-write `email`, so the account keeps the address of its first arrival. The copy at each sign-in is
-not built.
+**The `email` claim at each sign-in:** `social-core`'s `user_details` step does not write `email`.
+With the switch closed, a later step, `accounts.ibercivis_email.copy_the_email`, copies the claim
+from the signed ID token, if `email_verified` is true. The step compares addresses
+case-insensitively. If another account has the address, the step changes nothing and logs a line
+with the ids of both accounts. A copied address also sets `Profile.email_verified` and the
+`accounts.ConfirmedEmail` row, so the local guard still sees the two agree. The step runs only for
+an account that signs in through the Broker, so the command for stale confirmations, which turns
+the mark off on the other accounts, is not affected.
 
 ## 2. Populations
 
@@ -279,8 +286,8 @@ The spec's per-application checklist:
       still gets a new account with no step, no terms and no record. Wording awaits the shared
       template.
 - [x] **The local guard** (R2, R3). In the same step (`issue #461`).
-- [ ] **The address changes only at the Broker** (ADR-0035). Section 1 lists three routes and the
-      claim copy. None built.
+- [ ] **The address changes only at the Broker** (ADR-0035). The three routes, the claim copy
+      and the profile page (section 1) are built and in review.
 - [ ] **Stale confirmations cleared.** Needed (section 1). The command is not built.
 - [ ] **The admin action of the protocol.** Not built.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
