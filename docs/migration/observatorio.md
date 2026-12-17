@@ -198,8 +198,9 @@ The order of the day is the spec's. What is particular here:
 - **Google, JOGL and the password form close together**, by the same switch. Closing the providers
   alone leaves the form as a way in, and the form alone leaves the providers.
 - **The link opens as the switch closes.** `IBERCIVIS_CONNECTS_EXISTING_ACCOUNTS` is off on
-  `federation`. It has to follow the switch, as `REGISTRATION_OPEN` does (R4), so that it is on
-  from the moment every other way in is shut (`issue #467`). Closed with the link off, every
+  `federation`. It has to follow the switch the other way from `REGISTRATION_OPEN` (R4): closing
+  the switch turns registration off and the link on, so that the link is on from the moment every
+  other way in is shut (`issue #467`). Neither follows it yet. Closed with the link off, every
   arrival at an account here is refused and sent to a password or a provider button the closure has
   just shut, and the accounts with no usable password have no way in at all.
 
