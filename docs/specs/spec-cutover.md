@@ -97,7 +97,13 @@ for all of them.
 - [ ] **Inventory.** Every client and every way in from the scope above, recorded in the application's
       record, with what closes each one.
 - [ ] **The closure is a switch.** Every way in closes through configuration and reopens the same way,
-      without touching stored password hashes.
+      without touching stored password hashes. The switch is one setting with the same name in
+      every application, so that the day is one change of one setting everywhere:
+  - `IBERCIVIS_ACCOUNT_ONLY`, off by default. On, it closes every way in of the application's own,
+    and it turns the Account Link on. No setting turns the link on alone: a link while the old
+    ways in still work is the state ADR-0027 rules out.
+  - A client that asks its server which ways in are open reads the field `ibercivis_account_only`.
+    A route that the switch closes answers with the code `ibercivis_account_only`.
 - [ ] **The per-application step exists:** terms, the link, and the record of the acceptance.
 - [ ] **The local guard exists.** A link happens only to an account whose address matches, and not to
       an address held by two accounts.
@@ -123,8 +129,10 @@ In this order. Each step names what goes wrong if it moves.
 
 1. **Every application enters maintenance.** Ingest and every other write answers 503. A device that
    ingests during the closure writes under credentials that are about to be revoked.
-2. **Close every way in, then revoke.** Revoking first leaves a moment in which a person signs in
-   locally and gets a fresh token that survives.
+2. **Close every way in, open the Account Link, then revoke.** Revoking first leaves a moment in
+   which a person signs in locally and gets a fresh token that survives. An application whose link
+   is still off when step 3 opens the Broker refuses every existing account, and one with no
+   password has no other way in.
 3. **The Broker opens to the public.** Before step 2, a Person could be created while the old sign-in
    still works, and the two ways in would coexist on the day ADR-0027 says they stop.
 4. **Verify, then leave maintenance.** Leaving first means the first real arrivals are the test.
