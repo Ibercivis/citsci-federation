@@ -35,10 +35,9 @@ a sign-out reaching all of them is what they expect.
 
 ## What half 1 alone leaves open
 
-An application the Person already entered stays signed in until its own credential ends. That is
-10 hours from sign-in at LostAtNight, CitSciSort and the Observatorio (issue #370), and never at
-Geonity and OpenRed, whose API tokens have no expiry (issue #394). On a shared computer, the next
-person to open one of those two is signed in as the last one.
+An application the Person already entered stays signed in until its own credential ends. In a
+browser, that is 10 hours from sign-in at every application (issue #370). At Geonity and OpenRed, a
+phone's token ends after 30 days without use (issue #394).
 
 The application's own credential lifetime is the only bound on that.
 `docs/agents/brokered-app-integration.md` holds the rule, under "The application's own sign-in
@@ -50,19 +49,14 @@ Signing out in a browser ends that browser's credential and its Broker session, 
 credential. A phone is the Person's own, not the shared computer story 17 is about, and ending its
 session costs the Person a sign-in and protects nobody.
 
-Geonity and OpenRed have phone apps. Geonity's `citsci-api` issued one API token per Person,
-shared by the web app, the phone app and `geonity-admin`, so deleting it on a web sign-out signed
-the phone out. Issue #388 makes it a token per sign-in, and a sign-out deletes only its own. It lands
-before Geonity's half 1. The phone app's sign-out then reaches only the phone.
+Geonity and OpenRed have phone apps. Each issued one API token per Person, shared by the web app
+and the phone app, so deleting it on a web sign-out signed the phone out. Each now issues a token
+per sign-in, and a sign-out deletes only its own: Geonity's `citsci-api` since issue #388, and
+OpenRed since issue #547. The phone app's sign-out then reaches only the phone.
 
-OpenRed does not meet this yet. Its phone app signs in with a password or Google and holds the one
-DRF token per Person the web app holds, and the web sign-out already deleted that token before
-story 17. So a web sign-out at OpenRed signs the phone out. A token per sign-in, as issue #388 built
-at Geonity, is what would change it.
-
-With one token per Person, OpenRed and CitSciSort each keep one ID token per Person, the latest
-Ibercivis sign-in's (issue #359, issue #360). A sign-out in another browser, including one signed in
-with a password or Google, hands the Broker that ID token. If that browser has its own Broker
+With one token per Person, CitSciSort keeps one ID token per Person, the latest Ibercivis sign-in's
+(issue #360). A sign-out in another browser, including one signed in with a password or Google,
+hands the Broker that ID token. If that browser has its own Broker
 session, the Broker asks before ending both. If not, it ends the other browser's session without
 asking. Both end more sessions than the Person asked to, never fewer.
 
@@ -100,11 +94,13 @@ The shape was measured and decided along with half 1. It holds until the conditi
   `PR #279` builds it, and was closed unmerged: it lands with half 2. No application needs to know
   the bare Keycloak id that `sub` holds without it.
 - **What an application ends follows from what it holds:**
-  - **A credential per sign-in** (LostAtNight, Geonity's `citsci-api`, and the Observatorio, whose
-    sessions are Django's): the application ends the one whose `sid` matches, and no other.
-    LostAtNight indexes `sid` through `allauth.usersessions`, which allauth ships unused. The
-    Observatorio has no allauth and keeps its own `sid → session_key` record.
-  - **One API token per Person** (OpenRed, CitSciSort): the application deletes that Person's
+  - **A credential per sign-in** (LostAtNight, Geonity's `citsci-api`, OpenRed, and the
+    Observatorio, whose sessions are Django's): the application ends the one whose `sid` matches,
+    and no other. LostAtNight indexes `sid` through `allauth.usersessions`, which allauth ships
+    unused. The Observatorio has no allauth and keeps its own `sid → session_key` record. OpenRed
+    finds a Person's tokens by `sub`, and there can now be several, so it needs a way to find the
+    one whose `sid` matches.
+  - **One API token per Person** (CitSciSort): the application deletes that Person's
     token, found by `sub`. This signs out every client holding the token, as the application's own
     sign-out already does. A narrower teardown needs a token per sign-in, and that is each
     application's model to change, not ours.
@@ -135,9 +131,8 @@ The shape was measured and decided along with half 1. It holds until the conditi
   because re-entry with no password is the larger risk, which half 1 everywhere closes sooner.
 - **`client_id` instead of `id_token_hint`.** Rejected: the specification requires the
   confirmation page whenever the hint is missing.
-- **A `sid → token` record at the applications with one API token per Person.** Rejected: it adds a
-  model and a migration to two repositories and narrows nothing, because there is only one token
-  to delete.
+- **A `sid → token` record at an application with one API token per Person.** Rejected: it adds a
+  model and a migration, and narrows nothing, because there is only one token to delete.
 - **A web sign-out that deletes the one API token a Person's clients share.** Rejected: it signs
   the Person's phone out, which is not the shared computer story 17 protects. It cost no code at
   Geonity, and the token per sign-in it was weighed against costs one model and a migration in
