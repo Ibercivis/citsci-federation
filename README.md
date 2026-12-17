@@ -1,19 +1,19 @@
 # Citizen Science Federation
 
-The **Broker**: one place where a **Person** proves who they are, which every
-**Brokered App** delegates to. A Person signs in through an **Identity
-Source** and every application recognises them by a single **Person
-Identifier**, without holding a password of its own.
+The **Broker** is one place where a **Person** proves who they are. Every **Brokered App** delegates
+authentication to the Broker. A Person signs in through an **Identity Source**. Every Brokered App
+recognises the Person by one **Person Identifier**, and keeps no password of its own.
 
 - What it is for, and what it does not do: [`docs/specs/spec-shared-identification.md`](docs/specs/spec-shared-identification.md)
 - The decisions, and what they cost: [`docs/adr/`](docs/adr/)
 - The words, used in one sense each: [`GLOSSARY.md`](GLOSSARY.md)
-- What checks the code, and what does not yet: [`docs/verification.md`](docs/verification.md),
-  and the two rules no tool enforces in [`CODING_STANDARDS.md`](CODING_STANDARDS.md)
+- The tools that check the code, and the checks we do not have yet:
+  [`docs/verification.md`](docs/verification.md). The two rules that no tool enforces are in
+  [`CODING_STANDARDS.md`](CODING_STANDARDS.md)
 
 ## Running the Broker
 
-Requires Docker, and Node with pnpm for the checks and the test suite.
+The Broker needs Docker. The checks and the test suite also need Node with pnpm.
 
 ```sh
 pnpm install
@@ -23,16 +23,16 @@ pnpm test           # drives the real OIDC protocol against it
 pnpm broker:down    # and removes the volume
 ```
 
-The Broker then answers at the issuer declared in [`.env`](.env), realm path
-included. Nothing else is needed: the realm, the clients, the one demo
-Identity and the mock Identities are declared in this repository and
-applied at start-up.
+The Broker then responds at the issuer that [`.env`](.env) declares, including the realm path. You
+need nothing else. This repository declares the realm, the clients, the one demo Identity and the
+mock Identities, and the Broker applies them when it starts.
 
 ## Running the Brokered Composition
 
-The **Brokered Composition** (ADR-0009): the Broker, the proxy, the mail catcher
-and the two Brokered Apps that show the crossing (ADR-0030), as one set of containers.
-This is where single sign-on is tried by hand.
+The **Brokered Composition** (ADR-0009) is one set of containers: the Broker, the proxy, the mail
+catcher and two Brokered Apps. The two applications show the crossing: a Person signs in to one,
+then opens the other as the same Person, without signing in again (ADR-0030). People try single
+sign-on by hand here.
 
 ```sh
 pnpm clean-slate  # every stack down first, and this repository's data with them
@@ -43,41 +43,40 @@ pnpm apps:logs    # add a service name for one of them
 pnpm apps:down    # keeps the data; `pnpm apps:reset` throws it away
 ```
 
-**The walkthrough is [`docs/trying-it-by-hand.md`](docs/trying-it-by-hand.md)**: the addresses, the
-seeded accounts, what to click, what to have ready before running it in front of people, and what
-does not work yet.
+**The walkthrough is [`docs/trying-it-by-hand.md`](docs/trying-it-by-hand.md)**. It gives the
+addresses, the seeded accounts and what to click. It also tells you what to prepare before you show
+the Brokered Composition to people, and what does not work yet.
 
-Docker, `git` and `curl` are what it needs; the scripts are POSIX shell and run
-without Node, so a machine with no pnpm on it calls
+The Brokered Composition needs Docker, `git` and `curl`. The scripts are POSIX shell and run
+without Node. On a machine without pnpm, run
 [`scripts/apps-up.sh`](scripts/apps-up.sh) directly.
 
-The applications are **not** in this repository:
-[`scripts/checkout-apps.sh`](scripts/checkout-apps.sh) clones each one into
-`apps/`, which is gitignored, at its `federation` branch — the branch that
-carries its container recipe (`docs/agents/external-repos.md`) — and
-[`compose.apps.yaml`](compose.apps.yaml) builds from there.
+The applications are **not** in this repository.
+[`scripts/checkout-apps.sh`](scripts/checkout-apps.sh) clones each application into `apps/`, which
+git ignores, at its `federation` branch. That branch contains the container recipe of the
+application (`docs/agents/external-repos.md`). [`compose.apps.yaml`](compose.apps.yaml) builds
+each application from that clone.
 
-Everything is reached **by hostname through the proxy**, and nothing in it
-publishes a port of its own. The addresses are declared in [`.env`](.env):
+Everything in the Brokered Composition is reached **by hostname through the proxy**. Nothing in it
+publishes a port of its own. [`.env`](.env) declares the addresses:
 
 | | |
 |---|---|
-| `https://broker.localtest.me:8443` | the Broker, at the issuer, realm path included |
+| `https://broker.localtest.me:8443` | the Broker, at the issuer, including the realm path |
 | `lostatnight.localhost:8080` | LostAtNight |
-| `geonity.localhost:8080` | Geonity's web app, `geonity-admin` its admin panel, `geonity-api` its API |
-| `mail.localhost:8080` | every message any of them sends |
+| `geonity.localhost:8080` | Geonity's web app; `geonity-admin` is its admin panel, and `geonity-api` is its API |
+| `mail.localhost:8080` | every message that any of them sends |
 
-Each of them resolves to the loopback in a browser without an `/etc/hosts`
-line, and to the proxy from inside the composition: `.localhost` by rule,
-`localtest.me` through public DNS. On a network whose router drops public
-names that resolve to 127.0.0.1, or with no network at all, add
-`127.0.0.1 broker.localtest.me` to `/etc/hosts`.
+In a browser, each of these names resolves to the loopback address without a line in `/etc/hosts`:
+browsers resolve every `.localhost` name to the loopback address, and public DNS resolves
+`localtest.me` to it. Inside the Brokered Composition, `broker.localtest.me` resolves to the proxy,
+through a network alias in `compose.yaml`. If your router drops public names that resolve to
+127.0.0.1, or if you have no network, add `127.0.0.1 broker.localtest.me` to `/etc/hosts`.
 
-The Broker alone is served over HTTPS, not under `.localhost`, for the
-reasons ADR-0012 gives. Its certificate is signed by the proxy's own certificate
-authority, which each machine makes for itself on the first `up` and keeps in
-`proxy/data/`. Nothing is shared between machines. Trust it once, after the
-first `up`:
+Only the Broker is served over HTTPS, and not under `.localhost`, for the reasons that ADR-0012
+gives. The proxy's own certificate authority signs the certificate of the Broker. Each machine
+makes its own certificate authority on the first `up`, and keeps it in `proxy/data/`. Machines
+share nothing. Trust the certificate authority once, after the first `up`:
 
 ```sh
 # macOS: Safari and Chrome read this; Firefox has its own store
@@ -89,75 +88,72 @@ certutil -d "sql:$HOME/.pki/nssdb" -A -t C,, \
 ```
 
 Firefox: Settings → Privacy & Security → Certificates → View Certificates →
-Authorities → Import, and tick "trust this CA to identify websites". Deleting
-`proxy/data/` makes a new authority, which has to be trusted again; a reset
-leaves it alone. The containers and the test suite trust it on their own.
+Authorities → Import, and tick "trust this CA to identify websites". If you delete `proxy/data/`,
+the next `up` makes a new certificate authority, and you must trust it again. A reset does not
+change the certificate authority. The containers and the test suite trust it automatically.
 
 Every map is blank.
-[`docs/trying-it-by-hand.md`](docs/trying-it-by-hand.md) says why, and what
+[`docs/trying-it-by-hand.md`](docs/trying-it-by-hand.md) explains why, and lists what
 else does not work yet.
 
-Each application is seeded with accounts that **existed before the Broker** —
-invented, on `.invalid` addresses, from each application's own `seed_local`
-command — so that both halves are something to click rather than a claim: such
-an account signs in with its password until the Cutover, and is reached through
-the Broker after it. No production data and no personal data is in any of it.
+The `seed_local` command of each application seeds it with accounts that **existed before the
+Broker**. These accounts are invented, and they have `.invalid` addresses. They exist so that you
+can try both halves by clicking, and not only read a claim about them. Until the Cutover, such an
+account signs in with its password. After the Cutover, a Person reaches that account through the
+Broker. There is no production data and no personal data in any of it.
 
-**The composition as it stands is the development build** (ADR-0009):
-development constants in plain sight, DEBUG on, the Django development server,
-and parts that are missing on purpose. The team's demo runs it in this state
-(ADR-0023), and nothing in this state goes to production — hardening it is later
-work on this same composition rather than on a rewrite.
+**The Brokered Composition, as it is now, is the development build** (ADR-0009). It has
+development constants that anyone can read, DEBUG on, the Django development server, and parts that
+are missing on purpose. The team's demo runs it in this state (ADR-0023). Nothing in this state goes
+to production. Hardening it is later work on this same Brokered Composition, not on a rewrite.
 
 ## What is declared here, and what is not
 
-`compose.yaml` declares the Broker — the reverse proxy, the OpenID provider
-behind it, and that provider's own database — and the Mock Identity Source
-outside it, in [`mock-identity-source/`](mock-identity-source/), which exists so
-the tests can decide what a source says about an address. None of it is a launch
-source. One server stands behind three Identity Sources there, because a Person
-cannot hold two Identities from the same source, and the rule under test is
-about their second one. The proxy is in front **in every environment, including
-local** — the reason is parity of form, since the cookie, TLS, redirect-URI and
-CORS failures that depend on deployment shape otherwise appear for the first
-time in production (ADR-0001).
+`compose.yaml` declares the Broker: the reverse proxy, the OpenID provider behind the proxy, and the
+database of that provider. It also declares the Mock Identity Source, which is outside the Broker,
+in [`mock-identity-source/`](mock-identity-source/). The Mock Identity Source exists so that the
+tests can decide what a source reports about an address. No part of it is a launch source. In the
+Mock Identity Source, one server acts as several Identity Sources. The reason is that a Person
+cannot have two Identities from the same source, and the rule that the tests check is about the
+second Identity of a Person. The proxy is in front of the OpenID provider **in every environment,
+including local**. The reason is parity of form: a proxy is in front of the provider in every
+environment, so the issuer has the same shape everywhere. Otherwise, the cookie, TLS, redirect-URI
+and CORS failures that depend on that shape appear for the first time in production (ADR-0001).
 
-`compose.apps.yaml` declares how each Brokered App runs **in the Composition**, and
-that is not the same as declaring that application's infrastructure: its own
-development environment, its Dockerfile and its production deployment all stay
-in its own repository. ADR-0009 says what that distinction costs. What this
-repository holds about an application is only how the Composition runs it, and the client
-the Broker knows it by.
+`compose.apps.yaml` declares how each Brokered App runs **in the Brokered Composition**. That is
+not the same as declaring the infrastructure of that application. The development environment,
+the Dockerfile and the production deployment of the application all stay in its own repository.
+ADR-0009 explains what that distinction costs. About an application, this repository declares only
+two things: how the Brokered Composition runs it, and the client by which the Broker knows it.
 
-The Keycloak version is **pinned** and does not move on its own. A security
-property of the design rests on how this version treats a verified email
-address (ADR-0004), and the extension that enforces it —
-[`broker/verified-email/`](broker/verified-email/), which holds a join at an
-address nobody verified back until the Broker's own mail answers for it, and
-takes the address off a Person whose source did not affirm it — reads that flag
-out of an undocumented field. An upgrade that moved the field would break both
-silently, and break them towards joining and keeping an address nobody
-affirmed, so an upgrade is something `pnpm test` has to clear first.
+The Keycloak version is **pinned**, and it does not change by itself. A security property of the
+design depends on how this version treats a verified email address (ADR-0004). The extension that
+enforces this property is [`broker/verified-email/`](broker/verified-email/). It does not join an
+Identity at an address that nobody verified until the Person follows the link in a mail from the
+Broker. It also takes the address off a Person whose source did not affirm it. The extension reads
+two Keycloak fields that no public API promises: the `email_verified` that the Identity Source
+sent, and the note that marks a Person as just registered. Nothing reports an error if an upgrade
+moves either field. If the first field moves, the Broker treats every address as unverified, and it
+refuses sign-ins that it ought to allow. If the second field moves, the Broker takes no address off
+anybody. So an upgrade must pass `pnpm test` first.
 
 ## How this is tested
 
-Over HTTPS, exactly as a Brokered App would: a stand-in app in
-[`tests/brokered-app.ts`](tests/brokered-app.ts) generates a PKCE pair,
-builds the authorization request, carries cookies through the Broker's own
-pages, signs in, accepts the sign-in service's terms, grants consent, redeems
-the code and verifies the ID token
+The tests go through the whole sign-in over HTTPS, exactly as a Brokered App would. A stand-in app
+in [`tests/brokered-app.ts`](tests/brokered-app.ts) generates a PKCE pair and builds the
+authorization request. It keeps the cookies across the Broker's own pages, signs in, accepts the
+terms of the sign-in service and grants consent. Then it redeems the code and verifies the ID token
 against keys fetched from discovery.
 
-No case reads Keycloak's database, calls its Admin API to assert, or asserts
-the shape of its configuration as a substitute for behaviour. One exception: a
-record the Broker keeps for itself and gives no application, such as the
-version of the sign-in terms a Person accepted. Only an administrator can
-read it, so a test reads it as one. The test applied
-to the tests: **they would still be meaningful if Keycloak were replaced by
-another provider.**
+No case reads Keycloak's database, calls its Admin API to make an assertion, or asserts the shape
+of its configuration in place of behaviour. There is one exception: a record that the Broker keeps
+for itself and gives to no application, such as the version of the sign-in terms that a Person
+accepted. Only an administrator can read such a record, so a test reads it as an administrator.
+The rule for the tests: **they would still be meaningful if another provider replaced
+Keycloak.**
 
-The suite never skips when the Broker is down. A silent skip reports green for
-behaviour that was never exercised.
+The suite never skips a test when the Broker is down. A silent skip reports a pass for behaviour
+that nothing tested.
 
 ## Licence
 
