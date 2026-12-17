@@ -28,9 +28,8 @@ measurements still to take.
 - **The Broker** arrives as the `ibercivis` OpenID Connect provider (`issue #30`). An account it
   creates is a `SocialAccount(provider='ibercivis', uid=<Person Identifier>)` on a new `User` with
   no usable password. An address already held by an account is refused, unless the Account Link in
-  `issue #460` offers that account. The offer requires `IBERCIVIS_ACCOUNT_LINKING` or the switch
-  below, which turns it on; both are off until the Cutover. Turning them off leaves existing links
-  in place.
+  `issue #460` offers that account. The offer requires the switch below, which is off until the
+  Cutover. Turning it off leaves existing links in place.
 - **One library version differs between the branches.** `dj-rest-auth` is 7.2.0 on `federation`,
   in both of its dependency lists. On 6.0.0 two call sites raise a `TypeError` against the pinned
   allauth before any request leaves the process — the mechanism sits beside the pin in that
@@ -224,7 +223,7 @@ another meaning.
 | The minimum version, at launch | A version; R6 stops below it | Not built |
 | `GET /dj-rest-auth/sign-in-options/`, at the sign-in screen | `ibercivis_account_only`: true shows the Broker alone, false today's ways in | On `federation`, read by the web app, unauthenticated |
 | `POST /dj-rest-auth/ibercivis/`, with the code the Broker returned | A token, as the password sign-in gives today | On `federation`, called by the Flutter `federation` branch |
-| `POST /dj-rest-auth/ibercivis/link/`, when an account here already holds the address | A token, once the person accepts the Account Link | On `federation`, called by the Flutter `federation` branch; refused while `IBERCIVIS_ACCOUNT_LINKING` is off |
+| `POST /dj-rest-auth/ibercivis/link/`, when an account here already holds the address | A token, once the person accepts the Account Link | On `federation`, called by the Flutter `federation` branch; refused while `IBERCIVIS_ACCOUNT_ONLY` is off |
 | The hidden gesture's request (ADR-0034), with the switch open | Where to send the team to sign in through the Broker | Not built |
 
 Every other route R6 calls keeps the answer it gives today's builds.
@@ -307,8 +306,8 @@ The spec's per-application checklist:
 - [ ] **Verified.** Waits on the Flutter client run with the switch closed, and on the same Person
       reaching their account in a second application. On 2026-12-15, against the local environment
       and the Broker, the API refused every way in in section 1 and the web app offered only the
-      Broker's button. An arrival at a confirmed address reached the account here with
-      `IBERCIVIS_ACCOUNT_LINKING` off. Revocation signed the web app out, and the link opened the
+      Broker's button. An arrival at a confirmed address reached the account here
+      through the switch. Revocation signed the web app out, and the link opened the
       admin once.
 
 **What the Cutover does not remove.** Every password hash stays until the deletion step the spec

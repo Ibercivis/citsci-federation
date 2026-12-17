@@ -42,8 +42,8 @@ It is stated as the requirement it is, and the finding is not described here
 - **The Broker** arrives as an allauth `openid_connect` app with `provider_id = 'ibercivis'`
   (`issue #242`). An account it creates is a `SocialAccount(provider='ibercivis', uid=<Person
   Identifier>)` on a new `auth_user` row with no usable password. The Account Link in
-  `issue #458` requires `IBERCIVIS_ACCOUNT_LINKING` or the switch below, which turns it on; both
-  are off until the Cutover. Turning them off leaves existing links in place.
+  `issue #458` requires the switch below, which is off until the Cutover. Turning it off leaves
+  existing links in place.
 - **No version pin moves for the integration.** dj-rest-auth 5.0.2 redeems a code against allauth
   0.57.0 without raising — it calls `provider.get_scope(request)`, which that allauth accepts — so
   the pair this application already runs is the pair the integration runs. ADR-0017's exception is

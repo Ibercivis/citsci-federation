@@ -24,8 +24,9 @@ measurements still to take.
 - **The Broker** arrives as the `ibercivis` OpenID Connect provider (`issue #31`). An account it
   creates is a `SocialAccount(provider='ibercivis', uid=<Person Identifier>)` on a new `User` with
   no usable password. An address already held by an account is refused, unless the Account Link in
-  `issue #459` offers that account. The offer requires `IBERCIVIS_ACCOUNT_LINKING`, off until the
-  Cutover. Turning it off leaves existing links in place.
+  `issue #459` offers that account. The offer requires the switch, `IBERCIVIS_ACCOUNT_ONLY`, which
+  is off until the Cutover. Today it turns on only the link (`issue #464` builds the rest). Turning
+  it off leaves existing links in place.
 - A Person's work hangs off Django's own user: projects, observations, memberships, likes and the
   profile. Nothing is keyed on an email address, which is what makes a move possible at all.
 - Anonymous contribution by QR (`/contribute/<token>`) creates no account. Its token belongs to a
