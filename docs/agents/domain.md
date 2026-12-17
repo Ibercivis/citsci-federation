@@ -1,18 +1,25 @@
 # Domain Docs
 
-How the engineering skills should consume this repo's domain documentation when exploring the codebase.
+This file tells the engineering skills how to read the domain documentation of this repository when
+they explore the code.
 
 ## Before exploring, read these
 
-- **`GLOSSARY.md`** at the repo root, or
-- **`GLOSSARY-MAP.md`** at the repo root if it exists: it points at one `GLOSSARY.md` per context. Read each one relevant to the topic.
-- **`docs/adr/`**: read ADRs that touch the area you're about to work in. In multi-context repos, also check `src/<context>/docs/adr/` for context-scoped decisions.
+- **`GLOSSARY.md`** at the root of the repository, or
+- **`GLOSSARY-MAP.md`** at the root of the repository, if it exists. It lists one `GLOSSARY.md` for
+  each context. A context is a part of the system that has its own vocabulary. Read each
+  `GLOSSARY.md` that is relevant to the topic.
+- **`docs/adr/`**: read the ADRs about the area that you are going to work in. In a repository with
+  several contexts, also look in `src/<context>/docs/adr/` for the decisions about one context only.
 
-If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
+If any of these files does not exist, **continue and say nothing about it**. Do not report that the
+file is missing. Do not suggest that somebody create it in advance. The `/domain-modeling` skill
+creates these files only at the moment when the user and the agent agree on a term or a decision.
+The skills `/grill-with-docs` and `/improve-codebase-architecture` start `/domain-modeling`.
 
 ## File structure
 
-Single-context repo (most repos):
+A repository with one context (most repositories):
 
 ```
 /
@@ -23,7 +30,7 @@ Single-context repo (most repos):
 └── src/
 ```
 
-Multi-context repo (presence of `GLOSSARY-MAP.md` at the root):
+A repository with several contexts (it has a `GLOSSARY-MAP.md` at the root):
 
 ```
 /
@@ -40,42 +47,49 @@ Multi-context repo (presence of `GLOSSARY-MAP.md` at the root):
 
 ## Use the glossary's vocabulary
 
-When your output names a domain concept (in an issue title, a refactor proposal, a hypothesis, a test name), use the term as defined in `GLOSSARY.md`. Don't drift to synonyms the glossary explicitly avoids.
+When your output names a domain concept, use the term that `GLOSSARY.md` defines. This applies to
+an issue title, a refactor proposal, a hypothesis and a test name. Do not change to a synonym that
+the glossary lists under _Avoid_.
 
-If the concept you need isn't in the glossary yet, that's a signal: either you're inventing language the project doesn't use (reconsider) or there's a real gap (note it for `/domain-modeling`).
+If the concept that you need is not in the glossary yet, there are two possible reasons. Either you
+are inventing words that the project does not use: then reconsider them. Or the glossary has a real
+gap: then note the gap for `/domain-modeling`.
 
 ## Flag ADR conflicts
 
-If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
+If your output contradicts an existing ADR, state the contradiction explicitly. Do not override the
+ADR without a word. Write it like this:
 
 > _Contradicts ADR-0004 (identities join by Verified Email), but worth reopening because…_
 
-## When a decision earns an ADR
+## When a decision needs an ADR
 
-All three must hold:
+All three of these conditions must be true:
 
-1. **Hard to reverse.** Changing our mind later costs something real: a data migration, a release
-   of an application we do not own, a Person signing in again.
-2. **Surprising without context.** A reader of the code would wonder why it is this way, and might
-   "fix" it.
-3. **A real trade-off.** There was a genuine alternative, and it lost for a reason.
+1. **Hard to reverse.** If we change our decision later, the change has a real cost: a data
+   migration, a release of an application that we do not own, or a Person who must sign in again.
+2. **Surprising without context.** A reader of the code would ask why the code is this way, and
+   might "fix" it.
+3. **A real trade-off.** There was a real alternative, and we rejected it for a reason.
 
-What fails one of them has another owner:
+If a thing fails one of these conditions, it goes in another place:
 
 | What it is | Where it goes |
 |---|---|
-| A rule for how we work: language, merging, pins, what an agent publishes | `AGENTS.md`, or the `docs/agents/` file of its topic |
-| A commitment of the protocol or of the Broker's behaviour | the spec |
-| Evidence: a measurement, a reading of the applications, what was tried | a dated note in `docs/notes/` |
-| One application's state at the Cutover | `docs/migration/<app>.md` |
-| A trap at one line of code | a comment at that line, naming the owner of the why |
-| What the code or a config file already says | nowhere |
+| A rule for how we work: language, merging, pins, what an agent publishes | `AGENTS.md`, or the file in `docs/agents/` for its topic |
+| A promise that the protocol or the Broker makes about its behaviour | the spec |
+| Evidence: a measurement, what we found when we read the code of the applications, an approach that somebody tried | a dated note in `docs/notes/` |
+| The state of one application at the Cutover | `docs/migration/<app>.md` |
+| A line of code that looks wrong but is correct | a comment on that line, which names where the reason is written |
+| What is already in the code or in a config file | nowhere |
 
-An ADR is a title that states the decision, then one to three short paragraphs: what we decided and
-why, what it rules out, and the condition that would change our mind. Add `## Considered Options`
-only for a rejected alternative somebody would otherwise propose again. Mechanics, measurements and
-ticket lists belong to the owners in the table above.
+An ADR has a title that states the decision. After the title come one to three short paragraphs:
+what we decided and why, what the decision excludes, and the condition that would change our
+decision. Add `## Considered Options` only for a rejected alternative that somebody would otherwise
+propose again. Put the details of how something works, measurements and lists of tickets in the
+places that the table above gives.
 
-Correct an ADR in place when a detail changes. When the decision is reversed or folded into another
-ADR, the file shrinks to one line, `Superseded by ADR-00NN.` or `Withdrawn: <reason>.`, and keeps its
-number, because closed issues and pull requests link to it.
+When a detail changes, correct the text of the ADR itself. When we reverse the decision, or combine
+it with another ADR, the file then contains only one line: `Superseded by ADR-00NN.` or
+`Withdrawn: <reason>.` The file keeps its number, because closed issues and pull requests link to
+it.
