@@ -35,9 +35,10 @@ returns lines and not the whole file.
   its directory and makes one dependency for each bare image name. So `postgres` in `compose.yaml`
   and `postgres` in `compose.apps.yaml` are **one** dependency. One pull request updates both, each
   file to the newest tag of its own variant (`-alpine` stays `-alpine`), and
-  `ignore: dependency-name` ignores both. No single entry can split the files as `issue #139` wanted. The
-  only options are `exclude-paths`, which removes a whole file, or a separate directory for a file.
-  Open it before you change `.github/dependabot.yml`, or when an expected version update never came.
+  `ignore: dependency-name` ignores both. No single entry can split the files as `issue #139`
+  wanted. The only options are `exclude-paths`, which removes a whole file, or a separate directory
+  for a file. Open it before you change `.github/dependabot.yml`, or when an expected version update
+  never came.
 - **Repeated prose** (`2026-11-20-repeated-prose.md`) — seven consecutive words in two places is the
   threshold: at that length or more, the prose is usually written twice. A shorter repeat is only
   the vocabulary of the domain. `scripts/check-repeated-prose.sh` prints those pairs. It is a
@@ -192,10 +193,10 @@ returns lines and not the whole file.
   or before you estimate the cost of any `python-social-auth` application with this Broker.
 - **The cache `openred-web`'s install deletes**
   (`2026-12-02-the-cache-openred-webs-install-deletes.md`) — the `ENOTEMPTY` of `issue #267` on
-  `node_modules/.cache/babel-loader` happens whenever we try to reproduce it: it failed in three of
-  four attempts. Each failure leaves 310–332 of 1067 entries. Two claims of the issue are false.
-  First, the install at container start does **not** race the dev server. The dev server has stopped
-  280 ms before the new container starts, and then npm deletes its 546 MB of cache without an error.
+  `node_modules/.cache/babel-loader` can be reproduced when we want: it failed in three of four
+  attempts. Each failure leaves 310–332 of 1067 entries. Two claims of the issue are false. First,
+  the install at container start does **not** race the dev server. The dev server has stopped 280 ms
+  before the new container starts, and then npm deletes its 546 MB of cache without an error.
   Second, the stamp was **gone** in all four failures, so the guard installs again and does not pass
   silently. The health check was the silent part: it reported `healthy` with HTTP 200 while webpack
   reported `Failed to compile`. This problem is independent of the guard, and `issue #284` fixed it
@@ -205,14 +206,15 @@ returns lines and not the whole file.
   showed that `CACHE_DIR` **moves babel-loader's** 108 MB out, and every abort that we captured
   named that directory. `CACHE_DIR` works only if the target directory already exists. If it does
   not exist, babel-loader caches nothing and gives no error. But **moving the cache makes the
-  problem smaller and does not fix it**. webpack's own cache alone can make the delete abort. How
-  often this happens depends on the measurement method as much as on the cache: 3 in 3 with
-  babel-loader in the tree, 2 in 13 with the cache moved. Two samples of five runs each can disagree
-  while they measure the same system. So the only path that fails is an `npm ci` run by hand against
-  a running container, and a restart always repairs it. This repository cannot move the remaining
-  cause, so `issue #267` decided against `CACHE_DIR`. Open it before you run a create-react-app dev
-  server in a container, before you move its cache, or before you measure this race again. The note
-  names three mistakes, and each mistake gave a result that looked correct but was wrong.
+  problem smaller and does not fix it**. webpack's own cache also makes the delete abort, without
+  babel-loader. How often this happens depends on the measurement method as much as on the cache: 3
+  in 3 with babel-loader in the tree, 2 in 13 with the cache moved. Two samples of five runs each
+  can disagree while they measure the same system. So the only path that fails is an `npm ci` run by
+  hand against a running container, and a restart always repairs it. This repository cannot move the
+  remaining cause, so `issue #267` decided against `CACHE_DIR`. Open it before you run a
+  create-react-app dev server in a container, before you move its cache, or before you measure this
+  race again. The note names three mistakes, and each mistake gave a result that looked correct but
+  was wrong.
 - **What the alternatives to the duplicated compose file cost**
   (`2026-12-02-neither-alternative-needs-an-upstream-pull-request.md`) — to include the
   applications' own compose files, we need **no** pull request in a repository that we do not own.
