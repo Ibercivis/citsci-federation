@@ -1,0 +1,106 @@
+name: Conformance Suite auto-release
+
+# A merge into `main` that changes `broker/`, `conformance/` or `tests/` cuts
+# the next `conformance-vX.Y.Z` tag and runs `conformance-release.yaml` as a
+# reusable workflow (`docs/agents/brokered-app-integration.md`). A tag pushed
+# with GITHUB_TOKEN triggers no workflow, so calling the release workflow
+# directly is what publishes it.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "broker/**"
+      - "conformance/**"
+      - "tests/**"
+
+permissions:
+  contents: read
+
+jobs:
+  # Serialised across merges so two merges in a row never read the same latest
+  # tag and compute the same version. Idempotent on a re-run: if this commit
+  # already carries a `conformance-v*` tag, that tag is reused.
+  #
+  # A GitHub Actions concurrency group keeps at most one running and one
+  # pending job, so a third merge can cancel a pending second merge. Scanning
+  # every untagged release commit since the latest `conformance-v*` tag stops
+  # a cancelled `conformance:minor` merge from being cut as a patch release.
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: conformance-release-tag
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+
+      - name: Compute and push the next conformance-vX.Y.Z tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --tags --force origin
+          existing=$(git tag --points-at "$COMMIT_SHA" --list 'conformance-v*' | head -n 1 || true)
+          if [ -n "$existing" ]; then
+            echo "Tag $existing already points at $COMMIT_SHA."
+            echo "tag=$existing" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          shipped=$(git tag --contains "$COMMIT_SHA" --list 'conformance-v*' | awk 'NR==1')
+          if [ -n "$shipped" ]; then
+            echo "$COMMIT_SHA already ships in $shipped."
+            exit 0
+          fi
+          all_tags=$(git tag --list 'conformance-v*')
+          latest_merged=$(git tag --merged "$COMMIT_SHA" --list 'conformance-v*' \
+            | node scripts/conformance-next-tag.ts --latest)
+          if [ -n "$latest_merged" ]; then
+            untagged=$(git log --first-parent --format=%H "${latest_merged}..${COMMIT_SHA}" \
+              -- broker/ conformance/ tests/)
+          else
+            untagged="$COMMIT_SHA"
+          fi
+          commits=$(printf '%s\n%s\n' "$COMMIT_SHA" "$untagged" | awk 'NF && !seen[$0]++')
+          commits_json='[]'
+          for sha in $commits; do
+            pulls=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" \
+              --jq '[.[] | {number, merge_commit_sha, merged_at, labels: [.labels[].name]}]')
+            commits_json=$(jq -nc \
+              --argjson acc "$commits_json" \
+              --arg sha "$sha" \
+              --argjson pulls "$pulls" \
+              '$acc + [{commitSha: $sha, pulls: $pulls}]')
+          done
+          next=$(printf '%s\n' "$all_tags" \
+            | COMMITS_JSON="$commits_json" COMMIT_SHA="$COMMIT_SHA" node scripts/conformance-next-tag.ts)
+          git tag "$next" "$COMMIT_SHA"
+          git push origin "refs/tags/$next"
+          echo "Tagged $COMMIT_SHA as $next."
+          echo "tag=$next" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: tag
+    if: needs.tag.outputs.tag != ''
+    uses: ./.github/workflows/conformance-release.yaml
+    permissions:
+      contents: write
+      packages: write
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
+    secrets: inherit

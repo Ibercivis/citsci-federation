@@ -1,10 +1,11 @@
 name: Pull request
 
-# Its own workflow because of `edited`: the title and body change after the
-# push, and `ci.yaml` must not wake on an edit — the suite costs minutes.
+# Its own workflow because of `edited`, `labeled` and `unlabeled`: the title,
+# body and release label change after the push, and `ci.yaml` must not wake on
+# them — the suite costs minutes.
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -12,6 +13,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   # Named `pr` because the ruleset on `main` requires this context by name.
@@ -20,6 +22,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
 
       # Through the environment, never the command line: a title on a public
       # repository is attacker-supplied.
@@ -31,3 +37,16 @@ jobs:
           # the script says which and why.
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: ./scripts/check-pr-metadata.sh "$PR_TITLE" "$PR_BODY" "$PR_AUTHOR"
+
+      # A pull request touching `broker/`, `conformance/` or `tests/` cuts a
+      # Conformance Suite release on merge and must declare `conformance:minor`
+      # or `conformance:patch` (`docs/agents/brokered-app-integration.md`).
+      - name: The release label, when the suite changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' | node scripts/check-conformance-release-label.ts
