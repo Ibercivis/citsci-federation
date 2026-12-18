@@ -86,19 +86,31 @@ provider to third parties: none known.
 ### Routes that change the address
 
 After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
-`10fd4b5` in OpenRed.
+`10fd4b5` in OpenRed. The changes that the table names as built are on the branch
+`email-changes-only-at-ibercivis`, in OpenRed (PR #15) and in `openred-react` (PR #9). Both are in
+review and not yet in `federation`.
 
 | Route | What closes it |
 |---|---|
-| The API's user endpoints, through `UserSerializer` | The switch makes `email` read-only in `UserSerializer`. Not built. |
-| allauth's `/accounts/email/` | The switch, already: it closes everything under `accounts/`. |
-| Django admin: the user form, and allauth's email addresses | The switch (spec, "The address after the Cutover"). Not built. |
+| The API's user endpoints, `/dj-rest-auth/user/` and `/api/users/<id>/`, through `UserSerializer` | The switch: `UserSerializer` refuses a new `email` with a 403 and the code `ibercivis_account_only`. A refusal, not a read-only field: `email` is the only field that a client writes there, and a read-only field would answer 200 and drop the change. |
+| allauth's `/accounts/email/` | The switch, already: it closes everything under `accounts/`. A test covers this page. |
+| Django admin: the user form, and allauth's email addresses | The switch: the user form shows the address read-only. Staff can read and delete the address rows, but cannot change or add one. The action that marks an address confirmed is removed. A row stays deletable so that staff can still delete an account. |
 
 **Stale confirmations** (spec, "The address after the Cutover"): not needed. The local guard reads
 allauth's `EmailAddress.verified` for the present address.
 
-**The `email` claim at each sign-in:** copied only when the sign-in creates the account. The copy at
-each sign-in is not built.
+**The `email` claim at each sign-in:** with the switch closed, `copy_the_address` in
+`users/ibercivis_account_email.py` copies the claim when a known Ibercivis account signs in again
+(allauth's `social_account_updated`). It compares addresses case-insensitively. It changes nothing
+and logs a warning in two cases: `email_verified` is not true, or another account has the address in
+`auth_user` or in `account_emailaddress`. The warning names the account id, never an address.
+Otherwise, one verified, primary `EmailAddress` row for the new address replaces the account's rows.
+If another account takes the address during the sign-in, the unique constraint refuses the write,
+and the copy changes nothing and logs a warning.
+
+**The profile page:** `GET /dj-rest-auth/sign-in-options/` also answers `ibercivis_account_url`, the
+Account Console. With the switch closed, the profile page of `openred-react` shows the address
+read-only, with a link to it.
 
 ## 2. Populations
 
@@ -309,8 +321,8 @@ The spec's per-application checklist:
       here. An arrival at an address no account here holds is shown no terms. Wording awaits the
       shared template.
 - [x] **The local guard** (R3, R4).
-- [ ] **The address changes only at the Broker** (ADR-0035). Section 1 lists two routes still open
-      and the claim copy. None built.
+- [ ] **The address changes only at the Broker** (ADR-0035). The two routes, the claim copy and
+      the profile page (section 1) are built and in review.
 - [x] **Stale confirmations cleared.** Not needed (section 1).
 - [ ] **The admin action of the protocol.** Not built.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
