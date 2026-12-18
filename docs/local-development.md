@@ -348,10 +348,26 @@ completely, including the worker, until somebody silences it.
 
 **The Broker's button is shown only where the Broker is configured.** This is the one way this
 environment differs from the other four: in the other applications, the button is always there and
-fails when it is not configured. Three settings turn it on. `LOCAL-DEV.md` on that branch explains
-what else a container needs to connect to a Broker on the same laptop. It needs the Broker's name
-mapped to the host, as CitSciSort already needed. It also needs the proxy's root certificate, and
-`python-social-auth` reads the path of that certificate from `REQUESTS_CA_BUNDLE`.
+fails when it is not configured. Three settings turn it on, and `docker-compose.ibercivis.yml` sets
+them, as CitSciSort's overlay does. A container also needs the Broker's name mapped to the host, as
+CitSciSort already needed. It also needs the proxy's certificate authority, and
+`python-social-auth` reads the path of that file from `REQUESTS_CA_BUNDLE`. That setting replaces
+the public authorities, so the overlay names `bundle.crt`, which holds both, and the geocoder can
+still reach OpenStreetMap.
+
+**The second application to run the released Conformance Suite in its own CI**, and the first
+outside allauth (ADR-0021). The descriptor and `start.sh` are in `test/conformance-test/` on its
+`federation` branch, and the descriptor is `observatorio.ts`. The workflow and the overlay have the
+same names as CitSciSort's. Three things were new here:
+
+- **The site shows Spanish whatever language the browser asks for.** `ForceDefaultLanguageMiddleware`
+  ignores `Accept-Language`, and only a POST form sets the language. So the descriptor gives the
+  labels of the sign-in form in Spanish, with `emailLabel` and `passwordLabel`.
+- **The application did not show the Person Identifier anywhere.** The branch shows it on
+  `/users/me/`, to the owner of the account only. The identifier is the same at every client, so on
+  a public profile it would let anybody link one Person's accounts across applications.
+- **The debug toolbar covers the menu that holds the sign-out button.** `start.sh` sets
+  `DEBUG_TOOLBAR=false`, which `local.py` reads.
 
 Two deviations are worth knowing about. First, the database image is **built**, from `pgvector`'s
 image and not from PostGIS's. The application needs both extensions, and no published image contains
