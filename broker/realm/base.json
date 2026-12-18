@@ -142,6 +142,7 @@
       "baseUrl": "${GEONITY_WEB_BASE_URL}",
       "redirectUris": [
         "${GEONITY_WEB_BASE_URL}/auth/ibercivis/callback",
+        "${GEONITY_ADMIN_BASE_URL}/auth/ibercivis/callback",
         "es.ibercivis.geonity:/oauth2redirect"
       ]
     },

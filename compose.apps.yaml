@@ -328,6 +328,7 @@ services:
       IBERCIVIS_ACCOUNT_CLIENT_SECRET: ${GEONITY_CLIENT_SECRET:?declare it in .env}
       IBERCIVIS_ACCOUNT_REDIRECT_URI: ${GEONITY_WEB_BASE_URL:?declare it in .env}/auth/ibercivis/callback
       IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI: es.ibercivis.geonity:/oauth2redirect
+      IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI: ${GEONITY_ADMIN_BASE_URL:?declare it in .env}/auth/ibercivis/callback
     depends_on:
       proxy-ca:
         condition: service_healthy
@@ -443,6 +444,12 @@ services:
       VITE_API_ADMIN_FIELDS_PROXY_TARGET: http://geonity-api:8000
       VITE_MAPBOX_TOKEN: ""
       VITE_GOOGLE_CLIENT_ID: ""
+      # The same issuer and client as the web app's, above.
+      VITE_IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?declare it in .env}
+      VITE_IBERCIVIS_ACCOUNT_CLIENT_ID: ${GEONITY_CLIENT_ID:?declare it in .env}
+      # The step that links accounts names the terms and the privacy policy,
+      # and only the web app serves them.
+      VITE_WEB_APP_URL: ${GEONITY_WEB_BASE_URL:?declare it in .env}
     depends_on:
       geonity-api:
         condition: service_healthy
