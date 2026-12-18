@@ -306,11 +306,12 @@ The measurements among those are of a production database or a store. Taken, the
 `not started` — nothing has been agreed with the maintainer. Written 2026-12-09 against
 `Ibercivis/OpenRed` at `1c3de09`, `Ibercivis/openred-react` at `cdc134e`, and
 `Ibercivis/openred-flutter` at `6cfc892`, all on `federation`. The two items built for
-`issue #460` are on `federation` through Ibercivis/OpenRed#11, Ibercivis/openred-react#5 and
-Ibercivis/openred-flutter#4. The inventory was read at the commits it names; the switch and
-revocation built for `issue #466` are on `federation` through Ibercivis/OpenRed#12 and
-Ibercivis/openred-react#7. The work of `issue #556` on the address is on `federation` through
-Ibercivis/OpenRed#15 and Ibercivis/openred-react#9, at `7328ffd` and `d4caa00`.
+`issue #460` are on `federation` through the pull requests Ibercivis/OpenRed#11,
+Ibercivis/openred-react#5 and Ibercivis/openred-flutter#4. The inventory was read at the commits
+it names. The switch and revocation built for `issue #466` are on `federation` through the pull
+requests Ibercivis/OpenRed#12 and Ibercivis/openred-react#7. The work of `issue #556` on the
+address is on `federation` through the pull requests Ibercivis/OpenRed#15 and
+Ibercivis/openred-react#9, at `7328ffd` and `d4caa00`.
 
 The spec's per-application checklist:
 
