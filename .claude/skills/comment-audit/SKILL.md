@@ -5,8 +5,9 @@ description: Classify code comments as keep, restates, rename, move or stale, an
 
 # Comment audit
 
-ADR-0036 is the rule, and this skill applies it one block at a time. Read the ADR first. A block is a run of comment lines with no code or blank line between
-them.
+The "Comments" section of `CODING_STANDARDS.md` is the rule, and this skill applies it one block
+at a time. Read that section first. A block is a run of comment lines with no code or blank line
+between them.
 
 ## Steps
 

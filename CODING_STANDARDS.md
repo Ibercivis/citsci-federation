@@ -100,3 +100,22 @@ and a rule a hook enforces stays written out in that hook.
 Issue [#208](https://github.com/Ibercivis/citsci-federation/issues/208) holds
 why the ~30 lines the two hook harnesses share stay duplicated at two callers.
 A third caller is the condition that changes that answer.
+
+## Comments
+
+A comment says only what a reader cannot learn from the code: the behaviour
+of an external system, a constraint, a security reason, or what breaks if the
+line moves. The reason for a decision is written in its ADR, its note or its
+`GLOSSARY.md` entry. The comment names that file in one line and does not copy
+it. A copy becomes false when its source changes, and copies are the largest
+waste in our comments
+(`docs/notes/2026-12-15-what-the-comments-in-this-repository-carry.md`). This
+rule does not ban comments: half of the sampled comment lines describe a trap
+that the code cannot show.
+
+A rule in prose alone did not hold in issue #165. So `pnpm check` runs a
+ratchet, `scripts/check-comment-ratchet.ts`, which fails when the share of
+comment lines in an area rises above the recorded figure. The `comment-audit`
+skill applies this rule to the comments of an area or a branch. Change this
+rule if people pass the ratchet by habit, or if a cut removes a trap and
+somebody loses time because of it.

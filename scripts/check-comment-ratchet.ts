@@ -1,7 +1,8 @@
-// Comments may shrink and may not grow (ADR-0036). Fails when an area's share
-// of comment lines rises above `comment-ratchet.json`, or when the count of
-// comment blocks longer than its `longBlockLines` rises. A fall is reported
-// and left for somebody to record with `--update`.
+// Comments may shrink and may not grow (CODING_STANDARDS.md, "Comments").
+// Fails when an area's share of comment lines rises above
+// `comment-ratchet.json`, or when the count of comment blocks longer than its
+// `longBlockLines` rises. A fall is reported and left for somebody to record
+// with `--update`.
 //
 //   node scripts/check-comment-ratchet.ts            # the gate
 //   node scripts/check-comment-ratchet.ts --update   # record today's figures
@@ -175,7 +176,7 @@ if (grown.length > 0) {
   console.error("check-comment-ratchet: comments grew past what is recorded:");
   for (const line of grown) console.error(`  ${line}`);
   console.error(
-    "A why goes in the ADR or note that owns it, and the comment points there (ADR-0036).",
+    "A why goes in the ADR or note that owns it, and the comment points there (CODING_STANDARDS.md, 'Comments').",
   );
   process.exit(1);
 }
