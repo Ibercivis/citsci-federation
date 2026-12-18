@@ -75,6 +75,34 @@ running. So the application starts through the Action's `start` input. The Actio
 Broker is up and before the suite runs, and gives it the folder of the certificate authority as
 `CONFORMANCE_CA`.
 
+## Releasing the Conformance Suite
+
+CI cuts a `conformance-vX.Y.Z` release whenever a merge into `main` changes `broker/`,
+`conformance/` or `tests/`. No person pushes a tag. A merge that does not touch those paths cuts no
+release.
+
+Each pull request that touches those paths declares its change kind with one label, never with a
+version number:
+
+- **`conformance:minor`**: in `0.x`, a Brokered App may have to change to pass the suite.
+- **`conformance:patch`**: in `0.x`, a Brokered App should pass without changes.
+
+We use a pull request label instead of a change file per pull request. Changing `patch` to `minor`
+during review, or labelling a Dependabot pull request that updates `broker/`, needs no new commit
+and re-runs only the pull request check.
+
+On merge, CI computes the next version from the highest existing `conformance-v*` tag and pushes
+the tag with `GITHUB_TOKEN`. A tag pushed with `GITHUB_TOKEN` triggers no workflow, so CI calls
+`.github/workflows/conformance-release.yaml` as a reusable workflow to publish the release. If a
+pending tag job was cancelled when another merge arrived, the next merge scans every untagged
+release commit since the latest tag and bumps `minor` when any of them carries `conformance:minor`.
+
+After the release is published and checked from outside, the `ibercivis-sign-in-checks` GitHub App
+opens or updates one rolling bump pull request into `federation` on each Brokered App listed in
+`scripts/conformance-apps.ts`. When a new Brokered App adopts the suite, add it to
+`scripts/conformance-apps.ts` and install that GitHub App on its repository. A person merges each
+bump pull request; no agent and no auto-merge does (ADR-0014).
+
 ## The application's own sign-in expires
 
 The Broker's session and the application's session expire independently of each other. After the
