@@ -66,7 +66,13 @@ export function existingAccounts(
           await navigating(page, () => password.press("Enter"));
 
           await page.goto(`${base}${profilePath}`);
-          await page.getByText(account.shownAs).first().waitFor();
+          // Visible, and not merely first: a responsive page can render a
+          // hidden copy for another screen size before the one shown.
+          await page
+            .getByText(account.shownAs)
+            .filter({ visible: true })
+            .first()
+            .waitFor();
           expect(
             new URL(page.url()).pathname,
             "the profile, not the sign-in page",
