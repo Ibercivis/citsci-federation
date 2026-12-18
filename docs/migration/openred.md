@@ -104,9 +104,9 @@ allauth's `EmailAddress.verified` for the present address.
 (allauth's `social_account_updated`). It compares addresses case-insensitively. It changes nothing
 and logs a warning in two cases: `email_verified` is not true, or another account has the address in
 `auth_user` or in `account_emailaddress`. The warning names the account id, never an address.
-Otherwise, one verified, primary `EmailAddress` row for the new address replaces the account's
-rows. Two sign-ins that take one address at the same moment are not handled: the unique constraint
-refuses the second sign-in with a 500.
+Otherwise, one verified, primary `EmailAddress` row for the new address replaces the account's rows.
+If another account takes the address during the sign-in, the unique constraint refuses the write,
+and the copy changes nothing and logs a warning.
 
 **The profile page:** `GET /dj-rest-auth/sign-in-options/` also answers `ibercivis_account_url`, the
 Account Console. With the switch closed, the profile page of `openred-react` shows the address

@@ -116,8 +116,8 @@ allauth's `EmailAddress.verified` for the present address.
 If another account has the address in `auth_user` or in `account_emailaddress`, it changes nothing
 and logs a warning that names the two account ids. Otherwise, the account keeps one `EmailAddress`
 row, for the new address, verified and primary. The sign-in refuses an address that the Broker has
-not confirmed, so the row is verified. Two sign-ins that take one address at the same moment are
-not handled: the unique constraint refuses the second sign-in with a 500.
+not confirmed, so the row is verified. If another account takes the address during the sign-in, the
+unique constraint refuses the write, and the copy changes nothing and logs a warning.
 
 **The profile page:** with the switch closed, `GET /api/auth/sign-in-options/` also answers
 `account_console_url`, and the account page links the address to the Account Console.
