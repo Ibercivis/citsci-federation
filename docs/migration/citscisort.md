@@ -106,7 +106,7 @@ pages are not mounted. A test checks this.
 | Route | What closes it |
 |---|---|
 | Django admin: the user form | The switch makes the address read-only (`apps/authentication/admin.py`). |
-| Django admin: allauth's email addresses | The switch makes the list view-only: no change, no add, no delete, and no "Mark as verified". The local guard reads `verified`, so the whole row is read-only. |
+| Django admin: allauth's email addresses | The switch allows no change, no add, and no "Mark as verified". The local guard reads `verified`, so the whole row is read-only. Delete stays: the admin deletes an account only if staff may delete its addresses too. |
 
 **Stale confirmations** (spec, "The address after the Cutover"): not needed. The local guard reads
 allauth's `EmailAddress.verified` for the present address.
