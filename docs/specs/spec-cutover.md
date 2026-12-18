@@ -91,7 +91,12 @@ In each application, `IBERCIVIS_ACCOUNT_ONLY` turns on four things.
   anything (ADR-0005).
 - **The application copies the `email` claim onto the account at each sign-in.** It compares
   addresses case-insensitively. If another account of the application already has that address,
-  the application changes nothing and writes a log line.
+  the application changes nothing and writes a log line. The protocol below has no row for this
+  case, because it ends without the team. The Broker gives an address to one Person only, so the
+  other account is one of two kinds. Either nobody linked it, and it goes when the accounts that
+  nobody links are erased. Or its Person changed their Verified Email at the Broker and has not
+  signed in here since: their next sign-in copies the new address and frees the old one. Until
+  then, the account keeps its old address, and the application sends its mails there.
 - **The application clears its stale confirmations.** A confirmation mark is the field that says
   that the address of an account is confirmed, such as `Profile.email_verified`. Some profile forms
   change the address and leave the mark on. A stale confirmation is a mark that is on for an
