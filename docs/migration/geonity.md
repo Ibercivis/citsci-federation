@@ -64,7 +64,7 @@ web app, the admin panel and the mobile app send no change of address.
 | Route | What closes it |
 |---|---|
 | allauth's `/accounts/email/` | The switch: a 403 with the code `ibercivis_account_only` (`users/ibercivis_account_only.py`). Issue #464 can add the other routes to the same list. |
-| Django admin: the user form, and allauth's email addresses | The switch: `email` is read-only on the user form, and every field is read-only on the addresses. Staff cannot add an address row or mark one confirmed, because the local guard reads `verified`. |
+| Django admin: the user form, and allauth's email addresses | The switch: `email` is read-only on the user form, and every field is read-only on the addresses. Staff cannot add an address row or mark one confirmed, because the local guard reads `verified`. Staff can still delete an address row, and the next sign-in writes it again. |
 
 **Stale confirmations** (spec, "The address after the Cutover"): not needed. The local guard reads
 allauth's `EmailAddress.verified` for the present address.
@@ -73,8 +73,9 @@ allauth's `EmailAddress.verified` for the present address.
 `users/ibercivis_account.py` copies the claim at each sign-in. It compares addresses
 case-insensitively. It changes nothing and logs a warning in two cases: `email_verified` is not
 true, or another account has the address in `auth_user` or in `account_emailaddress`. The warning
-names the account ids. Otherwise, a verified, primary `EmailAddress` row for the new address
-replaces the row for the old one.
+names the account ids. Otherwise, one verified, primary `EmailAddress` row for the new address
+replaces the account's rows. If another account takes the address during the sign-in, the unique
+constraint refuses the write, nothing changes, and the warning names this account.
 
 **The profile page:** "who am I", `/api/users/authentication/user/`, also answers
 `ibercivis_account_only`. With it true, the web app's profile page shows the address read-only. It

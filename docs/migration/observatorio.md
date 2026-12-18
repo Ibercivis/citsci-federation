@@ -110,7 +110,8 @@ address (R2). The command is not built.
 With the switch closed, a later step, `accounts.ibercivis_email.copy_the_email`, copies the claim
 from the signed ID token, if `email_verified` is true. The step compares addresses
 case-insensitively. If another account has the address, the step changes nothing and logs a line
-with the ids of both accounts. A copied address also sets `Profile.email_verified` and the
+with the ids of both accounts. If another account takes the address during the sign-in, the step
+changes nothing and logs a line with the id of this account. A copied address also sets `Profile.email_verified` and the
 `accounts.ConfirmedEmail` row, so the local guard still sees the two agree. The step runs only for
 an account that signs in through the Broker, so the command for stale confirmations, which turns
 the mark off on the other accounts, is not affected.
