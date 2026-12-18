@@ -25,9 +25,8 @@ measurements still to take.
   creates is a `SocialAccount(provider='ibercivis', uid=<Person Identifier>)` on a new `User` with
   no usable password. An address already held by an account is refused, unless the Account Link in
   `issue #459` offers that account. The offer requires the switch, `IBERCIVIS_ACCOUNT_ONLY`, which
-  is off until the Cutover. On `federation` it turns on only the link. A branch in review also makes
-  it close the routes that change the address (below), and `issue #464` builds the rest. Turning it
-  off leaves existing links in place.
+  is off until the Cutover. On `federation` it turns on the link and closes the routes that change
+  the address (below). `issue #464` builds the rest. Turning it off leaves existing links in place.
 - A Person's work hangs off Django's own user: projects, observations, memberships, likes and the
   profile. Nothing is keyed on an email address, which is what makes a move possible at all.
 - Anonymous contribution by QR (`/contribute/<token>`) creates no account. Its token belongs to a
@@ -53,9 +52,7 @@ Machine credentials: none known. Role as identity provider to third parties: non
 ### Routes that change the address
 
 After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
-`2035552` in `citsci-api`. Everything that the switch closes below is built on the branch
-`email-changes-only-at-ibercivis`, in `citsci-api` (PR #26) and in `Geonity` (PR #42). Both are in
-review and not yet in `federation`.
+`218b062` in `citsci-api` and `3a508d3` in `Geonity`.
 
 No API route changes the address. `PATCH /api/users/profile/` writes no address, and every field of
 `/api/users/authentication/user/` is read-only. Connecting a social account adds no address. The
@@ -242,20 +239,22 @@ acceptance migration `users/0007` wrote in bulk, nor `Observation.timestamp`, wh
 
 `not started` — nothing has been agreed with the maintainer. Written 2026-11-19 against
 `Ibercivis/citsci-api` at `9bc11b3` and `Ibercivis/Geonity` at `8317e37`, both on `federation`.
-The inventory was read at `citsci-api` `5d006da`.
+The inventory was read at `citsci-api` `5d006da`. The work of `issue #556` on the address is on
+`federation` at `citsci-api` `218b062` (PR #26) and `Geonity` `3a508d3` (PR #42).
 
 The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1.
-- [ ] **The closure is a switch.** Not built.
+- [ ] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY` closes only the routes that change the
+      address. The other ways in wait on `issue #464`.
 - [x] **The per-application step.** On `federation` in the web app and the mobile app
       (`issue #459`), shown when the guard (R1) offers an account here. Its text comes
       from the API with the offer (R11), so the shared template changes the API alone. The admin
       panel has no Broker sign-in, so it has no step either; one comes with that sign-in. The composition's assertion (ADR-0010) waits until Geonity enables
       the link, as ADR-0018 says.
 - [x] **The local guard** (R1). On `federation` (`issue #459`).
-- [ ] **The address changes only at the Broker** (ADR-0035). The two routes, the claim copy
-      and the profile page (section 1) are built and in review.
+- [x] **The address changes only at the Broker** (ADR-0035). The two routes, the claim copy
+      and the profile page (section 1).
 - [x] **Stale confirmations cleared.** Not needed (section 1).
 - [ ] **The admin action of the protocol.** Not built.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database

@@ -92,9 +92,7 @@ Machine credentials: none known. Role as identity provider to third parties: non
 ### Routes that change the address
 
 After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
-`714461a`. Everything that the switch closes below is built on the branch
-`email-changes-only-at-ibercivis` (`refactored_platform` PR #123), which is in review and not yet in
-`federation`.
+`4ff9ef2`.
 
 | Route | What closes it |
 |---|---|
@@ -270,16 +268,17 @@ remembered session, which runs up to 30 days without a sign-in. Not `activeday` 
 ## 8. Status
 
 `not started` — nothing has been agreed with the maintainer. Read 2026-12-04 against
-`Ibercivis/refactored_platform` at `a5e4efb` on `federation`, which is where `issue #326`'s and
-`issue #327`'s work has landed. The registration paths were read again at `0d85487`, after
+`Ibercivis/refactored_platform` at `a5e4efb` on `federation`, where the work of `issue #326` and
+`issue #327` is merged. The registration paths were read again at `0d85487`, after
 `issue #328`'s, and the shared pipeline at `751c320`, after `refactored_platform` PR #120. Section 1 describes what they add.
 The link (`issue #461`) is on `federation` at `714461a` (`refactored_platform` PR #122). The
-routes that change the address were read at the same commit.
+work of `issue #556` on the address is on `federation` at `4ff9ef2` (`refactored_platform` PR #123).
 
 The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1.
-- [ ] **The closure is a switch.** Registration only (R4); the rest not built.
+- [ ] **The closure is a switch.** Registration (R4) and the routes that change the address. The
+      other ways in wait on `issue #467`.
 - [ ] **The per-application step.** Built for an arrival at an account this site holds: a page of
       the site's own, at `/login/ibercivis/connect/`, behind `IBERCIVIS_ACCOUNT_ONLY`,
       off (`issue #461`). It shows the terms, and accepting records the acceptance and the version
@@ -287,9 +286,10 @@ The spec's per-application checklist:
       still gets a new account with no step, no terms and no record. Wording awaits the shared
       template.
 - [x] **The local guard** (R2, R3). In the same step (`issue #461`).
-- [ ] **The address changes only at the Broker** (ADR-0035). The three routes, the claim copy
-      and the profile page (section 1) are built and in review.
-- [ ] **Stale confirmations cleared.** Needed (section 1). The command is not built.
+- [x] **The address changes only at the Broker** (ADR-0035). The three routes, the claim copy
+      and the profile page (section 1).
+- [ ] **Stale confirmations cleared.** Needed (section 1). The command is not built
+      (`issue #578`).
 - [ ] **The admin action of the protocol.** Not built.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.

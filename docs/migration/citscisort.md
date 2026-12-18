@@ -96,9 +96,7 @@ Machine credentials: none known. Role as identity provider to third parties: non
 ### Routes that change the address
 
 After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
-`2b469ff`. Everything that the switch closes below is built on the branch
-`email-changes-only-at-ibercivis` (`citscisort` PR #12), which is in review and not yet in
-`federation`.
+`91d20c7`.
 
 No route lets a person change their own address: the API serializers ignore `email`, and allauth's
 pages are not mounted. A test checks this.
@@ -236,7 +234,8 @@ never here.
 `not started` — nothing has been agreed with the maintainer. Written 2026-11-28 against
 `Ibercivis/citscisort` at `6adcbce` on `main`, read for `issue #242`. The inventory was read at
 `a9ea201`. The two items built for `issue #458` and the switch and revocation built for
-`issue #463` are on CitSciSort's `federation`, merged at `3479c9a` and `c573e1f`.
+`issue #463` are on CitSciSort's `federation`, merged at `3479c9a` and `c573e1f`. The work
+of `issue #556` on the address is on `federation` at `91d20c7` (`citscisort` PR #12).
 
 The spec's per-application checklist:
 
@@ -244,8 +243,8 @@ The spec's per-application checklist:
 - [x] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY`.
 - [x] **The per-application step** (R6, R7). Wording awaits the shared template.
 - [x] **The local guard** (R3, R4). Both tables must identify the same single account.
-- [ ] **The address changes only at the Broker** (ADR-0035). The admin, the claim copy and the
-      profile page (section 1) are built and in review.
+- [x] **The address changes only at the Broker** (ADR-0035). The admin, the claim copy and the
+      profile page (section 1).
 - [x] **Stale confirmations cleared.** Not needed (section 1).
 - [ ] **The admin action of the protocol.** Not built.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database

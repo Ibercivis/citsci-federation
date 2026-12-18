@@ -86,9 +86,7 @@ provider to third parties: none known.
 ### Routes that change the address
 
 After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
-`10fd4b5` in OpenRed. The changes that the table names as built are on the branch
-`email-changes-only-at-ibercivis`, in OpenRed (PR #15) and in `openred-react` (PR #9). Both are in
-review and not yet in `federation`.
+`7328ffd` in OpenRed and `d4caa00` in `openred-react`.
 
 | Route | What closes it |
 |---|---|
@@ -311,7 +309,8 @@ The measurements among those are of a production database or a store. Taken, the
 `issue #460` are on `federation` through Ibercivis/OpenRed#11, Ibercivis/openred-react#5 and
 Ibercivis/openred-flutter#4. The inventory was read at the commits it names; the switch and
 revocation built for `issue #466` are on `federation` through Ibercivis/OpenRed#12 and
-Ibercivis/openred-react#7.
+Ibercivis/openred-react#7. The work of `issue #556` on the address is on `federation` through
+Ibercivis/OpenRed#15 and Ibercivis/openred-react#9, at `7328ffd` and `d4caa00`.
 
 The spec's per-application checklist:
 
@@ -321,8 +320,8 @@ The spec's per-application checklist:
       here. An arrival at an address no account here holds is shown no terms. Wording awaits the
       shared template.
 - [x] **The local guard** (R3, R4).
-- [ ] **The address changes only at the Broker** (ADR-0035). The two routes, the claim copy and
-      the profile page (section 1) are built and in review.
+- [x] **The address changes only at the Broker** (ADR-0035). The two routes, the claim copy and
+      the profile page (section 1).
 - [x] **Stale confirmations cleared.** Not needed (section 1).
 - [ ] **The admin action of the protocol.** Not built.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
