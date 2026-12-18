@@ -223,8 +223,9 @@ The order of the day is the spec's. What is particular here:
 - **Google, JOGL and the password form close together**, by the same switch. Closing the providers
   alone leaves the form as a way in, and the form alone leaves the providers.
 - **The link opens as the switch closes.** The switch is `IBERCIVIS_ACCOUNT_ONLY`, the name in every
-  application (spec, "The closure is a switch"). It is off on `federation`, and today it turns on
-  only the link. It moves the link the other way from `REGISTRATION_OPEN` (R4): turning the switch
+  application (spec, "The closure is a switch"). It is off on `federation`. Today it turns on the
+  link and closes the routes that change the address (section 1). It moves the link the other way
+  from `REGISTRATION_OPEN` (R4): turning the switch
   on turns registration off and the link on, so that the link is on from the moment every other way
   in is shut (`issue #467`). Registration does not follow it yet. One setting means the closure can
   never run with the link off. In that state, every arrival at an account here would be refused and
@@ -277,8 +278,9 @@ work of `issue #556` on the address is on `federation` at `4ff9ef2` (`refactored
 The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1.
-- [ ] **The closure is a switch.** Registration (R4) and the routes that change the address. The
-      other ways in wait on `issue #467`.
+- [ ] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY` closes only the routes that change the
+      address. Registration has its own setting, `REGISTRATION_OPEN` (R4). `issue #467` makes
+      registration follow the switch and closes the other ways in.
 - [ ] **The per-application step.** Built for an arrival at an account this site holds: a page of
       the site's own, at `/login/ibercivis/connect/`, behind `IBERCIVIS_ACCOUNT_ONLY`,
       off (`issue #461`). It shows the terms, and accepting records the acceptance and the version
