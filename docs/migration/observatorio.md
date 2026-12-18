@@ -92,9 +92,7 @@ Machine credentials: none known. Role as identity provider to third parties: non
 ### Routes that change the address
 
 After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
-`714461a`. Everything that the switch closes below is built on the branch
-`email-changes-only-at-ibercivis` (`refactored_platform` PR #123), which is in review and not yet in
-`federation`.
+`4ff9ef2`.
 
 | Route | What closes it |
 |---|---|
@@ -225,8 +223,9 @@ The order of the day is the spec's. What is particular here:
 - **Google, JOGL and the password form close together**, by the same switch. Closing the providers
   alone leaves the form as a way in, and the form alone leaves the providers.
 - **The link opens as the switch closes.** The switch is `IBERCIVIS_ACCOUNT_ONLY`, the name in every
-  application (spec, "The closure is a switch"). It is off on `federation`, and today it turns on
-  only the link. It moves the link the other way from `REGISTRATION_OPEN` (R4): turning the switch
+  application (spec, "The closure is a switch"). It is off on `federation`. Today it turns on the
+  link and closes the routes that change the address (section 1). It moves the link the other way
+  from `REGISTRATION_OPEN` (R4): turning the switch
   on turns registration off and the link on, so that the link is on from the moment every other way
   in is shut (`issue #467`). Registration does not follow it yet. One setting means the closure can
   never run with the link off. In that state, every arrival at an account here would be refused and
@@ -270,16 +269,18 @@ remembered session, which runs up to 30 days without a sign-in. Not `activeday` 
 ## 8. Status
 
 `not started` — nothing has been agreed with the maintainer. Read 2026-12-04 against
-`Ibercivis/refactored_platform` at `a5e4efb` on `federation`, which is where `issue #326`'s and
-`issue #327`'s work has landed. The registration paths were read again at `0d85487`, after
+`Ibercivis/refactored_platform` at `a5e4efb` on `federation`, where the work of `issue #326` and
+`issue #327` is merged. The registration paths were read again at `0d85487`, after
 `issue #328`'s, and the shared pipeline at `751c320`, after `refactored_platform` PR #120. Section 1 describes what they add.
 The link (`issue #461`) is on `federation` at `714461a` (`refactored_platform` PR #122). The
-routes that change the address were read at the same commit.
+work of `issue #556` on the address is on `federation` at `4ff9ef2` (`refactored_platform` PR #123).
 
 The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1.
-- [ ] **The closure is a switch.** Registration only (R4); the rest not built.
+- [ ] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY` closes only the routes that change the
+      address. Registration has its own setting, `REGISTRATION_OPEN` (R4). `issue #467` makes
+      registration follow the switch and closes the other ways in.
 - [ ] **The per-application step.** Built for an arrival at an account this site holds: a page of
       the site's own, at `/login/ibercivis/connect/`, behind `IBERCIVIS_ACCOUNT_ONLY`,
       off (`issue #461`). It shows the terms, and accepting records the acceptance and the version
@@ -287,9 +288,10 @@ The spec's per-application checklist:
       still gets a new account with no step, no terms and no record. Wording awaits the shared
       template.
 - [x] **The local guard** (R2, R3). In the same step (`issue #461`).
-- [ ] **The address changes only at the Broker** (ADR-0035). The three routes, the claim copy
-      and the profile page (section 1) are built and in review.
-- [ ] **Stale confirmations cleared.** Needed (section 1). The command is not built.
+- [x] **The address changes only at the Broker** (ADR-0035). The three routes, the claim copy
+      and the profile page (section 1).
+- [ ] **Stale confirmations cleared.** Needed (section 1). The command is not built
+      (`issue #578`).
 - [ ] **The admin action of the protocol.** Not built.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
