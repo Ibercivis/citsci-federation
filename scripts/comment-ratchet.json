@@ -1,0 +1,26 @@
+{
+  "longBlockLines": 15,
+  "longBlocks": 67,
+  "areas": {
+    ".claude/workflows": 6,
+    ".github": 62,
+    ".github/workflows": 28,
+    "(all)": 30,
+    "(root)": 53,
+    "broker": 74,
+    "broker/person-identifier": 25,
+    "broker/realm": 28,
+    "broker/sign-in-terms": 29,
+    "broker/verified-email": 42,
+    "conformance": 26,
+    "deploy": 24,
+    "deploy/settings": 39,
+    "mock-identity-source": 30,
+    "proxy": 63,
+    "scripts": 25,
+    "scripts/hooks": 46,
+    "tests": 28,
+    "tests/e2e": 27,
+    "tests/fixtures": 28
+  }
+}

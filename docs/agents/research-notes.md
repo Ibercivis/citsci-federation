@@ -467,6 +467,14 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
 
   Open it before you plan a production deploy, a mobile release, or what an installed build shows at
   the Cutover.
+- **What the comments carry** (`2026-12-15-what-the-comments-in-this-repository-carry.md`) — a
+  third of the lines in our code are comments, and that has been true since the first commit. About
+  half of the sampled lines are worth keeping. The largest waste is a comment that restates an ADR,
+  a note or another file: a fifth of the lines. A comment that restates its code is only 7%. Two
+  decisions are written only in a comment, and the note names them.
+
+  Open it before you change a figure in `scripts/comment-ratchet.json`, before you cut the comments
+  of an area, or before you change the comment rule in `CODING_STANDARDS.md`.
 - **A blind test of the Plain English rules**
   (`2026-12-17-a-blind-test-of-the-plain-english-rules.md`) — the current rules make a passage
   easier to read than the original. No change to the rules that we tested gave a gain that held on
