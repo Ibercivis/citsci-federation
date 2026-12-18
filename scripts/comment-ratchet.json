@@ -4,8 +4,8 @@
   "areas": {
     ".claude/workflows": 6,
     ".github": 62,
-    ".github/workflows": 32,
-    "(all)": 32,
+    ".github/workflows": 28,
+    "(all)": 30,
     "(root)": 53,
     "broker": 74,
     "broker/person-identifier": 25,
@@ -17,9 +17,9 @@
     "deploy/settings": 39,
     "mock-identity-source": 30,
     "proxy": 63,
-    "scripts": 31,
+    "scripts": 25,
     "scripts/hooks": 46,
-    "tests": 29,
+    "tests": 28,
     "tests/e2e": 27,
     "tests/fixtures": 28
   }
