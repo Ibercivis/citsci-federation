@@ -15,8 +15,8 @@ measurements still to take.
 - The email address **is** the sign-in identifier: `ACCOUNT_AUTHENTICATION_METHOD = 'email'`,
   `ACCOUNT_EMAIL_VERIFICATION = 'mandatory'`. The username is generated from the address and nobody
   types it, except in Django's own admin.
-- **Registration** is `POST /api/users/registration/`. The web app has offered none since
-  `issue #31`. `issue #464` brings it back to the web for as long as the switch stays open (ADR-0007). The mobile app still offers it.
+- **Registration** is `POST /api/users/registration/`. The web app and the mobile app offer it
+  while the switch is off. With the switch on, the API refuses it (`issue #464`).
 - **A Google provider of its own**: `POST /api/users/auth/google/`, used by the web app's and the
   admin panel's Google buttons, with the application's own Google client. It does not pass through
   the Broker. A new Google login is connected to an existing account with the same address
@@ -25,8 +25,8 @@ measurements still to take.
   creates is a `SocialAccount(provider='ibercivis', uid=<Person Identifier>)` on a new `User` with
   no usable password. An address already held by an account is refused, unless the Account Link in
   `issue #459` offers that account. The offer requires the switch, `IBERCIVIS_ACCOUNT_ONLY`, which
-  is off until the Cutover. On `federation` it turns on the link and closes the routes that change
-  the address (below). `issue #464` builds the rest. Turning it off leaves existing links in place.
+  is off until the Cutover. With the switch on, the API offers the link and closes every other way
+  in (the inventory below). Turning it off leaves existing links in place.
 - A Person's work hangs off Django's own user: projects, observations, memberships, likes and the
   profile. Nothing is keyed on an email address, which is what makes a move possible at all.
 - Anonymous contribution by QR (`/contribute/<token>`) creates no account. Its token belongs to a
@@ -35,17 +35,30 @@ measurements still to take.
 ### Inventory for the Cutover
 
 Read in `citsci-api/urls.py`, `users/api/urls.py` and `citsci-api/settings.py` at `5d006da` on
-`federation`, and in `flutter/` for `issue #244`.
+`federation`, and in `flutter/` for `issue #244`. The closures are in `users/ibercivis_account_only.py`
+in `citsci-api` (`issue #464`). A closed route answers 403 with the code `ibercivis_account_only`,
+except where the table says otherwise. A test in that repository fails when a new route that needs
+no account is neither closed nor listed as open.
 
 | Way in | Clients | What closes it |
 |---|---|---|
-| Registration, `POST /api/users/registration/` | mobile | Nothing yet; open for the mobile app. |
-| Password sign-in, `POST /api/users/authentication/login/` | web, admin panel, mobile | Nothing yet. |
-| Password reset, under `/api/users/authentication/password/reset/` | not read | Nothing yet. |
-| allauth's browser pages, mounted at `/accounts/` | none known | Nothing yet. |
-| The application's own Google, `POST /api/users/auth/google/` | web, admin panel, Android build | Nothing yet. |
-| Django's admin, `/admin/`, by username | staff | Nothing yet. |
-| DRF tokens (`SignInToken`, a new one per sign-in) | all three | Revocation: every row deleted. |
+| Registration, `POST /api/users/registration/`, and the routes of its confirmation mail | web, mobile | The switch. Registration answers 400 with the notice of section 5. |
+| Password sign-in, `POST /api/users/authentication/login/` | web, admin panel, mobile | The switch. |
+| Password reset, under `/api/users/authentication/password/` | web, mobile | The switch. The reset request answers 400 with the notice of section 5. |
+| allauth's browser pages, mounted at `/accounts/` | none known | The switch, for every page under that prefix. |
+| The application's own Google, `POST /api/users/auth/google/` | web, admin panel, Android build | The switch. |
+| Django's admin, `/admin/`, by username | staff | The switch. The password form becomes a page that names the single-use link (R6). |
+| DRF tokens (`SignInToken`, a new one per sign-in) | all three | Revocation: `manage.py end_every_sign_in` deletes every token, every session and every stored confirmation. It refuses to run while the switch is off. |
+
+The two 400 answers carry `{"detail": <notice>}` and no code. An installed mobile build shows every
+value of that answer as a line of text, so a code would be a line that nobody can read.
+
+The web app and the admin panel ask `GET /api/users/authentication/sign-in-options/` which ways in
+are open. With the switch on, each one shows only the Broker sign-in.
+
+Some links are not stored, so revocation cannot delete them: a password reset link, allauth's signed
+confirmation link, and the single-use admin link. The switch refuses the routes that read them. If
+somebody turns the switch off again, a reset link already mailed works again until it expires.
 
 Machine credentials: none known. Role as identity provider to third parties: none.
 
@@ -60,7 +73,7 @@ web app, the admin panel and the mobile app send no change of address.
 
 | Route | What closes it |
 |---|---|
-| allauth's `/accounts/email/` | The switch: a 403 with the code `ibercivis_account_only` (`users/ibercivis_account_only.py`). Issue #464 can add the other routes to the same list. |
+| allauth's `/accounts/email/` | The switch: a 403 with the code `ibercivis_account_only` (`users/ibercivis_account_only.py`). |
 | Django admin: the user form, and allauth's email addresses | The switch: `email` is read-only on the user form, and every field is read-only on the addresses. Staff cannot add an address row or mark one confirmed, because the local guard reads `verified`. Staff can still delete an address row, and the next sign-in writes it again. |
 
 **Stale confirmations** (spec, "The address after the Cutover"): not needed. The local guard reads
@@ -145,7 +158,11 @@ The order of the day is the spec's. What is particular here:
   calling `POST /api/users/registration/`, the password sign-in or the Google endpoint stops working
   at the Cutover.
 - **The Google route closes in three places at once**: the web app, the admin panel and the Android
-  build. Closing two leaves the third as a way in.
+  build. The switch closes it at the API, so the three lose it together.
+- **The web app and the admin panel that read `sign-in-options` are deployed before the switch turns
+  on, each with `VITE_IBERCIVIS_ACCOUNT_ISSUER` and `VITE_IBERCIVIS_ACCOUNT_CLIENT_ID` set.** An
+  older build still shows its password form and its Google button, and each one answers 403. A
+  build without those two values shows no Broker sign-in, so with the switch on it has no way in.
 - **The header in R9 is in the R7 release before the date.** Without it the server cannot tell an
   installed build from the new one, and shows the update notice to people who did update.
 - **The notice in the project list goes up weeks before the date**, while updating still costs the
@@ -232,8 +249,6 @@ acceptance migration `users/0007` wrote in bulk, nor `Observation.timestamp`, wh
   repository. Settled by the stores' version distribution, and by running the tombstone against
   each build still in use in the local environment.
 - **Does anything use allauth's pages at `/accounts/`?** Settled by the access logs.
-- **How does Django's admin recognise a staff member who arrives through the Broker?** Settled by
-  trying it against the local environment with the switch closed.
 
 ## 8. Status
 
@@ -245,13 +260,14 @@ The inventory was read at `citsci-api` `5d006da`. The work of `issue #556` on th
 The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1.
-- [ ] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY` closes only the routes that change the
-      address. The other ways in wait on `issue #464`.
+- [ ] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY` closes every way in of the inventory
+      (section 1), in citsci-api PR #28. The web app and the admin panel hide what it closes, in
+      Geonity PR #43.
 - [x] **The per-application step.** On `federation` in the web app and the mobile app
       (`issue #459`), shown when the guard (R1) offers an account here. Its text comes
       from the API with the offer (R11), so the shared template changes the API alone. The admin
-      panel has no Broker sign-in, so it has no step either; one comes with that sign-in. The composition's assertion (ADR-0010) waits until Geonity enables
-      the link, as ADR-0018 says.
+      panel shows it too, with its Broker sign-in (Geonity PR #43). The composition's
+      assertion (ADR-0010) waits until Geonity enables the link, as ADR-0018 says.
 - [x] **The local guard** (R1). On `federation` (`issue #459`).
 - [x] **The address changes only at the Broker** (ADR-0035). The two routes, the claim copy
       and the profile page (section 1).
@@ -260,8 +276,11 @@ The spec's per-application checklist:
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
-- [ ] **Revocation is ready.** Not built.
-- [ ] **Staff reviewed** (R6). Open.
+- [ ] **Revocation is ready.** `manage.py end_every_sign_in`, in citsci-api PR #28.
+- [ ] **Staff reviewed** (R6). Staff reach Django's admin through a single-use link that
+      `manage.py admin_sign_in_link` prints, as CitSciSort's R5 does. Staff reach the admin panel
+      through the Broker. Both are in citsci-api PR #28 and Geonity PR #43. The maintainer has
+      not reviewed them.
 - [ ] **Mobile** (R7–R10). The Broker sign-in exists (`issue #244`); the release without the old
       ways in does not, and neither does anything section 5 asks of the server.
 - [x] **Machine credentials.** None known.

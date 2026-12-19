@@ -279,6 +279,12 @@ reversed domain and the flow is the web app's — the app receives the code, the
 API redeems it — so the client is the one above, unchanged. ADR-0022 is why a
 custom scheme rather than a verified HTTPS link.
 
+Geonity has a **third** one, `<GEONITY_ADMIN_BASE_URL>/auth/ibercivis/callback`,
+for its admin panel (`issue #464`). The admin panel is a second front end on its
+own address, and its flow is the web app's. So the client is the same one. When
+Geonity accepts only an Ibercivis account, this page is the only way a staff
+member signs in to the admin panel.
+
 **Three places name that page**: here, the compose file that passes the
 application its configuration, and the front end that serves it. Deriving it
 inside the API instead would move the copy rather than remove it — the path
@@ -290,8 +296,8 @@ file of the composition starts them.
 
 An unset name survives the import as the literal `${NAME}`, so a client whose
 secret is that string is the signature of a missing variable rather than of a
-mistake in this file. `compose.yaml` passes the three of each, and fails to
-start if `.env` declares none of them.
+mistake in this file. `compose.yaml` passes every one of these values, and
+fails to start if `.env` does not declare one of them.
 
 ### A base address on every client, so a Person can get back
 
