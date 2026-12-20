@@ -164,6 +164,8 @@ The order of the day is the spec's. What is particular here:
   on, each with `VITE_IBERCIVIS_ACCOUNT_ISSUER` and `VITE_IBERCIVIS_ACCOUNT_CLIENT_ID` set.** An
   older build still shows its password form and its Google button, and each one answers 403. A
   build without those two values shows no Broker sign-in, so with the switch on it has no way in.
+  Each one shows the Broker sign-in only once `sign-in-options` says the switch is on, so the public
+  sees no Broker button before the date (ADR-0033).
   The API needs `IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI`, and Geonity's client at the Broker
   needs the same page. Without either one, the admin panel's sign-in is refused.
 - **The header in R9 is in the R7 release before the date.** Without it the server cannot tell an
