@@ -36,9 +36,12 @@
   },
 
   "options": {
-    // Type-aware rules, which need the `oxlint-tsgolint` package (it is a
-    // devDependency). That package ships its own checker and never reads the
-    // `typescript` pin, so the two versions move independently.
+    // Type-aware rules. Oxlint runs them with the `tsrs-lint` binary of the
+    // `tsrs` devDependency. `tsrs` takes its major and minor version from the
+    // TypeScript release that it ports, and its patch number is its own. So
+    // `tsrs` 7.1.x goes with `typescript` 7.1.x. Keep the two minor versions
+    // equal, or `pnpm lint` and `pnpm typecheck` check against different
+    // TypeScript versions.
     "typeAware": true,
 
     // No advisory findings. A warning nothing fails on is a finding everyone

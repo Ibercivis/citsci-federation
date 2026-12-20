@@ -32,8 +32,7 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
   exactly the same result as `tsc --noEmit`, and it needs neither TypeScript 7 nor `tsrs`. We did
   not adopt it because it gains too little, not because it is risky.
 
-  Open it before you combine the two passes into one, or before you add `tsrs` to the gate.
-  `issue #83` tracks that.
+  Open it before you combine the two passes into one.
 - **The account REST API** (`2026-11-18-account-rest-api-credential-operations.md`) — it reads
   credentials, Identities and sessions. It changes no password and no address: those changes are
   `kc_action` steps in the browser. A server cannot use it to replace the Account Console.

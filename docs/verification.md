@@ -29,10 +29,11 @@ running Broker, instead of starting its own. The cases do not run in parallel, b
 them sign the same Identity in and out.
 
 The linter runs only the `correctness` and `suspicious` categories. `.oxlintrc.json` contains the
-count of findings that decided this. Type-aware rules are on, and these rules need the
-`oxlint-tsgolint` package. That package includes its own `typescript-go` binary, and it never reads
-the `typescript` pin. So the two versions change independently. For this reason, the `7.0.x`
-version of that package tells you nothing about our TypeScript version.
+count of findings that decided this. Type-aware rules are on, and oxlint runs them with `tsrs`, the
+Rust port of the TypeScript compiler. `tsrs` takes its major and minor version from the TypeScript
+release that it ports, so keep its minor version equal to the minor version of the `typescript`
+pin. `tsc --noEmit` stays as a separate pass. It is the reference implementation, so it shows where
+`tsrs` differs from TypeScript.
 
 ## Layer 1 — where it runs
 
@@ -99,7 +100,6 @@ built yet, and it has an issue.
 | **Mutation testing** | StrykerJS 10.1.1 + `@stryker-mutator/vitest-runner` | The runner forces `threads: true` and one worker, and ignores `coverageAnalysis`. `incremental: true` controls the cost, **not** `--since`, which does not exist in StrykerJS | One module of pure logic that is important enough to trust fully. Never on `pre-commit`, never on every pull request |
 | **Faster hooks** | hk 2.12.0: it locks each file for reading or writing, so fixers can run at the same time. It includes `ox-lint` and `oxfmt` builtins | The config is in Pkl, and hk is not on npm. The only published benchmark is from the vendor: about 1.2× faster than lefthook on a small commit | When `pre-commit` no longer feels instant |
 | **Three passes, where two are enough** | `oxlint --type-check`: one TypeScript program lints and also reports compiler errors. The oxc documentation states that it replaces a separate `tsc --noEmit` in CI | Nothing technical: on this tree and at our pins, it already gives exactly the same results as `tsc`. The cost is that we lose the cross-check. `tsc` is the reference implementation. When the checker of oxlint is the only checker, nobody can see where it differs from `tsc` | When `pnpm check` spends its time waiting for the type passes. Today the licence container takes much longer than they do. `docs/notes/2026-11-18-oxlint-type-check.md` has the measurement |
-| ↳ and a faster checker for it to use | `tsrs`: the Rust port of the TypeScript compiler. Since oxlint 1.92.0, it can directly replace `oxlint-tsgolint` | A `0.x` checker, pinned to a TypeScript 7.1 beta, in the pass that decides whether a commit is accepted. If someone installs it beside `oxlint-tsgolint`, oxlint uses it instead and shows no message, so we cannot run the two side by side | [issue #83](https://github.com/Ibercivis/citsci-federation/issues/83) watches it. A `tsrs` release with no prerelease suffix, for a stable TypeScript |
 | **Coverage** | `@vitest/coverage-v8` | — | A coverage number that would make us act. We do not have one yet |
 | **The Maven pins of the extensions**: nothing watches `broker/*/pom.xml` | The `maven` ecosystem of Dependabot, on the two extension directories | It would propose `keycloak.version`. Both poms contain that version. That version changes only when the runtime image changes. So its pull requests would need the `ignore` that the image already has | When an extension gets a dependency that is not Keycloak |
 
