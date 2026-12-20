@@ -69,8 +69,9 @@ It is stated as the requirement it is, and the finding is not described here
 
 ### Inventory for the Cutover
 
-Read at `a9ea201` (`issue #463`), merged into CitSciSort's `federation` at `c573e1f`. One client,
-the web front end; the API is reachable by anyone who calls it.
+Read at `a9ea201` (`issue #463`), merged into CitSciSort's `federation` at `c573e1f`. The
+registration row and the row for the user admin's two password forms describe `citscisort` PR #14.
+One client, the web front end; the API is reachable by anyone who calls it.
 
 **The switch is `IBERCIVIS_ACCOUNT_ONLY`**, one setting in the API. The web app asks the API for
 it and hides what it closes. A test lists every route reachable without an account and fails when
@@ -78,12 +79,13 @@ one is neither closed nor named as harmless, so a new way in cannot open unnotic
 
 | Way in | What closes it |
 |---|---|
-| Registration, `POST /api/auth/registration/` | The switch. The web page has offered none since `issue #242`. `issue #537` offers it again while the switch is open (ADR-0007). |
+| Registration, `POST /api/auth/registration/` | The switch. The web page `/register` shows the sign-up form while the switch is open, and only the Ibercivis account while it is closed (`issue #537`, ADR-0007). |
 | Confirming an address, and asking for the mail again | The switch: confirmation decides whether an account can link, so it stays fixed while the switch is closed. |
 | Password sign-in, `POST /api/auth/login/` | The switch. |
 | Password reset, asking for a link and following one | The switch. |
 | The application's own Google, `POST /api/auth/google/` | The switch. |
-| Django's admin password form, `/admin/login/`; the RQ dashboard at `/django-rq/` rides on its session | The switch. Staff arrive another way: R5. |
+| Django's admin password form, `/admin/login/`; the RQ dashboard at `/django-rq/` uses the same admin session | The switch. Staff arrive another way: R5. |
+| Django's user admin: the form that creates an account, and the form that sets another account's password | The switch (`issue #593`). Both forms set a password without asking for an old one. A new member of staff signs in once with an Ibercivis account, and an admin marks that account as staff. |
 | DRF tokens, one per account, refused ten hours after sign-in | Revocation: `manage.py end_every_sign_in` deletes every `authtoken_token` row. |
 | Web sessions (`SessionAuthentication`, bounded by `session_lifetime.py`) | Revocation: the same command deletes every `django_session` row. |
 
@@ -235,7 +237,9 @@ never here.
 `Ibercivis/citscisort` at `6adcbce` on `main`, read for `issue #242`. The inventory was read at
 `a9ea201`. The two items built for `issue #458` and the switch and revocation built for
 `issue #463` are on CitSciSort's `federation`, merged at `3479c9a` and `c573e1f`. The work
-of `issue #556` on the address is on `federation` at `91d20c7` (`citscisort` PR #12).
+of `issue #556` on the address is on `federation` at `91d20c7` (`citscisort` PR #12). The
+admin's two password forms (`issue #593`) and the sign-up form while the switch is open
+(`issue #537`) are in `citscisort` PR #14.
 
 The spec's per-application checklist:
 
@@ -256,11 +260,14 @@ The spec's per-application checklist:
 - [x] **Mobile.** None.
 - [x] **Machine credentials.** None known.
 - [x] **Third-party clients.** Not an identity provider.
-- [x] **Verified** against the local environment and the Broker on 2026-12-14, at `a9ea201`. With
-      the switch closed every way in in section 1 was refused, on the API and in the web app. A
-      staff account at a confirmed address linked on arrival and reached `/admin/`, then signed in
-      again straight to it. A token issued before revocation was refused after it. Opening the
-      single-use link asked, and its button signed in once. With the switch open each way in worked again.
+- [ ] **Verified** against the local environment and the Broker on 2026-12-14, at `a9ea201`. With
+      the switch closed every way in that section 1 named then was refused, on the API and in the
+      web app. A staff account at a confirmed address linked on arrival and reached `/admin/`, then
+      signed in again straight to it. A token issued before revocation was refused after it.
+      Opening the single-use link asked, and its button signed in once. With the switch open each
+      way in worked again. Two rows wait on the same check at the commit that merges `citscisort`
+      PR #14: the user admin's two password forms, refused with the switch closed, and the sign-up
+      form on `/register`, shown with the switch open.
 
 **What the Cutover does not remove.** Every password hash stays in `auth_user` until the deletion
 step the spec schedules after the date. An API token or a web session issued before the ways in
