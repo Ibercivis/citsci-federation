@@ -265,13 +265,13 @@ The inventory was read at `citsci-api` `5d006da`. The work of `issue #556` on th
 The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1.
-- [ ] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY` closes every way in of the inventory
+- [x] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY` closes every way in of the inventory
       (section 1), on `federation` at `citsci-api` `5db3dbd` (PR #28). The web app and the admin
-      panel hide what it closes, in Geonity PR #43.
+      panel hide what it closes, on `federation` at `Geonity` `53acc03` (PR #43).
 - [x] **The per-application step.** On `federation` in the web app and the mobile app
       (`issue #459`), shown when the guard (R1) offers an account here. Its text comes
       from the API with the offer (R11), so the shared template changes the API alone. The admin
-      panel shows it too, with its Broker sign-in (Geonity PR #43). The composition's
+      panel shows it too, with its Broker sign-in (`Geonity` `53acc03`, PR #43). The composition's
       assertion (ADR-0010) waits until Geonity enables the link, as ADR-0018 says.
 - [x] **The local guard** (R1). On `federation` (`issue #459`).
 - [x] **The address changes only at the Broker** (ADR-0035). The two routes, the claim copy
@@ -286,7 +286,7 @@ The spec's per-application checklist:
 - [ ] **Staff reviewed** (R6). Staff reach Django's admin through a single-use link that
       `manage.py admin_sign_in_link` prints, as CitSciSort's R5 does. Staff reach the admin panel
       through the Broker. The link is on `federation` (citsci-api PR #28). The admin panel's
-      Broker sign-in is in Geonity PR #43. The maintainer has not reviewed them.
+      Broker sign-in is on `federation` too (Geonity PR #43). The maintainer has not reviewed them.
 - [ ] **Mobile** (R7–R10). The Broker sign-in exists (`issue #244`); the release without the old
       ways in does not. Of what section 5 asks of the server, only the notice of step 1 exists, on
       `federation` (citsci-api PR #28).
