@@ -804,3 +804,29 @@ are referenced, never declared: the realm names them, `.env.example` lists
 them with no values, and `.env.local`, which git ignores, values them.
 `tests/referenced-secrets.test.ts` fails when a referenced name is valued in
 any tracked file.
+
+## The login theme
+
+The realm's `loginTheme` is `ibercivis`, in `theme/ibercivis/login/`. It gives
+the Broker's pages the look of the Cuenta ibercivis design. The values it uses
+are in the "Design values" section of issue #551.
+
+- **It changes CSS and replaces no template.** The theme inherits
+  `keycloak.v2`, and `css/ibercivis.css` restyles the markup of that theme.
+  Keycloak can change a template in any release, so a replaced template must
+  be compared with the new one at every Keycloak upgrade. The tests also find
+  fields and buttons by the ids and classes of `keycloak.v2`. A change that
+  needs other markup, for example a headline on the panel of the sign-in page,
+  needs a replaced template. Make that choice on purpose, not as a side effect
+  of a style change.
+- **The fonts and images are in the theme.** No page of the Broker loads a
+  font, a stylesheet or an image from a third party. `tests/theme.test.ts`
+  fails when a stylesheet points to another origin.
+- **There is no dark mode**, because the design has no dark version. Without
+  `darkMode=false`, `keycloak.v2` turns dark when the system of the Person
+  prefers dark.
+
+A running stack shows the theme only after `pnpm broker:reset`, because the
+realm that names the theme is imported only into an empty database.
+To work on the CSS, mount `theme/ibercivis` into a Keycloak started with
+`start-dev`, which caches no theme, so a reload shows each edit.

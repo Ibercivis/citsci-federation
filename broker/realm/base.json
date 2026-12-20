@@ -2,6 +2,7 @@
   "realm": "citsci",
   "enabled": true,
   "displayName": "Ibercivis Citizen Science",
+  "loginTheme": "ibercivis",
   "loginWithEmailAllowed": true,
   "registrationAllowed": true,
   "registrationEmailAsUsername": true,

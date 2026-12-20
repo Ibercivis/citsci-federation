@@ -1,0 +1,638 @@
+/*
+ * The Cuenta ibercivis design (issue #551), over keycloak.v2. What this file
+ * may change: "The login theme" in `broker/README.md`.
+ */
+
+@font-face {
+  font-family: "Raleway";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/raleway-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/instrument-sans-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/instrument-sans-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/instrument-sans-latin-700-normal.woff2") format("woff2");
+}
+
+:root {
+  --ib-navy: #003a6c;
+  --ib-white: #ffffff;
+  --ib-border: #d3dee5;
+  --ib-focus: #1267ad;
+  --ib-control: #778994;
+  --ib-coral: #f48672;
+  --ib-text: #17354d;
+  --ib-pale-blue: #ecf5f7;
+  --ib-error: #ad1f2b;
+  --ib-background: #f3f6f8;
+  --ib-text-secondary: #5b7082;
+  --ib-action-hover: #055080;
+  --ib-success: #086345;
+
+  --ib-space-xs: 4px;
+  --ib-space-s: 8px;
+  --ib-space-m: 16px;
+  --ib-space-l: 24px;
+  --ib-space-xl: 32px;
+
+  --ib-radius-control: 10px;
+  --ib-radius-alert: 14px;
+  --ib-radius-card: 20px;
+  --ib-radius-card-mobile: 18px;
+  --ib-radius-access-card: 40px;
+  --ib-control-height: 52px;
+  --ib-access-card-width: 1188px;
+
+  --ib-font-title: "Raleway", "Instrument Sans", helvetica, arial, sans-serif;
+  --ib-font-text: "Instrument Sans", helvetica, arial, sans-serif;
+
+  --pf-v5-global--FontFamily--text: var(--ib-font-text);
+  --pf-v5-global--FontFamily--heading: var(--ib-font-title);
+  --pf-v5-global--FontFamily--text--vf: var(--ib-font-text);
+  --pf-v5-global--FontFamily--heading--vf: var(--ib-font-title);
+  --pf-v5-global--primary-color--100: var(--ib-navy);
+  --pf-v5-global--primary-color--200: var(--ib-action-hover);
+  --pf-v5-global--link--Color: var(--ib-navy);
+  --pf-v5-global--link--Color--hover: var(--ib-action-hover);
+  --pf-v5-global--Color--100: var(--ib-text);
+  --pf-v5-global--Color--200: var(--ib-text-secondary);
+  --pf-v5-global--BorderColor--100: var(--ib-border);
+  --pf-v5-global--danger-color--100: var(--ib-error);
+  --pf-v5-global--success-color--100: var(--ib-success);
+}
+
+/* Page */
+
+.login-pf body {
+  background: var(--ib-background);
+  border-top: 6px solid var(--ib-navy);
+  color: var(--ib-text);
+  font-family: var(--ib-font-text);
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.pf-v5-c-login {
+  position: relative;
+  align-items: flex-start;
+  min-height: calc(100vh - 6px);
+  padding: 146px var(--ib-space-l) 48px;
+}
+
+.pf-v5-c-login__container {
+  grid-template-columns: minmax(0, 628px);
+  justify-content: center;
+  max-width: 628px;
+  padding: 0;
+}
+
+/*
+ * The realm's name stays in the markup for screen readers, and the logo
+ * replaces it on screen.
+ */
+#kc-header {
+  position: absolute;
+  top: 48px;
+  left: max(var(--ib-space-l), calc(50% - var(--ib-access-card-width) / 2));
+  margin: 0;
+  padding: 0;
+}
+
+#kc-header-wrapper {
+  width: 200px;
+  height: 41px;
+  overflow: hidden;
+  background: url("../img/ibercivis-logo.svg") no-repeat left center / contain;
+  color: transparent !important;
+  font-size: 0;
+  letter-spacing: 0;
+  text-indent: 100%;
+  white-space: nowrap;
+}
+
+/* Card */
+
+.pf-v5-c-login__main {
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--ib-radius-card);
+  background: var(--ib-white);
+  box-shadow: none;
+}
+
+.pf-v5-c-login__main-header {
+  border-top: none;
+  padding: 40px 46px var(--ib-space-l);
+}
+
+#kc-page-title {
+  color: var(--ib-text);
+  font-family: var(--ib-font-title);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 38px;
+}
+
+.pf-v5-c-login__main-body {
+  padding: 0 46px 40px;
+}
+
+.pf-v5-c-login__main-footer {
+  padding: 0;
+}
+
+.pf-v5-c-form {
+  --pf-v5-c-form--GridGap: var(--ib-space-l);
+}
+
+/* Labels and help */
+
+.pf-v5-c-form__group-label {
+  padding-bottom: var(--ib-space-s) !important;
+}
+
+.pf-v5-c-form__label {
+  color: var(--ib-text);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 17px;
+}
+
+.pf-v5-c-form__label-required,
+.pf-v5-c-check__label-required {
+  color: var(--ib-text);
+}
+
+.pf-v5-c-helper-text__item-text,
+.pf-v5-c-form__helper-text {
+  color: var(--ib-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pf-v5-c-form__helper-text {
+  margin-top: var(--ib-space-xs);
+}
+
+.pf-v5-c-helper-text__item-text.pf-m-error,
+.pf-v5-c-helper-text__item.pf-m-error .pf-v5-c-helper-text__item-text {
+  color: var(--ib-error);
+}
+
+/* Fields */
+
+/*
+ * PatternFly draws a field's border with ::before and ::after, and a line
+ * under it on focus. The design draws one rounded border, so the pseudo
+ * elements are hidden and the wrapper has the border.
+ */
+.pf-v5-c-form-control {
+  min-height: var(--ib-control-height);
+  border: 1px solid var(--ib-border);
+  border-radius: var(--ib-radius-control);
+  background: var(--ib-white);
+  color: var(--ib-text);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+  display: none;
+}
+
+.pf-v5-c-form-control > :is(input, select, textarea) {
+  padding: 0 var(--ib-space-m);
+  min-height: calc(var(--ib-control-height) - 2px);
+  border-radius: var(--ib-radius-control);
+  color: var(--ib-text);
+  font-family: var(--ib-font-text);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.pf-v5-c-form-control > textarea {
+  padding-top: 15px;
+  padding-bottom: 15px;
+}
+
+.pf-v5-c-form-control > :is(input, select, textarea):focus {
+  outline: none;
+}
+
+.pf-v5-c-form-control > :is(input, textarea)::placeholder {
+  color: var(--ib-control);
+  opacity: 1;
+}
+
+.pf-v5-c-form-control:hover {
+  border-color: var(--ib-control);
+}
+
+.pf-v5-c-form-control:focus-within {
+  border-color: var(--ib-focus);
+  box-shadow: 0 0 0 1px var(--ib-focus);
+}
+
+/* The user-profile forms mark an invalid field on the input only. */
+.pf-v5-c-form-control:is(.pf-m-error, :has(> [aria-invalid="true"])) {
+  border-color: var(--ib-error);
+  box-shadow: 0 0 0 1px var(--ib-error);
+}
+
+.pf-v5-c-form-control.pf-m-error .pf-v5-c-form-control__icon {
+  color: var(--ib-error);
+}
+
+/* A read-only attribute of the user profile is a disabled input. */
+.pf-v5-c-form-control:has(> :is(input, select, textarea):disabled) {
+  border-color: var(--ib-border);
+  box-shadow: none;
+  background: var(--ib-background);
+  color: var(--ib-control);
+}
+
+/*
+ * In the user-profile forms the input has the class of its wrapper too. Only
+ * the wrapper has the border.
+ */
+.pf-v5-c-form-control > .pf-v5-c-form-control:is(*, :hover, :focus-within) {
+  min-height: calc(var(--ib-control-height) - 2px);
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+/*
+ * The password field and the button that shows the password are one control
+ * in the design. The group has the border, and its two parts have none.
+ */
+.pf-v5-c-input-group {
+  min-height: var(--ib-control-height);
+  border: 1px solid var(--ib-border);
+  border-radius: var(--ib-radius-control);
+  background: var(--ib-white);
+}
+
+.pf-v5-c-input-group:focus-within {
+  border-color: var(--ib-focus);
+  box-shadow: 0 0 0 1px var(--ib-focus);
+}
+
+.pf-v5-c-input-group:has(.pf-m-error) {
+  border-color: var(--ib-error);
+  box-shadow: 0 0 0 1px var(--ib-error);
+}
+
+.pf-v5-c-input-group .pf-v5-c-form-control,
+.pf-v5-c-input-group
+  .pf-v5-c-form-control:is(:hover, :focus-within, .pf-m-error) {
+  min-height: calc(var(--ib-control-height) - 2px);
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  min-width: var(--ib-control-height);
+  border-radius: 0 var(--ib-radius-control) var(--ib-radius-control) 0;
+  background: transparent;
+  color: var(--ib-navy);
+}
+
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control::after {
+  display: none;
+}
+
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control:focus-visible {
+  outline: 2px solid var(--ib-focus);
+  outline-offset: -4px;
+}
+
+.pf-v5-c-form-control__toggle-icon {
+  color: var(--ib-navy);
+}
+
+.pf-v5-c-form-control__utilities {
+  align-self: center;
+  padding-inline-end: var(--ib-space-m);
+}
+
+/* The link to recover a password is at the end of the line, under the field. */
+#kc-form-login .pf-v5-c-form__helper-text .pf-v5-c-helper-text:has(a) {
+  justify-content: flex-end !important;
+}
+
+/* Checkboxes */
+
+.pf-v5-c-check {
+  align-items: center;
+  column-gap: var(--ib-space-s);
+}
+
+.pf-v5-c-check__input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ib-navy);
+}
+
+.pf-v5-c-check__input:focus-visible {
+  outline: 2px solid var(--ib-focus);
+  outline-offset: 2px;
+}
+
+.pf-v5-c-check__label {
+  color: var(--ib-text);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+/* Buttons */
+
+.pf-v5-c-button {
+  --pf-v5-c-button--BorderRadius: var(--ib-radius-control);
+  font-family: var(--ib-font-text);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.pf-v5-c-button:is(.pf-m-primary, .pf-m-secondary, .pf-m-tertiary) {
+  min-height: var(--ib-control-height);
+  padding: var(--ib-space-m) var(--ib-space-l);
+  border-radius: var(--ib-radius-control);
+}
+
+.pf-v5-c-button.pf-m-primary {
+  background-color: var(--ib-navy);
+  color: var(--ib-white);
+}
+
+.pf-v5-c-button.pf-m-primary:hover {
+  background-color: var(--ib-action-hover);
+}
+
+.pf-v5-c-button.pf-m-primary:active {
+  background-color: var(--ib-text);
+}
+
+.pf-v5-c-button:focus-visible {
+  outline: 2px solid var(--ib-focus);
+  outline-offset: 2px;
+}
+
+.pf-v5-c-button.pf-m-primary:is(
+    :disabled,
+    .pf-m-disabled,
+    .pf-m-aria-disabled
+  ) {
+  background-color: var(--ib-background);
+  color: var(--ib-control);
+}
+
+/*
+ * The sign-in and new-password forms disable their `login` button as they
+ * send, so a disabled `login` button means "sending". The design makes it
+ * coral at the same width.
+ */
+:is(#kc-form-login, #kc-passwd-update-form) button[name="login"]:disabled {
+  background-color: var(--ib-coral);
+  color: var(--ib-text);
+}
+
+.pf-v5-c-button:is(.pf-m-secondary, .pf-m-tertiary) {
+  background-color: var(--ib-white);
+  color: var(--ib-navy);
+}
+
+.pf-v5-c-button:is(.pf-m-secondary, .pf-m-tertiary)::after {
+  border: 1px solid var(--ib-border);
+  border-radius: var(--ib-radius-control);
+}
+
+.pf-v5-c-button:is(.pf-m-secondary, .pf-m-tertiary):hover::after {
+  border-color: var(--ib-navy);
+}
+
+.pf-v5-c-form__actions {
+  margin-top: var(--ib-space-s);
+}
+
+/* Links */
+
+.pf-v5-c-login a:not(.pf-v5-c-button) {
+  border-radius: 4px;
+  color: var(--ib-navy);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  text-decoration: none;
+}
+
+.pf-v5-c-login a:not(.pf-v5-c-button):hover {
+  color: var(--ib-navy);
+  text-decoration: underline;
+}
+
+.pf-v5-c-login a:not(.pf-v5-c-button):focus-visible {
+  outline: 1.5px solid var(--ib-navy);
+  outline-offset: 2px;
+  text-decoration: none;
+}
+
+#kc-info,
+#kc-registration {
+  color: var(--ib-text);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+
+#kc-info a {
+  margin-left: var(--ib-space-s);
+}
+
+/* Messages */
+
+.pf-v5-c-alert {
+  --pf-v5-c-alert--BoxShadow: none;
+  --pf-v5-c-alert--BorderTopWidth: 0;
+  --ib-alert-title: var(--ib-navy);
+  --ib-alert-background: var(--ib-pale-blue);
+  border-radius: var(--ib-radius-alert);
+  background-color: var(--ib-alert-background);
+  padding: 12px var(--ib-space-m);
+}
+
+.pf-v5-c-alert.pf-m-warning {
+  --ib-alert-title: #9d6100;
+  --ib-alert-background: #fff4d9;
+}
+
+.pf-v5-c-alert.pf-m-success {
+  --ib-alert-title: var(--ib-success);
+  --ib-alert-background: #e2f0ea;
+}
+
+.pf-v5-c-alert.pf-m-danger {
+  --ib-alert-title: var(--ib-error);
+  --ib-alert-background: #fff1ef;
+}
+
+.pf-v5-c-alert__icon,
+.pf-v5-c-alert__title {
+  color: var(--ib-alert-title);
+}
+
+.pf-v5-c-alert__title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+/* Identity Sources */
+
+/*
+ * One button per line, as wide as the form, so a long name stays inside its
+ * button.
+ */
+#kc-social-providers ul {
+  grid-template-columns: 100%;
+  row-gap: var(--ib-space-s);
+}
+
+#kc-social-providers .pf-v5-l-grid__item {
+  grid-column: 1 / -1;
+}
+
+#kc-social-providers .pf-v5-c-button {
+  justify-content: center !important;
+  column-gap: var(--ib-space-s);
+}
+
+#kc-social-providers .pf-v5-c-button .pf-v5-u-m-auto {
+  margin: 0 !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kc-login-divider {
+  margin: var(--ib-space-l) 0 var(--ib-space-m);
+  color: var(--ib-text-secondary);
+}
+
+.kc-login-divider::before,
+.kc-login-divider::after {
+  border-color: var(--ib-border);
+}
+
+hr {
+  border-color: var(--ib-border);
+}
+
+/* The sign-in page on a wide screen: the design's two-column access card. */
+
+/* The width of the access card, plus 24px on each side. */
+@media (min-width: 1236px) {
+  [data-page-id="login-login"] .pf-v5-c-login__container {
+    grid-template-columns: var(--ib-access-card-width);
+    max-width: var(--ib-access-card-width);
+  }
+
+  [data-page-id="login-login"] .pf-v5-c-login__main {
+    display: grid;
+    grid-template-columns: 538px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    min-height: 572px;
+    border-radius: var(--ib-radius-access-card);
+  }
+
+  /* The panel is decoration only, so it is drawn and never read aloud. */
+  [data-page-id="login-login"] .pf-v5-c-login__main::before {
+    content: "";
+    grid-column: 1;
+    grid-row: 1 / 4;
+    background:
+      url("../img/waves.svg") no-repeat left bottom / 100% auto,
+      var(--ib-navy);
+  }
+
+  [data-page-id="login-login"] .pf-v5-c-login__main > * {
+    grid-column: 2;
+  }
+
+  [data-page-id="login-login"] .pf-v5-c-login__main-header {
+    padding: 48px 86px var(--ib-space-l);
+  }
+
+  [data-page-id="login-login"] .pf-v5-c-login__main-body {
+    padding: 0 86px 48px;
+  }
+}
+
+/* A phone: the design's navy page with the white logo and a card on it. */
+
+@media (max-width: 640px) {
+  .login-pf body {
+    border-top: none;
+    background: var(--ib-navy);
+    font-size: 15px;
+    line-height: 21px;
+  }
+
+  .pf-v5-c-login {
+    min-height: 100vh;
+    padding: 100px 12px 32px;
+  }
+
+  #kc-header {
+    top: 30px;
+    left: 0;
+    right: 0;
+  }
+
+  #kc-header-wrapper {
+    margin: 0 auto;
+    background-image: url("../img/ibercivis-logo-white.svg");
+    background-position: center;
+  }
+
+  .pf-v5-c-login__main {
+    border-radius: var(--ib-radius-card-mobile);
+  }
+
+  .pf-v5-c-login__main-header {
+    padding: 28px 21px var(--ib-space-m);
+  }
+
+  .pf-v5-c-login__main-body {
+    padding: 0 21px 28px;
+  }
+
+  #kc-page-title {
+    font-size: 26px;
+    line-height: 33px;
+  }
+}
