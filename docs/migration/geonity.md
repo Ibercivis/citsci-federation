@@ -56,9 +56,10 @@ value of that answer as a line of text, so a code would be a line that nobody ca
 The web app and the admin panel ask `GET /api/users/authentication/sign-in-options/` which ways in
 are open. With the switch on, each one shows only the Broker sign-in.
 
-Some links are not stored, so revocation cannot delete them: a password reset link, allauth's signed
-confirmation link, and the single-use admin link. The switch refuses the routes that read them. If
-somebody turns the switch off again, a reset link already mailed works again until it expires.
+Some links are not stored, so revocation cannot delete them: a password reset link and allauth's
+signed confirmation link. The switch refuses the routes that read them. If somebody turns the
+switch off again, a reset link already mailed works again until it expires. The single-use admin
+link is the reverse: it opens the admin only while the switch is on, once, for ten minutes.
 
 Machine credentials: none known. Role as identity provider to third parties: none.
 
