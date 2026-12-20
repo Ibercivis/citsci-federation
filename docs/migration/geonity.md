@@ -164,6 +164,8 @@ The order of the day is the spec's. What is particular here:
   on, each with `VITE_IBERCIVIS_ACCOUNT_ISSUER` and `VITE_IBERCIVIS_ACCOUNT_CLIENT_ID` set.** An
   older build still shows its password form and its Google button, and each one answers 403. A
   build without those two values shows no Broker sign-in, so with the switch on it has no way in.
+  The API needs `IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI`, and Geonity's client at the Broker
+  needs the same page. Without either one, the admin panel's sign-in is refused.
 - **The header in R9 is in the R7 release before the date.** Without it the server cannot tell an
   installed build from the new one, and shows the update notice to people who did update.
 - **The notice in the project list goes up weeks before the date**, while updating still costs the
