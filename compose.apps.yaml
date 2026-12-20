@@ -417,6 +417,8 @@ services:
       # loads could keep it.
       VITE_IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?declare it in .env}
       VITE_IBERCIVIS_ACCOUNT_CLIENT_ID: ${GEONITY_CLIENT_ID:?declare it in .env}
+      # The admin panel that the sign-in and registration pages link to.
+      VITE_ADMIN_PANEL_URL: ${GEONITY_ADMIN_BASE_URL:?declare it in .env}
       # Mapbox needs an access token nobody has locally. The map area stays
       # blank and every other screen works, which is deliberate: what has to
       # work here is signing in (docs/local-development.md).
