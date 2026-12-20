@@ -5,7 +5,7 @@
   // The extension runs this project's own oxlint binary, which `package.json`
   // pins exactly, so an editor and a `pre-commit` hook cannot disagree about
   // what is wrong. Type-aware rules need the editor setting `oxc.typeAware`;
-  // `oxlint-tsgolint` is already a devDependency, so nothing else is needed.
+  // `tsrs` is already a devDependency, so nothing else is needed.
   //
   // What does not belong here, or in a `.vscode/settings.json` beside it:
   // `editor.formatOnSave` and a default formatter. Which tool the repository
