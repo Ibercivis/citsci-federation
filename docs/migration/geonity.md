@@ -266,8 +266,8 @@ The spec's per-application checklist:
 
 - [ ] **Inventory.** Drafted in section 1.
 - [ ] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY` closes every way in of the inventory
-      (section 1), in citsci-api PR #28. The web app and the admin panel hide what it closes, in
-      Geonity PR #43.
+      (section 1), on `federation` at `citsci-api` `5db3dbd` (PR #28). The web app and the admin
+      panel hide what it closes, in Geonity PR #43.
 - [x] **The per-application step.** On `federation` in the web app and the mobile app
       (`issue #459`), shown when the guard (R1) offers an account here. Its text comes
       from the API with the offer (R11), so the shared template changes the API alone. The admin
@@ -281,14 +281,15 @@ The spec's per-application checklist:
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
-- [ ] **Revocation is ready.** `manage.py end_every_sign_in`, in citsci-api PR #28.
+- [x] **Revocation is ready.** `manage.py end_every_sign_in`, on `federation` at `citsci-api`
+      `5db3dbd` (PR #28).
 - [ ] **Staff reviewed** (R6). Staff reach Django's admin through a single-use link that
       `manage.py admin_sign_in_link` prints, as CitSciSort's R5 does. Staff reach the admin panel
-      through the Broker. Both are in citsci-api PR #28 and Geonity PR #43. The maintainer has
-      not reviewed them.
+      through the Broker. The link is on `federation` (citsci-api PR #28). The admin panel's
+      Broker sign-in is in Geonity PR #43. The maintainer has not reviewed them.
 - [ ] **Mobile** (R7–R10). The Broker sign-in exists (`issue #244`); the release without the old
-      ways in does not. Of what section 5 asks of the server, only the notice of step 1 exists, in
-      citsci-api PR #28.
+      ways in does not. Of what section 5 asks of the server, only the notice of step 1 exists, on
+      `federation` (citsci-api PR #28).
 - [x] **Machine credentials.** None known.
 - [x] **Third-party clients.** Not an identity provider.
 - [ ] **Verified.** Waits on the switch.
