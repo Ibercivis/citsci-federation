@@ -227,7 +227,7 @@ The team performs every step. These touch the production database:
 |---|---|
 | The counts in section 7 | read |
 | Resolving a shared address (R3) | write, authorised when taken |
-| Revocation on the day: deleting every `SignInToken` row | write, authorised when taken |
+| Revocation on the day: `manage.py end_every_sign_in` deletes every `SignInToken`, session and stored confirmation | write, authorised when taken |
 
 **Last sign of use**, when it is measured: the latest of `last_login`,
 `authtoken_token.created`, the `SocialAccount`'s `last_login`, observations created or edited by
