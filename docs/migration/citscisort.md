@@ -259,11 +259,14 @@ The spec's per-application checklist:
 - [x] **Mobile.** None.
 - [x] **Machine credentials.** None known.
 - [x] **Third-party clients.** Not an identity provider.
-- [x] **Verified** against the local environment and the Broker on 2026-12-14, at `a9ea201`. With
-      the switch closed every way in in section 1 was refused, on the API and in the web app. A
-      staff account at a confirmed address linked on arrival and reached `/admin/`, then signed in
-      again straight to it. A token issued before revocation was refused after it. Opening the
-      single-use link asked, and its button signed in once. With the switch open each way in worked again.
+- [ ] **Verified** against the local environment and the Broker on 2026-12-14, at `a9ea201`. With
+      the switch closed every way in that section 1 named then was refused, on the API and in the
+      web app. A staff account at a confirmed address linked on arrival and reached `/admin/`, then
+      signed in again straight to it. A token issued before revocation was refused after it.
+      Opening the single-use link asked, and its button signed in once. With the switch open each
+      way in worked again. Two rows wait on the same check at the commit that merges `citscisort`
+      PR #14: the user admin's two password forms, refused with the switch closed, and the sign-up
+      form on `/register`, shown with the switch open.
 
 **What the Cutover does not remove.** Every password hash stays in `auth_user` until the deletion
 step the spec schedules after the date. An API token or a web session issued before the ways in
