@@ -285,7 +285,8 @@ The spec's per-application checklist:
       through the Broker. Both are in citsci-api PR #28 and Geonity PR #43. The maintainer has
       not reviewed them.
 - [ ] **Mobile** (R7–R10). The Broker sign-in exists (`issue #244`); the release without the old
-      ways in does not, and neither does anything section 5 asks of the server.
+      ways in does not. Of what section 5 asks of the server, only the notice of step 1 exists, in
+      citsci-api PR #28.
 - [x] **Machine credentials.** None known.
 - [x] **Third-party clients.** Not an identity provider.
 - [ ] **Verified.** Waits on the switch.
