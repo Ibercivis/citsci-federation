@@ -184,6 +184,7 @@ services:
     environment:
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
       MAIL_BASE_URL: http://localhost:8035
+      CONFORMANCE_SWITCH: ${CONFORMANCE_SWITCH:-open}
     env_file:
       - path: ${CONFORMANCE_ENV_FILE:-./conformance.env}
         required: false

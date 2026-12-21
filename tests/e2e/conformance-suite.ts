@@ -20,85 +20,52 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Browser, Page } from "playwright";
+import type { Browser } from "playwright";
 import { PERSON_IDENTIFIER } from "../broker.ts";
 import { anonymousUse } from "./anonymous-use.ts";
-import { sendToTheBroker, signOutAt } from "./apps.ts";
+import {
+  asTheCandidate,
+  expectARealSignIn,
+  sendToTheBroker,
+  signInAtTheCandidate,
+  signOutAt,
+} from "./apps.ts";
 import type { BrokeredApp } from "./descriptor.ts";
-import { closedRegistration } from "./closed-registration.ts";
+import { closedState } from "./closed-state.ts";
 import { existingAccounts } from "./existing-accounts.ts";
 import {
-  type BrokerVisit,
   PERSON,
-  type Person,
   brokerAsksForCredentials,
   claim,
   launch,
   requireAnswering,
-  throughTheBroker,
   visit,
 } from "./composition.ts";
 import { mobileSplitFlow } from "./mobile-split-flow.ts";
-import { part } from "./parts.ts";
+import { part, partWhile } from "./parts.ts";
 import {
-  SUITE_CLIENT_ID,
   asksSilently,
-  clientsAskedFor,
   openTheSuitesClient,
   signInThroughTheSuite,
   signOutThroughTheSuite,
 } from "./suite-client.ts";
+import type { SwitchState } from "./switch.ts";
 
-/**
- * Runs a step that sends the browser from the candidate to the Broker, and
- * returns what it returned. Fails if the candidate asked for no client, or
- * for the suite's own: a candidate signing in through the suite's client
- * would cross nothing.
- */
-async function asTheCandidate<T>(
-  page: Page,
+/** One run of the suite: a candidate, and the state its switch is in. */
+export interface CandidateRun {
+  candidate: BrokeredApp;
+  run: SwitchState;
+}
+
+/** Registers the Conformance Suite for one candidate, whose switch is in
+ *  the state given: the crossing, which every candidate has, then each part
+ *  its descriptor gives or declares absent. Of the existing-accounts part and
+ *  the closed-state part, only the one for that state runs. */
+export function conformanceSuite(
   candidate: BrokeredApp,
-  step: () => Promise<T>,
-): Promise<T> {
-  const { result, clients: asked } = await clientsAskedFor(page, step);
-  expect(
-    asked,
-    `${candidate.name} never sent an authorization request to the Broker`,
-  ).not.toHaveLength(0);
-  expect(
-    asked,
-    `${candidate.name} signed in through the Conformance Suite's own client`,
-  ).not.toContain(SUITE_CLIENT_ID);
-  return result;
-}
-
-/** Signs in at the candidate through the Broker, and returns once the Person
- *  is in. Given no Person, a sign-in form on the way is a failure. */
-async function signInAtTheCandidate(
-  page: Page,
-  candidate: BrokeredApp,
-  person?: Person,
-): Promise<BrokerVisit> {
-  return asTheCandidate(page, candidate, async () => {
-    await sendToTheBroker(page, candidate);
-    const broker = await throughTheBroker(page, person);
-    await candidate.arrive(page);
-    return broker;
-  });
-}
-
-/** The Person's first sign-in of a case. A fresh browser holds no Broker
- *  session, so it is a real one, and without it no later arrival proves
- *  anything. */
-function expectARealSignIn(broker: BrokerVisit): void {
-  expect(broker.askedForPassword, "asked for a password").toBe(true);
-}
-
-/** Registers the Conformance Suite for one candidate: the crossing, which
- *  every candidate has, then each part its descriptor gives or declares
- *  absent. */
-export function conformanceSuite(candidate: BrokeredApp): void {
-  describe(`${candidate.name}, checked by the Conformance Suite`, () => {
+  run: SwitchState,
+): void {
+  describe(`${candidate.name}, with the switch ${run}, checked by the Conformance Suite`, () => {
     // One browser for every part: each case opens a context of its own in it
     // (`visit`), so no session crosses from one case to the next.
     let launched: Browser | undefined;
@@ -122,14 +89,14 @@ export function conformanceSuite(candidate: BrokeredApp): void {
     });
 
     theCrossing(candidate, browser);
-    describe("closed registration", () => {
-      part(candidate.registration, (present) =>
-        closedRegistration(candidate, browser, present),
+    describe("existing accounts", () => {
+      partWhile("open", run, candidate.existingAccounts, (present) =>
+        existingAccounts(candidate, browser, present),
       );
     });
-    describe("existing accounts", () => {
-      part(candidate.existingAccounts, (present) =>
-        existingAccounts(candidate, browser, present),
+    describe("the closed state", () => {
+      partWhile("closed", run, candidate.closedState, (present) =>
+        closedState(candidate, browser, present),
       );
     });
     describe("anonymous use", () => {

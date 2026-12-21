@@ -124,6 +124,11 @@ running. So the application starts through the Action's `start` input. The Actio
 Broker is up and before the suite runs, and gives it the folder of the certificate authority as
 `CONFORMANCE_CA`.
 
+The workflow runs the suite twice: once with the Action's `switch` input `open`, and once with
+`closed`. The Action gives that value to `start` and to the suite as `CONFORMANCE_SWITCH`, so
+`start` opens or closes the application's switch to match. The existing-accounts part runs only
+with the switch open, and the closed-state part runs only with it closed.
+
 ## Releasing the Conformance Suite
 
 CI cuts a `conformance-vX.Y.Z` release whenever a merge into `main` changes `broker/`,

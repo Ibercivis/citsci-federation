@@ -311,12 +311,12 @@ One thing, and it is the consequence of a decision rather than an oversight:
 - That each Brokered App actually attaches its roles to the Person (ADR-0003). The Broker emits no
   roles, so nothing outside the application can see whether it did.
 
-The Broker cannot verify closed registration (ADR-0027), but a browser can, and the
-Conformance Suite asserts it for every candidate it runs against: one descriptor each, in
+The Broker cannot verify closed registration (ADR-0027), but a browser can. The Conformance Suite
+asserts it in the closed state of every candidate that has a switch: one descriptor each, in
 `tests/e2e/candidates/` for the Brokered Composition's and in its own repository for any other
-application (ADR-0029). For every other
-integrated application it stays a check by hand until that application runs the suite, and it stays
-the part on which the project's claim to reduce exposure rests.
+application (ADR-0029). For every other integrated application it stays a check by hand until that
+application runs the suite, and it stays the part on which the project's claim to reduce exposure
+rests.
 
 ## Out of Scope
 

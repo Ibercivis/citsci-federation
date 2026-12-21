@@ -5,6 +5,11 @@
 #   - uses: Ibercivis/citsci-federation/conformance@conformance-vX.Y.Z
 #     with:
 #       descriptor: path/to/its/descriptor.ts
+#       switch: closed
+#
+# An application's CI runs it twice, once with its switch,
+# `IBERCIVIS_ACCOUNT_ONLY`, open and once with it closed (ADR-0031). `start`
+# reads the state as CONFORMANCE_SWITCH and starts the application in it.
 #
 # The application reaches the Broker through the host's 8443 at the issuer
 # `https://broker.localtest.me:8443/realms/citsci`. Its API trusts the Broker
@@ -40,14 +45,22 @@ inputs:
   start:
     description: >-
       How the application starts, run once the Broker is up and `ca` holds its
-      authority, which it reads as CONFORMANCE_CA. It returns once the
-      application answers. Left empty, the application is already running.
+      authority, which it reads as CONFORMANCE_CA. It reads `switch` as
+      CONFORMANCE_SWITCH. It returns once the application answers. Left empty,
+      the application is already running.
     required: false
     default: ""
   env-file:
     description: What the descriptor reads with `setting()`, as a file of NAME=value lines, relative to the workspace.
     required: false
     default: ""
+  switch:
+    description: >-
+      The state of the application's switch, `IBERCIVIS_ACCOUNT_ONLY`, during
+      this run: `open` or `closed`. With it open, the existing-accounts part
+      runs; with it closed, the closed-state part runs.
+    required: false
+    default: open
 
 outputs:
   ca:
@@ -70,9 +83,17 @@ runs:
         RELEASE: ${{ inputs.release }}
         ACTION_REF: ${{ github.action_ref }}
         CA: ${{ inputs.ca }}
+        SWITCH: ${{ inputs.switch }}
       run: |
         set -euo pipefail
         release=${RELEASE:-${ACTION_REF:-$(basename "$(dirname "$GITHUB_ACTION_PATH")")}}
+        case $SWITCH in
+          open | closed) ;;
+          *)
+            echo "switch is '$SWITCH': give 'open' or 'closed', the state of IBERCIVIS_ACCOUNT_ONLY." >&2
+            exit 1
+            ;;
+        esac
         case $release in
           conformance-v*) ;;
           *)
@@ -111,6 +132,7 @@ runs:
       shell: bash
       env:
         CONFORMANCE_CA: ${{ steps.fetch.outputs.ca }}
+        CONFORMANCE_SWITCH: ${{ inputs.switch }}
         START: ${{ inputs.start }}
       run: eval "$START"
 
@@ -121,6 +143,7 @@ runs:
         CONFORMANCE_CA: ${{ steps.fetch.outputs.ca }}
         CONFORMANCE_DESCRIPTOR: ${{ github.workspace }}/${{ inputs.descriptor }}
         CONFORMANCE_RESULTS: ${{ steps.fetch.outputs.results }}
+        CONFORMANCE_SWITCH: ${{ inputs.switch }}
         ENV_FILE: ${{ inputs.env-file }}
       run: |
         set -euo pipefail

@@ -12,8 +12,17 @@
 
 import type { Locator, Page } from "playwright";
 import type { AnonymousUse } from "./anonymous-use.ts";
-import type { ClosedRegistration } from "./closed-registration.ts";
-import type { ExistingAccount } from "./existing-accounts.ts";
+import type {
+  ClosedRegistration,
+  ClosedState,
+  Trying,
+  WayIn,
+} from "./closed-state.ts";
+import type {
+  ExistingAccount,
+  ExistingAccounts,
+  Registration,
+} from "./existing-accounts.ts";
 import type { MobileSplitFlow } from "./mobile-split-flow.ts";
 import type { Part } from "./parts.ts";
 
@@ -23,8 +32,13 @@ export { type Absent, type Part, absent } from "./parts.ts";
 export type {
   AnonymousUse,
   ClosedRegistration,
+  ClosedState,
   ExistingAccount,
+  ExistingAccounts,
   MobileSplitFlow,
+  Registration,
+  Trying,
+  WayIn,
 };
 
 export interface BrokeredApp {
@@ -39,17 +53,21 @@ export interface BrokeredApp {
   ibercivisOffer(page: Page): Locator;
   /** The page where a signed-in Person sees their own account. */
   profilePath: string;
-  /** Registration, which the application closes at the Cutover (ADR-0027). */
-  registration: Part<ClosedRegistration>;
-  /** An account that signs in at the application's own form, with an address
-   *  and a password, until the Cutover (ADR-0027). */
-  existingAccounts: Part<ExistingAccount>;
+  /** With the switch open: an account that signs in at the application's own
+   *  form, with an address and a password, and the registration still offered,
+   *  until the Cutover (ADR-0027). */
+  existingAccounts: Part<ExistingAccounts>;
+  /** With the switch closed: every way in of the application's own refused,
+   *  and the account from before the Broker reached through it (ADR-0027). */
+  closedState: Part<ClosedState>;
   /** Using the application without an account. */
   anonymousUse: Part<AnonymousUse>;
   /** Its mobile app, signing in in the split flow (ADR-0022). */
   mobile: Part<MobileSplitFlow>;
   /** Back from the Broker: finishes whatever the application asks of a
-   *  Person on arrival that is not a sign-in, and returns once they are in. */
+   *  Person on arrival that is not a sign-in, and returns once they are in.
+   *  With the switch closed, that includes accepting the offer to link an
+   *  account from before the Broker (ADR-0018). */
   arrive(page: Page): Promise<void>;
   /** The Person Identifier, read where the application shows it to the
    *  Person it belongs to. */

@@ -228,7 +228,9 @@ the registration endpoint included. If you arrive with an email address that a G
 already uses, Geonity offers to link the two accounts (ADR-0027). With the switch open, as on
 staging, Geonity shows its own sign-in and registration, and no Ibercivis button.
 
-`pnpm test:e2e` checks **the closed registration** of LostAtNight and Geonity.
+`pnpm test:e2e` checks **the closed state** of Geonity, and the open state of LostAtNight. To reach
+`ada@geonity.invalid` through the Broker, the suite registers that address at the Broker with the
+password `correct horse battery`, once for each composition.
 
 OpenRed is outside the composition (ADR-0009). The Conformance Suite checks its closed registration
 in OpenRed's own CI, with its switch closed.

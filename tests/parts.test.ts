@@ -76,6 +76,30 @@ describe("a part of the Conformance Suite", () => {
   });
 
   it("registers one case per shape, and runs no checks for a part it does not have", () => {
-    expect(Object.keys(outcomes)).toHaveLength(7);
+    expect(Object.keys(outcomes)).toHaveLength(11);
+  });
+});
+
+describe("a part that one state of the switch alone can show", () => {
+  it("runs its checks in that state", () => {
+    expect(outcomes).toMatchObject({
+      "given for this state > with the switch open > runs the checks": "passed",
+    });
+  });
+
+  it("skips its checks in the other state, in a group that names the state they run in", () => {
+    expect(outcomes).toMatchObject({
+      "given for the other state > with the switch closed > runs the checks":
+        "skipped",
+    });
+  });
+
+  it("is judged in both states: absent passes, undeclared fails", () => {
+    expect(outcomes).toMatchObject({
+      "absent for the other state > is declared absent: the application has no switch":
+        "passed",
+      "undeclared for the other state > is neither run nor declared absent":
+        "failed",
+    });
   });
 });

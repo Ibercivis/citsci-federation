@@ -43,6 +43,14 @@
     // print when an assertion fails.
     "vitest/valid-expect": "off",
 
+    // A helper whose name starts with `expect` asserts: `expectRefused` in
+    // `tests/e2e/closed-state.ts` does. Without this, a case that asserts only
+    // through such a helper reads as a case with no assertion.
+    "vitest/expect-expect": [
+      "error",
+      { "assertFunctionNames": ["expect", "expect*"] }
+    ],
+
     // A decision. It fires on JSON off the wire asserted into the type we
     // expect, and satisfying it means a validating parse at each call site
     // that `tests/discovery.test.ts` already does. Revisit if a Broker's

@@ -5,15 +5,17 @@
  * it. Every step is driven by submitting what one of the Broker's own pages
  * carries, and no step leaves them: registering never reaches an application.
  *
- * Four suites drive this walk, so it lives here rather than in whichever of
+ * Five suites drive this walk, so it lives here rather than in whichever of
  * them needed it first: `local-credential.test.ts`, about the credential it
  * creates; `way-back.test.ts`, about where it leaves a Person who finished it
  * in another browser; `verified-email-join.test.ts`, which stops at the mail,
  * because a registration nobody answers is what seeds an address nobody
  * affirmed on a Person who then meets a verified arrival at it (`issue #148`);
- * and the Conformance Suite's mobile part, `e2e/mobile-split-flow.ts`, which
+ * the Conformance Suite's mobile part, `e2e/mobile-split-flow.ts`, which
  * wants none of the steps and only the Person at the end of them
- * (`aPersonWithACredential`).
+ * (`aPersonWithACredential`); and its closed-state part,
+ * `e2e/closed-state.ts`, which wants that Person at the address of an account
+ * from before the Broker (`thePersonAt`).
  *
  * Every step takes the client that sent the Person, because the Broker
  * conducts the same dialogue for each one and a case may be about any of them.
@@ -28,6 +30,7 @@ import {
   type Landing,
   type Page,
   type Pkce,
+  attempt,
   createPkce,
   follow,
   formsOn,
@@ -274,10 +277,44 @@ export async function recoverPassword(
 export async function aPersonWithACredential(
   client: Client,
   password = A_PASSWORD,
+  address = freshAddress(),
 ): Promise<{ address: string; password: string }> {
-  const address = freshAddress();
   const { browser } = await register(client, address);
   const form = await openConfirmation(browser, client, address);
   await follow(browser, await choosePassword(browser, form, password), client);
   return { address, password };
+}
+
+/**
+ * The Person at an address that is not new, with a Local Credential:
+ * registered and confirmed as `aPersonWithACredential` does it.
+ *
+ * This is the fixture for a case about an address that an application held
+ * before the Broker. A composition that somebody used already has this Person
+ * (ADR-0020). So the Person signs in first, and is registered only if the
+ * Broker refuses that sign-in. For example, the first run registers
+ * `ada@geonity.invalid`, and the second run signs in as that Person.
+ */
+export async function thePersonAt(
+  client: Client,
+  address: string,
+  password = A_PASSWORD,
+): Promise<{ address: string; password: string }> {
+  const signIn = await attempt(client, {
+    pkce: createPkce("S256"),
+    as: { username: address, password },
+  });
+  if (signIn.outcome === "authenticated") return { address, password };
+  try {
+    return await aPersonWithACredential(client, password, address);
+  } catch (cause) {
+    throw new Error(
+      `The Broker refused ${address} with the suite's password, and did not ` +
+        "register that address again. Either a person registered it with " +
+        "another password, or an earlier run stopped before it answered the " +
+        "Broker's confirmation mail. `pnpm broker:reset` clears both. " +
+        `The sign-in ended: ${signIn.outcome}.`,
+      { cause },
+    );
+  }
 }
