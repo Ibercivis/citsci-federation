@@ -81,12 +81,12 @@ Two decisions are held only in a comment. Each moves to its owner before the com
 - `tests/hardening.test.ts`: the Observatorio narrows its scope rather than the realm granting
   `profile`. Its owner is ADR-0021 or `docs/migration/observatorio.md`.
 - `broker/Dockerfile`: the Maven retry arithmetic, and a cache mount that was tried and reverted.
-  These belong in a dated note.
+  Their note is `2026-12-21-maven-retries-against-central.md`.
 
-Three traps are written nowhere else and survive as one line each:
+Two traps are written nowhere else and survive as one line each:
 - `EndSessionsOfAnUnaffirmedAddress`'s transaction and rollback semantics;
-- the `aether.connector.` prefix, which resolver 1.9 ignores silently;
-- `intervalMax`, which ends retries rather than capping the wait.
+- the prefix of Maven's retry settings, because the resolver ignores a prefix it does not know and
+  reports nothing.
 
 ## What a rule can see
 

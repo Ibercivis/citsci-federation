@@ -10,36 +10,19 @@
 # One stage each, because one jar each: any of them can be lifted out of this
 # repository on its own.
 
-# How long Maven waits out a Central that is refusing it, which is the failure
-# this build keeps having (`issue #183`). The resolver retries a 429 by
-# itself, and the defaults are three retries at 5 s, 10 s, 15 s: the interval
-# grows by multiplying it by the attempt, so the whole of Maven's patience is
-# 30 seconds, and Central's throttle outlasts it: the retry comment on the
-# `broker-extensions` job in `.github/workflows/ci.yaml` says how that is known.
-# Six retries at 10 s ask for 10+20+30+40+50+60 instead: 210 seconds, spent
-# where the refusal happens rather than in a rebuilt image.
+# How long Maven waits when Maven Central refuses a request with a 429, the
+# failure this build has most often. The wait before each retry is the
+# interval times the attempt number. So six retries at 10 s wait
+# 10+20+30+40+50+60 = 210 s. The default is three retries at 5 s, 30 s in
+# total, and Central's refusals last longer than that.
 #
-# Six is where it stays (`issue #317`). Central refused for longer than 210 s
-# again, twice, so a raise is the obvious next thing to type. It buys linear
-# patience against a refusal whose length is decided by everyone sharing the
-# runner's address, not by us, and every raise also has to raise the job's
-# `timeout-minutes`. Asking Central for less is what helps.
-#
-# The prefix is the half of this that cannot be read off the documentation.
-# `aether.transport.http.` is resolver 2.x, which arrives with Maven 4; this
-# image is Maven 3.9 on resolver 1.9, which reads `aether.connector.http.` and
-# ignores — in silence, leaving the 30 seconds in place — every property it
-# does not know. Both spellings were put to a local server that refuses
-# everything it is asked for, and `PR #207` carries what each of them did
-# there — the wrong one changed nothing at all.
-#
-# `intervalMax` is deliberately not set, and it is the trap of the three. It is
-# not a cap on the wait: once the next interval would pass it, the resolver
-# stops retrying at all. The longest interval asked for above is 60 s and the
-# default ceiling is 300 s, so every value worth typing is either inert or a
-# cut — the ticket's own 120000 would have done nothing, and 30000 would have
-# thrown away three of the six retries.
-ARG MAVEN_RETRY="-Daether.connector.http.retryHandler.count=6 -Daether.connector.http.retryHandler.interval=10000"
+# The resolver reads these settings only under the `aether.transport.http.`
+# prefix. It ignores a property it does not know, and it reports nothing. A
+# wrong prefix therefore leaves the 30 s default, and the build still passes.
+# Before you change these flags or the Maven image, measure them as
+# `docs/notes/2026-12-21-maven-retries-against-central.md` describes. The note
+# also says why the count stays at six.
+ARG MAVEN_RETRY="-Daether.transport.http.retryHandler.count=6 -Daether.transport.http.retryHandler.interval=10000"
 
 # Where the jars come from: `maven` or `context`. The `extensions` stage
 # below says what each one means.
