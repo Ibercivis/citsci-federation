@@ -826,7 +826,9 @@ are in the "Design values" section of issue #551.
   `darkMode=false`, `keycloak.v2` turns dark when the system of the Person
   prefers dark.
 
-A running stack shows the theme only after `pnpm broker:reset`, because the
-realm that names the theme is imported only into an empty database.
+A running stack shows the theme only after a reset, because Keycloak imports
+the realm that names the theme only into an empty database. Each stack has its
+own database. Reset the Broker alone with `pnpm broker:reset`, and the Brokered
+Composition with `pnpm apps:reset`. A reset deletes all the data of its stack.
 To work on the CSS, mount `theme/ibercivis` into a Keycloak started with
 `start-dev`, which caches no theme, so a reload shows each edit.
