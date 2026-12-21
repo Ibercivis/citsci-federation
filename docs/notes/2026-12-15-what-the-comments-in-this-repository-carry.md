@@ -79,7 +79,7 @@ reads a branch's added lines only, so it never compared these with the ADRs they
 
 Two decisions are held only in a comment. Each moves to its owner before the comment shrinks:
 - `tests/hardening.test.ts`: the Observatorio narrows its scope rather than the realm granting
-  `profile`. Its owner is ADR-0021 or `docs/migration/observatorio.md`.
+  `profile`. Its owner is `broker/README.md`, "No `profile` client scope".
 - `broker/Dockerfile`: the Maven retry arithmetic, and a cache mount that was tried and reverted.
   Their note is `2026-12-21-maven-retries-against-central.md`.
 
