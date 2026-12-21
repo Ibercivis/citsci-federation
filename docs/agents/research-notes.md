@@ -483,3 +483,12 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
 
   Open it before you change the Plain English rules, or before you trust a number from
   `.claude/workflows/plain-english-eval.js`.
+- **Maven's retries against Central** (`2026-12-21-maven-retries-against-central.md`) — Maven
+  Resolver 2 reads the retry settings only under `aether.transport.http.`, and it ignores
+  `aether.connector.http.` without a warning. Maven 3.10 brings Resolver 2, so from 7 December 2026
+  the Broker's build waited the default 30 s for Central instead of 210 s. On Resolver 2,
+  `intervalMax` caps each wait. The note also says why the count stays at six, and why
+  `dependency:go-offline` and a cache mount did not help.
+
+  Open it before you change `MAVEN_RETRY` in `broker/Dockerfile` or its Maven image, or when a
+  build fails on a 429 from Central.
