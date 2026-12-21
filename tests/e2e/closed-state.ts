@@ -104,7 +104,7 @@ async function expectNoOffer(page: Page, offer: RegExp): Promise<void> {
  *  body matches the refusal. A 2xx or 3xx answer let the request through. A
  *  5xx answer is a crash, which a Person reads as "try again later", not as a
  *  closed door. */
-async function expectRefused(
+export async function expectRefused(
   what: string,
   wayIn: WayIn,
   trying: Trying,
