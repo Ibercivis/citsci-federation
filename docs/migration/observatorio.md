@@ -102,7 +102,13 @@ After the Cutover, the address changes only at the Broker (ADR-0035). Read on `f
 
 **Stale confirmations** (spec, "The address after the Cutover"): needed. `Profile.email_verified`
 survives a change of address in the profile form, so `accounts.ConfirmedEmail` stores the confirmed
-address (R2). The command is not built.
+address (R2). Staff run `manage.py clear_stale_email_confirmations` on the day, after the switch
+is on. It refuses to run while the switch is off, because the profile form can still change the
+address then. It skips each account that stores a Person Identifier, because an account that the
+Ibercivis sign-in creates has no `ConfirmedEmail` row. It does not find an address that changed before the migration that added
+`ConfirmedEmail`, because that migration recorded each address at that moment as the confirmed one.
+The command does not record which accounts it changed, so take a copy of the database before the
+run if the run must be reversible.
 
 **The `email` claim at each sign-in:** `social-core`'s `user_details` step does not write `email`.
 With the switch closed, a later step, `accounts.ibercivis_email.copy_the_email`, copies the claim
@@ -290,8 +296,8 @@ The spec's per-application checklist:
 - [x] **The local guard** (R2, R3). In the same step (`issue #461`).
 - [x] **The address changes only at the Broker** (ADR-0035). The three routes, the claim copy
       and the profile page (section 1).
-- [ ] **Stale confirmations cleared.** Needed (section 1). The command is not built
-      (`issue #578`).
+- [ ] **Stale confirmations cleared.** Needed (section 1). The command is built (`issue #578`).
+      It runs on the day of the Cutover (`issue #476`).
 - [ ] **The admin action of the protocol.** Not built.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
