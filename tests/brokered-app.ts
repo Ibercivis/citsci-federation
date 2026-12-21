@@ -241,6 +241,12 @@ export function linksOn(page: Page): Array<{ text: string; href: string }> {
   }));
 }
 
+/** The stylesheets a page links, at the addresses a browser would load. */
+export const stylesheetsOn = (page: Page): string[] =>
+  [...parse(page.html).querySelectorAll('link[rel="stylesheet"]')].map(
+    (link) => new URL(link.getAttribute("href") ?? "", page.url).href,
+  );
+
 /** What each link on a page says, for a case that reads what a Person was
  *  offered. */
 export const linkTextsOn = (html: string): string[] =>

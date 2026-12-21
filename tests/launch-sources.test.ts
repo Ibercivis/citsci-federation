@@ -32,10 +32,6 @@ import { declaredSource } from "./realm.ts";
  * naming some other source Keycloak ships a mark for would draw that source's
  * mark on this button and pass. Stated here, the case says what a Person is
  * supposed to see.
- *
- * `darkMark` is the theme's list, not ours: `keycloak.v2` ships a second mark
- * for a dark page for GitHub, Instagram and Twitter, and one file for every
- * other source it knows.
  */
 const LAUNCH_SOURCES = [
   {
@@ -48,7 +44,6 @@ const LAUNCH_SOURCES = [
      *  there is the parameter's absence: it is what would notice a challenge
      *  arriving at a source that cannot bind a code with it. */
     pkceMethod: "S256",
-    darkMark: false,
   },
   {
     alias: "github",
@@ -56,7 +51,6 @@ const LAUNCH_SOURCES = [
     scope: "user:email",
     mark: "github",
     pkceMethod: null,
-    darkMark: true,
   },
 ];
 
@@ -101,7 +95,7 @@ async function requestSentTo(name: string): Promise<URL> {
 
 describe.each(LAUNCH_SOURCES)(
   "the $alias button",
-  ({ alias, authorize, scope, pkceMethod, mark, darkMark }) => {
+  ({ alias, authorize, scope, pkceMethod, mark }) => {
     const { name } = declaredSource(alias);
 
     it("sends the Person to the source's own authorization page", async () => {
@@ -141,19 +135,14 @@ describe.each(LAUNCH_SOURCES)(
       expect(drawn).not.toContain("img/social/default");
     });
 
-    it("offers a dark page a mark of its own, where the theme has one", async () => {
+    it("offers no mark for a dark page, which the theme does not have", async () => {
       const { page } = await signInPage();
-      const { drawn, offered } = marksOn(page, alias);
-      const dark = offered["(prefers-color-scheme: dark)"];
+      const { offered } = marksOn(page, alias);
 
-      // A mark of its own exactly where the theme has one. A source the theme
-      // ships a single mark for is held here too, at the nothing it offers a
-      // dark page, because a case that did not run would report that green
-      // whichever way the theme moved. Which file the theme names a dark mark
-      // is its own business and moves with the pin (ADR-0017); what is ours is
-      // that this source reaches that list at all.
-      expect(Boolean(dark)).toBe(darkMark);
-      expect(dark).not.toBe(drawn);
+      // `keycloak.v2` offers GitHub a white mark when the system prefers
+      // dark. The ibercivis theme stays light, so that mark would be white
+      // on a white button.
+      expect(offered["(prefers-color-scheme: dark)"]).toBeUndefined();
     });
 
     it("names a client id, never the placeholder's literal text", async () => {
