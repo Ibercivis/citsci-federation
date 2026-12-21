@@ -27,6 +27,38 @@ The Broker then responds at the issuer that [`.env`](.env) declares, including t
 need nothing else. This repository declares the realm, the clients, the one demo Identity and the
 mock Identities, and the Broker applies them when it starts.
 
+### From a git worktree
+
+The stack runs from the main checkout, which keeps the certificate authority in `proxy/data/`. Do
+not start the stack from a worktree. The proxy there makes a new certificate authority, and the
+applications stop trusting the Broker. In a worktree, `pnpm test` runs against the stack of the main
+checkout and uses its certificate authority.
+
+Two cases of `tests/stack.test.ts` then fail, because the stack was started from another directory.
+The pre-push hook runs the suite, so the hook fails too. When those two cases are the only
+failures, push with `LEFTHOOK_EXCLUDE=tests git push`, and say so in the pull request. CI runs the
+whole suite.
+
+To try the Broker image of a branch, keep the main checkout as the project directory. Add a compose
+file, outside the repository, that changes only where Keycloak is built from:
+
+```yaml
+services:
+  keycloak:
+    build:
+      context: /absolute/path/to/the/worktree/broker
+```
+
+```sh
+# In the main checkout
+docker compose --profile "*" down -v --remove-orphans
+docker compose -f compose.yaml -f /path/to/that/file.yaml up -d --wait --build
+```
+
+This reset deletes the data of the Broker, including the test accounts of the applications. While
+the stack runs this way, `tests/stack.test.ts` also fails in the main checkout. `pnpm broker:reset`
+in the main checkout starts the stack that `compose.yaml` declares again.
+
 ## Running the Brokered Composition
 
 The **Brokered Composition** (ADR-0009) is one set of containers: the Broker, the proxy, the mail
