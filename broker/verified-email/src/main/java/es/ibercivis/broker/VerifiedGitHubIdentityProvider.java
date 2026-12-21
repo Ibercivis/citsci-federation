@@ -15,32 +15,18 @@ import org.keycloak.social.github.GitHubIdentityProvider;
  * Keycloak's GitHub provider, made to say whether GitHub verified the address
  * it hands over.
  *
- * <p>GitHub is not an OpenID provider and sends no {@code email_verified}.
- * What it says about an address is the {@code verified} field of its
- * {@code /user/emails} list. The provider this extends takes the primary
- * address from that list and never reads the field, and on a source the Broker
- * trusts that makes every address it hands over count as confirmed — including
- * one a GitHub account typed and never confirmed (ADR-0004).
- *
- * <p>So this does what {@code OIDCIdentityProvider} does with the claim: puts
- * GitHub's answer into the brokered context under {@code email_verified},
- * where {@link UnverifiedEmailCondition} reads it on the join, and reads it
- * back in {@link #setEmailVerified} on the create. Both paths then rest on the
- * same fact.
- *
- * <p>Whatever cannot be established counts as unverified, on both paths: an
- * address not in the list, a list that cannot be read, a verdict the create
- * path cannot read back. Both read it through
- * {@link UnverifiedEmailCondition#saysVerified}. Refusing is the safe answer.
+ * <p>GitHub sends no {@code email_verified}: its verdict is the
+ * {@code verified} field of {@code /user/emails}, which the superclass never
+ * reads. On a trusted source every address would then count as confirmed
+ * (ADR-0004).
  */
 public class VerifiedGitHubIdentityProvider extends GitHubIdentityProvider {
 
   /**
-   * Says why a list could not be read. Unverified is the right answer then,
-   * but its only symptom is every GitHub arrival being mailed, which a wrong
-   * {@code apiUrl} or a token without {@code user:email} would cause too. The
-   * address is never logged: it is personal data, and the URL and the status
-   * are what the diagnosis needs.
+   * Says why a list could not be read. Its only other symptom is every GitHub
+   * arrival being mailed, which a wrong {@code apiUrl} or a token without
+   * {@code user:email} also causes. The address is never logged: it is
+   * personal data.
    */
   private static final Logger LOG = Logger.getLogger(VerifiedGitHubIdentityProvider.class);
 
@@ -58,7 +44,6 @@ public class VerifiedGitHubIdentityProvider extends GitHubIdentityProvider {
     return arrival;
   }
 
-  /** Whether GitHub's own list marks this address verified. */
   private boolean verifiedAtGitHub(String accessToken, String address) {
     if (address == null) {
       return false;
@@ -92,11 +77,10 @@ public class VerifiedGitHubIdentityProvider extends GitHubIdentityProvider {
   }
 
   /**
-   * On a trusted source, the address is as verified as GitHub said it was, and
-   * no more. Unlike {@code OIDCIdentityProvider}, a verdict that cannot be read
-   * back does not fall to Keycloak's default, which on a trusted source would
-   * store it verified: the create path runs on a context carried through the
-   * authentication session, where it may come back as text.
+   * A verdict that cannot be read back does not fall to Keycloak's default,
+   * which on a trusted source stores the address verified. The create path
+   * reads a context carried through the authentication session, where the
+   * verdict can come back as text.
    */
   @Override
   protected void setEmailVerified(UserModel user, BrokeredIdentityContext context) {
