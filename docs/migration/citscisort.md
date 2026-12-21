@@ -70,7 +70,8 @@ It is stated as the requirement it is, and the finding is not described here
 ### Inventory for the Cutover
 
 Read at `a9ea201` (`issue #463`), merged into CitSciSort's `federation` at `c573e1f`. The
-registration row and the row for the user admin's two password forms describe `citscisort` PR #14.
+registration row and the row for the user admin's two password forms describe the code of
+`citscisort` PR #14, which is on `federation` at `e30b3ff`.
 One client, the web front end; the API is reachable by anyone who calls it.
 
 **The switch is `IBERCIVIS_ACCOUNT_ONLY`**, one setting in the API. The web app asks the API for
@@ -239,7 +240,7 @@ never here.
 `issue #463` are on CitSciSort's `federation`, merged at `3479c9a` and `c573e1f`. The work
 of `issue #556` on the address is on `federation` at `91d20c7` (`citscisort` PR #12). The
 admin's two password forms (`issue #593`) and the sign-up form while the switch is open
-(`issue #537`) are in `citscisort` PR #14.
+(`issue #537`) are on `federation` at `e30b3ff` (`citscisort` PR #14).
 
 The spec's per-application checklist:
 
@@ -265,8 +266,8 @@ The spec's per-application checklist:
       web app. A staff account at a confirmed address linked on arrival and reached `/admin/`, then
       signed in again straight to it. A token issued before revocation was refused after it.
       Opening the single-use link asked, and its button signed in once. With the switch open each
-      way in worked again. Two rows wait on the same check at the commit that merges `citscisort`
-      PR #14: the user admin's two password forms, refused with the switch closed, and the sign-up
+      way in worked again. Two rows wait on the same check at `e30b3ff`, the commit that merged
+      `citscisort` PR #14: the user admin's two password forms, refused with the switch closed, and the sign-up
       form on `/register`, shown with the switch open.
 
 **What the Cutover does not remove.** Every password hash stays in `auth_user` until the deletion
