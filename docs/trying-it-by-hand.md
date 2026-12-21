@@ -263,7 +263,8 @@ The form signs you in by **email address**, because LostAtNight sets
 
 Geonity's switch is closed here (step 5), so its API refuses these passwords. Its seeded accounts
 are `ada@geonity.invalid`, `rosa@` and `admin@`. To reach one, sign in through the Broker with the
-same email address, and accept the link that Geonity offers.
+same email address, and accept the link that Geonity offers. For `ada@`, choose the password
+`correct horse battery`, because `pnpm test:e2e` signs in as that Person with it.
 
 This is the state before the Cutover. At the Cutover, the form starts to refuse these accounts. Then
 the person who has each account signs in to it through the Broker, with the email address of that

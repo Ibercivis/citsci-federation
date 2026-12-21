@@ -312,7 +312,7 @@ export async function thePersonAt(
       `The Broker refused ${address} with the suite's password, and did not ` +
         "register that address again. Either a person registered it with " +
         "another password, or an earlier run stopped before it answered the " +
-        "Broker's confirmation mail. `pnpm broker:reset` clears both. " +
+        "Broker's confirmation mail. `pnpm apps:reset` clears both. " +
         `The sign-in ended: ${signIn.outcome}.`,
       { cause },
     );
