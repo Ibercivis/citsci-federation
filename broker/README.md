@@ -900,10 +900,11 @@ realm's `eventUpdateCredential*` texts.
   `docs/notes/2026-12-21-a-notice-when-a-password-changes.md` gives the
   reasons and the other options.
 - **It skips a Person who has the `UPDATE_PASSWORD` required action.** The
-  registration and an administrator's temporary password put that action on
-  the Person. Keycloak removes the action only after it saves the password.
-  So a Person who has the action is setting a password that Keycloak asked
-  for: the first one, or the one that replaces a temporary password.
+  registration, an administrator's temporary password, and an administrator
+  who adds the action by hand put that action on the Person. Keycloak removes
+  the action only after it saves the password. So a Person who has the action
+  gets no mail, even when the new password replaces a real one. A password
+  expiry in the policy would add the action too, and then send no mail.
 - **A Person who signed in through an Identity Source and adds a password
   gets the mail.** For that Person the password is new, not changed. The mail
   states only that the account has a new password, so it fits both cases.

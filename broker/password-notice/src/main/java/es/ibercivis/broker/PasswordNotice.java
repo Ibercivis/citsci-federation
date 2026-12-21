@@ -69,9 +69,10 @@ public class PasswordNotice implements EventListenerProviderFactory {
     }
 
     /**
-     * The registration and an administrator's temporary password put this
-     * action on the Person. Recovery and the Account Console put it only on
-     * the sign-in. Keycloak removes it after it emits this event.
+     * The registration, an administrator's temporary password, and an
+     * administrator who adds this action by hand put it on the Person.
+     * Recovery and the Account Console put it only on the sign-in. Keycloak
+     * removes it after it emits this event.
      */
     private static boolean mustSetAPasswordToSignIn(UserModel person) {
       return person
