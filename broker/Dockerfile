@@ -63,6 +63,16 @@ RUN mvn --batch-mode package
 COPY sign-in-terms/src ./src
 RUN mvn --batch-mode --quiet package
 
+FROM maven:3.10.2-eclipse-temurin-27 AS notice
+ARG MAVEN_RETRY
+ENV MAVEN_ARGS="${MAVEN_RETRY}"
+WORKDIR /build
+COPY maven-settings.xml /root/.m2/settings.xml
+COPY password-notice/pom.xml .
+RUN mvn --batch-mode package
+COPY password-notice/src ./src
+RUN mvn --batch-mode --quiet package
+
 # EXTENSIONS_FROM picks the source of the jars. `maven`, the default: the
 # stages above compile them. `context`: CI compiles them once per push into
 # `extensions/` (issue #317), and BuildKit then skips the stages above.
@@ -70,9 +80,11 @@ FROM scratch AS extensions-maven
 COPY --from=mapper /build/target/person-identifier.jar /
 COPY --from=condition /build/target/verified-email.jar /
 COPY --from=terms /build/target/sign-in-terms.jar /
+COPY --from=notice /build/target/password-notice.jar /
 
 FROM scratch AS extensions-context
-COPY extensions/person-identifier.jar extensions/verified-email.jar extensions/sign-in-terms.jar /
+COPY extensions/person-identifier.jar extensions/verified-email.jar extensions/sign-in-terms.jar \
+  extensions/password-notice.jar /
 
 FROM extensions-${EXTENSIONS_FROM} AS extensions
 
@@ -112,7 +124,8 @@ FROM quay.io/keycloak/keycloak:26.8.1
 LABEL org.opencontainers.image.source="https://github.com/Ibercivis/citsci-federation" \
   org.opencontainers.image.description="The Broker: Keycloak with this repository's extensions and realm" \
   org.opencontainers.image.licenses="EUPL-1.2"
-COPY --from=extensions /person-identifier.jar /verified-email.jar /sign-in-terms.jar /opt/keycloak/providers/
+COPY --from=extensions /person-identifier.jar /verified-email.jar /sign-in-terms.jar \
+  /password-notice.jar /opt/keycloak/providers/
 # Where `--import-realm` looks. The realm is part of the image rather than
 # mounted beside it, so the image is the whole Broker, declaration included.
 COPY --from=realm /realm/realm-citsci.json /opt/keycloak/data/import/

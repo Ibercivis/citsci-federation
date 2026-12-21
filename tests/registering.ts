@@ -35,7 +35,7 @@ import {
   readableTextOf,
   requestAuthorization,
 } from "./brokered-app.ts";
-import { linkMailedTo } from "./mailbox.ts";
+import { linkMailedTo, mailsTo } from "./mailbox.ts";
 
 /** An address nobody has registered yet. Each case registers at one of its
  *  own: the suite shares one Broker, and a Person outlives the case that
@@ -230,6 +230,30 @@ export async function choosePassword(
     "password-new": password,
     "password-confirm": password,
   });
+}
+
+/**
+ * Asks the Broker to recover the password for an address, follows the link
+ * that is mailed, and chooses a new password where that link leads.
+ * `mailsBeforeChoosing` is the mark read just before the password is chosen,
+ * for a case that reads the mail the new password sends.
+ */
+export async function recoverPassword(
+  client: Client,
+  address: string,
+  password: string,
+): Promise<{ mailsBeforeChoosing: string[] }> {
+  const mailsAlreadyThere = await mailsTo(address);
+  const { browser } = await askForRecovery(client, address);
+  const form = await openConfirmation(
+    browser,
+    client,
+    address,
+    mailsAlreadyThere,
+  );
+  const mailsBeforeChoosing = await mailsTo(address);
+  await choosePassword(browser, form, password);
+  return { mailsBeforeChoosing };
 }
 
 /**

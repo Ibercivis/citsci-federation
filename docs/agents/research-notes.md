@@ -125,6 +125,16 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
 
   Open it before somebody adds a notice to the old address, or after a change to the Keycloak pin
   or to `eventsListeners`.
+- **A mail when a password changes** (`2026-12-21-a-notice-when-a-password-changes.md`) —
+  Keycloak's `email` listener mails every new Person, because the first password comes after the
+  address is confirmed, and it mails twice for each change. Our own listener on `UPDATE_CREDENTIAL`
+  can skip a registration: when the event arrives, the Person still has the `UPDATE_PASSWORD`
+  required action. With a `length(12)` policy alone, nothing records whether a password existed
+  before. So "only when a password replaces another" needs a replaced required action, a history
+  policy or a marker on the Person.
+
+  Open it before you change which events send a mail to a Person, or after a change to the Keycloak
+  pin or to `eventsListeners`.
 - **Signing out across the Brokered Apps** (`2026-11-24-signing-out-across-the-brokered-apps.md`) —
   at every version that the four applications pin (65.15.0, OpenRed's 65.0.2 and CitSciSort's
   0.57.0), `django-allauth` has neither half of logout as a relying party. The Observatorio's

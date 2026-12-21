@@ -9,6 +9,8 @@
 !verified-email/src/
 !sign-in-terms/pom.xml
 !sign-in-terms/src/
+!password-notice/pom.xml
+!password-notice/src/
 !realm/
 !theme/
 # The jars CI compiled once and handed to this build. The Dockerfile reads
@@ -16,3 +18,4 @@
 !extensions/person-identifier.jar
 !extensions/verified-email.jar
 !extensions/sign-in-terms.jar
+!extensions/password-notice.jar

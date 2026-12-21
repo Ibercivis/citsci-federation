@@ -19,7 +19,8 @@
   "firstBrokerLoginFlow": "citsci first broker login",
   "eventsListeners": [
     "jboss-logging",
-    "citsci-end-sessions-of-an-unaffirmed-address"
+    "citsci-end-sessions-of-an-unaffirmed-address",
+    "citsci-password-notice"
   ],
   "requiredActions": [
     {

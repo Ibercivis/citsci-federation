@@ -28,6 +28,7 @@ playwright-report/
 broker/person-identifier/target/
 broker/verified-email/target/
 broker/sign-in-terms/target/
+broker/password-notice/target/
 
 # The jars as CI hands them to the image build (broker/Dockerfile).
 broker/extensions/
