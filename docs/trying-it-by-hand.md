@@ -219,9 +219,13 @@ switch closes every way in that the application has of its own (issue #468).
 Geonity does the same from http://geonity.localhost:8080/login (`issue #31`). There, the web app
 sends you to the Broker, and the Broker sends you back to `/auth/ibercivis/callback`. Then the API
 exchanges the code. The profile page shows the Person Identifier under **Ibercivis account**.
-`/register` redirects to `/login`. The paragraph beside the button says that Geonity refuses an
-email address that a Geonity account already uses. The registration endpoint of its API stays open,
-because the mobile app still creates accounts there.
+
+The composition runs Geonity with its switch, `IBERCIVIS_ACCOUNT_ONLY`, closed (issue #464). So
+Geonity shows the state after the Cutover, and LostAtNight does not. The sign-in page offers only
+the Ibercivis button, and `/register` redirects to `/login`. The API refuses every other way in,
+the registration endpoint included. If you arrive with an email address that a Geonity account
+already uses, Geonity offers to link the two accounts (ADR-0018). With the switch open, as on
+staging, Geonity shows its own sign-in and registration, and no Ibercivis button.
 
 `pnpm test:e2e` checks **the closed registration** of LostAtNight and Geonity.
 
@@ -254,12 +258,13 @@ password is the one that the seed command printed: `devpass12345`, unless somebo
 | Where | Sign in with |
 |---|---|
 | http://lostatnight.localhost:8080/accounts/login/ | `admin@lostatnight.invalid`, or `researcher@`, or `volunteer1@` |
-| http://geonity.localhost:8080/login | `ada@geonity.invalid`, or `rosa@`, or `admin@` |
-| http://geonity-admin.localhost:8080/ | `admin@geonity.invalid` |
-| http://geonity-api.localhost:8080/admin/login/ | `admin`: the Django admin asks for the **username** |
 
-Every form except the Django admin signs you in by **email address**, because both applications set
+The form signs you in by **email address**, because LostAtNight sets
 `ACCOUNT_AUTHENTICATION_METHOD = 'email'`.
+
+Geonity's switch is closed here (step 5), so its API refuses these passwords. Its seeded accounts
+are `ada@geonity.invalid`, `rosa@` and `admin@`. To reach one, sign in through the Broker with the
+same email address, and accept the link that Geonity offers.
 
 This is the state before the Cutover. At the Cutover, the form starts to refuse these accounts. Then
 the person who has each account signs in to it through the Broker, with the email address of that
