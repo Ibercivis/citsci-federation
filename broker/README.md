@@ -835,3 +835,34 @@ own database. Reset the Broker alone with `pnpm broker:reset`, and the Brokered
 Composition with `pnpm apps:reset`. A reset deletes all the data of its stack.
 To work on the CSS, mount `theme/ibercivis` into a Keycloak started with
 `start-dev`, which caches no theme, so a reload shows each edit.
+
+## The email theme
+
+The realm's `emailTheme` is `ibercivis`, in `theme/ibercivis/email/`. It gives
+the Broker's mails the look of the Cuenta ibercivis design.
+
+- **It replaces one template, `html/template.ftl`.** Keycloak renders every
+  HTML mail of the `base` email theme inside the `emailLayout` macro of that
+  file. The template of each mail stays Keycloak's, and its words are the
+  realm's `localizationTexts`. Compare this file with Keycloak's at every
+  Keycloak upgrade. A mail whose words the realm does not set, for example
+  the mail that confirms a new address, gets the card around Keycloak's words.
+- **What the whole mail needs goes in the layout, not in the words.** The
+  realm's HTML for a mail passes through `kcSanitize`, which keeps `class`
+  and simple inline styles but drops `display` and `role`. So the layout
+  contains the `<style>` block, the card and the preheader.
+- **Each style is also inline.** Some mail programs drop the `<style>` block.
+  So the button is a table cell with its padding on the cell, not a link
+  shown as a block.
+- **The preheader is the message `preheader.<template>`**, for example
+  `preheader.email-verification`. The preheader is the line a mail program
+  shows after the subject.
+- **The logo is a PNG in `email/resources/img/`.** Gmail and Outlook do not
+  show SVG. The mail links the PNG on the Broker's origin, through
+  `url.resourcesUrl`, so the mail loads nothing from a third party. A mail
+  program that blocks images shows the `alt` text.
+- **The mails load no font.** Gmail and Outlook ignore `@font-face`, so a
+  font that the Broker serves would reach only some readers. The others see
+  Helvetica or Arial.
+
+`tests/mail-theme.test.ts` reads the mails in the mail catcher.

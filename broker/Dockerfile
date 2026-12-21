@@ -116,8 +116,8 @@ COPY --from=extensions /person-identifier.jar /verified-email.jar /sign-in-terms
 # Where `--import-realm` looks. The realm is part of the image rather than
 # mounted beside it, so the image is the whole Broker, declaration included.
 COPY --from=realm /realm/realm-citsci.json /opt/keycloak/data/import/
-# The login theme the realm names in `loginTheme`. "The login theme" in
-# `README.md` says what it may change.
+# The themes the realm names in `loginTheme` and `emailTheme`. "The login
+# theme" and "The email theme" in `README.md` say what each may change.
 COPY theme/ /opt/keycloak/themes/
 # Fixes the build-time options into the image, so the providers are installed
 # here and `start` does not have to rebuild on every boot.

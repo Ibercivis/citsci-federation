@@ -30,10 +30,10 @@ import { ISSUER, PERSON_IDENTIFIER } from "./broker.ts";
 import { linkMailedTo, mailRead, mailsSince, mailsTo } from "./mailbox.ts";
 import {
   A_PASSWORD,
+  askForRecovery,
   type Registering,
   choosePassword as chooseOnForm,
   freshAddress,
-  offeredOnSignIn,
   openConfirmation,
   pageOf,
   register as registerAt,
@@ -296,34 +296,12 @@ async function personWithALocalCredential(password = A_PASSWORD) {
 }
 
 /**
- * Asks the Broker to recover the password for an address, from the link its
- * sign-in page offers, and hands back the browser that asked and the page it
- * asked on.
- */
-async function askForRecovery(
-  address: string,
-): Promise<{ browser: Browser; page: Page }> {
-  const {
-    browser,
-    form: ask,
-    page,
-  } = await offeredOnSignIn(
-    CONFIDENTIAL_CLIENT,
-    /forgot/i,
-    "username",
-    "recovery",
-  );
-  await browser.postForm(ask.action, { ...ask.fields, username: address });
-  return { browser, page };
-}
-
-/**
  * Asks the Broker to recover the password for an address, follows the link
  * that is mailed, and chooses a new password where that link leads.
  */
 async function recover(address: string, password: string): Promise<void> {
   const mailsAlreadyThere = await mailsTo(address);
-  const { browser } = await askForRecovery(address);
+  const { browser } = await askForRecovery(CONFIDENTIAL_CLIENT, address);
   await choosePassword(
     browser,
     await confirmationForm(browser, address, mailsAlreadyThere),
@@ -355,7 +333,7 @@ describe("recovering a forgotten password", () => {
     await linkMailedTo(address);
     const mailsBeforeRecovery = await mailsTo(address);
 
-    const { browser } = await askForRecovery(address);
+    const { browser } = await askForRecovery(CONFIDENTIAL_CLIENT, address);
     const recoveryLink = await linkMailedTo(address, mailsBeforeRecovery);
     const mailsBeforeFollowingIt = await mailsTo(address);
     const reached = await pageOf(
@@ -414,7 +392,10 @@ describe("recovering a forgotten password", () => {
     );
     const mailsBefore = await mailsTo(newcomer.address);
 
-    const { browser, page: asking } = await askForRecovery(newcomer.address);
+    const { browser, page: asking } = await askForRecovery(
+      CONFIDENTIAL_CLIENT,
+      newcomer.address,
+    );
     const link = await linkMailedTo(newcomer.address, mailsBefore);
     const [mailed] = await mailsSince(newcomer.address, mailsBefore);
     const mail = await mailRead(mailed ?? "");

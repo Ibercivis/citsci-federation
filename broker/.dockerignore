@@ -1,6 +1,6 @@
 # Only the Keycloak extensions, the Maven settings they build with, the
-# realm's declaration and the login theme are built from this directory; the
-# rest is not the image's.
+# realm's declaration and the themes are built from this directory; the rest
+# is not the image's.
 *
 !maven-settings.xml
 !person-identifier/pom.xml

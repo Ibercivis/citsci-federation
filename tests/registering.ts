@@ -121,6 +121,24 @@ export async function offeredOnSignIn(
   };
 }
 
+/**
+ * Asks the Broker to recover the password for an address, from the link its
+ * sign-in page offers, and hands back the browser that asked and the page it
+ * asked on.
+ */
+export async function askForRecovery(
+  client: Client,
+  address: string,
+): Promise<{ browser: Browser; page: Page }> {
+  const {
+    browser,
+    form: ask,
+    page,
+  } = await offeredOnSignIn(client, /forgot/i, "username", "recovery");
+  await browser.postForm(ask.action, { ...ask.fields, username: address });
+  return { browser, page };
+}
+
 /** The Broker's registration form. */
 export const registrationForm = (client: Client) =>
   offeredOnSignIn(client, /register/i, "email", "registration");
