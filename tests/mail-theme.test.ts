@@ -87,7 +87,7 @@ describe.each(MAILS)("$mail", ({ subject, preheader, links, send }) => {
     expect(response.headers.get("content-type")).toBe("image/png");
   });
 
-  it("links to the Broker only from its button and the line below it", () => {
+  it("links to the Broker only from its button and the line below it, if it has a button", () => {
     const toTheBroker = linksOn({ url: ISSUER, html: mail.HTML })
       .map((link) => link.href)
       .filter((href) => href.startsWith(ISSUER));
