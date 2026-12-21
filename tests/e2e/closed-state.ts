@@ -118,9 +118,13 @@ export async function expectRefused(
   }
   const answer = await wayIn.attempt(trying);
   const body = await answer.text();
+  const after = answer.redirected ? ` after a redirect to ${answer.url}` : "";
   expect(
-    answer.status >= 400 && answer.status < 500 && wayIn.refusal.test(body),
-    `${what} answered ${answer.status}, not the switch's refusal ` +
+    !answer.redirected &&
+      answer.status >= 400 &&
+      answer.status < 500 &&
+      wayIn.refusal.test(body),
+    `${what} answered ${answer.status}${after}, not the switch's refusal ` +
       `${wayIn.refusal}: ${body.slice(0, QUOTED)}`,
   ).toBe(true);
 }

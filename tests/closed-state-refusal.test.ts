@@ -34,3 +34,16 @@ it.each([
     expectRefused("It", answering(status, body), trying),
   ).rejects.toThrow(`It answered ${status}, not the switch's refusal`);
 });
+
+it("fails on a refusal that came after a redirect, which let the first request through", async () => {
+  const redirected = new Response('{"code": "closed"}', { status: 403 });
+  Object.defineProperty(redirected, "redirected", { value: true });
+
+  await expect(
+    expectRefused(
+      "It",
+      { ...answering(403, ""), attempt: async () => redirected },
+      trying,
+    ),
+  ).rejects.toThrow("It answered 403 after a redirect");
+});
