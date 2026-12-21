@@ -48,7 +48,7 @@ ARG EXTENSIONS_FROM=maven
 # Every Maven stage copies `maven-settings.xml` into the user settings, so that
 # they resolve from Central alone. The file says why.
 
-FROM maven:3.10.0-eclipse-temurin-27 AS mapper
+FROM maven:3.10.2-eclipse-temurin-27 AS mapper
 ARG MAVEN_RETRY
 # Both `mvn` lines below read it, so neither carries the flags itself.
 ENV MAVEN_ARGS="${MAVEN_RETRY}"
@@ -94,7 +94,7 @@ RUN mvn --batch-mode package
 COPY person-identifier/src ./src
 RUN mvn --batch-mode --quiet package
 
-FROM maven:3.10.0-eclipse-temurin-27 AS condition
+FROM maven:3.10.2-eclipse-temurin-27 AS condition
 ARG MAVEN_RETRY
 ENV MAVEN_ARGS="${MAVEN_RETRY}"
 WORKDIR /build
@@ -104,7 +104,7 @@ RUN mvn --batch-mode package
 COPY verified-email/src ./src
 RUN mvn --batch-mode --quiet package
 
-FROM maven:3.10.0-eclipse-temurin-27 AS terms
+FROM maven:3.10.2-eclipse-temurin-27 AS terms
 ARG MAVEN_RETRY
 ENV MAVEN_ARGS="${MAVEN_RETRY}"
 WORKDIR /build
@@ -143,7 +143,7 @@ FROM extensions-${EXTENSIONS_FROM} AS extensions
 # Source's, which runs TypeScript by stripping the types.
 # MOCK_IDENTITY_SOURCE_ISSUER is written into the testing layer here, and a
 # testing build without it fails.
-FROM node:26.15.0-alpine AS realm
+FROM node:26.15.1-alpine AS realm
 ARG BROKER_MODE
 ARG MOCK_IDENTITY_SOURCE_ISSUER
 WORKDIR /realm
