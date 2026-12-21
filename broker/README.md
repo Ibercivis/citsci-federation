@@ -903,8 +903,9 @@ realm's `eventUpdateCredential*` texts.
   registration, an administrator's temporary password, and an administrator
   who adds the action by hand put that action on the Person. Keycloak removes
   the action only after it saves the password. So a Person who has the action
-  gets no mail, even when the new password replaces a real one. A password
-  expiry in the policy would add the action too, and then send no mail.
+  gets no mail. This is on purpose for a change that an administrator forces,
+  even when the new password replaces a real one. A password expiry in the
+  policy would add the action too, and then send no mail.
 - **A Person who signed in through an Identity Source and adds a password
   gets the mail.** For that Person the password is new, not changed. The mail
   states only that the account has a new password, so it fits both cases.
