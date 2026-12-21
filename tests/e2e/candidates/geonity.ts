@@ -2,7 +2,7 @@
  * Geonity's descriptor, written as LostAtNight's is.
  */
 
-import { type BrokeredApp, configured, setting } from "#conformance-suite";
+import { type BrokeredApp, absent, configured } from "#conformance-suite";
 
 /** Geonity: a React single-page app over a Django API. Its sign-in and its
  *  registration page exist only once JavaScript has run. */
@@ -15,13 +15,11 @@ export const GEONITY: BrokeredApp = {
     page.getByRole("button", { name: "Sign in with your Ibercivis account" }),
   profilePath: "/profile",
   registration: { signUpPath: "/register" },
-  // The profile shows a name and not the address, so the name is what tells
-  // this account from another.
-  existingAccounts: {
-    email: setting("GEONITY_EXISTING_EMAIL", "ada@geonity.invalid"),
-    password: setting("GEONITY_EXISTING_PASSWORD", "devpass12345"),
-    shownAs: setting("GEONITY_EXISTING_SHOWN_AS", "Ada Monegros"),
-  },
+  // When issue #530 brings this part back: `ada@geonity.invalid`,
+  // `devpass12345`, shown as "Ada Monegros", because the profile shows a name.
+  existingAccounts: absent(
+    "the composition runs Geonity with its switch closed, which refuses a password sign-in (issue #530)",
+  ),
 
   anonymousUse: {
     async use(page) {
