@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import base from "../broker/realm/base.json" with { type: "json" };
 import { ISSUER } from "./broker.ts";
+import { linksOn } from "./brokered-app.ts";
 import { CONFIDENTIAL_CLIENT } from "./clients.ts";
-import { linkMailedTo, mailRead, mailsSince, mailsTo } from "./mailbox.ts";
+import { type Mail, mailArrivedAt, mailsTo } from "./mailbox.ts";
 import {
   aPersonWithACredential,
   askForRecovery,
@@ -15,38 +16,26 @@ import {
 
 const texts = base.localizationTexts.en;
 
-/** Where `send` had the Broker mail, and what that address held before. */
-interface Sent {
-  address: string;
-  before: readonly string[];
-}
-
-/** The mail that `send` made the Broker send. */
-async function mailSent(send: () => Promise<Sent>) {
-  const { address, before } = await send();
-  await linkMailedTo(address, before);
-  const [sent] = await mailsSince(address, before);
-  return mailRead(sent ?? "");
-}
-
 const MAILS = [
   {
     mail: "the address verification mail",
     subject: texts.emailVerificationSubject,
-    send: async (): Promise<Sent> => {
+    preheader: texts["preheader.email-verification"],
+    send: async (): Promise<Mail> => {
       const address = freshAddress();
       await register(CONFIDENTIAL_CLIENT, address);
-      return { address, before: [] };
+      return mailArrivedAt(address);
     },
   },
   {
     mail: "the password recovery mail",
     subject: texts.passwordResetSubject,
-    send: async (): Promise<Sent> => {
+    preheader: texts["preheader.password-reset"],
+    send: async (): Promise<Mail> => {
       const { address } = await aPersonWithACredential(CONFIDENTIAL_CLIENT);
-      const before = await mailsTo(address);
+      const alreadySent = await mailsTo(address);
       await askForRecovery(CONFIDENTIAL_CLIENT, address);
-      return { address, before };
+      return mailArrivedAt(address, alreadySent);
     },
   },
 ];
@@ -54,18 +43,24 @@ const MAILS = [
 const imagesIn = (html: string): string[] =>
   [...html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1] ?? "");
 
-const linksIn = (html: string): string[] =>
-  [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((m) =>
-    (m[1] ?? "").replaceAll("&amp;", "&"),
-  );
+describe.each(MAILS)("$mail", ({ subject, preheader, send }) => {
+  let mail: Mail;
+  beforeAll(async () => {
+    mail = await send();
+  });
 
-describe.each(MAILS)("$mail", ({ subject, send }) => {
-  it("has the subject the realm gives it", async () => {
-    expect((await mailSent(send)).Subject).toBe(subject);
+  it("has the subject the realm gives it", () => {
+    expect(mail.Subject).toBe(subject);
+  });
+
+  it("opens with its preheader, the line a mail program shows after the subject", () => {
+    const body = mail.HTML.slice(mail.HTML.indexOf("<body"));
+    expect(body.indexOf(preheader)).toBeGreaterThan(0);
+    expect(body.indexOf(preheader)).toBeLessThan(body.indexOf("<table"));
   });
 
   it("shows the ibercivis logo, served by the Broker", async () => {
-    const images = imagesIn((await mailSent(send)).HTML);
+    const images = imagesIn(mail.HTML);
 
     expect(images).toHaveLength(1);
     const [logo = ""] = images;
@@ -75,10 +70,10 @@ describe.each(MAILS)("$mail", ({ subject, send }) => {
     expect(response.headers.get("content-type")).toBe("image/png");
   });
 
-  it("gives the same link in the button and in the line below it", async () => {
-    const toTheBroker = linksIn((await mailSent(send)).HTML).filter((href) =>
-      href.startsWith(ISSUER),
-    );
+  it("gives the same link in the button and in the line below it", () => {
+    const toTheBroker = linksOn({ url: ISSUER, html: mail.HTML })
+      .map((link) => link.href)
+      .filter((href) => href.startsWith(ISSUER));
 
     expect(toTheBroker).toHaveLength(2);
     expect(new Set(toTheBroker).size).toBe(1);

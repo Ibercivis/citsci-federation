@@ -103,20 +103,44 @@ export async function mailsSince(
   );
 }
 
+export interface Mail {
+  Subject: string;
+  Text: string;
+  HTML: string;
+}
+
 /** A mail as the catcher holds it: its subject, and its body as text and as
  *  HTML. For a case that holds the Broker to what a mail says. */
-export const mailRead = (id: string) =>
-  json<{ Subject: string; Text: string; HTML: string }>(
-    `/api/v1/message/${id}`,
-  );
+export const mailRead = (id: string) => json<Mail>(`/api/v1/message/${id}`);
 
 /**
- * The link to the Broker in the newest mail `address` holds that is not in
- * `mailsAlreadyThere`, waiting for one to arrive.
+ * The newest mail sent to `address` that is not in `mailsAlreadyThere`, read,
+ * waiting for one to arrive.
  *
  * Newest rather than only: it returns as soon as one mail is there and says
  * nothing about a second. Counting them is {@link mailsSince}, asked after
  * this has done the waiting.
+ */
+export async function mailArrivedAt(
+  address: string,
+  mailsAlreadyThere: readonly string[] = [],
+): Promise<Mail> {
+  const deadline = Date.now() + PATIENCE_MS;
+  while (Date.now() < deadline) {
+    // Newest first, as the catcher lists them.
+    const newest = (await mailTo(address)).find(
+      ({ ID }) => !mailsAlreadyThere.includes(ID),
+    );
+    if (newest) return mailRead(newest.ID);
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+  throw new Error(`No mail reached ${address} within ${PATIENCE_MS} ms.`);
+}
+
+/**
+ * The link to the Broker in the newest mail sent to `address` that is not in
+ * `mailsAlreadyThere`, waiting for one to arrive, as {@link mailArrivedAt}
+ * does.
  *
  * Only a link back to this Broker's issuer counts: a mail may carry others,
  * and following the wrong one would be a Person clicking on a footer.
@@ -125,24 +149,14 @@ export async function linkMailedTo(
   address: string,
   mailsAlreadyThere: readonly string[] = [],
 ): Promise<string> {
-  const deadline = Date.now() + PATIENCE_MS;
-  while (Date.now() < deadline) {
-    const messages = await mailTo(address);
-    // Newest first, as the catcher lists them.
-    const newest = messages.find(({ ID }) => !mailsAlreadyThere.includes(ID));
-    if (newest) {
-      const { Text } = await mailRead(newest.ID);
-      const link = Text.match(/https?:\/\/\S+/g)?.find((url) =>
-        url.startsWith(ISSUER),
-      );
-      if (!link) {
-        throw new Error(
-          `"${newest.Subject}" reached ${address} with no link to ${ISSUER}.`,
-        );
-      }
-      return link;
-    }
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  const { Subject, Text } = await mailArrivedAt(address, mailsAlreadyThere);
+  const link = Text.match(/https?:\/\/\S+/g)?.find((url) =>
+    url.startsWith(ISSUER),
+  );
+  if (!link) {
+    throw new Error(
+      `"${Subject}" reached ${address} with no link to ${ISSUER}.`,
+    );
   }
-  throw new Error(`No mail reached ${address} within ${PATIENCE_MS} ms.`);
+  return link;
 }
