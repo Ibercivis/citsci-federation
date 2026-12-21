@@ -3,6 +3,7 @@
   "enabled": true,
   "displayName": "Ibercivis Citizen Science",
   "loginTheme": "ibercivis",
+  "emailTheme": "ibercivis",
   "loginWithEmailAllowed": true,
   "registrationAllowed": true,
   "registrationEmailAsUsername": true,
@@ -16,14 +17,20 @@
       "updatePasswordMessage": "Choose a password to sign in with your email address.",
       "resetPasswordMessage": "Choose a password to sign in with your email address. If you already have one, this one replaces it.",
       "passwordResetSubject": "Set your password",
+      "preheader.password-reset": "Use this link to choose a password.",
       "passwordResetBody": "Someone asked to set a password for your {2} account. If this was you, follow the link below to choose one. If you already have a password, the new one replaces it.\n\n{0}\n\nThis link will expire within {3}.\n\nIf you did not ask for this, ignore this message and nothing will change.",
-      "passwordResetBodyHtml": "<p>Someone asked to set a password for your {2} account. If this was you, follow the link below to choose one. If you already have a password, the new one replaces it.</p><p><a href=\"{0}\">Set your password</a></p><p>This link will expire within {3}.</p><p>If you did not ask for this, ignore this message and nothing will change.</p>",
+      "passwordResetBodyHtml": "<h1>Set your password</h1><p>Someone asked to set a password for your {2} account. If this was you, follow the button below to choose one. If you already have a password, the new one replaces it.</p><p><a class=\"ib-button\" style=\"display:inline-block;padding:16px 24px;border-radius:10px;background:#003a6c;color:#ffffff;font-weight:700;text-decoration:none\" href=\"{0}\">Set your password</a></p><p class=\"ib-help\">If the button does not work, copy this link into your browser:<br><a href=\"{0}\">{0}</a></p><p class=\"ib-help\">This link will expire within {3}.</p><p>If you did not ask for this, ignore this message and nothing will change.</p><p>The ibercivis team</p>",
       "signInTermsTitle": "Terms of the Ibercivis sign-in service",
       "signInTermsText": "<p><strong>Placeholder text.</strong> The terms of the sign-in service are not yet published, and this text stands in for them.</p><p>The sign-in service lets you use one account across the Ibercivis citizen science applications. By accepting these terms you enter into an agreement with Fundación Ibercivis to provide that service.</p>",
       "signInTermsNotice": "<p><strong>How your data is processed</strong> (Art. 13 GDPR). Placeholder text, to be replaced by the published notice.</p><ul><li>Controller: Fundación Ibercivis, and how to contact it and its data protection officer.</li><li>Purpose: signing you in to the Ibercivis applications, and telling each of them that you are the same person.</li><li>Legal basis: the performance of the agreement these terms set out, Art. 6(1)(b) GDPR.</li><li>Recipients: the applications you sign in to, and what each receives.</li><li>Transfers outside the European Economic Area, if any.</li><li>Retention: how long your account and this record are kept.</li><li>Your rights: access, rectification, erasure, restriction, objection and portability, and how to exercise them without signing in.</li><li>Your right to lodge a complaint with the Agencia Española de Protección de Datos.</li><li>Automated decision-making, including profiling: none.</li><li>The data is required to provide the service: without it, you cannot sign in.</li></ul>",
       "signInTermsVersionLabel": "Version {0}",
       "signInTermsAccept": "Accept the terms",
-      "signInTermsDecline": "Decline"
+      "signInTermsDecline": "Decline",
+      "emailVerificationSubject": "Verify your email to create your ibercivis account",
+      "preheader.email-verification": "Then you can choose your password.",
+      "emailVerificationBody": "Verify your email\n\nConfirm your email to create your ibercivis account. Then you can choose your password.\n\nVerify my email: {0}\n\nThis link will expire within {3}.\n\nIf you did not ask for this account, you can ignore this message.\n\nThe ibercivis team",
+      "emailVerificationBodyHtml": "<h1>Verify your email</h1><p>Confirm your email to create your ibercivis account. Then you can choose your password.</p><p><a class=\"ib-button\" style=\"display:inline-block;padding:16px 24px;border-radius:10px;background:#003a6c;color:#ffffff;font-weight:700;text-decoration:none\" href=\"{0}\">Verify my email</a></p><p class=\"ib-help\">If the button does not work, copy this link into your browser:<br><a href=\"{0}\">{0}</a></p><p class=\"ib-help\">This link will expire within {3}.</p><p>If you did not ask for this account, you can ignore this message.</p><p>The ibercivis team</p>",
+      "mailFooter": "Fundación Ibercivis · info@ibercivis.es"
     }
   },
   "smtpServer": {
