@@ -293,17 +293,7 @@ describe("the Broker takes a confidential Brokered App as python-social-auth wri
     expect(result.claims).toHaveProperty("email");
   });
 
-  // The third thing that library does differently, and the one that is a
-  // refusal rather than a shape. Its `DEFAULT_SCOPE` upstream is `openid
-  // profile email`, and no Brokered App client here is granted `profile` —
-  // neither as a default scope nor as an optional one — so the stock backend's
-  // very first request is turned away for the whole scope rather than for the
-  // part it was not granted.
-  //
-  // The Observatorio's backend narrows the scope to what it was granted, which
-  // costs it one class attribute, rather than this realm granting a claim set
-  // no application needs. This case is what makes that a decision instead of
-  // an accident: widening the grant would turn it red.
+  // Why the Observatorio narrows its scope: broker/README.md, "No `profile` client scope".
   it("refuses a request for a scope the client was not granted", async () => {
     const result = await attempt(CONFIDENTIAL_CLIENT, {
       pkce: createPkce("S256"),

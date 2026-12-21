@@ -427,6 +427,9 @@ Keycloak assigns `profile` to every new client, and that scope's mappers put
 `name`, `given_name`, `family_name` and `preferred_username` in the ID token.
 Those are **Profile**, which is not the Broker's to hold or hand out. So no
 client is assigned the scope, as a default or as an option it could ask for.
+python-social-auth asks for `openid profile email` by default, so the
+Observatorio narrows the scope in its own backend, and the realm does not grant
+`profile` to suit that default.
 
 `roles` is gone for the same kind of reason: authorisation belongs to the
 Person on the applications' side of the frontier (ADR-0003), so the Broker has
