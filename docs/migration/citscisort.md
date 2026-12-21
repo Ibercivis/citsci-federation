@@ -70,7 +70,8 @@ It is stated as the requirement it is, and the finding is not described here
 ### Inventory for the Cutover
 
 Read at `a9ea201` (`issue #463`), merged into CitSciSort's `federation` at `c573e1f`. The
-registration row and the row for the user admin's two password forms describe `citscisort` PR #14.
+registration row and the row for the user admin's two password forms describe the code of
+`citscisort` PR #14, which is on `federation`.
 One client, the web front end; the API is reachable by anyone who calls it.
 
 **The switch is `IBERCIVIS_ACCOUNT_ONLY`**, one setting in the API. The web app asks the API for
@@ -239,7 +240,7 @@ never here.
 `issue #463` are on CitSciSort's `federation`, merged at `3479c9a` and `c573e1f`. The work
 of `issue #556` on the address is on `federation` at `91d20c7` (`citscisort` PR #12). The
 admin's two password forms (`issue #593`) and the sign-up form while the switch is open
-(`issue #537`) are in `citscisort` PR #14.
+(`issue #537`) are on `federation` (`citscisort` PR #14).
 
 The spec's per-application checklist:
 
