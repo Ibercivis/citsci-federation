@@ -86,9 +86,11 @@ export const GEONITY: BrokeredApp = {
     ),
     // No Google token can be made here, so Geonity refuses this request with
     // its switch open too. With it closed, the switch refuses it first.
-    google: toTheApi("/api/users/auth/google/", CODE, () => ({
-      access_token: "not-a-google-token",
-    })),
+    ownProviders: {
+      Google: toTheApi("/api/users/auth/google/", CODE, () => ({
+        access_token: "not-a-google-token",
+      })),
+    },
   },
 
   anonymousUse: {

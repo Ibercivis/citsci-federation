@@ -72,9 +72,10 @@ export interface ClosedState {
   /** Asking for a password reset for the account's address: a sign-in by
    *  another name. */
   passwordReset: WayIn;
-  /** The application's own Google sign-in, which does not pass through the
-   *  Broker. An application without one declares it absent. */
-  google: Part<WayIn>;
+  /** The application's own sign-in providers, such as Google or JOGL, which
+   *  do not pass through the Broker. Each is keyed by the name that its
+   *  button shows. An application without one declares the part absent. */
+  ownProviders: Part<Record<string, WayIn>>;
 }
 
 /** What a Person would read as an offer to make an account here. */
@@ -87,11 +88,21 @@ const AN_OFFER_TO_RESET = /forgot|reset/i;
  *  to the application's page on Google Play is no sign-in. */
 const AN_OFFER_OF_GOOGLE = /google(?! play)/i;
 
+/** The names of the providers that the descriptor gives, or none. */
+function namesOf(providers: Part<Record<string, WayIn>> | undefined): string[] {
+  if (typeof providers !== "object" || providers === null) return [];
+  return "absent" in providers ? [] : Object.keys(providers);
+}
+
 /** How much of a refusal's body a failure quotes. */
 const QUOTED = 300;
 
-/** Holds that the page has no link or button with a name that matches. */
-async function expectNoOffer(page: Page, offer: RegExp): Promise<void> {
+/** Holds that the page has no link or button with a name that matches. A
+ *  string matches any name that contains it, in any letter case. */
+async function expectNoOffer(
+  page: Page,
+  offer: RegExp | string,
+): Promise<void> {
   for (const role of ["link", "button"] as const) {
     await expect(
       page.getByRole(role, { name: offer }).all(),
@@ -163,11 +174,20 @@ export function closedState(
         },
       );
 
-      for (const [what, offer] of [
+      // A Google button fails the case even when the descriptor gives no
+      // Google: a forgotten Google is the likeliest provider to slip through.
+      const offers: Array<[string, RegExp | string]> = [
         ["ADR-0007: registration", AN_OFFER_TO_REGISTER],
         ["ADR-0027: a password reset", AN_OFFER_TO_RESET],
         ["ADR-0027: the application's own Google", AN_OFFER_OF_GOOGLE],
-      ] as const) {
+        ...namesOf(closed.ownProviders)
+          .filter((provider) => !AN_OFFER_OF_GOOGLE.test(provider))
+          .map((provider): [string, string] => [
+            `ADR-0027: the application's own ${provider}`,
+            provider,
+          ]),
+      ];
+      for (const [what, offer] of offers) {
         await claim(`${what} is not offered on ${name}'s sign-in page`, () =>
           expectNoOffer(page, offer),
         );
@@ -240,14 +260,23 @@ export function closedState(
     );
   });
 
-  describe("its own Google", () => {
-    part(closed.google, (google) => {
-      it(`refuses a sign-in with ${name}'s own Google at its API`, async () => {
-        await claim(
-          `ADR-0027: ${name} refuses its own Google, which bypasses the Broker`,
-          () => expectRefused("The Google sign-in", google, trying()),
-        );
+  describe("its own providers", () => {
+    part(closed.ownProviders, (providers) => {
+      const named = Object.entries(providers);
+      it("names at least one provider", () => {
+        expect(
+          named,
+          "the providers it gives: with none, it declares the part absent",
+        ).not.toHaveLength(0);
       });
+      for (const [provider, wayIn] of named) {
+        it(`refuses a sign-in with ${name}'s own ${provider} at its API`, async () => {
+          await claim(
+            `ADR-0027: ${name} refuses its own ${provider}, which bypasses the Broker`,
+            () => expectRefused(`The ${provider} sign-in`, wayIn, trying()),
+          );
+        });
+      }
     });
   });
 
