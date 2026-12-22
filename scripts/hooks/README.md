@@ -38,6 +38,9 @@ how it reads: a decision the project made, or a hook that fell over.
 `require-note-on-purpose.sh` takes the first. `"ask"` and `systemMessage` have no exit status at
 all — `claim-issue.sh` needs the second.
 
+After the call, a hook can answer `decision: "block"` with a `reason`. The edit stays, and the
+agent gets the reason and goes on working on the file. `cap-test-assertions.sh` uses this answer.
+
 ## The note hook refuses, it does not ask
 
 `require-note-on-purpose.sh` answers `"deny"`, and the refusal names the way past:
@@ -68,8 +71,9 @@ stdin, same exit statuses, same JSON on stdout.
 Three things do not carry over.
 
 - **Codex names its own tools.** A `matcher` of `Read`, `Grep` or `Glob` matches nothing there, so
-  `require-note-on-purpose.sh` sees commands under Codex and not reads. `Bash` and `apply_patch` do
-  match.
+  `require-note-on-purpose.sh` sees commands under Codex and not reads, and
+  `cap-test-assertions.sh`, wired on `Edit|Write|MultiEdit`, sees nothing. `Bash` and `apply_patch`
+  do match.
 - **Codex sets no project-directory variable**, and starts from whatever directory it was opened in.
   That is why the generated commands resolve the git root themselves rather than reading one out of
   the environment.
