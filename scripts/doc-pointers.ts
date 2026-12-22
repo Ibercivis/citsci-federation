@@ -163,13 +163,15 @@ export function brokenPointers(repo: Repo): string[] {
     );
     for (const match of withoutCommands.matchAll(MD_PATH)) {
       const path = match[1] ?? "";
+      const end = match.index + match[0].length;
       const target = resolve(path, passage.path, repo.files);
       if (target === undefined) {
-        if (passage.fromComment && path.includes("/"))
+        const cited = passage.fromComment || quoted(text, end) !== undefined;
+        if (cited && path.includes("/"))
           problems.push(`${where}: ${path} does not exist`);
         continue;
       }
-      checkPhrase(target, path, match.index + match[0].length);
+      checkPhrase(target, path, end);
     }
   }
   return problems;
