@@ -324,16 +324,16 @@ const BREAKS: Break[] = [
 ];
 
 describe("tree: checkFlows accepts exactly a forest rooted at the top-level flows", () => {
-  it("accepts any forest, listed in any order", () => {
-    fc.assert(
+  it("accepts any forest, listed in any order", async () => {
+    await fc.assert(
       fc.property(forestArb, ({ flows }) => {
         expect(() => checkFlows(flowRealm(flows))).not.toThrow();
       }),
     );
   });
 
-  it.each(BREAKS)("refuses $name", ({ refusedFor, apply }) => {
-    fc.assert(
+  it.each(BREAKS)("refuses $name", async ({ refusedFor, apply }) => {
+    await fc.assert(
       fc.property(forestArb, fc.nat(), (forest, pick) => {
         const broken = apply(forest, pick);
         fc.pre(broken !== null);
@@ -344,8 +344,8 @@ describe("tree: checkFlows accepts exactly a forest rooted at the top-level flow
 });
 
 describe("drawing: renderFlowTree draws the tree the list flattens", () => {
-  it("draws each top-level flow as the tree it was made from", () => {
-    fc.assert(
+  it("draws each top-level flow as the tree it was made from", async () => {
+    await fc.assert(
       fc.property(forestArb, ({ roots, flows }) => {
         for (const root of roots) {
           expect(renderFlowTree(flowRealm(flows), root.alias)).toBe(
