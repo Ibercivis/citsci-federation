@@ -175,6 +175,9 @@ apps.forEach((app, index) => {
     if (value(name, "DJANGO_SETTINGS_MODULE") !== app.settings) {
       say(`${name} does not run ${app.settings}`);
     }
+    if (value(name, "IBERCIVIS_ACCOUNT_ONLY") !== "True") {
+      say(`${name}'s IBERCIVIS_ACCOUNT_ONLY is not True`);
+    }
     const mount = (service.volumes ?? []).find(
       ({ target }) => target === "/staging-settings",
     );

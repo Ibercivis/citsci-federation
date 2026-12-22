@@ -99,6 +99,7 @@ services:
       PYTHONPATH: /staging-settings
       DB_PASSWORD: ${LOSTATNIGHT_DB_PASSWORD:?fill it in .env.staging}
       SECRET_KEY: ${LOSTATNIGHT_SECRET_KEY:?fill it in .env.staging}
+      IBERCIVIS_ACCOUNT_ONLY: ${IBERCIVIS_ACCOUNT_ONLY:-True}
     volumes: !override
       - ./apps/gdalface:/app
       - ./deploy/settings:/staging-settings:ro
@@ -119,6 +120,7 @@ services:
       PYTHONPATH: /staging-settings
       DB_PASSWORD: ${LOSTATNIGHT_DB_PASSWORD:?fill it in .env.staging}
       SECRET_KEY: ${LOSTATNIGHT_SECRET_KEY:?fill it in .env.staging}
+      IBERCIVIS_ACCOUNT_ONLY: ${IBERCIVIS_ACCOUNT_ONLY:-True}
     volumes: !override
       - ./apps/gdalface:/app
       - ./deploy/settings:/staging-settings:ro
@@ -145,8 +147,7 @@ services:
       PYTHONPATH: /staging-settings
       DB_PASSWORD: ${GEONITY_DB_PASSWORD:?fill it in .env.staging}
       SECRET_KEY: ${GEONITY_SECRET_KEY:?fill it in .env.staging}
-      # Open, as in production until the Cutover (ADR-0027).
-      IBERCIVIS_ACCOUNT_ONLY: !reset null
+      IBERCIVIS_ACCOUNT_ONLY: ${IBERCIVIS_ACCOUNT_ONLY:-True}
     volumes: !override
       - ./deploy/settings:/staging-settings:ro
     depends_on: !override
