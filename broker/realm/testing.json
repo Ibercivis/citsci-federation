@@ -167,6 +167,28 @@
       "optionalClientScopes": []
     },
     {
+      "clientId": "nameless-client",
+      "description": "Testing only: see NAMELESS_CLIENT in tests/clients.ts.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "consentRequired": true,
+      "baseUrl": "http://localhost:3004",
+      "redirectUris": ["http://localhost:3004/*"],
+      "webOrigins": [],
+      "frontchannelLogout": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3004"
+      },
+      "defaultClientScopes": ["acr", "basic", "email", "web-origins"],
+      "optionalClientScopes": []
+    },
+    {
       "clientId": "conformance-suite",
       "name": "Conformance Suite",
       "description": "Testing only: see CONFORMANCE_SUITE_CLIENT in tests/clients.ts.",

@@ -57,7 +57,7 @@ const asClient = (declared: DeclaredClient): Client => ({
  */
 const EVERY_CLIENT_AND_ITS_HOME: ReadonlyArray<[string, Client, string]> =
   registeredClients().map((declared) => [
-    declared.name,
+    declared.name || declared.clientId,
     asClient(declared),
     declared.baseUrl,
   ]);

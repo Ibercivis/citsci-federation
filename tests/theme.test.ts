@@ -11,7 +11,12 @@ import {
   requestAuthorization,
   stylesheetsOn,
 } from "./brokered-app.ts";
-import { type Client, CONFIDENTIAL_CLIENT, PUBLIC_CLIENT } from "./clients.ts";
+import {
+  type Client,
+  CONFIDENTIAL_CLIENT,
+  NAMELESS_CLIENT,
+  PUBLIC_CLIENT,
+} from "./clients.ts";
 import { declaredText } from "./realm.ts";
 
 /** Issue #551: the Broker serves its own fonts and styles, and no page it
@@ -104,6 +109,20 @@ describe("the sign-in page's header", () => {
     const page = await signInPage(CONFIDENTIAL_CLIENT);
 
     expect(pageTitleOf(page)).toBe(CONFIDENTIAL_CLIENT.name);
+    expect(
+      imagesOn(page).filter((image) =>
+        image.className.includes("ib-client-logo"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps Keycloak's title for a client with no name and no logo", async () => {
+    const page = await signInPage(NAMELESS_CLIENT);
+
+    expect(pageTitleOf(page)).toBe("Sign in to your account");
+    expect(readableTextOf(page.html)).not.toContain(
+      declaredText("signInWithIbercivis"),
+    );
     expect(
       imagesOn(page).filter((image) =>
         image.className.includes("ib-client-logo"),

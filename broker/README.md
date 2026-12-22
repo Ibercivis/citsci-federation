@@ -190,9 +190,10 @@ a confidential one for a server-rendered backend, which can. Both are
 stand-ins, so both are in the testing layer: a `production` Broker registers
 the applications below and nothing else. The redirect URIs are development
 guesses, and the confidential one follows the callback shape django-allauth
-serves, because the integrated applications are Django. Two more sit beside
-them and are not Brokered Apps, `misconfigured-client` and `expiring-client`:
-`tests/clients.ts` says why.
+serves, because the integrated applications are Django. The other clients in
+the testing layer are not Brokered Apps: `misconfigured-client`,
+`expiring-client`, `nameless-client` and `conformance-suite`.
+`tests/clients.ts` says why each one exists.
 
 ### And one client per Brokered App
 
