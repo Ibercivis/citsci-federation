@@ -17,7 +17,7 @@ const ADR = /ADR-(\d{4})/g;
 const MD_PATH = /(?<![\w./-])((?:[\w.-]+\/)+[\w.-]+\.md)(?![\w-])/g;
 // A path inside a command, such as `cat > docs/notes/x.md`, is an example.
 const CODE_SPAN = /`[^`]*`/g;
-const QUOTED = /^[,:]?\s*\(?"([^"]+)"/;
+const QUOTED = /^`?[,:]?\s*\(?"([^"]+)"/;
 const RETIRED = /^(Superseded by ADR-\d{4}|Withdrawn:)/;
 
 const MARKER: Record<Syntax, RegExp> = {
