@@ -24,14 +24,11 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # Accepts only `main`, and holds the secrets.
     environment: staging
     steps:
-      # The inputs arrive as variables, never as script text. The host checks
-      # them again: its key can only run deploy/ssh-command.sh.
-      #
-      # ssh says nothing of its own, because its messages name the host and
-      # this log is public.
+      # The inputs reach the script as variables, never as script text. The
+      # host checks them again, in `deploy/ssh-command.sh`. `ssh -q`, because
+      # its messages name the host, and this log is public.
       - name: Deploy
         env:
           REF: ${{ inputs.ref }}

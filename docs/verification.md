@@ -74,13 +74,15 @@ like a defect. An `ignore` stops a *security* pull request as well as a schedule
 reports a Keycloak advisory as an alert, which somebody must read against ADR-0004. Dependabot never
 opens a pull request that changes that pin by itself.
 
-`actionlint` and `shellcheck` run only in CI. This is not an exception to the rule in
+`actionlint` and `shellcheck` run only in CI (`issue #47`). This is not an exception to the rule in
 `CODING_STANDARDS.md`, because that rule is about the code. These two tools read the configuration
 of CI itself: `.github/workflows/`, and every shell script that git tracks. Neither tool publishes a
-GitHub Action. So CI runs each tool from the image of its author, pinned by digest.
+GitHub Action, and the documentation of actionlint installs it with `curl | bash` from a branch
+that moves. So CI runs each tool from the image of its author, pinned by digest.
 `pnpm reuse:lint` already runs `reuse` in the same way. The two tools are steps of the `check` job,
 not a separate job. The reason is that the ruleset names the contexts that it requires, and only an
-administrator can add a context. `ci.yaml` gives the rest of the explanation.
+administrator can add a context. A new job would not be required, so its failure would stop no
+merge.
 
 A rule decides which row a new check joins, and that rule is not on this page.
 `CODING_STANDARDS.md` contains it. That file also gives the reason why the test suite, the
