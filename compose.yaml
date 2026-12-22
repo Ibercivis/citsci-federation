@@ -1,36 +1,19 @@
-# The Broker, and the one Identity Source its tests need to steer.
+# The Broker, and the Mock Identity Source its tests need. This file is the
+# whole of what `pnpm test` needs. The Brokered Apps are in compose.apps.yaml,
+# the other half of the Brokered Composition (ADR-0009).
 #
-# BROKER_MODE in `.env` decides which Broker this is, and `.env` says what each
-# mode means. It derives COMPOSE_PROFILES from it, so the `profiles:` below are
-# where a service declares the modes it runs in.
-#
-# Three services make up what a Brokered App sees as one frontier: a reverse
-# proxy, the OpenID provider behind it, and the provider's own database. A
-# fourth stands outside that frontier, where Google and GitHub stand: the
-# Mock Identity Source, which exists only for the tests.
-#
-# This file is the whole of what `pnpm test` needs, and the whole of what CI
-# starts. The Brokered Apps are declared beside it in compose.apps.yaml, which
-# is the other half of the Brokered Composition (ADR-0009) and is brought up with
-# `pnpm apps:up`; the one thing this file holds about an application is the
-# client the Broker knows it by, in the realm it imports.
-#
-# Every credential here is a development constant on purpose, and `.env` says
-# why.
+# `.env` says what each BROKER_MODE means, how it picks the `profiles:` below,
+# and why every credential here is a development constant.
 
 name: citsci-broker
 
 services:
-  # The reverse proxy, in front in every environment including this one
-  # (ADR-0001). The reason is parity of form rather than the issuer string:
-  # the cookie, TLS, redirect-URI and CORS failures that depend on deployment
-  # shape otherwise appear for the first time in production. It is also why
-  # Keycloak publishes no port of its own — there is no way to reach the
-  # Broker here that bypasses the shape production will have.
+  # In front in every environment, and the only way to the Broker: Keycloak
+  # publishes no port of its own (ADR-0001, ADR-0012).
   proxy:
     image: caddy:2.11-alpine
-    # 8443 is the Broker, over HTTPS; 8080 is everything else, over HTTP.
-    # proxy/Caddyfile says why the two differ.
+    # 8443 is the Broker, over HTTPS; 8080 is every other address, over HTTP
+    # (ADR-0012).
     ports:
       - "8080:8080"
       - "8443:8443"
@@ -41,14 +24,9 @@ services:
       # suite all read its root certificate, and `down -v` leaves it alone, so
       # a browser that trusts it once keeps trusting it across resets.
       - ./proxy/data:/data
-    # Every address the proxy serves, read from the one file that declares it
-    # (ADR-0001). The Caddyfile substitutes `{$NAME}` from this environment
-    # when it loads, so a hostname is written once in `.env` and nowhere else.
-    #
-    # The Brokered Apps' addresses are here too, in the Broker-only stack: the
-    # file is one file, and a block whose container is not up answers 502 and
-    # names it. Leaving them out would mean two Caddyfiles disagreeing about
-    # the Broker instead.
+    # The Brokered Apps' addresses are here in the Broker-only stack too,
+    # because there is one Caddyfile: a block whose container is not up
+    # answers 502 and names it. Two Caddyfiles could disagree about the Broker.
     environment:
       LOSTATNIGHT_BASE_URL: ${LOSTATNIGHT_BASE_URL:?declare it in .env}
       GEONITY_API_BASE_URL: ${GEONITY_API_BASE_URL:?declare it in .env}
@@ -56,53 +34,41 @@ services:
       GEONITY_ADMIN_BASE_URL: ${GEONITY_ADMIN_BASE_URL:?declare it in .env}
       MAIL_BASE_URL: ${MAIL_BASE_URL:?declare it in .env}
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
-    # BROKER_SITE is the issuer with its realm path dropped, which is the
-    # address the proxy serves the Broker at. It is derived here, by the
-    # container's own shell, exactly as Keycloak's `--hostname` is below: the
-    # issuer stays the one declared string, and no second variable can
-    # disagree with it.
+    # BROKER_SITE is the issuer without its realm path. The container's shell
+    # cuts it, as it cuts Keycloak's `--hostname` below, so no second variable
+    # can disagree with the issuer (ADR-0001).
     entrypoint: ["/bin/sh", "-c"]
     command:
       - export BROKER_SITE="$${BROKER_ISSUER%/realms/*}" && exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     networks:
       default:
         aliases:
-          # The other half of one issuer. `broker.localtest.me` is the loopback
-          # address for a browser, through public DNS, and this proxy for
-          # anything on this network, so the name a Brokered App is told to
-          # trust resolves on both sides of the port mapping. Remove this and
-          # a containerised app resolves the issuer to itself, with an error
-          # that names nothing.
-          #
-          # Written out rather than derived from BROKER_ISSUER: compose
-          # cannot cut a hostname out of a URL. Change one, change both;
-          # tests/discovery.test.ts fails while they disagree.
+          # The issuer's host on this network: `.env` says why. Without it, a
+          # containerised app resolves the issuer to itself, with an error
+          # that names nothing. Written out because compose cannot cut a
+          # hostname out of a URL: change it with BROKER_ISSUER.
+          # tests/discovery.test.ts fails while the two disagree.
           - broker.localtest.me
     depends_on:
       keycloak:
         condition: service_healthy
     healthcheck:
-      # The proxy's own readiness, answered without troubling Keycloak: it is
-      # already waited for above.
+      # The proxy's own readiness, not Keycloak's: that one is waited for above.
       test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:8080/healthz"]
       interval: 5s
       timeout: 5s
       retries: 20
 
-  # The public half of the proxy's certificate authority, put where everything
-  # that talks to the Broker can read it: `proxy/data/ca/`. Caddy writes its
-  # own copy readable by its owner alone, which is root on Linux, so neither a
-  # host script nor the test suite could open it there. Only the certificate
-  # is copied — the key stays behind — and beside it a bundle of the system's
-  # public authorities with this one appended, for clients that read one file
-  # in place of the system store rather than in addition to it.
+  # The public half of the proxy's certificate authority, in `proxy/data/ca/`.
+  # Caddy's own copy is readable by its owner alone, which is root on Linux,
+  # so no host script or test could open it. Only the certificate is copied,
+  # never the key. `bundle.crt` adds it to the system's public authorities,
+  # for a client that reads one file in place of the system store.
   #
-  # It copies once the proxy has made the authority, then idles. Not a
-  # one-shot that exits: `up --wait` fails on a container that has exited
-  # unless another service waits for it to complete, and in the Broker-only
-  # stack none does. `init` is what lets it stop at once rather than after
-  # compose's ten-second grace: a process running as PID 1 ignores SIGTERM
-  # unless it handles it, and `sleep` does not.
+  # It idles after the copy instead of exiting: `up --wait` fails on an exited
+  # container unless another service waits for it to complete, and in the
+  # Broker-only stack none does. `init` lets it stop at once: a PID 1 ignores
+  # SIGTERM unless it handles it, and `sleep` does not.
   proxy-ca:
     image: caddy:2.11-alpine
     init: true
@@ -122,8 +88,6 @@ services:
       proxy:
         condition: service_healthy
     healthcheck:
-      # Healthy once both exported files match what the proxy holds, which is
-      # what a service that mounts /data/ca waits for.
       test:
         [
           "CMD-SHELL",
@@ -134,56 +98,37 @@ services:
       retries: 20
 
   keycloak:
-    # Keycloak at a pinned version plus our extensions and the realm, built
-    # from broker/Dockerfile, which is where the version is pinned and why.
+    # broker/Dockerfile pins the version, and says why.
     build:
       context: ./broker
       args:
         BROKER_MODE: ${BROKER_MODE:?declare it in .env}
-        # Written into the testing layer by the build, which refuses a
-        # testing image without it. Production does not read it.
+        # The build writes it into the testing layer, and refuses a testing
+        # image without it. Production does not read it.
         MOCK_IDENTITY_SOURCE_ISSUER: ${MOCK_IDENTITY_SOURCE_ISSUER:-}
-        # Where the extensions' jars come from. No value, so it is passed
-        # only when the environment sets it, and broker/Dockerfile's own
-        # default applies everywhere else. CI sets it (`issue #317`).
+        # No value, so compose passes it only when the environment sets it,
+        # and broker/Dockerfile's default applies everywhere else. CI sets it
+        # (`issue #317`).
         EXTENSIONS_FROM:
-    # The channel for a value that must not be typed into a tracked file: the
-    # launch Identity Sources' credentials, named in `.env.example`. It is
-    # absent on most machines, and absent is not an error: each of those names
-    # imports as `not-configured`, and only a sign-in through that source
-    # fails.
+    # The launch Identity Sources' credentials, which no tracked file holds:
+    # `.env.example` names them, and says what happens when one is absent.
     #
-    # What reads it is the realm import. A `${NAME}` in
-    # broker/realm/ is replaced from this container's environment,
-    # on the version pinned in broker/Dockerfile; `${env.NAME}` is not, and
-    # survives the import as a literal.
+    # The realm import reads them. On the Keycloak version that
+    # broker/Dockerfile pins, it replaces a `${NAME}` in broker/realm/ from
+    # this container's environment, and leaves a `${env.NAME}` as a literal.
     #
-    # Only for names the `environment:` block below does not also declare:
-    # that block wins, and an override from here is dropped without a word.
-    # BROKER_ISSUER is declared there, so it cannot be changed from this file.
+    # The `environment:` block below wins over this file, and drops an
+    # override from here without a word. So BROKER_ISSUER cannot be changed
+    # from here.
     env_file:
       - path: .env.local
         required: false
     environment:
-      # The issuer, read from the one place that declares it (ADR-0001). What
-      # Keycloak is told is derived from that string by dropping the realm
-      # path off the end of it — the issuer is never assembled from parts,
-      # which is the habit the ADR exists to break. Keycloak wants the origin;
-      # the realm path it serves under comes from the realm's own name, and
-      # the discovery case fails loudly if the two disagree.
+      # `--hostname` below is cut from the issuer, never assembled beside it
+      # (ADR-0001).
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
-      # The client each Brokered App is registered as: its id, its redirect
-      # URI and the secret it authenticates with, all substituted into the
-      # realm by the import. They are declared in `.env` and read from there
-      # by the application's own container too (compose.apps.yaml), so an id
-      # or a secret is written once.
-      #
-      # The Broker-only stack reads them too, and has to: every Brokered App's
-      # client is in the base layer, so the Broker knows its applications in
-      # either mode, and an unset name survives the import as the literal `${NAME}`
-      # — a client whose secret is that string, which is worse than one that
-      # is absent. broker/README.md says what the registration asserts and
-      # what it leaves to the integration.
+      # Each Brokered App's client, which the realm import registers.
+      # broker/README.md says why every one is required in every mode.
       LOSTATNIGHT_BASE_URL: ${LOSTATNIGHT_BASE_URL:?declare it in .env}
       LOSTATNIGHT_CLIENT_ID: ${LOSTATNIGHT_CLIENT_ID:?declare it in .env}
       LOSTATNIGHT_CLIENT_SECRET: ${LOSTATNIGHT_CLIENT_SECRET:?declare it in .env}
@@ -202,30 +147,21 @@ services:
       OBSERVATORIO_BASE_URL: ${OBSERVATORIO_BASE_URL:?declare it in .env}
       OBSERVATORIO_CLIENT_ID: ${OBSERVATORIO_CLIENT_ID:?declare it in .env}
       OBSERVATORIO_CLIENT_SECRET: ${OBSERVATORIO_CLIENT_SECRET:?declare it in .env}
-      # Behind the proxy, over HTTP, in production mode: the shape the ADR
-      # asks for, with TLS terminated in front rather than absent.
+      # HTTP behind the proxy, which terminates TLS (ADR-0012).
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
       KC_DB_URL: jdbc:postgresql://broker-db:5432/keycloak
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: keycloak
-      # Where the Broker sends its mail. The base needs a mail server in every
-      # mode but cannot name one, so it reads `${SMTP_HOST}` and `${SMTP_PORT}`
-      # from here. `.env` says why it is the mail catcher.
+      # The realm import reads these: the base needs a mail server in every
+      # mode and cannot name one. `.env` says which server.
       SMTP_HOST: ${SMTP_HOST:?declare it in .env}
       SMTP_PORT: ${SMTP_PORT:?declare it in .env}
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-    # The realm is imported from the one the image carries, derived from
-    # broker/realm/, and configured nowhere else: the admin console takes no
-    # part in it.
-    #
-    # `--optimized` because broker/Dockerfile already ran `kc.sh build`. A plain
-    # `start` compares each provider jar's modification time with the one that
-    # build recorded, and the image keeps whole seconds only, so every new
-    # container builds again. Locally that takes seconds; on the shared host it
-    # took minutes. A build-time option changed here is ignored: it belongs in
-    # the Dockerfile.
+    # `--optimized`, or every new container runs `kc.sh build` again
+    # (docs/notes/2026-12-04-keycloak-builds-on-every-start.md). A build-time
+    # option set here is ignored: it goes in broker/Dockerfile.
     entrypoint: ["/bin/sh", "-c"]
     command:
       - exec /opt/keycloak/bin/kc.sh start --optimized --import-realm --hostname "$${BROKER_ISSUER%/realms/*}"
@@ -233,22 +169,14 @@ services:
       broker-db:
         condition: service_healthy
     healthcheck:
-      # The image ships no curl and no wget, so readiness is read off the
-      # management port with the shell's own TCP redirection.
+      # The image has no curl and no wget, so the shell's TCP redirection
+      # reads the management port.
       #
-      # It reads the HTTP status line, not the body, and that is the whole
-      # point. The body is a list, and every entry carries a `status` of its
-      # own:
-      #
-      #   {"status": "DOWN", "checks": [
-      #       {"name": "Graceful Shutdown",    "status": "UP"},
-      #       {"name": "Keycloak Initialized", "status": "DOWN"}]}
-      #
-      # `Graceful Shutdown` is UP from the first second the port answers, so a
-      # grep for `"status": "UP"` matches that nested one and reports the
-      # Broker ready while it is still importing the realm. The endpoint
-      # answers 503 until the whole list is UP and 200 after, so the status
-      # line is the one unambiguous signal. Do not match on the body.
+      # Match the HTTP status line, never the body. The endpoint answers 503
+      # until every check is UP and 200 after. But the body nests a `status`
+      # in each check, and `Graceful Shutdown` is UP from the first second, so
+      # a grep for `"status": "UP"` sees the Broker ready while it still
+      # imports the realm.
       test:
         [
           "CMD-SHELL",
@@ -259,11 +187,8 @@ services:
       retries: 60
       start_period: 20s
 
-  # Keycloak's own store. Deliberately not published to the host: another
-  # development stack on the same machine already wants the default
-  # PostgreSQL port, and the two must not compete for it. Nothing here needs
-  # reaching from outside this network anyway — the issuer is not in this
-  # database and never will be (ADR-0001).
+  # Keycloak's own store. Not published: another development stack on this
+  # machine already holds the default PostgreSQL port.
   broker-db:
     image: postgres:19-alpine
     environment:
@@ -284,26 +209,16 @@ services:
       # that finishes. Failures in this time spend no retry.
       start_period: 60s
 
-  # The Broker's SMTP endpoint, which the spec stops treating as optional:
-  # ADR-0004 and ADR-0005 both rest on the Broker being able to confirm an
-  # address. Locally it is a catcher, which accepts every message and delivers
-  # none — a real server here would mail whatever address somebody typed into
-  # a local form. Keycloak is pointed at it by `SMTP_HOST` and `SMTP_PORT`, and
-  # every application of the Brokered Composition sends here too
-  # (compose.apps.yaml).
+  # The mail catcher: it accepts every message and delivers none. The Broker
+  # and every application of the composition send here. `.env` says which
+  # modes run it, and ADR-0023 why `demo` does.
   #
-  # Its inbox is at MAIL_BASE_URL through the proxy, like every other address
-  # here, and it publishes no port of its own: each application's own local
-  # stack publishes one for a catcher of its own, and docs/local-development.md
-  # lists the ports those catchers use.
+  # No port of its own: each application's own local stack publishes one for
+  # its own catcher (docs/local-development.md lists them). Its inbox is at
+  # MAIL_BASE_URL, through the proxy.
   #
-  # It accepts any SMTP credential, and an insecure one, because the
-  # applications send with the settings their own stacks use: a catcher that
-  # refused them would fail a sign-up for a reason production does not have.
-  #
-  # Not in `production`: a deployment sends real mail, and a catcher beside it
-  # would swallow every confirmation. In `demo` catching every message is the
-  # point, because nobody watching a demo should be mailed by accident.
+  # It accepts any SMTP credential, and an insecure one, because each
+  # application sends with the settings of its own stack.
   mailpit:
     profiles: [testing, demo]
     image: axllent/mailpit:v1.35.1
@@ -316,11 +231,8 @@ services:
       timeout: 5s
       retries: 20
 
-  # The Mock Identity Source: a test Identity Source this repository
-  # declares and runs itself, so that what a source says about an address can
-  # be decided by hand (mock-identity-source/). It is not a launch source and
-  # not part of the Broker; it stands where Google and GitHub stand, outside
-  # it, and that is why it is not behind the proxy. Only in `testing`.
+  # Not behind the proxy: the Mock Identity Source is not part of the Broker.
+  # It stands outside it, where Google and GitHub stand.
   mock-identity-source:
     profiles: [testing]
     build:
@@ -334,9 +246,9 @@ services:
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
     ports:
       - "8090:8090"
-    # The proxy's certificate authority, read-only, so that the suite can
-    # fetch the Broker from inside the network over verified HTTPS
-    # (tests/discovery.test.ts). The server itself never calls the Broker.
+    # The proxy's authority, for the suite: it fetches the Broker from inside
+    # this container over verified HTTPS (tests/discovery.test.ts). The server
+    # itself never calls the Broker.
     #
     # Deliberately no `depends_on: proxy-ca`: Keycloak's `--import-realm`
     # resolves `mock-identity-source.localhost` to check `SslRequired.EXTERNAL`,
@@ -348,8 +260,7 @@ services:
     networks:
       default:
         aliases:
-          # The other half of its issuer, as for the proxy above: `.env`
-          # says why one name has to work on both sides.
+          # Its issuer's host on this network, as for the proxy: `.env` says why.
           - mock-identity-source.localhost
     healthcheck:
       test:
