@@ -202,6 +202,7 @@ if [ "${FAIL_CURL-0}" != 0 ]; then
   exit 60
 fi
 case "$*" in
+  *openid-connect/auth*) printf '%s' "${CALLBACK_CODE-200}" ;;
   *"-o /dev/null"*) printf 401 ;;
   *) printf '%s200' "$CURL_BODY" ;;
 esac
@@ -217,6 +218,8 @@ git clone -q "$work/origin.git" "$work/host" 2>/dev/null
   mkdir -p deploy scripts
   cp "$OLDPWD/deploy/deploy.sh" deploy/
   cp "$OLDPWD/scripts/app-steps.sh" scripts/
+  mkdir -p broker/realm
+  cp "$OLDPWD/broker/realm/base.json" broker/realm/
   # No application to check out: the stub names none. deploy.sh asks it for the
   # list rather than reading its source, so answering `--list` is the contract
   # a stub has to keep.
@@ -344,6 +347,8 @@ grep -q 'compose\.staging\.yaml up -d --no-build --wait --remove-orphans$' "$DOC
   problem "a deploy leaves running what the composition no longer declares"
 grep -q 'openid-configuration' "$DOCKER_LOG" ||
   problem "deploy.sh does not check the Broker from inside a backend container"
+grep -q 'ok      200  broker, the mobile callback of OpenRed$' "$work/out" ||
+  problem "deploy.sh does not check the mobile callbacks in broker/realm/base.json"
 ! grep -q ' down ' "$DOCKER_LOG" || problem "a deploy without --reset wipes the data"
 ! grep -q 'seed_local' "$DOCKER_LOG" || problem "an application with accounts is seeded"
 build_line=$(grep -n ' build$' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
@@ -412,6 +417,12 @@ FAIL_CURL=1 deploy --env-file "$good"
   problem "curl stderr leaks to public stdout"
 grep -q 'SSL certificate problem' "$work/host/deploy/logs"/*.log ||
   problem "curl stderr is missing from the private deploy log"
+
+# What the Broker answers a redirect URI it does not have.
+CALLBACK_CODE=400 deploy --env-file "$good"
+[ "$status" != 0 ] || problem "deploy.sh accepts a mobile callback the Broker refuses"
+grep -q 'FAILED  400  broker, the mobile callback of' "$work/out" ||
+  problem "a mobile callback the Broker refuses is not reported"
 
 FAIL_BROKER_EXEC=1 deploy --env-file "$good"
 [ "$status" != 0 ] || problem "deploy.sh accepts an unreachable Broker from inside a container"

@@ -426,6 +426,54 @@ expect_401 "mail, without the password" "$MAIL_BASE_URL/"
 expect_401 "Keycloak's Admin API, without a token" \
   "https://$BROKER_HOST/admin/realms/citsci"
 
+# Keycloak imports broker/realm/base.json only on its first start. A mobile
+# callback added to that file later is missing on this host until --reset, and
+# the address checks above cannot see it. So this check asks for each
+# custom-scheme redirect URI as its mobile app does. The challenge is the
+# example from RFC 7636: Keycloak refuses a challenge of the wrong length, and
+# nothing uses this one later.
+#
+# expect_callback LABEL CLIENT_ID REDIRECT_URI: the Broker shows its sign-in page.
+expect_callback() {
+  code=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' \
+    --resolve "$BROKER_HOST:443:127.0.0.1" --get \
+    --data-urlencode "client_id=$2" \
+    --data-urlencode response_type=code \
+    --data-urlencode scope=openid \
+    --data-urlencode "redirect_uri=$3" \
+    --data-urlencode code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM \
+    --data-urlencode code_challenge_method=S256 \
+    "$BROKER_ISSUER/protocol/openid-connect/auth") || true
+  if [ "$code" = 200 ]; then
+    say "ok      200  $1"
+  else
+    say "FAILED  $code  $1"
+    failed=1
+  fi
+}
+
+# One line per callback: the prefix, the URI and the name of the application,
+# separated by tabs. A URI that starts with ${ is an address from the env file.
+tab=$(printf '\t')
+if callbacks=$(python3 -c '
+import json, re, sys
+for app in json.load(open(sys.argv[1]))["brokeredApps"]:
+    for uri in app["redirectUris"]:
+        if re.match(r"[a-z][a-z0-9+.-]*:", uri) and not re.match(r"https?:", uri):
+            print(app["prefix"], uri, app["name"], sep="\t")
+' broker/realm/base.json); then
+  while IFS=$tab read -r prefix uri name; do
+    [ -n "$prefix" ] || continue
+    expect_callback "broker, the mobile callback of $name" \
+      "$(value_of "${prefix}_CLIENT_ID")" "$uri"
+  done <<EOF
+$callbacks
+EOF
+else
+  say "FAILED       broker, the mobile callbacks: base.json could not be read"
+  failed=1
+fi
+
 # Containers reach the Broker through the host's proxy over public HTTPS.
 # Checking from inside a backend catches firewall rules or certificate failures
 # that the host-side checks above cannot see.
