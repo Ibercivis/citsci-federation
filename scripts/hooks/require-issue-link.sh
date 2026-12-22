@@ -1,28 +1,13 @@
 #!/bin/sh
-# Refuses a `gh pr create` that serves an issue without saying what becomes of
-# that issue. Claude Code runs this as a PreToolUse hook on Bash: exit 2 blocks
-# the command and hands the message below back to whoever ran it.
-#
-# The convention in CLAUDE.md puts the issue in the commit subject, as
-# `[#52] ...`, so its origin shows in `git log --oneline`. That is traceability
-# and nothing more. GitHub closes an issue on merge only for a closing keyword
-# — Closes / Fixes / Resolves #n — in the PR body, and #55 merged without one
-# and left #52 open. This is the mistake it refuses, at the only moment the
-# body can still be changed cheaply.
-#
-# It forces nothing but the decision. A PR that serves no issue passes
-# untouched; a PR that advances an issue without finishing it says `Part of #n`
-# or `Refs #n` and passes too. What it will not let through is silence.
-#
-# It cannot stop `gh pr create` run outside this harness, and it has nothing to
-# say about a PR opened in the browser. Those are for the human to get right.
+# Refuses a `gh pr create` for an issue if the body neither closes it nor says `Part of`.
+# PreToolUse on Bash: exit 2 blocks the command and gives stderr to the agent.
+# The rule, and the order in which the hook finds the issue:
+# `docs/agents/issue-tracker.md`, "Hooks".
 
 set -u
 
 input=$(cat)
 
-# The fast path out, before jq is ever spawned: this hook runs on every Bash
-# call, and all but a handful have nothing to do with a pull request.
 case "$input" in
   *"gh pr create"*) ;;
   *) exit 0 ;;
@@ -30,23 +15,17 @@ esac
 
 command=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
 
-# The substring above is only a filter. A command that merely mentions the
-# phrase is not opening a pull request — this hook's own documentation does,
-# and the first thing it did was refuse the commit that wrote it. What counts
-# is an invocation: the words at the start of the command or of one of its
-# segments, after any environment assignments.
+# The substring is only a filter: a command that only mentions the phrase (a commit
+# message, for example) does not open a pull request. Count an invocation only: the
+# words at the start of a segment, after any environment assignments.
 printf '%s' "$command" |
   grep -Eq '(^|[;&|(])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh[[:space:]]+pr[[:space:]]+create([[:space:]]|$)' ||
   exit 0
 
-# The value a flag was given, for the three quotings a shell accepts — "x",
-# 'x', and a bare word. $1 is an ERE alternation of the flag's spellings, in
-# one group, which is what makes the value group 3; $2 is the text to read.
-# Empty when the flag is absent.
-#
-# This reads a command the shell has not expanded yet. That is the whole
-# reason it is sed and not a parser: a value built from a variable has no
-# value here, and the callers below are written knowing it.
+# The value of a flag, quoted "x", 'x' or bare; empty when the flag is absent. $1 must
+# be one ERE group of the flag's spellings, so that the value is group 3.
+# The hook sees the command before the shell expands it, so a value built from a
+# variable has no value here.
 flag_value() {
   for shape in '"([^"]*)"' "'([^']*)'" '([^[:space:]]+)'; do
     value=$(printf '%s' "$2" | sed -E -n "s/(^|.*[[:space:]])$1[ =]+$shape.*/\\3/p" | head -1)
@@ -58,10 +37,7 @@ flag_value() {
   return 1
 }
 
-# The issue a branch name claims, with the number ending at the first `-` so
-# that the slug every branch here carries goes unread.
-# `docs/agents/issue-tracker.md` holds the form and its examples. Empty for
-# every other name.
+# Which names count: "Which branch names count" in `docs/agents/issue-tracker.md`.
 issue_in_branch() {
   case "$1" in
     issue-*)
@@ -75,23 +51,9 @@ issue_in_branch() {
   esac
 }
 
-# Which issue this PR serves, in the order of what actually knows, and the
-# refusal says which of them answered: every defect this hook has had was a
-# refusal that blamed the wrong one (issue #72).
-#
-# `--head` first: it names the branch the pull request is for, whatever
-# directory the command was issued from. A branch read from a directory can
-# only ever be a guess at that, and this repository works in worktrees as a
-# matter of course — a pull request opened from one was refused over another
-# ticket's issue, which no honest body could have satisfied.
-#
-# Then the `[#52]` the title carries, read out of the title's own value and
-# never out of the whole command: PR #70's body held one as an example inside
-# a diagram, and the hook refused a pull request that correctly said
-# `No ticket`.
-#
-# The directory's own branch last, and only when `--head` is absent. Given, it
-# has already said the pull request is for some other branch.
+# Two traps. Read `[#n]` from the value of the title only: a body can quote one as an
+# example. Skip the branch of the checkout when `--head` is given: `--head` names the
+# branch, and the checkout can be another worktree.
 issue=""
 why=""
 
@@ -109,10 +71,8 @@ if [ -z "$issue" ]; then
 fi
 
 if [ -z "$issue" ] && [ -z "$head" ]; then
-  # Where the command was issued, which is the directory whose branch is the
-  # one meant. Claude Code puts it in the payload; without it we are left
-  # asking about this hook's own directory, which is the same answer only when
-  # nobody is working in a worktree.
+  # The harness gives the directory of the command as `.cwd`. The directory of this hook
+  # has the same branch only when nobody works in a worktree.
   cwd=$(printf '%s' "$input" | jq -r '.cwd // ""')
   [ -n "$cwd" ] && [ -d "$cwd" ] || cwd=$PWD
 
@@ -121,17 +81,10 @@ if [ -z "$issue" ] && [ -z "$head" ]; then
   [ -n "$issue" ] && why="\`$cwd\` is on \`$branch\`"
 fi
 
-# No issue named anywhere: the PR serves none, and that is allowed.
 [ -z "$issue" ] && exit 0
 
-# The body is usually a heredoc inside the command, so the command text holds
-# it. `--body-file` is the one spelling that keeps it elsewhere.
-#
-# A path this hook cannot open is its own refusal, further down. There are two
-# ways to get one and neither is the author's mistake: a path built from a
-# variable, which has no value until the shell expands it, and a relative path,
-# which is relative to wherever the command runs rather than to here. Saying
-# the body is silent would be a lie in both — the body was never read.
+# `--body-file` is the only spelling that keeps the body outside the command text. A
+# file that this hook cannot open gets its own refusal: the message gives the reasons.
 text=$command
 unreadable=""
 body_file=$(flag_value '(--body-file|-F)' "$command")
@@ -144,15 +97,8 @@ $(cat "$body_file")"
   fi
 fi
 
-# How the issue may be spelled after the keyword. The bare `#52` is this
-# repository's own. `Ibercivis/citsci-federation#52` is GitHub's
-# cross-repository form, and it is the only spelling available in an
-# application repository, where a bare `#52` points at that repository's own
-# issue #52 — which is why `docs/agents/external-repos.md` requires it there.
-#
-# The prefix is optional rather than alternative, and it is ours alone:
-# `other/repo#52` has said nothing about our issue #52 and goes on being
-# refused.
+# An application repository must write `Ibercivis/citsci-federation#n`
+# (`docs/agents/external-repos.md`). The `#n` of any other repository does not count.
 reference="(Ibercivis/citsci-federation)?#$issue([^0-9]|$)"
 
 # GitHub's own keywords, and then ours for the deliberate opt-out.
@@ -194,14 +140,14 @@ cat >&2 <<EOF
 
   How we know: $why.
 
-  That reference is traceability and nothing more — it shows the origin in
-  \`git log --oneline\`. GitHub closes an issue on merge only for a keyword in
-  the PR body. Add one line to the body:
+  A branch name or a \`[#n]\` in the title does not close the issue. GitHub
+  closes an issue on merge only for a keyword in the PR body. Add one line to
+  the body:
 
     Closes #$issue          the PR finishes the issue
     Part of #$issue         it advances the issue, which stays open
 
-  The second is a real answer, not an escape hatch. Pick the true one.
+  Use the second only when it is true: the issue then stays open.
 
 EOF
 exit 2
