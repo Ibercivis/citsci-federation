@@ -78,7 +78,8 @@ should, and they are the testing layer:
   Brokered App is declared in the base instead, as an entry of `brokeredApps`
   carrying its env-var prefix, its name, its description, its base address and
   its exact HTTPS callback, and once its application serves one, its
-  back-channel logout URL; `realm/derive.ts` writes the client from those,
+  back-channel logout URL, and a logo if it has one; `realm/derive.ts` writes
+  the client from those,
   and refuses an entry missing one of the first five, or whose prefix another
   entry or a client block already makes into a client id. A stand-in stays a
   client block, because the stand-ins are different shapes and share none of
@@ -209,7 +210,13 @@ to, and the `redirectUris`. So the base declares each application as an entry of
 confidential, code flow with PKCE, consent required, the two Person Identifier
 mappers, an audience of its own, and the sign-out settings below. An entry may
 declare a sixth value, `backchannelLogoutUrl`, once its application serves that
-endpoint. Until it does, the Broker sends that application no sign-out.
+endpoint. Until it does, the Broker sends that application no sign-out. An
+entry may also declare a `logo`: the name of an SVG or PNG file in
+`realm/logos/`. `realm/derive.ts` writes the file into the `logoUri` attribute
+as a `data:` URI. A URL would not do. The theme serves its files under a path
+that changes with every Keycloak version, and a logo from the application's own
+origin would be an image from another origin. The sign-in page shows the logo
+beside the name of the application.
 Integrating an application is one entry here,
 three names in `.env`, and the same three names again in the Broker's
 `environment:` in `compose.yaml`, in the lists of `deploy/deploy.sh` and in
@@ -834,17 +841,20 @@ The realm's `loginTheme` is `ibercivis`, in `theme/ibercivis/login/`. It gives
 the Broker's pages the look of the Cuenta ibercivis design. The values it uses
 are in the "Design values" section of issue #551.
 
-- **It changes CSS and replaces no template.** The theme inherits
-  `keycloak.v2`, and `css/ibercivis.css` restyles the markup of that theme.
-  Keycloak can change a template in any release, so a replaced template must
-  be compared with the new one at every Keycloak upgrade. The tests also find
-  fields and buttons by the ids and classes of `keycloak.v2`. A change that
-  needs other markup, for example a headline on the panel of the sign-in page,
-  needs a replaced template. Make that choice on purpose, not as a side effect
-  of a style change.
+- **It replaces one template, `login.ftl`, and only restyles the others.**
+  The theme inherits `keycloak.v2`, and `css/ibercivis.css` restyles the
+  markup of that theme. Keycloak can change a template in any release, so a
+  replaced template must be compared with the new one at every Keycloak
+  upgrade. The tests also find fields and buttons by the ids and classes of
+  `keycloak.v2`. So replace a template only when the design needs markup that
+  CSS cannot add. `login.ftl` is replaced for the sign-in page: the name and
+  logo of the Brokered App in the title, the line "Sign in with your ibercivis
+  account", and the headline on the panel. The comment at the top of the file
+  names the Keycloak version that it copies.
 - **The fonts and images are in the theme.** No page of the Broker loads a
   font, a stylesheet or an image from a third party. `tests/theme.test.ts`
-  fails when a stylesheet points to another origin.
+  fails when a stylesheet or an image of the sign-in page comes from another
+  origin.
 - **There is no dark mode**, because the design has no dark version. Without
   `darkMode=false`, `keycloak.v2` turns dark when the system of the Person
   prefers dark.

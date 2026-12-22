@@ -322,6 +322,16 @@ const REFUSED: ReadonlyArray<[string, unknown, string]> = [
     "has a backchannelLogoutUrl that is not a string.",
   ],
   [
+    "declares a logo that is not the name of an SVG or PNG file",
+    { ...LOSTATNIGHT, logo: "../base.json" },
+    'has a logo, "../base.json", that is not the name of an SVG or PNG file.',
+  ],
+  [
+    "declares a logo that logos/ does not hold",
+    { ...LOSTATNIGHT, logo: "missing.svg" },
+    'has a logo, "missing.svg", that broker/realm/logos/ does not hold.',
+  ],
+  [
     "declares a prefix .env cannot value",
     { ...LOSTATNIGHT, prefix: "lostatnight" },
     'has a prefix, "lostatnight", that .env cannot declare a value under.',
@@ -390,6 +400,20 @@ describe("a Brokered App's client, assembled from the values that differ", () =>
       "backchannel.logout.url":
         "${LOSTATNIGHT_BASE_URL}/accounts/oidc/backchannel-logout/",
       "backchannel.logout.session.required": "true",
+    });
+  });
+
+  it("writes the logo an entry declares into logoUri, as a data: URI of the file", () => {
+    const [client] = derive(
+      "production",
+      declaringBrokeredApp({ ...LOSTATNIGHT, logo: "lostatnight.svg" }),
+    )["clients"] as ReadonlyArray<Record<string, unknown>>;
+    const file = readFileSync(
+      join(import.meta.dirname, "../broker/realm/logos/lostatnight.svg"),
+    );
+
+    expect(client?.["attributes"]).toMatchObject({
+      logoUri: `data:image/svg+xml;base64,${file.toString("base64")}`,
     });
   });
 

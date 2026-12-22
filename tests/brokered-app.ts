@@ -247,6 +247,22 @@ export const stylesheetsOn = (page: Page): string[] =>
     (link) => new URL(link.getAttribute("href") ?? "", page.url).href,
   );
 
+/** The images a page shows, at the addresses a browser would load. A `data:`
+ *  address stays as it is. */
+export const imagesOn = (
+  page: Page,
+): Array<{ src: string; className: string }> =>
+  [...parse(page.html).querySelectorAll("img")].map((image) => ({
+    src: new URL(image.getAttribute("src") ?? "", page.url).href,
+    className: image.getAttribute("class") ?? "",
+  }));
+
+/** The page's title, as a Person reads it. */
+export const pageTitleOf = (page: Page): string =>
+  (parse(page.html).querySelector("#kc-page-title")?.textContent ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+
 /** What each link on a page says, for a case that reads what a Person was
  *  offered. */
 export const linkTextsOn = (html: string): string[] =>

@@ -114,6 +114,7 @@
     {
       "prefix": "LOSTATNIGHT",
       "name": "LostAtNight",
+      "logo": "lostatnight.svg",
       "description": "An application of the Brokered Composition: Ibercivis/gdalface, on its federation branch. The consent screen names it.",
       "baseUrl": "${LOSTATNIGHT_BASE_URL}",
       "redirectUris": [

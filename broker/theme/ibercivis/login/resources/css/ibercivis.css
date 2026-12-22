@@ -552,6 +552,30 @@ hr {
   border-color: var(--ib-border);
 }
 
+/* The application the Person signs in to: its logo, then its name. */
+
+.ib-client {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ib-client-logo {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+}
+
+.ib-sign-in-with {
+  margin: 0 0 var(--ib-space-l);
+}
+
+/* The panel's headline shows only on the two-column access card. */
+.ib-panel {
+  display: none;
+}
+
 /* The sign-in page on a wide screen: the design's two-column access card. */
 
 /* The width of the access card, plus 24px on each side. */
@@ -565,6 +589,7 @@ hr {
     display: grid;
     grid-template-columns: 538px minmax(0, 1fr);
     grid-template-rows: auto auto 1fr;
+    position: relative;
     min-height: 572px;
     border-radius: var(--ib-radius-access-card);
   }
@@ -589,6 +614,30 @@ hr {
 
   [data-page-id="login-login"] .pf-v5-c-login__main-body {
     padding: 0 86px 48px;
+  }
+
+  [data-page-id="login-login"] .ib-panel {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 538px;
+    padding: 64px 58px 0;
+    color: var(--ib-white);
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  [data-page-id="login-login"] .ib-panel p {
+    margin: 0;
+  }
+
+  [data-page-id="login-login"] .ib-panel .ib-panel-title {
+    margin-bottom: var(--ib-space-xl);
+    font-family: var(--ib-font-title);
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 50px;
   }
 }
 
