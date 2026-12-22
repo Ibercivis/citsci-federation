@@ -7,7 +7,7 @@
  * can read it (compose.yaml). Each machine has its own: nothing here is
  * shared, and a run on a machine that has never started the proxy finds no
  * file and fails to verify the Broker, which is the right failure. A git
- * worktree uses the main checkout's ("From a git worktree" in README.md).
+ * worktree uses the main checkout's (README.md, "From a git worktree").
  *
  * Trusted by adding it, never by turning verification off: a case that
  * passed against a Broker whose certificate nobody checked would prove

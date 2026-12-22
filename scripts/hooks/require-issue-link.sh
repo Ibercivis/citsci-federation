@@ -37,7 +37,7 @@ flag_value() {
   return 1
 }
 
-# Which names count: "Which branch names count" in `docs/agents/issue-tracker.md`.
+# Which names count: `docs/agents/issue-tracker.md`, "Which branch names count".
 issue_in_branch() {
   case "$1" in
     issue-*)
