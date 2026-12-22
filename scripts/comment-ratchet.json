@@ -17,7 +17,7 @@
     "deploy/settings": 39,
     "mock-identity-source": 30,
     "proxy": 44,
-    "scripts": 25,
+    "scripts": 24,
     "scripts/hooks": 18,
     "tests": 26,
     "tests/e2e": 27,

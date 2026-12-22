@@ -1,6 +1,6 @@
 #!/bin/sh
 # Pulls docs/private/ when a session starts and pushes it when a turn ends:
-# see "Internal notes" in CLAUDE.md.
+# see CLAUDE.md, "Internal notes".
 
 set -u
 

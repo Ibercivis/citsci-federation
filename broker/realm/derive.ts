@@ -329,8 +329,8 @@ function checkImitations(realm: Realm): void {
   }
 }
 
-/** The base's entries with the layer's after them, refusing what "A layer
- *  only adds" in `broker/README.md` rules out. */
+/** The base's entries with the layer's after them, refusing what
+ *  `broker/README.md`, "A layer only adds", rules out. */
 function appendLayer(field: string, base: unknown, layer: unknown): unknown[] {
   if (!Array.isArray(layer) || !Array.isArray(base)) {
     throw new Error(
