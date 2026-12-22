@@ -29,11 +29,10 @@ and the hook itself has always needed `jq`. Every case in the test suite (`pnpm 
 running Broker, instead of starting its own. The cases do not run in parallel, because several of
 them sign the same Identity in and out.
 
-The linter runs only the `correctness` and `suspicious` categories. `.oxlintrc.json` contains the
-count of findings that decided this. Type-aware rules are on, and oxlint runs them with `tsrs`, the
-Rust port of the TypeScript compiler. `tsrs` takes its major and minor version from the TypeScript
-release that it ports, so keep its minor version equal to the minor version of the `typescript`
-pin. `tsc --noEmit` stays as a separate pass. It is the reference implementation, so it shows where
+The linter runs only the `correctness` and `suspicious` categories. Type-aware rules are on, and
+oxlint runs them with `tsrs`, the Rust port of the TypeScript compiler. `.oxlintrc.json` gives the
+reasons, and says which `tsrs` version goes with which `typescript` pin. `tsc --noEmit` stays as a
+separate pass. It is the reference implementation, so it shows where
 `tsrs` differs from TypeScript.
 
 ## Layer 1 — where it runs

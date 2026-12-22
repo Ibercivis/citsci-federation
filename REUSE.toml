@@ -1,30 +1,22 @@
-# Which licence covers which file, in the REUSE format: https://reuse.software
-# `pnpm reuse:lint` checks it against every tracked file and against
-# `LICENSES/` (ADR-0013).
+# Which licence covers which file: https://reuse.software, ADR-0013.
 #
 # When several annotations match a file, the last one wins, so the catch-all
-# comes first and the narrower rules follow it.
-#
-# The OpenID Federation plugin for Keycloak is absent on purpose. It will carry
-# a `REUSE.toml` and a `LICENSE` of its own, Apache-2.0, in its own directory
-# from its first commit, so that it can be extracted with its licensing intact.
-# The Person Identifier mapper in `broker/person-identifier/` is not that
-# plugin: it is this repository's code, and the catch-all covers it.
+# comes first. The OpenID Federation plugin gets its own `REUSE.toml`
+# (ADR-0013). The mapper in `broker/person-identifier/` is not that plugin,
+# and the catch-all covers it.
 version = 1
 
-# The code, and anything else no rule below claims.
 [[annotations]]
 path = "**"
 SPDX-FileCopyrightText = "2026 Fundación Ibercivis"
 SPDX-License-Identifier = "EUPL-1.2"
 
-# The documentation: ADRs, specs, notes, the glossary and every Markdown file.
 [[annotations]]
 path = ["docs/**", "**/*.md"]
 SPDX-FileCopyrightText = "2026 Fundación Ibercivis"
 SPDX-License-Identifier = "CC-BY-4.0"
 
-# The fonts of the login theme, shipped unchanged from Fontsource.
+# The fonts of the login theme, unchanged from Fontsource.
 [[annotations]]
 path = "broker/theme/ibercivis/login/resources/fonts/raleway-*"
 SPDX-FileCopyrightText = "2010 The Raleway Project Authors (impallari@gmail.com), with Reserved Font Name \"Raleway\""
