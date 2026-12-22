@@ -1,6 +1,6 @@
 {
   "longBlockLines": 15,
-  "longBlocks": 65,
+  "longBlocks": 58,
   "areas": {
     ".claude/workflows": 6,
     ".github": 62,
@@ -11,7 +11,7 @@
     "broker/person-identifier": 25,
     "broker/realm": 28,
     "broker/sign-in-terms": 29,
-    "broker/verified-email": 42,
+    "broker/verified-email": 25,
     "conformance": 26,
     "deploy": 24,
     "deploy/settings": 39,

@@ -17,32 +17,11 @@ import org.keycloak.provider.ProviderConfigProperty;
 
 /**
  * True when the Identity arriving from an Identity Source does <em>not</em>
- * carry an address that source affirmed.
+ * carry an address that source affirmed. Anything it cannot establish counts
+ * as unaffirmed. Why the join needs this: ADR-0004.
  *
- * <p>The Broker joins a new Identity to the Person who already holds its email
- * address, with nothing asked in between. Keycloak's {@code idp-auto-link}
- * performs that join, and it compares the address and nothing else — it never
- * asks whether anybody affirmed it. Left alone it therefore hands an account
- * to whoever registered under somebody else's address at a source that checks
- * nothing, and then waited for them to arrive.
- *
- * <p>This condition is what stands in front of it. The realm puts it in a
- * conditional subflow ahead of the join; what that subflow then does with the
- * arrival it holds back is the realm's decision, not this class's. No condition
- * Keycloak ships can take its place: none of them can see what the arriving
- * source said about the address (measured in issue #75, recorded in
- * {@code docs/notes/conditional-subflow-and-brokered-email-verified.md}).
- *
- * <p>Affirmed means here what it means to Keycloak when it creates a Person:
- * the Broker trusts this source's word on addresses ({@code trustEmail}), and
- * the source said it had verified this one ({@code email_verified}). Reading
- * those same two facts is what keeps the rule on the join path from drifting
- * away from the one Keycloak applies on the create path.
- *
- * <p>Whatever it cannot establish counts as unverified: no brokered context,
- * no claim, an unparseable claim, a source whose word is not trusted, an
- * address the arrival changed on the review page. Asking the address itself is
- * the safe answer, so uncertainty falls on that side (ADR-0004).
+ * <p>No condition Keycloak ships can replace it:
+ * {@code docs/notes/conditional-subflow-and-brokered-email-verified.md}.
  */
 public class UnverifiedEmailCondition
     implements ConditionalAuthenticator, ConditionalAuthenticatorFactory {
@@ -50,16 +29,11 @@ public class UnverifiedEmailCondition
   public static final String PROVIDER_ID = "citsci-condition-unverified-email";
 
   /**
-   * Where the arriving claim sits. {@code OIDCIdentityProvider} reads
-   * {@code email_verified} off the source's response into the brokered
-   * context under this key, and reads it back from there when it creates a
-   * Person.
-   *
-   * <p>No public API promises the key. That is why the image is pinned
-   * (broker/Dockerfile) and why {@code tests/verified-email-join.test.ts}
-   * drives a real sign-in rather than trusting this constant: an upgrade that
-   * moved it would leave this condition finding nothing, which is
-   * indistinguishable from an address nobody affirmed.
+   * The key under which {@code OIDCIdentityProvider} puts the source's
+   * {@code email_verified} in the brokered context. No public API promises it,
+   * so the image is pinned (broker/Dockerfile) and
+   * {@code tests/verified-email-join.test.ts} drives a real sign-in: if the key
+   * moves, every arrival reads as unaffirmed.
    */
   private static final String EMAIL_VERIFIED = "email_verified";
 
@@ -68,35 +42,23 @@ public class UnverifiedEmailCondition
     return nobodyAffirmedTheAddress(context);
   }
 
-  /**
-   * The condition itself, asked without a conditional subflow.
-   *
-   * <p>Shared with {@link FreeAnUnaffirmedAddress}, which needs this answer and
-   * the Person holding the address read together, and so takes the decision
-   * inside an authenticator instead. Two readings of "affirmed" would drift,
-   * and the one that drifted quietly is the one that keeps an address.
-   */
+  /** Also read by {@link FreeAnUnaffirmedAddress}: one meaning of "affirmed" for both. */
   static boolean nobodyAffirmedTheAddress(AuthenticationFlowContext context) {
     SerializedBrokeredIdentityContext serialized =
         SerializedBrokeredIdentityContext.readFromAuthenticationSession(
             context.getAuthenticationSession(),
             AbstractIdpAuthenticator.BROKERED_CONTEXT_NOTE);
     if (serialized == null) {
-      // No Identity Source in this flow at all. Nothing affirmed the address,
-      // so the guarded subflow runs.
+      // No brokered context: nothing affirmed the address.
       return true;
     }
     if (Boolean.parseBoolean(
         context
             .getAuthenticationSession()
             .getAuthNote(ReviewPageNotes.ADDRESS_CHANGED))) {
-      // The arrival changed this address itself. Its source affirmed the one
-      // it sent, which is not this one, and nobody affirmed this one. Only
-      // the address note: a username changed there says nothing about an
-      // address, and this realm never shows that field anyway (ADR-0005).
-      //
-      // Finding nothing here means a changed address counts as affirmed, so
-      // what holds this up is a case driving the page: `ReviewPageNotes`.
+      // Changed on the review page: its source affirmed another address (ADR-0004).
+      // The address note only: this realm never shows the username (ADR-0005).
+      // If Keycloak renames the note, this check fails open: see ReviewPageNotes.
       return true;
     }
     BrokeredIdentityContext arrival =
@@ -104,8 +66,6 @@ public class UnverifiedEmailCondition
     return !affirmedByItsSource(arrival);
   }
 
-  /** Whether this arrival carries an address its source affirmed, and whose
-   *  word on an address the Broker trusts. */
   private static boolean affirmedByItsSource(BrokeredIdentityContext arrival) {
     if (!arrival.getIdpConfig().isTrustEmail()) {
       return false;
@@ -114,25 +74,20 @@ public class UnverifiedEmailCondition
   }
 
   /**
-   * Whether a verdict, as the brokered context holds it, says verified. Shared
-   * with {@link VerifiedGitHubIdentityProvider}, so the join and the create
-   * read it the same way.
+   * Also read by {@link VerifiedGitHubIdentityProvider}: the join and the
+   * create read the verdict the same way.
    */
   static boolean saysVerified(Object claim) {
     if (claim instanceof Boolean affirmed) {
       return affirmed;
     }
-    // Carried through the authentication session as text, or absent. Only the
-    // word "true" affirms anything; absent does not.
+    // The authentication session carries it as text. Absent is not verified.
     return claim != null && Boolean.parseBoolean(claim.toString());
   }
 
   /**
-   * False, which is what makes this condition usable at all. The decision has
-   * to be taken before the join runs, and there is no user in the flow at that
-   * point: the arrival is not a Person yet, and the Person it might be joined
-   * to has not been set. Keycloak's {@code conditional-user-attribute} demands
-   * one, so in this position it makes the flow throw instead of deciding.
+   * False: before the join there is no user in the flow, and a condition that
+   * needs one throws there, as {@code conditional-user-attribute} does.
    */
   @Override
   public boolean requiresUser() {
@@ -141,13 +96,11 @@ public class UnverifiedEmailCondition
 
   @Override
   public void action(AuthenticationFlowContext context) {
-    // A condition answers a question; it never puts a page in front of anyone.
   }
 
   @Override
   public void setRequiredActions(
       KeycloakSession session, RealmModel realm, UserModel user) {
-    // Nothing for the Person to do: this asks about the Identity arriving.
   }
 
   @Override
@@ -165,8 +118,7 @@ public class UnverifiedEmailCondition
     return "Condition - the Identity arrives without a Verified Email";
   }
 
-  /** Read in the admin console, by somebody who has never heard of our
-   *  decision records. */
+  /** Shown in the admin console, to readers who do not know our ADRs. */
   @Override
   public String getHelpText() {
     return "True when the email address this Identity arrives with was not"
@@ -176,8 +128,7 @@ public class UnverifiedEmailCondition
         + " must not reach a Person who already holds it.";
   }
 
-  /** Nothing to configure. A setting here would be a way to switch the rule
-   *  off from the admin console. */
+  /** A setting here would be a way to switch the rule off from the admin console. */
   @Override
   public boolean isConfigurable() {
     return false;
@@ -200,16 +151,13 @@ public class UnverifiedEmailCondition
 
   @Override
   public void init(Config.Scope config) {
-    // Nothing to read: this condition has no configuration.
   }
 
   @Override
   public void postInit(KeycloakSessionFactory factory) {
-    // Nothing to wire up.
   }
 
   @Override
   public void close() {
-    // Nothing held open.
   }
 }

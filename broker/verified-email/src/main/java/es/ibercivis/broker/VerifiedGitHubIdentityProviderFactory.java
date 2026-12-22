@@ -10,16 +10,11 @@ import org.keycloak.social.github.GitHubIdentityProviderFactory;
  * Registers {@link VerifiedGitHubIdentityProvider} under Keycloak's own id for
  * GitHub, in place of the stock provider.
  *
- * <p>{@code github} rather than an id of our own: the login theme picks the
- * button's mark by the provider id, knows no id of ours, and offers no way in
- * short of a theme of our own. {@code broker/README.md} weighs the two, under
- * "The launch sources: Google and GitHub" ({@code issue #225}).
+ * <p>Keycloak's own id, so the login theme shows GitHub's mark:
+ * {@code broker/README.md}, issue #225.
  *
- * <p>Which of the two factories answers to the id is settled rather than
- * raced: {@code docs/notes/2026-11-25-two-provider-factories-under-one-id.md}.
- *
- * <p>{@code tests/github-source.test.ts} is the guard, and the only one: one
- * of its cases fails on the stock provider.
+ * <p>{@code tests/github-source.test.ts} is the only guard: one of its cases
+ * fails on the stock provider.
  */
 public class VerifiedGitHubIdentityProviderFactory extends GitHubIdentityProviderFactory {
 
@@ -36,8 +31,8 @@ public class VerifiedGitHubIdentityProviderFactory extends GitHubIdentityProvide
   }
 
   /**
-   * Above the stock GitHub factory's 0. This is what decides which of the two
-   * answers to the id, so it is not a number to tidy away.
+   * Above the stock factory's 0, which decides who answers to "github":
+   * {@code docs/notes/2026-11-25-two-provider-factories-under-one-id.md}.
    */
   @Override
   public int order() {

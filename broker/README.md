@@ -669,14 +669,20 @@ nobody affirmed, and their next refresh would hand it on with
 `email_verified: false` (ADR-0004, `issue #255`).
 
 `citsci-end-sessions-of-an-unaffirmed-address`, from `verified-email/`, is an
-admin event listener that ends every session of such a Person. Two things about
-it are decisions:
+admin event listener that ends every session of such a Person. Three things
+about it are decisions:
 
 - **Declared in the realm's `eventsListeners`, not global.** A global listener
   needs no declaration, and that is the reason against it: the declaration is
   the whole configuration. `jboss-logging` is listed beside it because the list
   replaces Keycloak's default rather than adding to it.
 - **Base, not testing.** A real deployment has administrators.
+- **A removal that fails undoes the write.** Keycloak calls the listener in the
+  transaction of the admin request, after the write, whether or not the realm
+  stores admin events. So a write that rolls back takes the removal with it.
+  Keycloak only logs what a listener throws, and commits the write anyway. So
+  the listener marks the transaction rollback-only, and the write is undone.
+  That rollback is silent, and nobody has checked what the administrator sees.
 
 `tests/verified-email-join.test.ts` holds both what it ends and what it leaves
 alone.
