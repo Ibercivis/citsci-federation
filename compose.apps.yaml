@@ -330,7 +330,7 @@ services:
       IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI: es.ibercivis.geonity:/oauth2redirect
       IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI: ${GEONITY_ADMIN_BASE_URL:?declare it in .env}/auth/ibercivis/callback
       # Closed, because with the switch open the web app shows no Ibercivis
-      # button. Staging opens it. Issue #530 tests both states.
+      # button. Issue #530 tests both states.
       IBERCIVIS_ACCOUNT_ONLY: "True"
     depends_on:
       proxy-ca:

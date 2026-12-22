@@ -131,6 +131,14 @@ for (const [where, variable] of Object.entries(expected)) {
   }
 }
 
+for (const service of ["lostatnight", "geonity-api"]) {
+  if (
+    staging.services[service]?.environment?.IBERCIVIS_ACCOUNT_ONLY !== "True"
+  ) {
+    problems.push(`${service}'s IBERCIVIS_ACCOUNT_ONLY is not True`);
+  }
+}
+
 for (const service of ["lostatnight", "lostatnight-worker"]) {
   const volumes = staging.services[service].volumes ?? [];
   if (!volumes.some(({ target }) => target === "/app")) {

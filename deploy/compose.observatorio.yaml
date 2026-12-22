@@ -26,6 +26,7 @@ x-django: &django
     SOCIAL_AUTH_IBERCIVIS_OIDC_ENDPOINT: ${BROKER_ISSUER:?fill it in .env.staging}
     SOCIAL_AUTH_IBERCIVIS_KEY: ${OBSERVATORIO_CLIENT_ID:?fill it in .env.staging}
     SOCIAL_AUTH_IBERCIVIS_SECRET: ${OBSERVATORIO_CLIENT_SECRET:?fill it in .env.staging}
+    IBERCIVIS_ACCOUNT_ONLY: ${IBERCIVIS_ACCOUNT_ONLY:-True}
   # The Broker is reached through the host's proxy, over public HTTPS.
   extra_hosts: !override
     - "${BROKER_HOST:?fill it in .env.staging}:host-gateway"

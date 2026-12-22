@@ -106,7 +106,8 @@ others="BROKER_MODE COMPOSE_PROFILES SMTP_HOST SMTP_PORT BROKER_ISSUER BROKER_HO
 
 # Compose prefers the shell's values to the file's. Clearing them first, and
 # exporting the file's, leaves the file as the only source.
-unset COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES STAGING_PROXY_PORT
+unset COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES STAGING_PROXY_PORT \
+  IBERCIVIS_ACCOUNT_ONLY
 for name in $secrets $addresses $others; do unset "$name"; done
 set -a
 # shellcheck disable=SC1090

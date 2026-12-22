@@ -33,6 +33,7 @@ x-django: &django
     IBERCIVIS_ACCOUNT_CLIENT_ID: ${CITSCISORT_CLIENT_ID:?fill it in .env.staging}
     IBERCIVIS_ACCOUNT_CLIENT_SECRET: ${CITSCISORT_CLIENT_SECRET:?fill it in .env.staging}
     IBERCIVIS_ACCOUNT_REDIRECT_URI: ${CITSCISORT_WEB_BASE_URL:?fill it in .env.staging}/auth/ibercivis/callback
+    IBERCIVIS_ACCOUNT_ONLY: ${IBERCIVIS_ACCOUNT_ONLY:-True}
   # The Broker is reached through the host's proxy, over public HTTPS.
   extra_hosts: !override
     - "${BROKER_HOST:?fill it in .env.staging}:host-gateway"
