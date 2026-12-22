@@ -15,13 +15,12 @@ import { declaredText } from "./realm.ts";
 /** Issue #551: the Broker's mails have the look of the Cuenta ibercivis
  *  design, and load nothing from a third party. */
 
-/** `links` counts the different links to the Broker in a mail. */
 const MAILS = [
   {
     mail: "the address verification mail",
     subject: declaredText("emailVerificationSubject"),
     preheader: declaredText("preheader.email-verification"),
-    links: 1,
+    brokerLinks: 1,
     send: async (): Promise<Mail> => {
       const address = freshAddress();
       await register(CONFIDENTIAL_CLIENT, address);
@@ -32,7 +31,7 @@ const MAILS = [
     mail: "the password recovery mail",
     subject: declaredText("passwordResetSubject"),
     preheader: declaredText("preheader.password-reset"),
-    links: 1,
+    brokerLinks: 1,
     send: async (): Promise<Mail> => {
       const { address } = await aPersonWithACredential(CONFIDENTIAL_CLIENT);
       const alreadySent = await mailsTo(address);
@@ -44,7 +43,7 @@ const MAILS = [
     mail: "the mail sent when a password is set",
     subject: declaredText("eventUpdateCredentialSubject"),
     preheader: declaredText("preheader.event-update_credential"),
-    links: 0,
+    brokerLinks: 0,
     send: async (): Promise<Mail> => {
       const { address } = await aPersonWithACredential(CONFIDENTIAL_CLIENT);
       const { mailsBeforeChoosing } = await recoverPassword(
@@ -60,7 +59,7 @@ const MAILS = [
 const imagesIn = (html: string): string[] =>
   [...html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1] ?? "");
 
-describe.each(MAILS)("$mail", ({ subject, preheader, links, send }) => {
+describe.each(MAILS)("$mail", ({ subject, preheader, brokerLinks, send }) => {
   let mail: Mail;
   beforeAll(async () => {
     mail = await send();
@@ -92,7 +91,7 @@ describe.each(MAILS)("$mail", ({ subject, preheader, links, send }) => {
       .map((link) => link.href)
       .filter((href) => href.startsWith(ISSUER));
 
-    expect(toTheBroker).toHaveLength(2 * links);
-    expect(new Set(toTheBroker).size).toBe(links);
+    expect(toTheBroker).toHaveLength(2 * brokerLinks);
+    expect(new Set(toTheBroker).size).toBe(brokerLinks);
   });
 });

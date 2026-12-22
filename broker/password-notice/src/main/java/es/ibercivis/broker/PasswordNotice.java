@@ -21,12 +21,11 @@ import org.keycloak.models.credential.PasswordCredentialModel;
 import org.keycloak.models.utils.KeycloakModelUtils;
 
 /**
- * Mails a Person each time they set a password, except the first password of
- * a registration (issue #551). Why ours and not Keycloak's {@code email}
- * listener: {@code docs/notes/2026-12-21-a-notice-when-a-password-changes.md}.
+ * What it sends, and to whom: {@code broker/README.md}, "The mail sent when a password is set".
+ * Why ours and not Keycloak's {@code email} listener:
+ * {@code docs/notes/2026-12-21-a-notice-when-a-password-changes.md}.
  *
- * <p>Declared in the realm's {@code eventsListeners}, which is what has
- * Keycloak call it at all.
+ * <p>Keycloak calls it only because the realm lists it in {@code eventsListeners}.
  */
 public class PasswordNotice implements EventListenerProviderFactory {
 
@@ -47,7 +46,6 @@ public class PasswordNotice implements EventListenerProviderFactory {
 
     Listener(KeycloakSession session) {
       this.session = session;
-      // A change that rolls back sends nothing.
       session.getTransactionManager().enlistAfterCompletion(afterCommit);
     }
 
@@ -69,10 +67,8 @@ public class PasswordNotice implements EventListenerProviderFactory {
     }
 
     /**
-     * The registration, an administrator's temporary password, and an
-     * administrator who adds this action by hand put it on the Person.
-     * Recovery and the Account Console put it only on the sign-in. Keycloak
-     * removes it after it emits this event.
+     * Keycloak removes this action only after it emits the event. Recovery and
+     * the Account Console put the action on the sign-in, not on the Person.
      */
     private static boolean mustSetAPasswordToSignIn(UserModel person) {
       return person

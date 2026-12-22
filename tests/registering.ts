@@ -235,8 +235,6 @@ export async function choosePassword(
 /**
  * Asks the Broker to recover the password for an address, follows the link
  * that is mailed, and chooses a new password where that link leads.
- * `mailsBeforeChoosing` is the mark read just before the password is chosen,
- * for a case that reads the mail the new password sends.
  */
 export async function recoverPassword(
   client: Client,
