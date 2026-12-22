@@ -1,15 +1,7 @@
 name: Conformance Suite release
 
-# A tag `conformance-vX.Y.Z` on a commit of `main` releases the Conformance
-# Suite: two images, a Broker and a runner, and the compose file that pins
-# both by digest, attached to a GitHub release of that tag. An application
-# runs it with `conformance/action.yml` at the same tag.
-#
-# Nothing is published unless the composition passes the suite at that
-# commit, run by the very images about to be published. Called as a reusable
-# workflow by `conformance-auto-release.yaml` after it pushes the tag with
-# GITHUB_TOKEN (which triggers no workflow on its own), and still reachable
-# by a manual tag push.
+# What a release contains, and why it is published only after the suite
+# passes: ADR-0031.
 
 on:
   push:
@@ -36,9 +28,7 @@ env:
   RUNNER_REPOSITORY: ghcr.io/ibercivis/conformance-suite-runner
 
 jobs:
-  # The composition at the tagged commit, checked by the runner image about
-  # to be published, against the Broker image about to be published. This job
-  # runs the applications' code, so it holds no token that can write.
+  # This job runs the applications' code, so it has no token that can write.
   prove:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -49,8 +39,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # A release is cut from `main` and nowhere else, and its version reads
-      # as one.
       - name: The tag names a version, on a commit of main
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
@@ -65,10 +53,9 @@ jobs:
             exit 1
           fi
 
-      # The published Broker is the testing one, and is built with nothing
-      # but the repository's development constants: never in demo mode, and
-      # never with an Identity Source's credentials, which only `.env.local`
-      # carries.
+      # The published Broker is built from `.env` alone: never in demo mode,
+      # and never with the credentials of an Identity Source, which only
+      # `.env.local` contains.
       - name: The Broker is built in testing mode, from .env alone
         run: |
           [ ! -e .env.local ] || { echo ".env.local is present." >&2; exit 1; }
@@ -109,9 +96,9 @@ jobs:
             --build-arg SUITE_VERSION="$TAG" --build-arg BROKER_COMMIT="$commit" \
             --tag "$RUNNER_REPOSITORY:$TAG" .
 
-      # Every Candidate of the composition: no descriptor. On the host's
-      # network, where the runner's resolver answers `*.localhost` with the
-      # loopback, as Chromium does on its own.
+      # No descriptor, so every Candidate of the composition. On the host's
+      # network, the runner's resolver answers `*.localhost` with the loopback,
+      # as Chromium does.
       - name: Run the Conformance Suite from the runner image
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
@@ -122,8 +109,7 @@ jobs:
             --volume "$PWD/test-results:/suite/test-results" \
             "$RUNNER_REPOSITORY:$TAG"
 
-      # The image the composition just ran as its Broker, under the release's
-      # name, and both images handed to the job that publishes them.
+      # The Broker that the composition ran is the Broker that is published.
       - name: Keep both images
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
@@ -162,8 +148,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # The images pushed, the compose file rendered with their digests, and the
-  # release made. Runs no application code.
+  # Runs no application code, so it can have the tokens that write.
   publish:
     needs: prove
     runs-on: ubuntu-latest
@@ -236,11 +221,9 @@ jobs:
             'The Conformance Suite at %s.\n\nBroker: %s\nRunner: %s\n' \
             "$commit" "$BROKER_IMAGE" "$RUNNER_IMAGE")"
 
-  # The release consumed as an application consumes it: its compose file
-  # fetched without credentials, its images pulled anonymously by digest, and
-  # its runner checking LostAtNight in a composition whose Broker is the
-  # released one. Fails until a person has made both packages public, which
-  # GitHub lets nobody do from a workflow.
+  # The release, used as an application uses it: no credentials, and the
+  # images pulled by digest. It fails until a person makes both packages
+  # public, because no workflow can do that.
   consume:
     needs: publish
     runs-on: ubuntu-latest
@@ -282,8 +265,8 @@ jobs:
         run: pnpm apps:up
 
       # Only what LostAtNight's descriptor reads, as an outside application
-      # hands in only its own. The whole of `.env` would hide a runner that
-      # reads more of the composition than the release carries.
+      # gives only its own. The whole `.env` would hide a runner that reads
+      # more of the composition than the release contains.
       - name: Run the released Conformance Suite for LostAtNight
         env:
           CONFORMANCE_CA: ${{ github.workspace }}/proxy/data/ca
@@ -303,8 +286,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # Reads the single registry of Brokered Apps (`scripts/conformance-apps.ts`)
-  # so `bump` runs one least-privilege job per application.
+  # So that `bump` runs one job, with its own token, for each application.
   list-apps:
     needs: consume
     runs-on: ubuntu-latest
@@ -335,10 +317,9 @@ jobs:
             echo "has-apps=false" >> "$GITHUB_OUTPUT"
           fi
 
-  # Opens or updates the single rolling bump pull request into `federation` on
-  # each listed Brokered App, using the `ibercivis-sign-in-checks` GitHub App
-  # stored in the `conformance-release` environment (restricted to `main` and
-  # `conformance-v*`).
+  # The `conformance-release` environment allows only `main` and
+  # `conformance-v*`. What the bump does:
+  # `docs/agents/brokered-app-integration.md`.
   bump:
     needs: [consume, list-apps]
     if: needs.list-apps.outputs.has-apps == 'true'
@@ -349,8 +330,8 @@ jobs:
       fail-fast: false
       matrix:
         app: ${{ fromJson(needs.list-apps.outputs.apps) }}
-    # Serialised per application so two releases finishing close together never
-    # race on the same rolling pull request.
+    # One at a time for each application, so that two releases never change
+    # the same rolling pull request at once.
     concurrency:
       group: conformance-bump-${{ matrix.app.owner }}-${{ matrix.app.repo }}
       cancel-in-progress: false

@@ -1,8 +1,7 @@
 name: Pull request
 
-# Its own workflow because of `edited`, `labeled` and `unlabeled`: the title,
-# body and release label change after the push, and `ci.yaml` must not wake on
-# them — the suite costs minutes.
+# A workflow of its own because of `edited`, `labeled` and `unlabeled`: a new
+# title, body or label must not run the suite of `ci.yaml` again.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened, labeled, unlabeled]
@@ -16,7 +15,7 @@ permissions:
   pull-requests: read
 
 jobs:
-  # Named `pr` because the ruleset on `main` requires this context by name.
+  # The ruleset on `main` requires this context by its name (ADR-0014).
   pr:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -27,20 +26,18 @@ jobs:
         with:
           node-version-file: package.json
 
-      # Through the environment, never the command line: a title on a public
-      # repository is attacker-supplied.
+      # Through the environment, never `${{ }}` in the script: on a public
+      # repository, anybody can write the title and the body.
       - name: The title and body the merge commit would publish
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
-          # Two rules exempt Dependabot, or its bumps are unmergeable here;
-          # the script says which and why.
+          # Two rules do not apply to Dependabot: the script says which and why.
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: ./scripts/check-pr-metadata.sh "$PR_TITLE" "$PR_BODY" "$PR_AUTHOR"
 
-      # A pull request touching `broker/`, `conformance/` or `tests/` cuts a
-      # Conformance Suite release on merge and must declare `conformance:minor`
-      # or `conformance:patch` (`docs/agents/brokered-app-integration.md`).
+      # A change to the suite needs a release label
+      # (`docs/agents/brokered-app-integration.md`).
       - name: The release label, when the suite changes
         env:
           GH_TOKEN: ${{ github.token }}

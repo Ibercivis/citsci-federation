@@ -1,10 +1,8 @@
 name: Conformance Suite auto-release
 
-# A merge into `main` that changes `broker/`, `conformance/` or `tests/` cuts
-# the next `conformance-vX.Y.Z` tag and runs `conformance-release.yaml` as a
-# reusable workflow (`docs/agents/brokered-app-integration.md`). A tag pushed
-# with GITHUB_TOKEN triggers no workflow, so calling the release workflow
-# directly is what publishes it.
+# How a merge becomes a release: `docs/agents/brokered-app-integration.md`.
+# A tag pushed with GITHUB_TOKEN starts no workflow, so `release` calls the
+# release workflow.
 
 on:
   push:
@@ -19,14 +17,10 @@ permissions:
   contents: read
 
 jobs:
-  # Serialised across merges so two merges in a row never read the same latest
-  # tag and compute the same version. Idempotent on a re-run: if this commit
-  # already carries a `conformance-v*` tag, that tag is reused.
-  #
-  # A GitHub Actions concurrency group keeps at most one running and one
-  # pending job, so a third merge can cancel a pending second merge. Scanning
-  # every untagged release commit since the latest `conformance-v*` tag stops
-  # a cancelled `conformance:minor` merge from being cut as a patch release.
+  # One at a time, so that two merges never compute the same version. A
+  # concurrency group keeps one pending job, so a third merge can cancel the
+  # second. For this reason the script reads every untagged release commit
+  # since the latest tag.
   tag:
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -1,20 +1,17 @@
 name: E2E images
 
-# The images `ci.yaml`'s `e2e-tests` builds, built once CI has run on a push to
-# `main` and written to GitHub's cache, with no composition started and no test
-# run. A pull request's cache is hidden from every other pull request, so this
-# is the only one each of them can read (`.github/compose.cache.yaml`).
+# Writes the images of `ci.yaml`'s `e2e-tests` to `main`'s cache, the only
+# cache that every pull request can read (`.github/compose.cache.yaml`).
 #
-# A workflow of its own, woken by `workflow_run`, so that no pull request lists
-# it as a skipped check. `workflow_run` runs on `main`, so it writes `main`'s
-# cache, and it can still read the run's `broker-extensions` artifact.
+# `workflow_run`, so that no pull request shows this workflow as a skipped
+# check. It runs on `main`, so it writes `main`'s cache, and it can still read
+# the `broker-extensions` artifact of the CI run.
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
     branches: [main]
 
-# A newer `main` makes an older build of its images worthless.
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: true
@@ -26,9 +23,9 @@ permissions:
 
 jobs:
   e2e-images:
-    # A push, never a pull request. Every pull request reads what this job
-    # writes, so it builds only what was merged into `main`. `branches: [main]`
-    # alone matches a pull request whose head branch is named `main`.
+    # Every pull request reads what this job writes, so it builds only what a
+    # person merged. `branches: [main]` alone also matches a pull request whose
+    # head branch is named `main`.
     if: >-
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.conclusion != 'cancelled'
