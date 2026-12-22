@@ -1,13 +1,9 @@
 #!/bin/sh
 # Refuses a commit that stages anything under docs/private/.
 #
-# That path is gitignored because this repository is public and the path holds
-# unfixed weaknesses in running systems. `git add -f` defeats the ignore rule,
-# and a push to a public remote cannot be undone. This turns the convention in
-# CLAUDE.md into a refusal.
-#
-# It cannot stop `git commit --no-verify`. Nothing short of a server-side check
-# can, and the point here is to catch the mistake, not the decision.
+# The rule: AGENTS.md, "Internal notes". `git add -f` defeats the ignore rule,
+# and a push to the public remote cannot be undone. This cannot stop
+# `git commit --no-verify`: it catches the mistake, not the decision.
 
 set -u
 

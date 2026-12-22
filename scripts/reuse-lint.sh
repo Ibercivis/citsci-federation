@@ -1,15 +1,8 @@
 #!/bin/sh
 # Checks every tracked file for copyright and licence information (ADR-0013).
 #
-# `reuse lint` walks the filesystem itself and asks git what `.gitignore`
-# ignores. In an agent's worktree under `.claude/worktrees/`, `.git` is a file
-# pointing at a directory outside the mounted volume, so git answers nothing in
-# the container, nothing is skipped, and the lint fails on a dependency's
-# licence inside `node_modules/` — a `pre-push` nobody can satisfy there.
-#
-# Handing it the tracked files instead reads the same set with or without a
-# worktree. What is lost is the report of licences in `LICENSES/` that no file
-# uses, which the REUSE specification does not count as a failure anyway.
+# It hands `reuse` the tracked files and does not let it walk the tree:
+# ADR-0013, "The lint names the tracked files".
 set -eu
 
 count=$(git ls-files | wc -l | tr -d ' ')

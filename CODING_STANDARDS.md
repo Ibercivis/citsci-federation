@@ -86,10 +86,9 @@ unremarked. A name in `ls` cannot carry that, so the directory does, and
 Nothing else in `scripts/` earns a directory until it too has a way of failing
 that nobody sees.
 
-A hook's own cases stay out of `hooks/` and reach into it:
-`check-require-issue-link.sh` and `check-claim-issue.sh` are gates in
-`pnpm check`, and inside that directory they would be the files there
-disobeying the contract.
+The cases of a hook stay out of `hooks/`, in `scripts/check-<name>.sh`. They
+are gates in `pnpm check`, so inside `hooks/` they would be the files that
+disobey the contract.
 
 What a gate may share, a hook may not. A gate runs under `set -euo pipefail`,
 so a helper it cannot find kills it and the push fails saying why; a hook that

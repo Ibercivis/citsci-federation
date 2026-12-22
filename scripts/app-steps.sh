@@ -15,9 +15,6 @@
 
 APP_SERVICES="lostatnight geonity-api"
 
-# The migration and the seed of one application. `migrate` runs every time and
-# does nothing when there is nothing to apply; the seed runs only when the
-# application holds no accounts at all.
 seed() {
   app=$1
   accounts=$(
@@ -53,16 +50,14 @@ migrate() {
   compose exec -T "$1" python manage.py migrate --noinput >/dev/null
 }
 
-# Every application, one after another. Carries on past a failure and reports
-# it in the status.
 migrate_and_seed() {
   steps_failed=0
   for service in $APP_SERVICES; do
     if migrate "$service"; then
       seed "$service" || steps_failed=1
     else
-      # Seeding a database the migration could not finish would fail for a
-      # reason that says nothing, so it is skipped and this is what is reported.
+      # A seed on a database whose migration failed would fail for a reason that
+      # says nothing.
       echo "$service: migration failed, not seeding"
       steps_failed=1
     fi
@@ -70,27 +65,20 @@ migrate_and_seed() {
   return "$steps_failed"
 }
 
-# What a browser would get, asked for the way a browser asks: by hostname,
-# through the proxy. A 502 means that application is not up; a 400 usually
-# means it refused the hostname, which is the one failure this composition's
-# shape exists to surface early.
+# Fetches an address the way a browser does: by hostname, through the proxy. A
+# 502 means the application is not up. A 400 usually means it refused the
+# hostname.
 #
-# The verdict rests on the marker rather than on the status code. A
-# proxy left serving a previous branch's Caddyfile routed every hostname to the
-# Broker, which answered each one with a 302 to its admin console — and a check
-# that read the code alone reported a composition where every address answered.
-# Nothing was wrong with those codes. They were just not the applications'.
+# The verdict depends on a marker, not on the status code. A proxy left with
+# an earlier branch's Caddyfile once sent every hostname to the Broker, which
+# answered each one with a 302, and a check of the code alone passed. So each
+# address has a string that only its own application puts in the answer, read
+# off the running composition (`issue #201`), never off a template. No
+# redirect is followed: following that 302 would have fetched the Broker's
+# page.
 #
-# So each address carries a string only its own application could have put in
-# the answer. Every one was read off the running composition (`issue #201`),
-# not off a template: a marker nobody has seen in a response is the same bet
-# this check exists to stop taking.
-#
-# No redirect is followed. The case that made this check necessary was a 302:
-# following it would have fetched the Broker's own page.
-#
-# The code is three digits always, so the tail of the answer is the code and
-# the rest is the body. The fallback covers curl failing to run at all.
+# The code is always three digits, so the tail of the answer is the code. The
+# fallback covers a curl that could not run at all.
 check() {
   label=$1
   url=$2
@@ -116,26 +104,20 @@ check() {
 check_addresses() {
   addresses_failed=0
 
-  # The realm announces the issuer it was configured with (ADR-0001), so the
-  # configured value is the marker. No other realm can claim it, and a Keycloak
-  # answering from somewhere else would announce its own.
+  # The realm announces the issuer it was configured with (ADR-0001), so no
+  # other Keycloak can answer with it.
   check broker "$BROKER_ISSUER/.well-known/openid-configuration" "\"issuer\":\"$BROKER_ISSUER\""
 
   check lostatnight "$LOSTATNIGHT_BASE_URL/" '<title>Lost At Night</title>'
 
-  # `/api/schema/` rather than `/admin/login/`: Django's own login page is the
-  # same page in every application that has not customised its admin, so a
-  # marker read off it would pass for any of them. The schema carries the title
-  # that application set in its own settings, and generating one imports every
-  # serializer and URLconf it has — a better answer to "is it up" than a login
-  # form, which needs nothing but Django.
+  # Not `/admin/login/`: Django's login page is the same in every application
+  # that has not customised its admin. The schema carries the title that this
+  # application set, and building it imports every serializer and URLconf.
   check geonity-api "$GEONITY_API_BASE_URL/api/schema/" 'title: citsci-api'
 
-  # The two Geonity front-ends are one template used twice: same title, same
-  # `/src/main.tsx`, 610 and 632 bytes of difference-free HTML but for the icon.
-  # That line is therefore the marker, and these two are the weakest of the
-  # checks — a change of favicon fails this check rather than passing it, and the
-  # fix is the line below.
+  # The two Geonity front ends are one template used twice, and differ only in
+  # the icon. So the icon is the marker: a change of favicon fails this check,
+  # and the fix is the line below.
   check geonity-web "$GEONITY_WEB_BASE_URL/" 'href="/favicon.webp"'
   check geonity-admin "$GEONITY_ADMIN_BASE_URL/" 'href="/favicon.png"'
 

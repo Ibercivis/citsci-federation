@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# What the staging deploy has to get right. `pnpm check` runs this. It renders
-# the staging configuration and starts nothing.
+# What the staging deploy has to get right. It renders the staging
+# configuration and starts nothing.
 
 set -euo pipefail
 
@@ -16,9 +16,8 @@ problem() {
 }
 
 # A complete env file: the example with every empty value filled in. Every env
-# file built here is `chmod 600`, because deploy.sh refuses one others can read
-# or write and otherwise each case below would be refused for that reason
-# instead of its own.
+# file here is `chmod 600`: deploy.sh refuses one that others can read or
+# write, and each case would then be refused for that reason instead of its own.
 good=$work/good.env
 awk -F= '
   /^MAILPIT_PASSWORD_HASH=/ { print $1 "='\''$2a$14$abcdefghijklmnopqrstuv'\''"; next }
@@ -53,10 +52,8 @@ else
 fi
 
 # The applications outside the composition (ADR-0026): deploy/'s overlay for
-# each, on top of a stand-in for the compose file of its own repository. CI has
-# no checkout of any, and one is private. The stand-in has what the real
-# file has that the overlay must undo; deploy.sh reads the real one on the host
-# and refuses it if it still publishes a port.
+# each, on a stand-in for its own compose file. CI has no checkout of them,
+# and one is private. deploy.sh reads the real file on the host.
 mkdir -p "$work/stand-in"
 cat >"$work/stand-in/citscisort.yml" <<'YAML'
 services:
@@ -139,10 +136,7 @@ fi
 
 # ------------------------------------------------- the application list
 #
-# deploy.sh asks the script for it instead of reading its source, so the names
-# come from the one place that iterates them. An argument it does not know is
-# refused rather than ignored: that is what makes a lost `--list` stop the
-# deploy instead of silently leaving every application unchecked.
+# deploy.sh asks checkout-apps.sh for the list instead of reading its source.
 [ -n "$(./scripts/checkout-apps.sh --list)" ] ||
   problem "checkout-apps.sh --list names no application"
 [ -n "$(./scripts/checkout-apps.sh --list --from deploy/outside-apps)" ] ||
@@ -220,9 +214,8 @@ git clone -q "$work/origin.git" "$work/host" 2>/dev/null
   cp "$OLDPWD/scripts/app-steps.sh" scripts/
   mkdir -p broker/realm
   cp "$OLDPWD/broker/realm/base.json" broker/realm/
-  # No application to check out: the stub names none. deploy.sh asks it for the
-  # list rather than reading its source, so answering `--list` is the contract
-  # a stub has to keep.
+  # No application to check out. deploy.sh asks the stub for the list, so the
+  # stub must answer `--list`.
   #
   # `$1` is the stub's own, so it stays unexpanded here.
   # shellcheck disable=SC2016

@@ -1,16 +1,8 @@
 #!/usr/bin/env bash
-# Prose we add goes once. See docs/agents/external-repos.md, "Vocabulary: the
-# application's words, never ours" -- our context "goes **once**, in prose, in
-# LOCAL-DEV.md or in the pull request body ... never repeated comment by
-# comment" -- and CODING_STANDARDS.md, which says the same of this repository:
-# a rule written in two places will disagree with itself.
-#
-# This is a reminder, not a gate, for the two reasons its sibling
-# check-foreign-vocabulary.sh gives and one of its own: it cannot run as a git
-# hook in somebody else's repository, it needs a fixed point so it cannot join
-# `pnpm check`, and what it prints is a judgement rather than a verdict. The
-# checklist calls it by hand before a pull request is opened. It reads added
-# lines -- what we wrote -- and leaves the application's own text alone.
+# Prints prose that the branch adds in two places. The rule is in
+# docs/agents/external-repos.md, "Vocabulary: the application's words, never
+# ours". docs/notes/2026-11-20-repeated-prose.md says what this script finds,
+# and why it is a reminder and not a gate.
 #
 # Run it from inside the repository whose branch is being read:
 #
@@ -19,31 +11,17 @@
 #   .../check-repeated-prose.sh pr-body.md                         # the body, with the diff
 #   gh pr view 1 --json body -q .body | .../check-repeated-prose.sh -
 #
-# Files named on the command line are read whole and added to the branch's
-# added lines, because the rule puts the pull request body in the same unit as
-# the diff: a paragraph in both is a paragraph written twice.
-#
-# The diff alone is the strict reading, and the one to start with. A body
-# restates the change by design, so adding it turns up real copies -- a
-# docstring quoted into the body -- beside pairs that are the body doing its
-# job. Add it when the body is what you are checking.
+# A file named on the command line is read whole, together with the added
+# lines: the rule treats the pull request body and the diff as one text. Start
+# with the diff alone. A body restates the change by design, so most pairs
+# that it adds are the body doing its job.
 #
 # Exit 0 when it finds nothing, 1 when it finds something. A pair is not a
-# defect by itself -- a sentence quoted on purpose, a phrase the domain has
-# only one wording for, two comments that happen to share a clause. What is
-# checked is that somebody read it.
-#
-# It finds near-literal repetition and nothing else. Paraphrase is out of
-# scope: no threshold separates "written twice" from "said twice differently",
-# and a checker that guessed would be argued with instead of read.
+# defect by itself. What is checked is that somebody read it.
 set -euo pipefail
 
-# What counts as repeated: a run of this many consecutive words, in two places.
-#
-# Seven, measured rather than chosen. docs/notes/2026-11-20-repeated-prose.md
-# holds the numbers: every run of eight words or more was a real copy, and
-# everything at six or below was the domain's own vocabulary. Seven is the gap,
-# with a word of margin on the shortest real copy.
+# A run of this many consecutive words, in two places, counts as repeated.
+# docs/notes/2026-11-20-repeated-prose.md measured it.
 WORDS=7
 
 base=""
@@ -52,22 +30,18 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --base) base="${2:?--base needs a ref}"; shift 2 ;;
     --words) WORDS="${2:?--words needs a count}"; shift 2 ;;
-    -h|--help) sed -n '2,38p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) files+=("$1"); shift ;;
   esac
 done
 
-# One record per line, from wherever it came:
+# One record per line, from the diff or from a file:
 #
 #   source <TAB> line number <TAB> text
 #
-# Both producers below emit that shape, so the awk program does not know
-# whether it is reading a diff or a file. The line numbers are kept because
-# consecutive ones are what reassembles a wrapped paragraph.
+# Consecutive line numbers are what join a wrapped paragraph again.
 records=$(
   if [ -z "$base" ]; then
-    # The base the pull request will use: `federation` where it exists, `main`
-    # in a repository without one yet.
     if git rev-parse --verify --quiet origin/federation >/dev/null; then
       base=origin/federation
     else
@@ -82,9 +56,9 @@ records=$(
     /^\+/         { printf "%s\t%s\t%s\n", file, line++, substr($0, 2) }
   '
 
-  # A `for` over the arguments rather than a `while read` over a list: the
-  # loop body has to inherit this script's standard input, and a `while read`
-  # loop's is the list it is reading. That is what silently emptied `-`.
+  # A `for` loop, not `while read`: the body must inherit this script's
+  # standard input, and a `while read` loop reads its list from there. With
+  # `while read`, `-` read the list and not the body.
   for f in ${files[@]+"${files[@]}"}; do
     if [ "$f" = "-" ]; then
       awk '{ printf "(stdin)\t%s\t%s\n", FNR, $0 }'
@@ -98,18 +72,14 @@ hits=$(
   printf '%s\n' "$records" | awk -F'\t' -v want="$WORDS" '
     # ---- what counts as prose -------------------------------------------
     #
-    # In a document, every line. In a source file, only comments and
-    # docstrings: a fixture that reads like a sentence (`gh pr create --title
-    # ...`) is prose by every ratio and by no other measure, and an import
-    # block repeated across two test files is not a narrative written twice.
-    # So the file decides first, and the ratio only sorts what is left.
+    # Every line of a document, and only the comments and docstrings of a
+    # source file. A fixture can read like a sentence, and an import block in
+    # two test files is not prose written twice.
 
     function is_document(s) { return s ~ /\.(md|markdown|txt|rst)$|^\(stdin\)$/ }
     function is_comment(s)  { return s ~ /^[ \t]*(#|\/\/|\/\*|\*|<!--|--|;|%)/ }
 
-    # Comment and Markdown markers, off the front and the back. Language by
-    # language is not worth it: what survives the obvious ones is prose, or the
-    # ratio below drops it.
+    # Comment and Markdown markers, off the front and the back.
     function strip(s) {
       sub(/^[ \t]*("""|'\'''\'''\'')/, "", s)
       while (match(s, /^[ \t]*(\/\/+|\/\*|\*\/|<!--|-->|#+|--+|;+|%+|>+|\*|\+|-|[0-9]+\.)[ \t]+/))
@@ -120,9 +90,8 @@ hits=$(
       return s
     }
 
-    # Inline code is not prose, and it is what makes an identifier look like a
-    # word. Out before the ratio and out before the comparison, so two
-    # paragraphs are never alike for naming the same variable.
+    # Inline code is not prose: two paragraphs that name the same variable
+    # are not alike.
     function uncode(s) { gsub(/`[^`]*`/, " ", s); return s }
 
     # Counted on tokens, not characters: an identifier is one long token and a
@@ -150,12 +119,9 @@ hits=$(
 
     # ---- paragraphs ------------------------------------------------------
     #
-    # The step that earns its keep. Prose is wrapped, and wrapping is where a
-    # copy hides: the same sentence broken at another column shares no line
-    # with its original, and two copies do not break into sentences at the same
-    # places either. Contiguous prose lines are joined back into the paragraph
-    # somebody wrote, and the comparison runs over words from there on, so no
-    # boundary of ours decides what matches.
+    # A copy can hide in the wrapping: the same sentence wrapped at another
+    # column shares no line with the original. So consecutive prose lines
+    # join into one paragraph, and the comparison runs over its words.
 
     function close_paragraph(   n, i) {
       if (para == "") return
@@ -175,10 +141,9 @@ hits=$(
 
       if (this_src != para_src) in_docstring = 0
 
-      # A docstring is prose in a file whose other lines are not. The toggle
-      # sees only what the diff added, so a one-line edit inside a docstring
-      # whose opening is not in the diff reads as code and is skipped. That is
-      # the right failure: one line is not a narrative written twice.
+      # The docstring toggle sees only the added lines. So a one-line edit
+      # inside a docstring whose opening is not in the diff reads as code, and
+      # is skipped: one line is not prose written twice.
       quotes = gsub(/"""|'\'''\'''\''/, "&", raw)
       opened = in_docstring || raw ~ /"""|'\'''\'''\''/
       if (quotes % 2 == 1) in_docstring = !in_docstring
@@ -197,11 +162,9 @@ hits=$(
 
     # ---- the pairs -------------------------------------------------------
     #
-    # A pair shares a run of `want` words exactly when it shares one window of
-    # that length, so an index over windows finds every candidate in one pass
-    # and the quadratic walk only runs over what the index already matched.
-    # Then the run is extended, because its length is what sorts the report:
-    # twelve words in common is a copy, seven is an argument.
+    # Two paragraphs share a run of `want` words only if they share a window
+    # of that length, so an index over windows finds every candidate in one
+    # pass. The run is then extended, because its length sorts the report.
 
     function longest_run(p, q,   i, j, here, best, prev_row, this_row) {
       best = 0
@@ -223,9 +186,8 @@ hits=$(
     }
 
     END {
-      # Every paragraph on a window, not just the first: a narrative written
-      # three times shares its windows three ways, and keeping only the first
-      # would hide the pair between copies two and three.
+      # Index every paragraph on a window, not only the first: a paragraph
+      # written three times must also pair copies two and three.
       for (p = 1; p <= count; p++)
         for (i = 1; i <= len[p] - want + 1; i++) {
           key = quote(p, i, want)

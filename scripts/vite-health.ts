@@ -1,52 +1,39 @@
-// The Vite front ends' health check: whether the dev server can serve the
-// application's entry module, not whether it has bound its port. Vite binds
-// before it has served anything, so a TCP connect reports `healthy` over a
-// front end that can resolve nothing and a browser that gets an error overlay
-// (`issue #294`).
+// The health check of the Vite front ends: it asks whether the dev server can
+// serve the entry module of the application, not whether the port is bound.
+// Vite binds the port before it can serve anything (`issue #294`).
 //
-// There is no compile to ask about, as a webpack dev server has: Vite
-// transforms one module per request and its HMR socket answers
-// `{"type":"connected"}` and nothing else. So the entry module answers for
-// itself — `200` with a JavaScript content type means Vite resolved and
-// transformed it, imports and all.
+// A `200` with a JavaScript content type means that Vite resolved and
+// transformed the entry module and its imports. Vite has no compile step to
+// ask about, and its HMR socket only answers `{"type":"connected"}`.
 //
-// **This sees the entry module's own imports and no further.** A package
-// missing from a module deeper down still answers `200` here, because Vite
-// resolves `./App.tsx` without transforming it. Walking the graph would be the
-// bundler Vite deliberately is not.
+// **This sees the imports of the entry module and no further.** A package
+// missing from a module deeper down still answers `200` here.
 //
-// Run as the healthcheck of each Vite service, which is where the compose file
-// mounts it. That mount is of this one file, so a tool that saves it by writing
-// a new one and renaming — `oxfmt` does, and so do most editors — leaves the
-// running containers pointing at the inode that was replaced, and every probe
-// then fails with `Cannot find module`. Restart the service after editing this.
+// The compose file mounts this one file into each Vite service. A tool that
+// saves by writing a new file and renaming it (`oxfmt` does, and so do most
+// editors) leaves the running containers on the old inode, and every probe
+// fails with `Cannot find module`. Restart the service after editing this.
 
 import http from "node:http";
 
-// The port both services' own `command` tells Vite to serve. A command that
-// changed it and left this behind fails loudly rather than quietly: nothing
-// would answer here, and the service would never turn healthy.
+// The port in the `command` of both services. If that changes and this does
+// not, the service never turns healthy.
 const PORT = 5173;
 
-// Two states this probe must not confuse. A container still running
-// `npm install`, or one whose first transform waits on Vite's dependency
-// pre-bundling, is not ready *yet*, and deserves any amount of time. A module
-// the server answered an error for will never turn healthy by waiting. Only
-// the second is a failure, and reporting nothing else is what lets the compose
-// file keep its retries low.
-//
-// So there is no deadline in here: the healthcheck's own `timeout` is the
-// ceiling, it kills this process, and that is the failure it counts.
+// A container that runs `npm install`, or waits on Vite's dependency
+// pre-bundling, is not ready yet, and may take any amount of time. A module
+// that the server answered with an error never turns healthy. Only the second
+// is a failure. There is no deadline here: the healthcheck's own `timeout`
+// kills this process.
 
 const BETWEEN_ATTEMPTS_MS = 1_000;
 
 type Answer = { status: number; type: string; body: string };
 
-// Resolves to null for every state that is not ready *yet*: the port refused
-// us, the connection broke, or Vite answered `504`, which it does while it
-// re-optimizes dependencies and which is transient by design. A request the
-// server takes and does not answer stays pending on purpose — that is Vite
-// pre-bundling, and waiting is the right thing to do with it.
+// Resolves to null for every state that is not ready yet: the port refused,
+// the connection broke, or Vite answered `504`, which it does while it
+// optimises dependencies again. A request that the server takes and does not
+// answer stays pending on purpose: that is Vite pre-bundling.
 const askDevServer = (path: string): Promise<Answer | null> =>
   new Promise((resolve) => {
     const request = http.get(
@@ -72,16 +59,12 @@ const askDevServer = (path: string): Promise<Answer | null> =>
     request.on("error", () => resolve(null));
   });
 
-// The entry path is read rather than written down here, so that it stays
-// declared in the one place it already is: each application's `index.html`.
-//
-// Vite serves that file transformed, and injects two module scripts of its own
-// ahead of what it declares — an inline react-refresh preamble, which has no
-// `src`, and `/@vite/client`, which answers `200` whatever state the
-// application is in. Everything Vite serves of its own lives under `/@`, so
-// the first `src` outside that namespace is the application's.
-// Each attribute is matched with the whitespace in front of it, so that
-// `data-src="…"` is not read as this tag's `src`.
+// The entry path is read from each application's `index.html`, where it is
+// already declared. Vite adds two module scripts of its own before it: an
+// inline react-refresh preamble with no `src`, and `/@vite/client`, which
+// answers `200` in any state. Vite serves its own modules under `/@`, so the
+// first `src` outside it is the application's. Each attribute is matched with
+// the whitespace before it, so that `data-src="…"` is not read as `src`.
 const MODULE_SCRIPT = /<script(?=[^>]*\stype="module")[^>]*\ssrc="([^"]+)"/g;
 
 const entryIn = (html: string): string | null => {
@@ -91,9 +74,8 @@ const entryIn = (html: string): string | null => {
   return null;
 };
 
-// Vite's error overlay carries the reason as JSON in the document it serves
-// with the 500 — `Failed to resolve import "…" from "src/main.tsx"`. Worth
-// repeating into the health log, which is all `docker inspect` has to go on.
+// Vite's error overlay carries the reason as JSON in the 500 page. The health
+// log, which is all `docker inspect` shows, repeats it.
 const messageIn = (body: string): string =>
   /"message":"((?:[^"\\]|\\.)*)"/
     .exec(body)?.[1]
