@@ -1,12 +1,12 @@
 {
   "longBlockLines": 15,
-  "longBlocks": 45,
+  "longBlocks": 43,
   "areas": {
     ".claude/workflows": 6,
     ".github": 44,
     ".github/workflows": 28,
     "(all)": 26,
-    "(root)": 49,
+    "(root)": 41,
     "broker": 57,
     "broker/person-identifier": 25,
     "broker/realm": 28,
