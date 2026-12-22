@@ -1,22 +1,6 @@
 #!/bin/sh
-# Keeps docs/private/ — a separate private repository mounted at a gitignored
-# path — in step with its remote, so that neither of us has to remember a
-# second git. Wired to Claude Code's SessionStart and Stop hooks.
-#
-#   private-sync.sh pull    before work: take what the other person recorded
-#   private-sync.sh push    after work:  commit and publish what this turn wrote
-#
-# Two rules it does not break:
-#
-#   It never fails the hook that calls it. A sync problem is reported and the
-#   session carries on.
-#
-#   It never leaves the repository half-way through anything, and it never
-#   commits into a state a person was in the middle of resolving. Both sides
-#   append to the end of the same register, so a genuine conflict is normal;
-#   when one happens the repository is returned to where it was and the
-#   conflict is handed over whole, because deciding which entry comes first is
-#   not a thing a hook should guess at.
+# Pulls docs/private/ when a session starts and pushes it when a turn ends:
+# see "Internal notes" in CLAUDE.md.
 
 set -u
 
@@ -33,7 +17,6 @@ has_remote() {
   git_private remote get-url origin >/dev/null 2>&1
 }
 
-# True while a rebase or merge is unfinished: someone is mid-resolution.
 mid_operation() {
   gitdir=$(git_private rev-parse --absolute-git-dir 2>/dev/null) || return 1
   [ -d "$gitdir/rebase-merge" ] || [ -d "$gitdir/rebase-apply" ] ||
@@ -51,7 +34,8 @@ case "${1:-}" in
     has_remote || exit 0
     git_private pull --rebase --autostash --quiet 2>/dev/null && exit 0
 
-    # Do not leave a half-applied rebase behind: put the repository back.
+    # Both sides add entries to the end of the same file, so a conflict is normal. The
+    # hook does not choose an order: it puts the repository back and leaves it to a person.
     mid_operation && git_private rebase --abort >/dev/null 2>&1
 
     echo "internal notes: docs/private/ and its remote have both moved; nothing was changed." >&2
