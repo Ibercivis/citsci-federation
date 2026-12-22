@@ -58,6 +58,37 @@ describe("a pointer that leads to no text", () => {
     ]);
   });
 
+  it("fails when the quoted phrase is not in the Markdown file", () => {
+    expect(
+      check({
+        "a.sh":
+          '# See `docs/notes/2026-12-21-maven-retries.md`, "The suffix".\ntrue\n',
+      }),
+    ).toEqual([
+      'a.sh:1: docs/notes/2026-12-21-maven-retries.md does not contain "The suffix"',
+    ]);
+  });
+
+  it("reads a Markdown name with no directory", () => {
+    expect(
+      check({
+        "CODING_STANDARDS.md": "# Standards\n\n## Comments\n",
+        "a.ts": '// CODING_STANDARDS.md, "Remarks".\n',
+      }),
+    ).toEqual(['a.ts:1: CODING_STANDARDS.md does not contain "Remarks"']);
+  });
+
+  it("fails when a Markdown passage quotes a file that does not exist", () => {
+    expect(
+      check({
+        "docs/agents/a.md":
+          'See docs/notes/2026-01-01-gone.md, "The prefix".\n',
+      }),
+    ).toEqual([
+      "docs/agents/a.md:1: docs/notes/2026-01-01-gone.md does not exist",
+    ]);
+  });
+
   it("fails when a comment names a Markdown file that does not exist", () => {
     expect(
       check({ "a.sh": "# See docs/notes/2026-01-01-gone.md.\ntrue\n" }),
@@ -85,5 +116,11 @@ describe("text that is not a pointer", () => {
         ].join("\n"),
       }),
     ).toEqual([]);
+  });
+
+  it("leaves a Markdown name with no directory alone when no such file is here", () => {
+    expect(check({ "a.sh": "# Its LOCAL-DEV.md says how.\ntrue\n" })).toEqual(
+      [],
+    );
   });
 });
