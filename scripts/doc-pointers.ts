@@ -10,6 +10,7 @@ export interface Passage {
 
 export interface Repo {
   files: ReadonlyMap<string, string>;
+  links?: ReadonlySet<string>;
 }
 
 const ADR_FILE = /^docs\/adr\/(\d{4})-[^/]+\.md$/;
@@ -130,6 +131,7 @@ export function brokenPointers(repo: Repo): string[] {
   const adrs = adrFiles(repo.files);
   const problems: string[] = [];
   for (const passage of passagesOf(repo.files)) {
+    if (repo.links?.has(passage.path)) continue;
     const text = collapse(passage.text);
     const where = `${passage.path}:${passage.line}`;
     const ownRetirement =
