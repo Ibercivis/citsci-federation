@@ -1,6 +1,5 @@
-# The build context is the repository root; the image needs five files of it.
-# An allowlist, so nothing else — `docs/private/` least of all — is ever sent
-# to the builder.
+# An allowlist: the build context is the repository root, and nothing else in
+# it, `docs/private/` least of all, is sent to the builder.
 *
 !package.json
 !pnpm-lock.yaml

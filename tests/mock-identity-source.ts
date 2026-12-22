@@ -1,18 +1,7 @@
 /**
- * The Mock Identity Source as the tests know it: where it answers, the
- * Identities it declares, and what the Broker was told about it.
- *
- * Split by who decides what. `mock-identity-source/mock.json` is the file the
- * source itself serves, so it owns the aliases it stands behind and the
- * Identities that exist. What each source is *called* and whether its word on
- * an address is trusted are the Broker's configuration, so those are read from
- * the realm (`./realm.ts`). Neither fact is written twice, so neither can
- * drift.
- *
- * An Identity the source has never served is minted by the source's own
- * module for the same reason: the address such a username will arrive at is
- * that module's to derive (`mock-identity-source/newcomers.ts`), never this
- * one's.
+ * The Mock Identity Source as the tests know it. The aliases and Identities
+ * come from `mock.json`, and the name and trust of each source from the realm:
+ * `../mock-identity-source/README.md`, "What each source is".
  */
 
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -35,15 +24,6 @@ import {
 } from "../mock-identity-source/github.ts";
 import { declaredSource } from "./realm.ts";
 
-/**
- * Every Identity Source this one server stands behind: the alias it answers
- * for, joined to what the realm says that alias is called and whether its word
- * on an address is trusted.
- *
- * Several, because a Person cannot hold two Identities from the same source —
- * `federated_identity` keeps one link per source per Person — and the join is
- * about their second one.
- */
 export const MOCK_IDENTITY_SOURCES = [
   ...declaration.sources,
   declaration.github.source,
@@ -52,16 +32,8 @@ export const MOCK_IDENTITY_SOURCES = [
   ...declaredSource(alias),
 }));
 
-/**
- * A source by the name a Person reads, asked for by what it does with
- * addresses rather than by its alias.
- *
- * The guard is what a case gets instead of a silent swap. Ask for a source that
- * affirms addresses and the realm says that one does not, and this says so —
- * at import, naming the alias — rather than letting the case go on to assert
- * the opposite of what it meant. Flipping a `trustEmail` in the realm is caught
- * here, by the thing that claims to catch it.
- */
+/** The name a Person reads for `alias`. Throws at import when the realm's
+ *  `trustEmail` for it is not `affirming`, so a flipped flag fails here. */
 function sourceNamed(alias: string, affirming: boolean): string {
   const source = declaredSource(alias);
   if (source.affirmsAddresses !== affirming) {
@@ -74,8 +46,6 @@ function sourceNamed(alias: string, affirming: boolean): string {
   return source.name;
 }
 
-/** The two sources that affirm addresses, named A and B because what the
- *  cases need of them is only that they are two. */
 export const AFFIRMING_SOURCE_A = sourceNamed(
   "mock-identity-source-affirming-a",
   true,
@@ -85,16 +55,8 @@ export const AFFIRMING_SOURCE_B = sourceNamed(
   true,
 );
 
-/**
- * The one source the Broker also asks for `profile`. `broker/README.md` says
- * why.
- *
- * Guarded, like `sourceNamed`. The guard matters: names in the ID token are
- * the only thing that makes `advisory-split-named` a different case from
- * `advisory-split`, and names arrive only if the realm asks for `profile`.
- * Take the scope out and both cases still pass, asserting the same thing
- * twice. So the realm is held to it here, not in a comment.
- */
+/** Throws unless the realm asks `alias` for `profile`. Without names in the ID
+ *  token, `advisory-split-named` passes as a copy of `advisory-split`. */
 function sourceAskingForNames(alias: string): string {
   const name = sourceNamed(alias, true);
   const { asksFor } = declaredSource(alias);
@@ -111,16 +73,8 @@ export const AFFIRMING_SOURCE_ASKING_FOR_NAMES = sourceAskingForNames(
   "mock-identity-source-affirming-named",
 );
 
-/**
- * The one source the Broker asks for no address at all.
- *
- * Guarded on both facts a case needs of it. It must not be asked for `email`:
- * the scope is what makes the source release neither the address nor a verdict
- * about one, which is how an arrival reaches `idp-review-profile` with nothing
- * to fill the field in from. And it must affirm addresses, so that a case
- * through it cannot be read as passing merely because the Broker distrusts the
- * source — what nobody affirmed is the address typed on the page (issue #182).
- */
+/** Throws unless the realm trusts `alias` and does not ask it for `email`.
+ *  Why both: `../broker/README.md`, "The Mock Identity Source". */
 function sourceAskedForNoAddress(alias: string): string {
   const name = sourceNamed(alias, true);
   const { asksFor } = declaredSource(alias);
@@ -137,27 +91,19 @@ export const AFFIRMING_SOURCE_SENDING_NO_ADDRESS = sourceAskedForNoAddress(
   "mock-identity-source-sending-no-address",
 );
 
-/** What the Broker asks that source for. A case at the source's own seam
- *  sends this instead of spelling a scope, so the two cannot drift apart. */
 export const SCOPE_ASKING_FOR_NAMES = declaredSource(
   "mock-identity-source-affirming-named",
 ).asksFor;
 
-/** The source that affirms nothing: every address arriving through it is
- *  unverified, whatever its claims say. */
 export const SOURCE_AFFIRMING_NOTHING = sourceNamed(
   "mock-identity-source",
   false,
 );
 
-/** The source imitating GitHub, whose word on an address the Broker trusts as
- *  it trusts GitHub's. What GitHub says about an address is a field of its
- *  email list rather than a claim, so its Identities are declared apart. */
 export const GITHUB_SOURCE = sourceNamed(declaration.github.source, true);
 
 export type GitHubIdentity = keyof typeof declaration.github.identities;
 
-/** An arrival through the GitHub imitation, as one of its Identities. */
 export const arrivingThroughGitHub = (identity: GitHubIdentity) => ({
   as: {
     through: GITHUB_SOURCE,
@@ -167,12 +113,7 @@ export const arrivingThroughGitHub = (identity: GitHubIdentity) => ({
   pkce: createPkce("S256"),
 });
 
-/**
- * An arrival through the GitHub imitation from an Identity the Broker has
- * never met, of one of the shapes `mock-identity-source/github.ts` declares,
- * and its address: `at`, or one of its own. `gives` is what it answers if the
- * Broker asks for an address of its own.
- */
+/** `gives` is the address it types if the Broker asks for one. */
 export function aGitHubNewcomer(
   shape: keyof typeof GITHUB_NEWCOMERS,
   at?: string,
@@ -194,8 +135,6 @@ export function aGitHubNewcomer(
   };
 }
 
-/** The primary address GitHub hands over for one of the imitation's
- *  Identities, which is where the Broker's mail goes. */
 export const primaryAddressOf = (identity: GitHubIdentity): string => {
   const primary = declaration.github.identities[identity].emails.find(
     (entry) => entry.primary,
@@ -205,19 +144,14 @@ export const primaryAddressOf = (identity: GitHubIdentity): string => {
 };
 
 export const MOCK_IDENTITY_SOURCE = {
-  /** The source that affirms nothing, which is what the older cases arrive
-   *  through. */
   name: SOURCE_AFFIRMING_NOTHING,
   issuer: configured("MOCK_IDENTITY_SOURCE_ISSUER"),
 } as const;
 
-/** The mock Identities, each with what the source says about its address
- *  in the ID token and, separately, in userinfo. */
 export const MOCK_IDENTITIES = declaration.identities;
 
 export type MockIdentity = keyof typeof MOCK_IDENTITIES;
 
-/** An arrival: who signs in, and through which Identity Source. */
 export const arriving = (through: string, identity: MockIdentity) => ({
   as: {
     through,
@@ -227,36 +161,17 @@ export const arriving = (through: string, identity: MockIdentity) => ({
   pkce: createPkce("S256"),
 });
 
-/**
- * The address an Identity arrives with, read from what the declaration puts in
- * its ID token. A case that waits for the Broker's mail has to know where the
- * Broker will send it, and reading it here keeps the address out of the case.
- *
- * `mock-split` is the one Identity whose two destinations disagree on purpose,
- * so a case about that one says which of them it means rather than asking
- * here.
- */
+/** The address in the ID token. `mock-split` gives another one in userinfo,
+ *  so a case about it names the address it means. */
 export const addressOf = (identity: MockIdentity): string =>
   MOCK_IDENTITIES[identity].idToken.email;
 
-/**
- * An arrival from an Identity the Broker has never met, at an address of its
- * own that nobody affirmed, giving `address` when the Broker asks for one.
- */
+/** An unverified newcomer, who gives `address` if the Broker asks for one. */
 export const aNewcomerArriving = (through: string, address: string) => ({
   as: { through, ...aNewcomerUnder(NEWCOMERS.unverified), address },
   pkce: createPkce("S256"),
 });
 
-/**
- * An Identity the Broker has never met whose source says it verified the
- * address it carries, and that address.
- *
- * Which source it arrives through is the caller's, because this is what one
- * address arriving twice needs: affirmed, through a source the Broker takes
- * the word of on addresses, and then unaffirmed through one it does not — the
- * same claim, read through `trustEmail` instead of a second Identity.
- */
 export function aNewcomerWhoseAddressIsAffirmed() {
   const { address, ...credentials } = aNewcomerUnder(NEWCOMERS.verified);
   return {
@@ -269,29 +184,16 @@ export function aNewcomerWhoseAddressIsAffirmed() {
 }
 
 /**
- * An Identity the Broker has never met whose source affirms an address that is
- * no address at all, returned as a function of how it arrives.
- *
- * One of the two ways to reach `idp-review-profile` from the declaration
- * alone: the page shows when a required field is missing or will not validate,
- * and the realm requires `email` and nothing else. This is the half that will
- * not validate, and the one that matters to the condition — the Identity a
- * case uses to type an address the source never sent, with `email_verified`
- * still saying `true` about the one it did (`issue #182`). The other half is a
- * missing address, which `aNewcomerWhoseSourceSendsNoAddress` stages and which
- * carries no verdict to misread.
- *
- * A function because such a case arrives twice as the same Identity: once
- * typing an address, and once afterwards to see which Person it reaches.
+ * The `affirmedButNoAddress` newcomer of `../mock-identity-source/README.md`.
+ * A function because a case arrives twice as the same Identity: once to type
+ * an address, and once to see which Person it reaches.
  */
 export function aNewcomerWhoseAffirmedAddressIsUnusable() {
   const { username, password } = aNewcomerUnder(NEWCOMERS.affirmedButNoAddress);
   return (arrival: {
     through: string;
-    /** What it types over the unusable address, on the review page. */
     typesOnReview?: string;
-    /** What it gives the Broker if the Broker asks for an address of its
-     *  own, which is a different page and a different question. */
+    /** Given if the Broker asks for an address of its own: another page. */
     address?: string;
   }) => ({
     as: { username, password, ...arrival },
@@ -300,28 +202,16 @@ export function aNewcomerWhoseAffirmedAddressIsUnusable() {
 }
 
 /**
- * An Identity the Broker has never met arriving through the source the Broker
- * asks for no address, returned as a function of how it arrives.
- *
- * The other way to reach `idp-review-profile`, and the one the body of
- * `issue #182` reports: the page shows because `email` is required and nothing
- * arrived to fill it. The shape is `verified` deliberately — the most its
- * source could affirm — because the scope releases neither `email` nor
- * `email_verified`, so what the declaration says about this Identity's address
- * never leaves the source. A case through here cannot be passing on a claim.
- *
- * A function for the same reason as the unusable-address newcomer above: such
- * a case arrives twice as the same Identity.
+ * A newcomer through the source that the Broker asks for no address. Its shape
+ * is `verified`, the most a source can affirm, and none of its claims leave the
+ * source, so a case cannot pass on a claim. A function for the reason above.
  */
 export function aNewcomerWhoseSourceSendsNoAddress() {
   const { username, password } = aNewcomerUnder(NEWCOMERS.verified);
   return (arrival: {
     through: string;
-    /** What it types into the field nothing arrived to fill, on the review
-     *  page. */
     typesOnReview?: string;
-    /** What it gives the Broker if the Broker asks for an address of its own,
-     *  which is a different page and a different question. */
+    /** Given if the Broker asks for an address of its own: another page. */
     address?: string;
   }) => ({
     as: { username, password, ...arrival },
@@ -329,14 +219,7 @@ export function aNewcomerWhoseSourceSendsNoAddress() {
   });
 }
 
-/**
- * An Identity the Broker has never met whose source verifies its address, and
- * can be made to give another one: `as` names the address this sign-in
- * arrives with, and it is the same Identity whichever it names.
- *
- * What a case about an address changing upstream needs, after the Identity
- * has already arrived once.
- */
+/** The `relocating` newcomer: the same `sub`, at another address for each `as`. */
 export function aRelocatingIdentity() {
   const { subject, password, username, address } = aRelocatingNewcomer();
   return {
@@ -350,15 +233,8 @@ export function aRelocatingIdentity() {
   };
 }
 
-/**
- * The Broker as the source knows it: a client, registered with a callback.
- *
- * The callback is Keycloak's path for an Identity Source with the alias
- * `mock-identity-source`. That is the one place a test here names a Keycloak
- * path, and it asserts nothing about the Broker with it: it is the address this
- * source was told to send the Broker's codes to, so signing in at the source as
- * the Broker would means asking for that address.
- */
+/** The source accepts only the callbacks it registered for the Broker, so
+ *  this is Keycloak's path for `mock-identity-source`. */
 const THE_BROKER_AS_CLIENT: Client = {
   id: declaration.client.id,
   name: "the Broker",
@@ -366,8 +242,6 @@ const THE_BROKER_AS_CLIENT: Client = {
   redirectUri: `${BROKER_ISSUER}/broker/mock-identity-source/endpoint`,
 };
 
-/** What the source handed over for one sign-in, in the two places it can say
- *  something about an address. */
 export interface MockAnswer {
   idToken: Record<string, unknown>;
   userinfo: Record<string, unknown>;
@@ -379,20 +253,13 @@ type SourceDiscovery = Pick<
 >;
 
 /**
- * Signs in at the Mock Identity Source directly, as the Broker would:
- * its client registration, its callback, PKCE. The callback is never visited —
- * the code is read off the redirect to it and redeemed here, so the Broker
- * never learns this sign-in happened.
- *
- * This is the seam where the source itself is held to its declaration. Every
- * other case sees it only through the Broker, which passes on its own claims
- * and not the source's.
+ * Signs in at the source as the Broker would, and redeems the code itself, so
+ * the Broker never sees this sign-in. Only here can a case read the source's
+ * own claims: through the Broker, it reads the Broker's.
  */
 export async function signInAtMock(
-  /** A declared Identity, or the credentials of one the source mints. */
   identity: MockIdentity | { username: string; password: string },
-  /** What the Broker asks the source for, read from the realm. Defaults to
-   *  what most sources get; pass `SCOPE_ASKING_FOR_NAMES` for the other. */
+  /** Pass `SCOPE_ASKING_FOR_NAMES` for the source that asks for names. */
   scope = declaredSource("mock-identity-source").asksFor,
 ): Promise<MockAnswer> {
   const discovery = (await (

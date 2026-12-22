@@ -122,12 +122,22 @@ page and the client with the OpenID sources.
 | `github-octocat` | `octocat@mock.test` | verified |
 | `github-spoofer` | `spoofed@mock.test` | **unverified** |
 
-It mints newcomers too, for the reason `newcomers.ts` does: any login under
-`github-verified-newcomer-` or `github-unverified-newcomer-` is an Identity at
-`<what follows the prefix>@mock.test`, verified or not as the prefix says, so a
-case can mint one at an address a Person already holds. `github.ts` mints them
-rather than `newcomers.ts`, because their shape is GitHub's list and not a pair
-of claims.
+It mints newcomers too, for the reason `newcomers.ts` does: any login under one
+of the prefixes in `github.newcomers` is an Identity at
+`<what follows the prefix>@mock.test`, so a case can mint one at an address a
+Person already holds. `github.ts` mints them rather than `newcomers.ts`, because
+their shape is GitHub's list and not a pair of claims. There are four shapes:
+
+- `verified` and `unverified`: the list gives the address, with `verified` as
+  the shape says.
+- `unreadableEmails`: the list cannot be read. GitHub answers this way to a
+  token granted without the `user:email` scope.
+- `addressNotListed`: the list gives another address, not the one on `/user`.
+
+The last two put the address on `/user`. Without it, Keycloak's provider reads
+the list itself to find the primary address, and the sign-in fails there,
+before it reaches the Broker's own code. Their `verified: true` has no effect,
+because the Broker cannot read a verdict for that address.
 
 ## The advisory's Identities
 
