@@ -1,17 +1,11 @@
 /**
- * The root certificate of the proxy's local certificate authority, which
- * signs the certificate the Broker is served over HTTPS with.
+ * The root certificate of the proxy's local certificate authority, which Caddy
+ * makes on the proxy's first start. A worktree uses the main checkout's
+ * (README.md, "From a git worktree").
  *
- * Caddy makes it the first time the proxy starts, in `proxy/data/`, and keeps
- * it there across restarts; the `proxy-ca` service copies it to where anyone
- * can read it (compose.yaml). Each machine has its own: nothing here is
- * shared, and a run on a machine that has never started the proxy finds no
- * file and fails to verify the Broker, which is the right failure. A git
- * worktree uses the main checkout's (README.md, "From a git worktree").
- *
- * Trusted by adding it, never by turning verification off: a case that
- * passed against a Broker whose certificate nobody checked would prove
- * nothing a Brokered App could rely on.
+ * Trusted by adding it, never by turning verification off: a case against a
+ * Broker whose certificate nobody checked proves nothing a Brokered App can
+ * rely on.
  */
 
 import { execFileSync } from "node:child_process";
@@ -21,8 +15,8 @@ import { dirname, join } from "node:path";
 const ROOT = join(import.meta.dirname, "..");
 const CA = "proxy/data/ca/root.crt";
 
-/** The main checkout of this repository, or this checkout when git cannot
- *  say: then the missing file is what the run reports. */
+/** This checkout when git cannot say: then the run reports the missing
+ *  file. */
 function mainCheckout(): string {
   try {
     const commonDir = execFileSync(

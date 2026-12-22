@@ -20,22 +20,12 @@ import {
   signInAtMock,
 } from "./mock-identity-source.ts";
 
-/**
- * The Mock Identity Source: an Identity Source this repository declares
- * and runs itself, so that what a source says about an address can be decided
- * by hand. Google and GitHub cannot be driven from a test, and the cases that
- * hold ADR-0004 up need an Identity to arrive later, through another source,
- * saying exactly what the case requires about its address.
- *
- * Asserted at two seams. Through the Broker, only as a Brokered App sees it:
- * a sign-in that went through the source, and what came back. And at the
- * source's own, because the Broker passes on its own claims and never the
- * source's, so what the source says can only be read from the source.
- */
+/** The Mock Identity Source: `mock-identity-source/README.md`. Also asserted
+ *  at the source's own seam, because the Broker passes on its own claims,
+ *  never the source's. */
 
-/** Through a source whose word on the address is trusted. Through one whose
- *  word is not, the Broker first confirms the address by mail (ADR-0004), and
- *  these cases are about arriving, not about that. */
+/** An affirming source, so that no mail to confirm the address comes first
+ *  (ADR-0004). */
 const arrivingAs = (identity: MockIdentity) =>
   arriving(AFFIRMING_SOURCE_A, identity);
 
@@ -51,8 +41,7 @@ describe("a Person arriving through the Mock Identity Source", () => {
   });
 
   it("is the same Person each time they arrive", async () => {
-    // Two browsers, so two sessions at the Broker and two at the source:
-    // nothing carries over between the arrivals but the Identity.
+    // Two browsers: nothing carries over between the arrivals but the Identity.
     const first = await authenticate(
       CONFIDENTIAL_CLIENT,
       arrivingAs("mock-verified"),
@@ -66,9 +55,7 @@ describe("a Person arriving through the Mock Identity Source", () => {
   });
 
   it("is never known to a Brokered App by the source's own identifier", async () => {
-    // The source knows this Identity as its username; a Brokered App must
-    // never see that, anywhere, or it would key data against one Identity
-    // instead of against the Person (ADR-0002).
+    // The source's own identifier for this Identity is its username.
     const sourceSub = "mock-verified";
     const { claims, accessToken } = await authenticate(
       CONFIDENTIAL_CLIENT,
@@ -95,10 +82,8 @@ describe("a Person arriving through the Mock Identity Source", () => {
 
 describe("a Person arriving through either of two sources", () => {
   it("leaves a Brokered App unable to tell which one they used", async () => {
-    // The same Person, through two sources that affirm the address, so the
-    // second arrival joins the first. A Brokered App that
-    // could tell the two apart would come to depend on it, and adding or
-    // removing a source would become its problem.
+    // Why: `docs/specs/spec-shared-identification.md`, "never to learn which
+    // Identity Source".
     const throughA = await everyPlace(
       CONFIDENTIAL_CLIENT,
       arriving(AFFIRMING_SOURCE_A, "either-verified"),
@@ -120,9 +105,8 @@ describe("a Person arriving through either of two sources", () => {
         Object.keys(body).toSorted(),
       );
       for (const seen of [body, other]) {
-        // Without the address, wherever it appears: it is the Person's own
-        // and the same through both. Its domain is `mock.test`, which an
-        // alias could collide with.
+        // Without the address: its domain, `mock.test`, could collide with an
+        // alias.
         const text = JSON.stringify(seen).replaceAll(address, "");
         for (const name of sourceNames) {
           expect(text, place).not.toContain(name);
@@ -134,8 +118,6 @@ describe("a Person arriving through either of two sources", () => {
 
 describe("the Mock Identity Source on the Broker's sign-in page", () => {
   it("tells a Person every one of them is not a launch source", async () => {
-    // There are several of them now. Whichever one a Person is offered has to
-    // say in the name they read that it vouches for nobody.
     const { asked } = await authenticate(CONFIDENTIAL_CLIENT);
     const signInPage = asked.find((page) => page.kind === "sign-in");
 
@@ -148,28 +130,22 @@ describe("the Mock Identity Source on the Broker's sign-in page", () => {
   });
 
   it("offers every source the mock stands behind", async () => {
-    // Nothing here guards a second spelling of the names any more: a case reads
-    // them from the realm that decides them. What is still worth asserting is
-    // that each alias the mock answers for reaches a Person at all — an alias
-    // the realm disabled, or never enabled, is a sign-in nobody can start.
     const { asked } = await authenticate(CONFIDENTIAL_CLIENT);
     const signInPage = asked.find((page) => page.kind === "sign-in");
 
     const offered = linkTextsOn(signInPage?.html ?? "");
 
     for (const source of MOCK_IDENTITY_SOURCES) {
-      expect(offered.some((text) => text.includes(source.name))).toBe(true);
+      expect(
+        offered.some((text) => text.includes(source.name)),
+        `${source.alias} is not offered, so nobody can sign in through it`,
+      ).toBe(true);
     }
   });
 });
 
-/**
- * The source held to its own declaration, at its own seam: what it says about
- * an address is decided per Identity, and separately for the ID token and for
- * userinfo. The case that checks the reported `trustEmail` advisory needs the
- * two to disagree, and a source that quietly said the same thing in both would
- * let that case pass without ever staging what it is about.
- */
+/** A source that said the same in the ID token and in userinfo would let the
+ *  case about the `trustEmail` advisory pass without staging it. */
 describe("the Mock Identity Source says what it is told to", () => {
   it("can present an address as unverified", async () => {
     const { idToken, userinfo: fromUserinfo } =
@@ -198,10 +174,6 @@ describe("the Mock Identity Source says what it is told to", () => {
   });
 
   it("puts a name in the ID token when asked for profile, and only then", async () => {
-    // Asked for what `mock-identity-source-affirming-named` asks for, and
-    // then for what the other sources ask for. Without the second half a
-    // source that always sent names would let every case pass as the named
-    // one.
     const named = await signInAtMock(
       "advisory-split-named",
       SCOPE_ASKING_FOR_NAMES,
@@ -213,7 +185,10 @@ describe("the Mock Identity Source says what it is told to", () => {
       preferred_username: "advisory-split",
     });
     expect(named.userinfo).not.toHaveProperty("name");
-    expect(unnamed.idToken).not.toHaveProperty("name");
+    expect(
+      unnamed.idToken,
+      "a source that always sent a name would pass every case as the named one",
+    ).not.toHaveProperty("name");
   });
 
   it("can give an address in userinfo and say nothing about whether it is verified", async () => {
@@ -229,8 +204,8 @@ describe("the Mock Identity Source says what it is told to", () => {
   });
 
   it("can give one Identity another address the next time it signs in", async () => {
-    // The same `sub` both times, or the second sign-in is a second Identity
-    // and the case about an address changing upstream stages nothing.
+    // The same `sub` both times, or the case about an address changing
+    // upstream stages nothing.
     const identity = aRelocatingIdentity();
 
     const before = await signInAtMock(identity.credentials("before"));

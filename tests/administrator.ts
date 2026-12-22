@@ -1,19 +1,10 @@
-/**
- * An administrator of the Broker, reading the realm and writing to a Person
- * through the Admin API.
- *
- * Nothing configures the realm from here: the declaration is the whole of the
- * configuration (broker/README.md). This module stands in for the one actor
- * whose writes no authentication flow sees, so a case can hold what such a
- * write leaves behind. It also reads what Keycloak adds to the realm on
- * import, which the declaration does not say.
- */
+/** The Broker's administrator, through the Admin API. What it may do:
+ *  `broker/README.md`, "The realm is applied from the declaration". */
 
 import { ISSUER } from "./broker.ts";
 
-/** The issuer with its realm path dropped, exactly as compose.yaml derives
- *  Keycloak's `--hostname`, and the realm's name read off the same string.
- *  The issuer is cut, never assembled (ADR-0001). */
+/** Cut from the issuer as compose.yaml cuts Keycloak's `--hostname`, never
+ *  assembled (ADR-0001). */
 const [, SITE, REALM] = /^(.*)\/realms\/([^/]+)$/.exec(ISSUER) ?? [];
 if (!SITE || !REALM) {
   throw new Error(`${ISSUER} does not end in /realms/<realm>.`);
@@ -73,15 +64,12 @@ async function admin(
   return response;
 }
 
-/** Reads `path` under the realm, as the admin console does. */
 export async function readAsAnAdministrator(path: string): Promise<unknown> {
   return (await admin(await adminToken(), path)).json();
 }
 
-/**
- * Writes `change` over the Person holding `address`, the way the admin
- * console's Save does: the whole representation read, changed and put back.
- */
+/** As the admin console's Save does: the whole representation read, changed
+ *  and put back. */
 export async function writeAsAnAdministrator(
   address: string,
   change: Record<string, unknown>,
