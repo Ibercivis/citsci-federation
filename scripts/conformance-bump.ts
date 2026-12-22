@@ -3,9 +3,8 @@
  * after a Conformance Suite release is published
  * (`docs/agents/brokered-app-integration.md`).
  *
- * Everything written into the external repository — branch name, commit
- * subject, pull request title and body — uses everyday words rather than this
- * repository's glossary terms (`docs/agents/external-repos.md`).
+ * Everything it writes in the external repository uses that repository's
+ * words (`docs/agents/external-repos.md`).
  */
 
 import { execFileSync } from "node:child_process";

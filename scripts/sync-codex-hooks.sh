@@ -4,17 +4,11 @@
 # so that Codex runs the same `scripts/hooks/` as Claude Code.
 #
 #   pnpm codex:hooks          # rewrites the file
-#   pnpm codex:hooks:check    # fails if it is stale; `pnpm check` runs this
+#   pnpm codex:hooks:check    # fails if it is stale
 #
-# `.claude/settings.json` is the one place a hook is wired. This writes the
-# second copy Codex needs, and `--check` is what stops the two drifting: a hook
-# wired in one harness and not the other is a hook that silently does nothing.
-# The generated file is committed, so a fresh clone needs no step.
-#
-# The one substitution: Codex sets no project-directory variable, so
-# `$CLAUDE_PROJECT_DIR` becomes `$(git rev-parse --show-toplevel)`, which the
-# command resolves itself. `scripts/hooks/README.md` holds the rest of what
-# Codex does and does not do with these.
+# `.claude/settings.json` is the one place a hook is wired
+# (`scripts/hooks/README.md`, "Codex runs them too"). The one substitution:
+# `$CLAUDE_PROJECT_DIR` becomes `$(git rev-parse --show-toplevel)`.
 
 set -eu
 

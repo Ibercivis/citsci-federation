@@ -1,10 +1,6 @@
 /**
  * Version computation and pull request label rules for automatic Conformance
  * Suite releases (`docs/agents/brokered-app-integration.md`).
- *
- * A merge into `main` that changes `broker/`, `conformance/` or `tests/` cuts
- * a new `conformance-vX.Y.Z` release. Each pull request touching those paths
- * declares `conformance:minor` or `conformance:patch`, never a version number.
  */
 
 export const CONFORMANCE_RELEASE_PATHS = [

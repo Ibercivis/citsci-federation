@@ -1,26 +1,19 @@
 #!/usr/bin/env bash
 #
-# The cases `hooks/claim-issue.sh` has to get right. `pnpm check` runs this.
+# The cases `hooks/claim-issue.sh` has to get right. They drive the hook
+# through its process, as `scripts/hooks/README.md` describes.
 #
-# The seam is the hook's own process: the branch of the directory it runs in
-# goes in, and what it asks the issue tracker comes out. A stub `gh` on PATH
-# records every call and fails, which is what lets a case observe the number
-# the hook read without a network and without assigning anybody to a live
-# ticket.
-#
-# Failing the stub is not a shortcut around the success path. It is the one
-# branch whose message names the issue out loud, so the number is observable
-# twice: in the call the hook made, and in what it told the person.
-#
-# The claim itself is not asserted here. `gh issue edit` is the hook's last
-# line and the stub never gets that far — what these cases hold is the step
-# that was wrong: which issue, if any, the branch names.
+# A stub `gh` on PATH records every call and fails. So a case sees the issue
+# number the hook read, with no network and no assignment on a live issue. On
+# that failure the hook names the issue in its message, so the number can be
+# seen twice. The claim itself is not tested: the stub fails before
+# `gh issue edit`.
 
 set -euo pipefail
 
-# `pnpm check` runs from `pre-push`, and git hands a hook its own repository in
-# the environment. Inherited, those variables answer every `git` call below
-# with this checkout's branch whatever directory it was asked about.
+# `pnpm check` runs from `pre-push`, and git gives a hook its own repository
+# in the environment. Inherited, these variables make every `git` call below
+# answer with this checkout's branch, whatever directory it names.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR \
   GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 
@@ -44,12 +37,10 @@ STUB
 chmod +x "$work/bin/gh"
 export PATH="$work/bin:$PATH"
 
-# Every case runs inside a checkout whose branch it chose. `no-issue` claims no
-# ticket; the rest are the spellings the rule has to answer for. One claiming
-# case per checkout, because the hook spends its one attempt on the first.
-#
-# `git branch --show-current` answers before the first commit, which makes an
-# empty repository enough.
+# Every case runs in a checkout on a branch it chose. One claiming case per
+# checkout, because the hook spends its one attempt on the first.
+# `git branch --show-current` answers before the first commit, so an empty
+# repository is enough.
 for branch in issue-102-hooks-directory issue-102 issue-77-twice \
   issue-102abc issue-abc no-issue; do
   mkdir -p "$work/checkout-$branch"
@@ -60,8 +51,7 @@ failures=()
 total=0
 hook_status=0
 
-# The hook reads no payload: the harness hands it one and it ignores it, so a
-# case is the directory it runs in and nothing else.
+# The hook ignores its payload, so a case is only the directory it runs in.
 run() {
   : >"$GH_LOG"
   hook_status=0
@@ -71,8 +61,8 @@ run() {
 
 note() { failures+=("$1"); }
 
-# A hook on `PostToolUse` has no call left to refuse, and `hooks/README.md`
-# gives any status but 0 and 2 to the person alone. Every case holds it to 0.
+# A `PostToolUse` hook has no call to refuse (`scripts/hooks/README.md`), so
+# every case expects exit 0.
 exits_zero() {
   ((hook_status == 0)) ||
     note "$1: the hook exited $hook_status, and a claim must never fail its event."
@@ -106,11 +96,9 @@ $(sed 's/^/      /' "$GH_LOG")"
 
 # --- The slug every branch here actually carries -----------------------------
 #
-# The hook read `issue-<n>` and digits to the end of the name, and no branch in
-# this repository is spelled that way. So it returned before the network and an
-# open ticket somebody was working on went on reading as free: #102 came out of
-# a whole session unassigned, which is the failure the hook exists to prevent
-# (issue #205).
+# The hook once read no slugged branch, and issue #102 stayed unassigned for a
+# whole session (issue #205). Which names count: `docs/agents/issue-tracker.md`,
+# "Which branch names count".
 
 claims "a slugged branch" issue-102-hooks-directory 102
 
@@ -118,8 +106,8 @@ claims "a bare branch" issue-102 102
 
 # --- The one direction the widening could have gone too far ------------------
 #
-# A rule that looked for digits anywhere would read 102 out of this and assign
-# an issue the branch never named.
+# A rule that looked for digits anywhere would read 102 out of this branch and
+# assign an issue the branch never named.
 
 claims_nothing "a branch whose number runs into the slug without a boundary" issue-102abc
 
@@ -129,10 +117,8 @@ claims_nothing "a branch that is no issue's" no-issue
 
 # --- One attempt, and it belongs to the issue --------------------------------
 #
-# The attempt is recorded before the call, and the record is what stops a hook
-# that runs after every command from retrying a failing network call. The stub
-# fails, so this is a branch whose claim did not happen and will not be tried
-# again.
+# The rule: `docs/agents/issue-tracker.md`, "once per issue per checkout". The
+# stub fails, so this branch's claim failed and is not tried again.
 
 total=$((total + 1))
 run issue-77-twice
@@ -143,10 +129,9 @@ if [ -s "$GH_LOG" ]; then
 $(sed 's/^/      /' "$GH_LOG")"
 fi
 
-# Per issue, not per branch. The marker is the number, so once a slug can vary
-# the two readings come apart: a second branch cut for the same ticket finds
-# the attempt spent. The same clone, because the marker lives in its git
-# directory — and the same checkout is the only way to say that from here.
+# Per issue, not per branch: a second branch for the same issue finds the
+# attempt spent. The record is in the git directory of the clone, so the case
+# uses the same checkout.
 total=$((total + 1))
 git -C "$work/checkout-issue-77-twice" checkout -q -b issue-77-under-another-name
 run issue-77-twice

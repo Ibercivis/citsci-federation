@@ -1,16 +1,11 @@
 #!/bin/sh
 # What compose starts beside the realm in `demo`, which `compose.yaml` declares
-# as profiles and nothing else asserts.
+# as profiles and nothing else checks: the mail catcher, which the applications
+# send to, and no Mock Identity Source, because every Identity in a demo comes
+# from a real source.
 #
-# A demo Broker imports the realm the base declaration already covers, so what
-# is left to check is the services: the mail catcher the Brokered Composition's
-# applications send to, and no Mock Identity Source, because every Identity a
-# demo shows has to come from a real source.
-#
-# `docker compose config` interpolates `.env` and resolves the profiles without
-# starting anything, so this reads the configuration compose would act on.
-# `BROKER_MODE` is set here rather than in `.env` because compose lets the
-# environment override that file, which is how a mode is chosen for one command.
+# `docker compose config` resolves `.env` and the profiles and starts nothing.
+# `BROKER_MODE` is set in the environment, which overrides `.env`.
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)

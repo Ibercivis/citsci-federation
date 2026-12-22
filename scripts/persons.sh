@@ -5,19 +5,13 @@
 #   pnpm persons           # once
 #   pnpm persons --watch   # redraws until Ctrl-C
 #
-# This reads the Broker's database because nothing else can: a Brokered App is
-# told a Person Identifier and nothing more (ADR-0002), and the account console
-# shows one Person — the one looking at it. What a demo has to make visible is
-# the thing in between, two Identities resolving to one Person, and that lives
-# only here.
-#
-# `--watch` is for projecting beside a browser: the row appears as somebody
-# signs in, and changes as they answer the mail. It is what makes "nothing is
-# written until the link is followed" something a room can see rather than
-# something they are told (`docs/trying-it-by-hand.md`).
+# It reads the Broker's database, because nothing else shows two Identities
+# that resolve to one Person: a Brokered App receives only a Person Identifier
+# (ADR-0002), and the account console shows only the Person who looks at it.
+# `--watch` is for a demo, beside a browser (`docs/trying-it-by-hand.md`).
 #
 # Delete it when a screen of ours shows a Person beside their Identities, or
-# when the demo it was written for has been given for the last time.
+# after the last demo it was written for.
 set -eu
 
 # Whichever stack is up. The Brokered Composition and the Broker alone are two
@@ -51,9 +45,8 @@ persons() {
 }
 
 if [ "${1-}" = "--watch" ]; then
-  # Home, erase, drop the scrollback, written by hand rather than with `clear`:
-  # that one needs terminfo and fails where TERM is unset, which `set -e` would
-  # turn into the loop ending on its first pass.
+  # Home, erase, drop the scrollback, by hand and not with `clear`: `clear`
+  # needs terminfo and fails where TERM is unset, and `set -e` would end the loop.
   while true; do
     printf '\033[H\033[2J\033[3J'
     date '+%H:%M:%S'

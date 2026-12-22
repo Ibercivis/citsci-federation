@@ -1,30 +1,17 @@
 #!/bin/sh
-# Checks every application of the Brokered Composition out at its `federation`
-# branch, into apps/, which is gitignored.
+# Checks out every application of the Brokered Composition at its
+# `federation` branch, into apps/, which git ignores. No application's code is
+# in this repository (ADR-0009). `docs/agents/external-repos.md` says why the
+# branch is `federation`.
 #
-# No application's code is vendored into this repository (ADR-0009). What the
-# composition builds from is a working copy of somebody else's repository, and
-# this script is the only thing that writes it: run it on an empty machine and
-# `pnpm apps:up` has everything it needs but Docker.
-#
-# `federation` is the branch the composition deploys from in every one of these
-# repositories, and `docs/agents/external-repos.md` says why it is never `main`
-# and never a topic branch.
-#
-# A checkout with local changes is left exactly as it is, with a line saying
-# so. That is the case where somebody is debugging an application from inside
-# the composition, and losing their work to a scripted reset would be the worst
-# thing this script could do.
+# A checkout with local changes is left as it is, with a line that says so.
+# Somebody may be debugging that application inside the composition.
 
 set -eu
 
-# One line per repository the composition builds from: the folder under apps/,
-# then the remote. The folder is named after the repository rather than after
-# the application, because what lands in it is that repository and `git` is run
-# in it by hand afterwards.
-#
-# compose.apps.yaml builds from these paths, and the two lists have to agree:
-# a repository added here without a service there is a slow clone nobody uses.
+# One line per repository: the folder under apps/, then the remote. The folder
+# has the repository's name, because people run `git` in it by hand.
+# compose.apps.yaml builds from these paths, so the two lists must agree.
 APPS="
 gdalface|https://github.com/Ibercivis/gdalface.git
 citsci-api|https://github.com/Ibercivis/citsci-api.git
@@ -33,20 +20,14 @@ geonity|https://github.com/Ibercivis/Geonity.git
 
 BRANCH=federation
 
-# `--list` prints the folders and checks out nothing, for a caller that has to
-# say something about each one. deploy/deploy.sh reads it to assert every
-# application is at `origin/federation`.
+# `--list` prints the folders and checks out nothing. deploy/deploy.sh reads it
+# to check that every application is at `origin/federation`. A caller must not
+# parse APPS itself: a change of format empties such a parse with no error, and
+# the check then checks nothing. An unknown argument is refused for the same
+# reason: a lost `--list` must fail, not clone.
 #
-# It lives here, and not as a `sed` over APPS above from the caller, because any
-# reformatting of that list — an indent, a comment between the lines, a remote
-# that is not `https:` — empties such a parse without failing, and the guard it
-# feeds then checks nothing. An argument this script does not know is refused
-# for the same reason: dropping `--list` has to break loudly rather than fall
-# through to cloning.
-#
-# `--from FILE` reads the list from FILE instead, in the same form. The staging
-# deploy checks out the applications outside the composition with it
-# (ADR-0026), which are not this list's to name.
+# `--from FILE` reads the list from FILE, in the same form. The staging deploy
+# uses it for the applications outside the composition (ADR-0026).
 usage() {
   echo "usage: checkout-apps.sh [--list] [--from FILE]" >&2
   exit 2
@@ -86,10 +67,8 @@ echo "$APPS" | while IFS='|' read -r folder remote; do
     continue
   fi
 
-  # Read first, and separately from judging what came back: as one condition,
-  # a git that failed looks exactly like a clean checkout, and what follows a
-  # clean checkout here is `reset --hard`. Losing somebody's work in progress
-  # is the worst thing this script could do.
+  # Read first, and judge the result apart: as one condition, a git that failed
+  # looks like a clean checkout, and a clean checkout gets `reset --hard`.
   if ! dirt=$(git -C "$path" status --porcelain); then
     echo "apps/$folder: git cannot read it, left untouched"
     continue
