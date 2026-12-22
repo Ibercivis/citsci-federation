@@ -16,6 +16,7 @@ Real hostnames and addresses go in `docs/private/`, never here.
 - **Memory to spare.** Keycloak and the Vite dev servers have a limit in `compose.staging.yaml`. The
   builds of OpenRed's and CitSciSort's front ends, on every deploy, have none. When memory runs out,
   containers of other services can be killed too.
+- **Python 3.** The deploy reads the mobile callbacks from `broker/realm/base.json` with it.
 - **Port 443 reachable from containers.** The applications reach the Broker through the host's Apache,
   so a firewall must let Docker's networks in. Otherwise sign-in fails.
 
@@ -107,6 +108,11 @@ Use it after changing any of these, because they are only read on the first star
 - the realm declaration in `broker/realm/`.
 
 It deletes every account made on staging.
+
+At the end, the deploy asks the Broker for each mobile callback in `broker/realm/base.json`. This
+check fails when the realm on the host is older than `base.json`, for example after someone adds a
+callback. Then deploy with `--reset`, or add the callback to that client in the Keycloak admin
+console. The second way keeps the accounts.
 
 ## Deploying from GitHub
 
