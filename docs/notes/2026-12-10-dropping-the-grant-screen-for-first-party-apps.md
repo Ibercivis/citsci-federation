@@ -43,7 +43,7 @@ moving the Keycloak pin, opening client registration, or putting a mobile client
 ## 1. Client registration
 
 - The registration endpoint is advertised in discovery and reachable through the proxy, locally
-  (`proxy/Caddyfile:59-62`) and on staging (`deploy/Caddyfile.staging:37-39`), which forward the
+  (`proxy/Caddyfile:35-38`) and on staging (`deploy/Caddyfile.staging:37-39`), which forward the
   whole host.
 - The realm declares no registration policy. `derive.ts:52` refuses `components` in the base and
   `:79` writes only the user profile. Keycloak adds its defaults on import. The local realm holds
