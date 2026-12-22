@@ -8,7 +8,8 @@
 //   node scripts/check-comment-ratchet.ts --update   # record today's figures
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, extname } from "node:path";
+import { dirname } from "node:path";
+import { classify, syntaxOf, type Syntax } from "./comment-lines.ts";
 
 interface Baseline {
   longBlockLines: number;
@@ -18,33 +19,6 @@ interface Baseline {
 
 const BASELINE = "scripts/comment-ratchet.json";
 const ALL = "(all)";
-
-type Syntax = "slash" | "hash";
-
-const SLASH_EXTENSIONS = new Set([".ts", ".mts", ".mjs", ".js", ".java"]);
-const SLASH_FILES = new Set([
-  ".oxlintrc.json",
-  ".oxfmtrc.json",
-  "tsconfig.json",
-]);
-const HASH_EXTENSIONS = new Set([".sh", ".yaml", ".yml", ".py", ".toml"]);
-// Tool directives and licence tags are read by a tool, not by a person.
-const NOT_PROSE = /^(#!|(#|\/\/)\s*(shellcheck|oxlint|eslint|@ts-)|.*SPDX-)/;
-
-function syntaxOf(path: string): Syntax | null {
-  if (path.startsWith("docs/") || path === "pnpm-lock.yaml") return null;
-  const name = basename(path);
-  if (SLASH_EXTENSIONS.has(extname(path)) || SLASH_FILES.has(name))
-    return "slash";
-  if (
-    HASH_EXTENSIONS.has(extname(path)) ||
-    name.startsWith("Dockerfile") ||
-    name.endsWith(".Dockerfile") ||
-    name.startsWith("Caddyfile")
-  )
-    return "hash";
-  return null;
-}
 
 // Two directories deep: `tests/e2e`, `broker/verified-email`, `scripts`.
 function areaOf(path: string): string {
@@ -60,38 +34,19 @@ interface Count {
 
 function count(text: string, syntax: Syntax): Count {
   const result: Count = { code: 0, comment: 0, blocks: [] };
-  let inBlock = false;
   let run = 0;
   const close = () => {
     if (run > 0) result.blocks.push(run);
     run = 0;
   };
-  for (const raw of text.split("\n")) {
-    const line = raw.trim();
-    if (line === "") {
-      close();
-      continue;
-    }
-    let isComment: boolean;
-    if (syntax === "slash") {
-      isComment = inBlock || line.startsWith("//") || line.startsWith("/*");
-      if (!inBlock && line.startsWith("/*") && !line.slice(2).includes("*/"))
-        inBlock = true;
-      else if (inBlock && line.includes("*/")) inBlock = false;
-    } else {
-      isComment = line.startsWith("#");
-    }
-    if (isComment && NOT_PROSE.test(line)) {
-      close();
-      continue;
-    }
-    if (isComment) {
+  for (const { kind } of classify(text, syntax)) {
+    if (kind === "comment") {
       result.comment += 1;
       run += 1;
-    } else {
-      result.code += 1;
-      close();
+      continue;
     }
+    if (kind === "code") result.code += 1;
+    close();
   }
   close();
   return result;

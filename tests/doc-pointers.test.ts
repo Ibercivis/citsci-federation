@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import { brokenPointers } from "../scripts/doc-pointers.ts";
+
+const ADR_4 = "docs/adr/0004-identities-join.md";
+const ADR_9 = "docs/adr/0009-the-composition.md";
+const NOTE = "docs/notes/2026-12-21-maven-retries.md";
+
+function check(extra: Record<string, string>): string[] {
+  const files = new Map(
+    Object.entries({
+      [ADR_4]:
+        "# Identities join\n\nWhat enforces the **negative** direction is a rule.\n",
+      [ADR_9]: "# The composition\n\nOne paragraph.\n",
+      [NOTE]: "# Maven retries\n\nThe prefix changed.\n",
+      ...extra,
+    }),
+  );
+  return brokenPointers({ files });
+}
+
+describe("a pointer that leads to its text", () => {
+  it("passes for an ADR, a quoted phrase and a note", () => {
+    expect(
+      check({
+        "tests/a.test.ts": [
+          '// ADR-0004, "What enforces the negative',
+          '// direction". See docs/notes/2026-12-21-maven-retries.md, "The prefix".',
+          "it('x', () => {});",
+        ].join("\n"),
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe("a pointer that leads to no text", () => {
+  it("fails when the ADR number has no file", () => {
+    expect(
+      check({ "broker/Dockerfile": "# ADR-0099 says why.\nFROM x\n" }),
+    ).toEqual(["broker/Dockerfile:1: ADR-0099 is not in docs/adr/"]);
+  });
+
+  it("fails when the ADR is retired, and gives the line it left", () => {
+    expect(
+      check({
+        [ADR_9]: "# The composition\n\nSuperseded by ADR-0004.\n",
+        "README.md": "# Readme\n\nThe composition is in ADR-0009.\n",
+      }),
+    ).toEqual(['README.md:3: ADR-0009 is retired: "Superseded by ADR-0004."']);
+  });
+
+  it("fails when the quoted phrase is not in the ADR", () => {
+    expect(
+      check({
+        "a.ts": '/** ADR-0004, "Nothing in the flow is a closed door". */\n',
+      }),
+    ).toEqual([
+      'a.ts:1: ADR-0004 does not contain "Nothing in the flow is a closed door"',
+    ]);
+  });
+
+  it("fails when a comment names a Markdown file that does not exist", () => {
+    expect(
+      check({ "a.sh": "# See docs/notes/2026-01-01-gone.md.\ntrue\n" }),
+    ).toEqual(["a.sh:1: docs/notes/2026-01-01-gone.md does not exist"]);
+  });
+});
+
+describe("text that is not a pointer", () => {
+  it("leaves a retired ADR's own line, and the notes, alone", () => {
+    expect(
+      check({
+        [ADR_9]: "# The composition\n\nSuperseded by ADR-0004.\n",
+        "docs/notes/2026-11-01-old.md":
+          "ADR-0009 and ADR-0099 were true then.\n",
+      }),
+    ).toEqual([]);
+  });
+
+  it("reads comments only in code, and skips a path inside a command", () => {
+    expect(
+      check({
+        "a.sh": [
+          'body="see docs/notes/x.md and ADR-0099"',
+          "# in `cat > docs/notes/x.md` a redirection stands first",
+        ].join("\n"),
+      }),
+    ).toEqual([]);
+  });
+});
