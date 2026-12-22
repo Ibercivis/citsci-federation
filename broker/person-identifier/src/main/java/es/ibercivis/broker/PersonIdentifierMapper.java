@@ -14,20 +14,8 @@ import org.keycloak.provider.ProviderConfigProperty;
 import org.keycloak.representations.IDToken;
 
 /**
- * Emits the Person Identifier: the Person's Keycloak user id, scoped with the
- * organisation's domain, as {@code <uuid>@<scope>} (ADR-0002).
- *
- * <p>The user id is already what the identifier has to be. Keycloak mints it
- * as a random UUID when the Person is created, by whichever path they arrive
- * through, keeps it in its own database, and never gives it to anyone else.
- * So this mapper mints nothing and stores nothing: it only adds the scope. A
- * Person created by any route, now or later, gets an identifier without that
- * route having to remember to make one.
- *
- * <p>The scope is configuration, declared in the realm file beside the mapper,
- * not a constant here. A mapper declared without one refuses to issue the
- * token rather than emit a bare UUID, because a bare UUID is the one shape
- * ADR-0002 rejects and nothing downstream could tell it was wrong.
+ * Emits the Person Identifier, {@code <uuid>@<scope>} (ADR-0002):
+ * broker/README.md, "The Person Identifier: the user id, scoped".
  */
 public class PersonIdentifierMapper extends AbstractOIDCProtocolMapper
     implements OIDCAccessTokenMapper,
@@ -37,7 +25,6 @@ public class PersonIdentifierMapper extends AbstractOIDCProtocolMapper
 
   public static final String PROVIDER_ID = "oidc-person-identifier-mapper";
 
-  /** The organisation's domain, the part after the {@code @}. */
   public static final String SCOPE = "person.identifier.scope";
 
   private static final List<ProviderConfigProperty> CONFIG = new ArrayList<>();
@@ -80,10 +67,8 @@ public class PersonIdentifierMapper extends AbstractOIDCProtocolMapper
   }
 
   /**
-   * Run after Keycloak's own subject mapper, so that a claim named {@code sub}
-   * replaces the bare user id rather than being replaced by it. Mappers run in
-   * ascending priority; in 26.8.1 the subject mapper's is -10 and most others
-   * keep the default of zero, so anything above both is late enough.
+   * Mappers run in ascending priority. 100 is above Keycloak's subject mapper and the default
+   * of zero, so the {@code sub} written here replaces the bare user id.
    */
   @Override
   public int getPriority() {

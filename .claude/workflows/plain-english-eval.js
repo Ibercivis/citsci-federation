@@ -27,28 +27,15 @@ export const meta = {
   ],
 };
 
-// Without arguments, this compares the original passages, a rewrite with no
-// rules and a rewrite with the current "Plain English" rules. Pass the full
-// text of a candidate rules section as `args.variant` to compare the current
-// rules with the candidate instead. Pass `args.base` as well to compare the
-// candidate with a rule set that is not on the ref yet, such as the rules of
-// a pull request that is still open.
-//
 // To compare two candidates on the same passages, resume from the run that
-// picked them (`resumeFromRunId`): the Prepare call comes from the cache, and
-// so does the rewrite with the current rules. A fresh run picks new passages,
-// and its numbers cannot be compared with an earlier run.
+// picked them (`resumeFromRunId`). A fresh run picks new passages, and its
+// numbers cannot be compared with an earlier run.
 //
-// The rewriters, the readers and the judge are Explore agents, so they never
-// load AGENTS.md: the only rules that they apply are the ones in the prompt.
-// They also cannot open GLOSSARY.md, so a reader counts a term that the
-// glossary defines as undefined. The total number of rereads is not a
-// measure, and a rule tuned on one set of passages must be run on another.
-// The results of the runs, and how much two runs of the same text differ,
-// are in
+// The rewriters, the readers and the judge are Explore agents, because those
+// never load AGENTS.md: the only rules that they apply are the ones in the
+// prompt. What the numbers of a run are worth:
 // docs/notes/2026-12-17-a-blind-test-of-the-plain-english-rules.md.
 
-// ---------- arguments ----------
 const A = args || {};
 const FILES = A.files || [
   "docs/specs/spec-shared-identification.md",
@@ -79,7 +66,6 @@ const CAUSES = [
 
 const PERSONA = `You are a Spanish software developer. Your first language is Spanish, and your English is B2: you read technical English every day, but idioms, figurative verbs, long chained sentences and undefined project terms slow you down. You know Keycloak, OpenID Connect, Docker and Django in general, but you are new to this project. Judge only as this reader. Do not judge style rules, only your own reading effort.`;
 
-// ---------- schemas ----------
 const PREP = {
   type: "object",
   properties: {
@@ -290,7 +276,6 @@ const ANALYSIS = {
   required: ["verdict", "byRule", "uncovered", "proposals"],
 };
 
-// ---------- prepare ----------
 phase("Prepare");
 const prep = await agent(
   `Prepare a blind readability test. Read only with \`git show ${REF}:<file>\`.
@@ -312,7 +297,6 @@ const NAMES = {
   V: "rewrite with the candidate rules",
 };
 
-// ---------- rewrite ----------
 const BASE_REWRITE = `Rewrite each passage below so that this reader understands it at the first reading: a software developer whose first language is Spanish, with B2 English. Keep the meaning exactly: every fact, rule, condition, exception, reason and example stays, with the same force ("never" stays "never"). Add nothing and remove nothing. Keep commands, code, paths, names and numbers exactly as they are. Keep the markdown. Do not read any file: work only from the text here.`;
 const block = (list) =>
   list.map((p) => `--- ${p.id} ---\n${p.text}`).join("\n\n");
@@ -349,13 +333,11 @@ rewriteConds.forEach((c, i) => {
   });
 });
 
-// ---------- read ----------
-// Reader k sees passage i in condition (i + k + ROT) mod 3, so each passage is read once in each condition.
-const assign = [0, 1, 2].map((k) =>
+const latinSquare = [0, 1, 2].map((k) =>
   passages.map((p, i) => ({ id: p.id, cond: conditions[(i + k + ROT) % 3] })),
 );
 function reader(k) {
-  const items = assign[k]
+  const items = latinSquare[k]
     .map((a) => {
       const p = passages.find((x) => x.id === a.id);
       return `--- ${a.id} ---\n${text[a.cond][a.id]}\n\nQuestions:\n${p.quiz.map((q, j) => `${j + 1}. ${q.q}`).join("\n")}`;
@@ -397,7 +379,6 @@ const [r1, r2, r3, jd] = await parallel([
 ]);
 const readers = [r1, r2, r3];
 
-// ---------- check ----------
 const meaningItems = passages
   .map((p) => {
     const vs = rewriteConds
@@ -430,7 +411,6 @@ ${gradeItems.join("\n\n")}`,
   { label: "check", phase: "Check", schema: CHECKING },
 );
 
-// ---------- metrics (plain code) ----------
 const m = {};
 conditions.forEach((c) => {
   m[c] = {
@@ -447,7 +427,7 @@ conditions.forEach((c) => {
 readers.forEach((r, k) => {
   if (!r) return;
   r.readings.forEach((x) => {
-    const a = assign[k].find((y) => y.id === x.id);
+    const a = latinSquare[k].find((y) => y.id === x.id);
     if (!a) return;
     const s = m[a.cond];
     s.difficulty.push(x.difficulty);
@@ -459,7 +439,8 @@ readers.forEach((r, k) => {
 });
 ((chk && chk.grades) || []).forEach((g) => {
   const a =
-    assign[g.reader - 1] && assign[g.reader - 1].find((y) => y.id === g.id);
+    latinSquare[g.reader - 1] &&
+    latinSquare[g.reader - 1].find((y) => y.id === g.id);
   if (!a) return;
   m[a.cond].quizRight += g.correct.filter(Boolean).length;
   m[a.cond].quizTotal += g.correct.length;
@@ -495,7 +476,6 @@ const table = conditions.map((c) => ({
   causes: m[c].causes,
 }));
 
-// ---------- analyse ----------
 phase("Analyse");
 const analysis = await agent(
   `You analyse a blind readability test of the "Plain English" rules of this repository. The rules that were tested:

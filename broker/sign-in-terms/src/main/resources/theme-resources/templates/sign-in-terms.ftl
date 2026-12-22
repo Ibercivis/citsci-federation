@@ -1,11 +1,8 @@
 <#--
-  The sign-in service's terms and the Art. 13 GDPR information, as SignInTerms
-  shows them. The wording is the realm's: `localizationTexts` in
-  broker/realm/base.json. Plain buttons rather than the theme's `buttons.ftl`,
-  so the page does not depend on which login theme the realm uses.
-
-  The accepting button is named `accept-terms`, not `accept`: `accept` is the
-  grant screen's, and a reader telling the two apart goes by the name.
+  Plain buttons, not the theme's `buttons.ftl`, so the page does not depend on
+  which login theme the realm uses. The accepting button is `accept-terms`, not
+  `accept`: `accept` is the grant screen's, and the test drivers tell the two
+  pages apart by that name.
 -->
 <#import "template.ftl" as layout>
 <@layout.registrationLayout displayMessage=false; section>
