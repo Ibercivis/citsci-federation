@@ -1,25 +1,8 @@
-/**
- * The Mock Identity Source imitating GitHub: the four endpoints Keycloak's
- * GitHub provider calls, at the paths it calls them, answering what
- * `mock.json` declares under `github`.
- *
- * GitHub is not an OpenID provider. It says nothing about an address in a
- * token: whether one is verified is a field in the `/user/emails` list, beside
- * `primary`. That field is what the Broker has to read, and no OpenID mock can
- * stage it, so this one serves the list itself.
- *
- * The Broker points its `baseUrl` at `/github` and its `apiUrl` at
- * `/github/api`. Codes and tokens live in memory: a restart forgets them,
- * which costs a sign-in in flight and nothing else.
- */
-
 import { createHash, randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import declaration from "./mock.json" with { type: "json" };
 import { refuseOverlappingPrefixes } from "./newcomers.ts";
 
-/** One GitHub account as the imitation serves it: what `/user` says, and
- *  what `/user/emails` answers, or that it cannot be read. */
 interface GitHubIdentity {
   password: string;
   id: number;
@@ -37,38 +20,15 @@ const IDENTITIES: Record<string, GitHubIdentity> =
 export type GitHubNewcomerShape =
   (typeof declaration.github.newcomers)[keyof typeof declaration.github.newcomers];
 
-/**
- * The GitHub newcomer shapes: whether GitHub verified the address, whether it
- * is the public profile address too, and whether the list says anything about
- * it.
- *
- * `unreadableEmails` and `addressNotListed` say `verified: true` and mean it:
- * what GitHub would have said is moot when the Broker cannot read it. Both
- * carry the address on `/user`, because without it Keycloak's provider reads
- * the list itself to find the primary, and the sign-in fails there instead of
- * reaching ours. `unreadable` is how GitHub answers a token granted without
- * `user:email`.
- */
+// The four shapes, and why two of them put the address on `/user`:
+// `README.md`, "The GitHub imitation".
 export const GITHUB_NEWCOMERS = declaration.github.newcomers;
 
-// Guarded on their own: these logins are served by this handler and never
-// reach the OpenID sources', so a GitHub prefix cannot collide with theirs.
+// Apart from the OpenID shapes: a GitHub login never reaches their handler.
 refuseOverlappingPrefixes(Object.values(GITHUB_NEWCOMERS));
 
-/**
- * A GitHub Identity the Broker has never met: any login under one of the
- * prefixes `mock.json` declares, verified or not as the prefix says. The OpenID
- * sources mint theirs in `newcomers.ts`, and for the same reason: a case about
- * a first arrival runs once per Broker otherwise.
- *
- * Its address is what follows the prefix, at `mock.test`, and what else it
- * says is the shape's: see `GITHUB_NEWCOMERS`. So a case can mint a
- * GitHub Identity at an address a Person already holds, which is what a join
- * through GitHub needs.
- *
- * GitHub's numeric `id` is derived from the login, so the same login is the
- * same Identity on every sign-in and two logins never share one.
- */
+/** The `id` is derived from the login, so the same login is the same Identity
+ *  on every sign-in. */
 function newcomerNamed(login: string): GitHubIdentity | undefined {
   const shape = Object.values(GITHUB_NEWCOMERS).find((candidate) =>
     login.startsWith(candidate.usernamePrefix),
@@ -97,9 +57,6 @@ function newcomerNamed(login: string): GitHubIdentity | undefined {
 const identityNamed = (login: string): GitHubIdentity | undefined =>
   IDENTITIES[login] ?? newcomerNamed(login);
 
-/** One newcomer of that shape, fresh per run, and the address GitHub will
- *  hand over for it: `at`, which has to be at `mock.test`, or one of its
- *  own. */
 export function aGitHubNewcomerUnder(
   shape: GitHubNewcomerShape,
   at?: string,
@@ -125,9 +82,7 @@ export function aGitHubNewcomerUnder(
 export const GITHUB_PREFIX = "/github";
 
 interface Options {
-  /** Where the Broker sends a Person back for this source's alias. */
   brokerCallback: string;
-  /** The sign-in page this server shows for every source it stands behind. */
   signInPage: (
     action: string,
     complaint: string,
@@ -148,7 +103,6 @@ const send = (
   res.end(type === "application/json" ? JSON.stringify(body) : String(body));
 };
 
-/** The client's credentials, posted or in a Basic header. */
 function clientOf(req: IncomingMessage, form: URLSearchParams) {
   const basic = /^Basic (.+)$/i.exec(req.headers.authorization ?? "")?.[1];
   if (basic) {
@@ -171,8 +125,7 @@ export function gitHubImitation({
   const codes = new Map<string, string>();
   const tokens = new Map<string, string>();
 
-  /** The login an access token was issued to, from either header form
-   *  GitHub accepts. */
+  // GitHub accepts the access token after `Bearer` or after `token`.
   const loginOf = (req: IncomingMessage): string | undefined => {
     const header = req.headers.authorization ?? "";
     const token = /^(?:Bearer|token) (.+)$/i.exec(header)?.[1] ?? "";

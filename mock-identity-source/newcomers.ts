@@ -1,55 +1,28 @@
 /**
- * The Identities this source has never served before: any username under one
- * of the prefixes `mock.json` declares, carrying the claims that prefix
- * declares with `{username}` filled in.
- *
- * A file of its own because the tests need the address the source will mint
- * for a username, and a harness that worked it out a second way would go red
- * for a change in this templating rather than for anything the Broker did.
- * `server.ts` cannot be imported for it: it listens on a port as it loads.
- *
- * Why a case needs an Identity nobody has met: `README.md`.
+ * The newcomers of `README.md`, "An Identity the Broker has never met". The
+ * tests import this file to learn a newcomer's address. They cannot import
+ * `server.ts`, because it listens on a port as it loads.
  */
 
 import { randomUUID } from "node:crypto";
 import declaration from "./mock.json" with { type: "json" };
 
-/**
- * What this source says about one Identity, per destination: the ID token gets
- * one set of claims and the userinfo response another.
- *
- * `email_verified` is optional on userinfo because a source may hand over an
- * address with no verdict attached, which is the shape `advisory-silent`
- * stages. The ID token always carries one: that is what the Broker reads to
- * create a Person.
- */
+/** `email_verified` can be missing only from userinfo, as in `advisory-silent`.
+ *  The ID token always carries it, because the Broker reads it there. */
 export interface DeclaredIdentity {
-  /** The `sub` it is known by, where that is not the username it signs in
-   *  with. Only a relocating newcomer has one: see `aRelocatingNewcomer`. */
+  /** Set only when the `sub` is not the username: see `aRelocatingNewcomer`. */
   subject?: string;
   password: string;
   idToken: { email: string; email_verified: boolean };
   userinfo: { email: string; email_verified?: boolean };
 }
 
-/**
- * The newcomer shapes, by what their claims say about the address: one per
- * thing a source can assert about one, because that is what a case about a
- * **first** arrival is usually about.
- */
 export const NEWCOMERS = declaration.newcomers;
 
 export type NewcomerShape = (typeof NEWCOMERS)[keyof typeof NEWCOMERS];
 
-/**
- * A username falls under a shape by its prefix, so a prefix beginning with
- * another would make which shape it is depend on the order they are read in.
- * Checked as this module loads: the source refuses to start and the suite
- * refuses to run, rather than one case deciding another's outcome.
- *
- * Exported for `github.ts`, whose newcomers are another set under the same
- * rule.
- */
+/** A username under two prefixes would get the shape that is read first.
+ *  Checked at load, so neither the source nor the suite starts. */
 export function refuseOverlappingPrefixes(
   shapes: ReadonlyArray<{ usernamePrefix: string }>,
 ): void {
@@ -71,15 +44,6 @@ export function refuseOverlappingPrefixes(
 
 refuseOverlappingPrefixes(Object.values(NEWCOMERS));
 
-/**
- * The declared claims with this username written into them, whichever
- * destination they are for.
- *
- * Generic rather than typed as the ID token's claims, which it is also called
- * with userinfo's. The two no longer carry the same claims — `advisory-silent`
- * hands over an address with no verdict — so typing one as the other would put
- * the error here rather than on the source that declared it.
- */
 const filledIn = <Claims extends { email: string }>(
   claims: Claims,
   username: string,
@@ -88,17 +52,8 @@ const filledIn = <Claims extends { email: string }>(
   email: claims.email.replaceAll("{username}", username),
 });
 
-/**
- * The `sub` a username signs in as, where its shape declares that the two
- * differ, and nothing where it does not.
- *
- * A shape carrying `subjectEndsAt` is one whose every username carries it: the
- * part before it is the `sub`, the part after picks the address. A username
- * under such a shape that is missing it names no `sub`, and signing in under
- * the whole username would arrive as a `sub` of its own, at a third address
- * neither label asked for. So it stops here, the way the prefix check above
- * does, rather than let a case assert the opposite of what it meant.
- */
+/** Throws for a username without `subjectEndsAt`: it would arrive as a `sub`
+ *  of its own, at an address that no label asked for. */
 function subjectOf(
   shape: NewcomerShape,
   username: string,
@@ -116,8 +71,6 @@ function subjectOf(
   return { subject: username.slice(0, ending) };
 }
 
-/** The Identity a username stands for, or nothing at all for one under none of
- *  the prefixes. */
 export function newcomerNamed(username: string): DeclaredIdentity | undefined {
   const shape = Object.values(NEWCOMERS).find((candidate) =>
     username.startsWith(candidate.usernamePrefix),
@@ -131,12 +84,6 @@ export function newcomerNamed(username: string): DeclaredIdentity | undefined {
   };
 }
 
-/**
- * One newcomer of that shape: a username no Identity Source has served before,
- * and the address it will arrive with. Fresh per run, because the second run
- * of a case that finished would otherwise sign in as the Person the first one
- * made — `README.md` says what that cannot stage.
- */
 export function aNewcomerUnder(shape: NewcomerShape): {
   username: string;
   password: string;
@@ -150,15 +97,7 @@ export function aNewcomerUnder(shape: NewcomerShape): {
   };
 }
 
-/**
- * One Identity whose source changes the address it gives between two sign-ins,
- * the way a Person changes the address on their account upstream.
- *
- * Signed in as `username(label)`, it is the same `sub` whatever the label, and
- * the label is in the address. So a case changes the address by signing in
- * under another label, and asks the source to remember nothing but which one
- * it used last (`server.ts`).
- */
+/** The `relocating` shape of `README.md`: one `sub`, an address per label. */
 export function aRelocatingNewcomer(): {
   subject: string;
   password: string;

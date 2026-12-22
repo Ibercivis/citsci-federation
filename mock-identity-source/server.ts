@@ -1,16 +1,7 @@
 /**
- * The Mock Identity Source: an OpenID provider that says exactly what
- * `mock.json` tells it to, and nothing it was not told.
- *
- * It exists for the tests, and only for them. What it asserts about an
- * Identity's address is declared per Identity and **per destination**: the ID
- * token gets one set of claims and the userinfo response another, so a case
- * can make the two disagree on purpose. That is the condition the reported
- * `trustEmail` advisory needs (ADR-0004), and no real source can be told to
- * produce it.
- *
- * Everything here is a development constant, because nothing here vouches for
- * anybody.
+ * The Mock Identity Source. What it declares: `README.md`. How the Broker
+ * registers it: `../broker/README.md`, "The Mock Identity Source". Every key
+ * and secret here is a development constant, because it vouches for nobody.
  */
 
 import { type webcrypto, createECDH, createHash } from "node:crypto";
@@ -22,29 +13,17 @@ import { GITHUB_PREFIX, gitHubImitation } from "./github.ts";
 
 const IDENTITIES: Record<string, DeclaredIdentity> = declaration.identities;
 
-/** The Identity behind a username: one the declaration names, or one this
- *  source has never served before (`newcomers.ts`). */
 const identityNamed = (username: string): DeclaredIdentity | undefined =>
   IDENTITIES[username] ?? newcomerNamed(username);
 
 /**
- * The username each `sub` last signed in with. The claims are read by `sub`,
- * because `oidc-provider` makes the account id the `sub` and lets nothing
- * override it, so an Identity whose address changes between sign-ins needs
- * this to know which address it is giving this time (`newcomers.ts`).
- *
- * The one thing this source remembers, and a restart forgets it. Nothing
- * reaches a forgotten `sub`: the provider keeps its sessions in memory too, so
- * the same restart drops every dialogue that could ask for one. Were one to
- * ask anyway, `newcomerNamed` stops rather than answer with a third address.
+ * The username each `sub` last signed in with, for the relocating newcomer.
+ * `oidc-provider` makes the account id the `sub` and lets nothing override it,
+ * so the claims can only be found from the `sub`. This map is safe in memory
+ * only while the provider's sessions are in memory too: a restart drops both.
  */
 const lastSignedInAs = new Map<string, string>();
 
-/** What each scope releases. The grant below gives every one of them, so the
- *  scopes are spelled here once. `profile` is what
- *  `mock-identity-source-affirming-named` asks for, the way a launch source
- *  would the day the Broker wants names; it releases only what an Identity
- *  declares. */
 const CLAIMS = {
   openid: ["sub"],
   email: ["email", "email_verified"],
@@ -59,31 +38,18 @@ function required(name: string): string {
 }
 
 const ISSUER = required("MOCK_IDENTITY_SOURCE_ISSUER");
-/** Where the Broker receives a code for the Identity Source under `alias`. */
 const brokerCallbackFor = (alias: string): string =>
   `${required("BROKER_ISSUER")}/broker/${alias}/endpoint`;
 
-/**
- * The one client it serves is the Broker, which calls back at a path per
- * Identity Source alias. These are the OpenID ones, every alias in `sources`,
- * because a callback this server does not serve is a source no sign-in can
- * finish through. The GitHub imitation's alias is declared apart, and
- * `github.ts` checks its callback itself.
- *
- * Several, because a Person cannot hold two Identities from the same source:
- * `federated_identity` refuses the second by primary key, before any rule of
- * ours is reached.
- */
+// The GitHub imitation's alias is not in `sources`: `github.ts` checks its
+// own callback.
 const BROKER_CALLBACKS = declaration.sources.map(brokerCallbackFor);
 
 /**
- * The signing key, the same on every start: derived from a declared seed, so
- * that nothing resembling a private key is committed and nothing is stored.
- *
- * A key generated at start-up was tried first and is a trap. The Broker caches
- * a source's keys and will not fetch them again for a while after it last did,
- * so a source that restarted with a new key fails every sign-in through it
- * until that window passes, with an error that names no key.
+ * Derived from a fixed seed, so the key is the same on every start and no
+ * private key is committed. Do not generate a key at start-up: the Broker
+ * caches a source's keys and does not fetch them again for a while, so after a
+ * restart every sign-in fails, with an error that names no key.
  */
 function derivedSigningKey(seed: string): webcrypto.JsonWebKey {
   const d = createHash("sha256").update(seed).digest();
@@ -117,9 +83,8 @@ const provider = new Provider(ISSUER, {
   jwks: { keys: [{ ...signingKey, alg: "ES256", use: "sig" }] },
   cookies: { keys: ["mock-identity-source-development-cookie-key"] },
   claims: CLAIMS,
-  // By default the ID token carries only `sub` when an access token is issued
-  // alongside it, and the scope's claims are left to userinfo. Off, so the ID
-  // token carries what is declared for it and the two can be compared.
+  // When it also issues an access token, `oidc-provider` puts only `sub` in
+  // the ID token by default. Off, so the ID token carries its declared claims.
   conformIdTokenClaims: false,
   findAccount: (_ctx, sub) => {
     const identity = identityNamed(lastSignedInAs.get(sub) ?? sub);
@@ -132,8 +97,7 @@ const provider = new Provider(ISSUER, {
       }),
     };
   },
-  // No consent page: the only client is the Broker, and a page nobody needs to
-  // read is a page every test would have to click through.
+  // No consent page: the only client is the Broker.
   loadExistingGrant: async (ctx: KoaContextWithOIDC) => {
     const accountId = ctx.oidc.session?.accountId;
     const clientId = ctx.oidc.client?.clientId;
@@ -152,11 +116,9 @@ const provider = new Provider(ISSUER, {
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** What this server calls itself, rather than any one source's name: it
- *  answers for all of them, and the Person has already chosen. */
+/** Not the name of one source: this page answers for all of them. */
 const OWN_NAME = "Mock Identity Source (not for launch)";
 
-/** The sign-in page. It says what it is, so nobody mistakes it for a real one. */
 const signInPage = (
   action: string,
   complaint = "",
