@@ -38,6 +38,14 @@ how it reads: a decision the project made, or a hook that fell over.
 `require-note-on-purpose.sh` takes the first. `"ask"` and `systemMessage` have no exit status at
 all — `claim-issue.sh` needs the second.
 
+## The note hook refuses, it does not ask
+
+`require-note-on-purpose.sh` answers `"deny"`, and the refusal names the way past:
+`NOTE_ON_PURPOSE=1` before the reader. A note read by mistake is a small failure. A session that
+stops is a larger one. An `"ask"` stops an unattended session until a person comes back, and most
+of the prompts it caused opened no note (`docs/notes/2026-11-27-what-stops-a-session.md`). Go back
+to `"ask"` if a person always watches the sessions, or if reading a note by mistake becomes cheap.
+
 ## Writing a new one
 
 - Take the whole payload from stdin, and get out before spawning `jq` when the call is obviously
