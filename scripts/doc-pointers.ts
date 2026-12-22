@@ -52,7 +52,10 @@ function blocks(path: string, text: string): Passage[] {
       run = [];
     };
     classify(text, syntax).forEach((line, index) => {
-      if (line.kind !== "comment") return close();
+      if (line.kind !== "comment") {
+        close();
+        return;
+      }
       if (run.length === 0) start = index + 1;
       run.push(line.text.replace(MARKER[syntax], "").replace(/\*\/$/, ""));
     });
