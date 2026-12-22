@@ -1,17 +1,9 @@
-# What bumps the exact versions in `package.json`. Nothing else does, and
-# `CODING_STANDARDS.md` says why they are exact.
-#
-# No `commit-message` prefix, here or below. Dependabot's own subject — `Bump
-# the toolchain group with 3 updates` — already has the shape
-# `scripts/check-pr-metadata.sh` asks of every title landing in `main`, and a
-# `chore(deps):` prefix would be refused by that check. Dependabot can also
-# infer a prefix from recent history; what stops it is `CODING_STANDARDS.md`
-# refusing Conventional Commits for everybody.
+# No `commit-message` prefix: `scripts/check-pr-metadata.sh` refuses a
+# `chore(deps):` title (ADR-0014). Dependabot adds a prefix by itself only
+# when recent commits use one.
 version: 2
 
 updates:
-  # The toolchain, as one pull request. Ungrouped, exact pins mean one pull
-  # request per dependency per bump, which is how Dependabot gets muted.
   - package-ecosystem: npm
     directory: "/"
     schedule:
@@ -21,18 +13,14 @@ updates:
         dependency-type: development
         patterns:
           - "*"
-    # `jose` arrives on its own, and needs no rule to: a group declaring
-    # `dependency-type: development` claims the devDependencies and nothing
-    # else. That is the point — it verifies the Broker's tokens, so a bump of
-    # it should cost a reading.
+    # `jose` stays out of the group: `dependency-type: development` takes only
+    # the devDependencies. It verifies the Broker's tokens, so each bump of it
+    # is read on its own.
     #
-    # `increase` is declared, not left to the default: a bump rewrites the pin
-    # and never widens it to a range.
+    # Declared, not left to the default: `increase` rewrites the exact pin and
+    # never widens it to a range.
     versioning-strategy: increase
 
-  # The actions in the workflows, pinned by SHA with the version in a trailing
-  # comment. Dependabot keeps both in step, which is why this ecosystem is on:
-  # a SHA pin is also the thing nobody updates by hand.
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
@@ -42,38 +30,19 @@ updates:
         patterns:
           - "*"
 
-  # The images in `compose.yaml`: Caddy, the Broker's PostgreSQL, the mail
-  # catcher. All three are ours under ADR-0017, so they are kept current.
+  # `compose.yaml` holds only pins of ours (ADR-0017), so they are kept current.
   #
-  # `docker-compose`, not `docker`: the `docker` ecosystem reads Dockerfiles
-  # and Kubernetes manifests only, so pointed here it reads nothing in this
-  # file.
+  # `docker-compose`, not `docker`: the `docker` ecosystem does not read
+  # compose files.
   #
-  # `compose.apps.yaml` is excluded, and this entry was the only thing reading
-  # it. Three of the four images it pins mirror an application's own compose
-  # file, and ADR-0017 says a mirrored pin moves when they move it. Dependabot
-  # cannot tell the two kinds apart, so it proposed raising them: PR #131 and
-  # PR #132 landed in `main` with every check green, and `issue #140` undid
-  # both — PR #132 after it stopped Geonity's database from starting on any clone
-  # that had run the composition before.
+  # `compose.apps.yaml` is excluded: Dependabot cannot tell its mirrored pins
+  # from ours, and raised them in PR #131 and PR #132 (ADR-0017). Why a file
+  # exclusion and not an `ignore`, and why a bare filename:
+  # `docs/notes/2026-11-19-dependabot-one-entry-two-compose-files.md`.
   #
-  # Per-file, because `ignore` by `dependency-name` cannot reach this. One
-  # entry at `/` read both compose files, and `postgres` is pinned in each:
-  # LostAtNight's in `compose.apps.yaml` and the Broker's in `compose.yaml`.
-  # An ignore rule for the name would stop the updates for both. With the file
-  # excluded, this entry reads one file only. That also ends the shadowing that
-  # `issue #139` asked about: one entry read the two `postgres` pins as one
-  # dependency.
-  #
-  # What it costs: the two `node:26-bookworm-slim` pins behind Geonity's Vite
-  # dev servers are ours, and nothing watches them now. A major still shows up
-  # through the entry below, on a different tag line, and these two are then
-  # changed by hand.
-  #
-  # The pattern is a bare filename, which the `*.lock` example in GitHub's
-  # options reference supports. `dependabot-core` carries a report of that
-  # matching nothing where a `**/` prefix worked, so Dependabot's own run log
-  # is what confirms this one bites.
+  # Nothing watches the two `node:26-bookworm-slim` pins in that file, which
+  # are ours. A `node` major still arrives through the `docker` entry below;
+  # then change these two by hand.
   - package-ecosystem: docker-compose
     directory: "/"
     schedule:
@@ -84,19 +53,14 @@ updates:
       compose:
         patterns:
           - "*"
-        # Minor and patch only, so a major still arrives alone: a PostgreSQL
-        # major carries a data directory to migrate, and that is not read in a
-        # batch with Caddy. Leaving the entry ungrouped bought the same thing
-        # and charged one pull request per image for it.
+        # Minor and patch only, so a major arrives alone: a PostgreSQL major
+        # needs its data directory migrated.
         update-types:
           - minor
           - patch
 
-  # The base images in `broker/Dockerfile` and
-  # `mock-identity-source/Dockerfile`.
-  #
-  # `directories`, because this ecosystem reads the folder it is pointed at and
-  # not the tree beneath it: one entry at `/` would read neither file.
+  # `directories`: this ecosystem reads the folder it is given, and not the
+  # folders under it.
   - package-ecosystem: docker
     directories:
       - "/broker"
@@ -107,22 +71,17 @@ updates:
       base-images:
         patterns:
           - "*"
-        # Minor and patch only, for the reason the entry above gives: a
-        # base-image major is read on its own. One group spans both
-        # directories, so a minor or a patch of the `node` both files pin
-        # arrives once rather than once per directory. A major still arrives
-        # twice, which is what `group-by: dependency-name` would have been for.
+        # Minor and patch only, as above. One group over both directories
+        # gives one pull request for the `node` pin they share; a major comes
+        # once per directory.
         update-types:
           - minor
           - patch
-    # Keycloak does not move on its own, and this rule is what holds it. The
-    # `FROM` line in `broker/Dockerfile` says why; the bump is read against
-    # ADR-0004 and made by hand.
+    # Keycloak moves only by hand: the `FROM` line of `broker/Dockerfile` says
+    # why. This also stops its security updates (`docs/verification.md`).
     #
-    # The name carries no registry, and that is the trap. `broker/Dockerfile`
-    # says `quay.io/keycloak/keycloak`, but Dependabot names the dependency by
-    # the image alone and files `quay.io` as its source (`build_dependency` in
-    # dependabot-core's `shared/shared_file_parser.rb`). The fuller spelling
-    # matches nothing and silently disables the rule.
+    # No registry in the name: Dependabot names the dependency without it and
+    # files `quay.io` as its source (`shared_file_parser.rb` in
+    # dependabot-core). `quay.io/keycloak/keycloak` matches nothing, silently.
     ignore:
       - dependency-name: keycloak/keycloak
