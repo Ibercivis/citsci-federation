@@ -1,17 +1,10 @@
-# The Observatorio on staging, from the compose file of its own `federation`
-# branch (ADR-0026). deploy.sh runs it on top of that file:
+# The Observatorio on staging: deploy.sh runs this on top of the compose file
+# of its `federation` branch (ADR-0026), with that checkout as the project
+# directory, so relative paths start there. `pnpm deploy:check` reads the
+# result.
 #
-#     docker compose --env-file .env.staging \
-#       --project-directory apps/refactored_platform \
-#       -f apps/refactored_platform/docker-compose.local.yml \
-#       -f deploy/compose.observatorio.yaml ...
-#
-# Relative paths are read from the project directory, the application's
-# checkout. `pnpm deploy:check` reads the result.
-#
-# Every port that file publishes is removed: the staging proxy reaches the site
-# over the edge network, and nothing else is reached from outside. deploy.sh
-# refuses a configuration that still publishes one.
+# Every port is removed: only the staging proxy reaches the site, over the
+# edge network. deploy.sh refuses a port that is left.
 
 name: citsci-staging-observatorio
 
@@ -66,8 +59,7 @@ services:
     <<: *django
 
 networks:
-  # Made by deploy.sh. The staging proxy and the front of each application
-  # outside the composition are on it, and nothing else.
+  # Made by deploy.sh. Only the proxy and the front of each application join it.
   edge:
     name: citsci-staging-edge
     external: true

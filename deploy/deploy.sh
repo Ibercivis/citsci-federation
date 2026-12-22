@@ -1,13 +1,9 @@
 #!/bin/sh
 # Deploys the composition on this host (deploy/README.md).
 #
-#     deploy/deploy.sh [--env-file PATH] [--ref BRANCH-OR-SHA] [--reset]
-#
-# --reset deletes every database first. Without it, data is kept.
-#
-# This repository is public and so are its workflow logs. What this script
-# prints shows no password and no address. The full output goes to deploy/logs/,
-# which only the user who runs it can read.
+# The workflow logs are public, so what this script prints shows no password
+# and no address. The full output goes to deploy/logs/, which only the user who
+# runs it can read.
 
 set -eu
 
@@ -55,14 +51,12 @@ die() {
   exit 1
 }
 
-# One deploy at a time. The second run below is the same process, so it
-# already holds the lock.
+# The second run below is the same process, so it already holds the lock.
 lock=deploy/logs/lock
 if [ -z "${DEPLOY_LOG-}" ]; then
   mkdir "$lock" 2>/dev/null ||
     die "another deploy is running. If none is, remove $lock"
 fi
-# Called by the trap below.
 # shellcheck disable=SC2329
 finish() {
   status=$?
@@ -76,13 +70,9 @@ trap 'exit 1' HUP INT TERM
 
 [ -f "$env_file" ] || die "no env file. deploy/README.md says how to make one"
 
-# Every secret the composition has is in there, on a host that has other
-# people's logins. Whoever can read it holds the Keycloak admin password and
-# Mailpit's, and Mailpit's is every account (ADR-0023). Writing it is as good as
-# reading it: the file is sourced below, so a line somebody appends runs as the
-# deploy user, who is in the docker group. -L judges a symlinked env file by
-# what it points at. The link's own mode is 0777 and chmod cannot change it, so
-# without -L a symlink is refused however private its target is.
+# The file holds every secret, on a host with other people's logins, and it is
+# sourced below: a line somebody appends runs as the deploy user, who is in the
+# docker group. -L judges a symlink by its target: a link's own mode is 0777.
 [ -z "$(find -L "$env_file" \( -perm -g+r -o -perm -g+w -o -perm -g+x \
   -o -perm -o+r -o -perm -o+w -o -perm -o+x \))" ] ||
   die "the env file is not private: chmod 600 it"
@@ -188,8 +178,6 @@ say "deploying $(git rev-parse --short HEAD)"
 
 # ------------------------------------------------- the applications
 
-# The applications outside the composition are deployed beside it, each from
-# its own compose file (ADR-0026). deploy/outside-apps names their checkouts.
 ./scripts/checkout-apps.sh || die "the applications could not be checked out"
 ./scripts/checkout-apps.sh --from deploy/outside-apps ||
   die "the applications could not be checked out"
@@ -218,8 +206,6 @@ compose() {
     -f deploy/compose.staging.yaml "$@"
 }
 
-# Each application outside the composition, from its own compose file with
-# deploy/'s overlay on top. Paths in the overlay are read from the checkout.
 citscisort() {
   docker compose --env-file "$env_file" --project-directory apps/citscisort \
     -f apps/citscisort/docker-compose.local.yml \
@@ -238,10 +224,9 @@ openred() {
 outside="citscisort observatorio openred"
 
 compose config --quiet || die "the configuration does not render"
-# Their compose files are theirs to change, so what they publish is read here,
-# on every deploy, after the overlay has removed what it knows of. A port with
-# no host side renders without `published:` and still opens a random one on
-# every interface, so any `ports:` left is refused.
+# An application's own compose file can gain a port at any commit. A port with
+# no host side renders without `published:`, and still opens a random one on
+# every interface.
 for run in $outside; do
   rendered=$("$run" config) || die "the configuration of $run does not render"
   case "$rendered" in
@@ -257,8 +242,7 @@ for run in $outside; do
   "$run" build || die "the images of $run could not be built"
 done
 
-# The proxy reaches the applications outside the composition over this one
-# network. It outlives every project, so a reset leaves it.
+# The edge network outlives every project, so a reset leaves it.
 edge=citsci-staging-edge
 docker network inspect "$edge" >/dev/null 2>&1 ||
   docker network create "$edge" >/dev/null ||
@@ -317,14 +301,11 @@ LABELS_ONLY=yes
 
 failed=0
 
-# What migrate_and_seed does, for one application outside the composition.
-# Not every seed_local takes a password: CitSciSort's sets a constant of its
-# own, in its public repository. So every account a seed made is given
-# SEED_PASSWORD on standard input, in the transaction that made it.
+# migrate_and_seed, for one application outside the composition. Its seed sets
+# a password of its own (deploy/README.md, "Who can do what"), so every seeded
+# account then gets SEED_PASSWORD on standard input.
 #
-#     outside_steps RUN SERVICE [COMMAND...]
-#
-# COMMAND is a management command run after every migration, before the seed.
+#     outside_steps RUN SERVICE [COMMAND...]: COMMAND runs before the seed.
 outside_steps() {
   run=$1 service=$2
   shift 2
@@ -355,9 +336,8 @@ outside_steps() {
   esac
 
   echo "$run: seeding"
-  # In one transaction, so a failed password change leaves no account, and the
-  # next deploy seeds again rather than finding accounts and skipping them.
-  # The seed prints its password.
+  # One transaction: a failed password change leaves no account, so the next
+  # deploy seeds again. The seed prints its password.
   printf '%s' "$SEED_PASSWORD" |
     "$run" exec -T "$service" python manage.py shell -c '
 import sys
@@ -373,14 +353,12 @@ with transaction.atomic():
 ' >/dev/null
 }
 
-# The addresses of the applications outside the composition, read back as
-# check_addresses reads the others: each by a marker only it could answer.
+# Like check_addresses: each marker is text that only that application returns.
 check_outside() {
   addresses_failed=0
   check citscisort "$CITSCISORT_WEB_BASE_URL/" '<title>CitSci Sort'
   check citscisort-api "$CITSCISORT_WEB_BASE_URL/api/schema/" 'title: CitSciSort API'
-  # The name its compose file gives it as PLATFORM_NAME, which its pages carry
-  # in this tag.
+  # The PLATFORM_NAME of its compose file, which its pages put in this tag.
   check observatorio "$OBSERVATORIO_BASE_URL/" \
     '<meta property="og:site_name" content="Observatorio de la Ciencia Ciudadana en España">'
   check openred-api "$OPENRED_API_BASE_URL/api/schema/" 'title: OpenRed API'
@@ -391,8 +369,7 @@ check_outside() {
 steps_ok=yes
 migrate_and_seed || steps_ok=no
 outside_steps citscisort api || steps_ok=no
-# Three placeholder images every card without a picture asks for. It skips
-# the ones the media volume has already.
+# The placeholder images of cards without a picture. It skips existing ones.
 outside_steps observatorio web local_media_placeholders || steps_ok=no
 outside_steps openred api || steps_ok=no
 if [ "$steps_ok" = yes ]; then
@@ -426,12 +403,10 @@ expect_401 "mail, without the password" "$MAIL_BASE_URL/"
 expect_401 "Keycloak's Admin API, without a token" \
   "https://$BROKER_HOST/admin/realms/citsci"
 
-# Keycloak imports broker/realm/base.json only on its first start. A mobile
-# callback added to that file later is missing on this host until --reset, and
-# the address checks above cannot see it. So this check asks for each
-# custom-scheme redirect URI as its mobile app does. The challenge is the
-# example from RFC 7636: Keycloak refuses a challenge of the wrong length, and
-# nothing uses this one later.
+# A mobile callback added to base.json after Keycloak's first start is missing
+# on this host (deploy/README.md), and the address checks cannot see it. The
+# challenge is the example in RFC 7636: Keycloak refuses one of the wrong
+# length, and nothing redeems a code with it.
 #
 # expect_callback LABEL CLIENT_ID REDIRECT_URI: the Broker shows its sign-in page.
 expect_callback() {
@@ -452,8 +427,7 @@ expect_callback() {
   fi
 }
 
-# One line per callback: the prefix, the URI and the name of the application,
-# separated by tabs. A URI that starts with ${ is an address from the env file.
+# A URI that starts with ${ is an address from the env file, not a scheme.
 tab=$(printf '\t')
 if callbacks=$(python3 -c '
 import json, re, sys
@@ -474,9 +448,8 @@ else
   failed=1
 fi
 
-# Containers reach the Broker through the host's proxy over public HTTPS.
-# Checking from inside a backend catches firewall rules or certificate failures
-# that the host-side checks above cannot see.
+# Containers reach the Broker over public HTTPS. From inside, this check sees a
+# firewall rule or a certificate failure that the checks above cannot see.
 if compose exec -T lostatnight python -c '
 import json, os, sys, urllib.request
 issuer = os.environ["IBERCIVIS_ACCOUNT_ISSUER"]

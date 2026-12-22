@@ -1,21 +1,12 @@
-# CitSciSort on staging, from the compose file of its own `federation` branch
-# (ADR-0026). deploy.sh runs it on top of that file:
+# CitSciSort on staging: deploy.sh runs this on top of the compose file of its
+# `federation` branch (ADR-0026), with that checkout as the project directory,
+# so relative paths start there. `pnpm deploy:check` reads the result.
 #
-#     docker compose --env-file .env.staging \
-#       --project-directory apps/citscisort \
-#       -f apps/citscisort/docker-compose.local.yml \
-#       -f deploy/compose.citscisort.yaml ...
+# Every port is removed: only the staging proxy reaches the API and the React
+# app, over the edge network. deploy.sh refuses a port that is left.
 #
-# Relative paths are read from the project directory, the application's
-# checkout. `pnpm deploy:check` reads the result.
-#
-# Every port that file publishes is removed: the staging proxy reaches the API
-# and the React app over the edge network, and nothing else is reached from
-# outside. deploy.sh refuses a configuration that still publishes one.
-#
-# One address serves both halves. The proxy sends /api, /admin and /static to
-# the API and everything else to the React app, so the app's API address is
-# its own origin and no cookie or CORS rule crosses hostnames.
+# One address serves both halves (deploy/Caddyfile.staging), so the app's API
+# is its own origin and no cookie or CORS rule crosses hostnames.
 
 name: citsci-staging-citscisort
 
@@ -73,9 +64,7 @@ services:
   scheduler:
     <<: *django
 
-  # The React app has no container recipe of its own: on a laptop it is the
-  # dev server. Here it is built once and served as files, by the recipe every
-  # static front end on staging shares.
+  # The React app has no container recipe: on a laptop it is the dev server.
   react:
     build:
       context: ./react-code
@@ -98,8 +87,7 @@ services:
           - citscisort-react
 
 networks:
-  # Made by deploy.sh. The staging proxy and the front of each application
-  # outside the composition are on it, and nothing else.
+  # Made by deploy.sh. Only the proxy and the front of each application join it.
   edge:
     name: citsci-staging-edge
     external: true

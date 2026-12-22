@@ -1,17 +1,9 @@
-# OpenRed on staging, from the compose file of its own `federation` branch
-# (ADR-0030). deploy.sh runs it on top of that file:
+# OpenRed on staging: deploy.sh runs this on top of the compose file of its
+# `federation` branch (ADR-0030), with that checkout as the project directory,
+# so relative paths start there. `pnpm deploy:check` reads the result.
 #
-#     docker compose --env-file .env.staging \
-#       --project-directory apps/openred \
-#       -f apps/openred/compose.yaml \
-#       -f deploy/compose.openred.yaml ...
-#
-# Relative paths are read from the project directory, the application's
-# checkout. `pnpm deploy:check` reads the result.
-#
-# Every port that file publishes is removed: the staging proxy reaches the API
-# and the React app over the edge network, and nothing else is reached from
-# outside. deploy.sh refuses a configuration that still publishes one.
+# Every port is removed: only the staging proxy reaches the API and the React
+# app, over the edge network. deploy.sh refuses a port that is left.
 #
 # Two addresses, as in production: the React app calls the API on its own
 # hostname, and staging_openred.py lets that one origin through CORS.
@@ -25,16 +17,13 @@ x-django: &django
     PYTHONPATH: /staging-settings
     SECRET_KEY: ${OPENRED_SECRET_KEY:?fill it in .env.staging}
     DB_PASSWORD: ${OPENRED_DB_PASSWORD:?fill it in .env.staging}
-    # The proxy is the only way in, and it forwards only the hostnames it
-    # serves.
+    # The proxy is the only way in, and forwards only the hostnames it serves.
     ALLOWED_HOSTS: "*"
     CSRF_TRUSTED_ORIGINS_EXTRA: ${OPENRED_API_BASE_URL:?fill it in .env.staging}
     # Where its mail links send a Person, and the one origin CORS lets in.
     FRONTEND_URL: ${OPENRED_WEB_BASE_URL:?fill it in .env.staging}
-    # Only the API holds the secret: the React app and the Flutter client bring
-    # the code back to their own callbacks and this side redeems it, naming the
-    # one it came back to. The two are the list the Broker holds for this
-    # client (broker/realm/base.json).
+    # Only the API holds the secret. It redeems the codes of the React app and
+    # the Flutter client, each with its callback from broker/realm/base.json.
     IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?fill it in .env.staging}
     IBERCIVIS_ACCOUNT_CLIENT_ID: ${OPENRED_CLIENT_ID:?fill it in .env.staging}
     IBERCIVIS_ACCOUNT_CLIENT_SECRET: ${OPENRED_CLIENT_SECRET:?fill it in .env.staging}
@@ -83,23 +72,20 @@ services:
   scheduler:
     <<: *django
 
-  # The React app has no container recipe of its own: on a laptop it is the
-  # dev server. Here it is built once and served as files, by the recipe every
-  # static front end on staging shares.
+  # The React app has no container recipe: on a laptop it is the dev server.
   web:
     build:
       context: ../openred-react
       # Read from the context, the application's checkout.
       dockerfile: ../../deploy/static-front-end.Dockerfile
       args:
-        # The image its local environment runs the dev server on.
+        # OpenRed pins no Node version, so this one is ours (ADR-0017).
         NODE_VERSION: "24"
         BUILD_DIR: build
-        # Create React App writes these into the bundle. The client id is
-        # public by design. Mapbox needs a token nobody has here, so the map
-        # stays blank. The Google id is the placeholder the application's
-        # .env.example ships: an empty one takes /login down, the Ibercivis
-        # button with it.
+        # Create React App writes these into the bundle: the client id is public
+        # by design. No Mapbox token exists here, so the map stays blank. The
+        # Google id is the placeholder of the application's .env.example: an
+        # empty one breaks /login, and the Ibercivis button with it.
         BUILD_ENV: |
           REACT_APP_API_URL=${OPENRED_API_BASE_URL:?fill it in .env.staging}
           REACT_APP_IBERCIVIS_ACCOUNT_ISSUER=${BROKER_ISSUER:?fill it in .env.staging}
@@ -113,8 +99,7 @@ services:
           - openred-web
 
 networks:
-  # Made by deploy.sh. The staging proxy and the front of each application
-  # outside the composition are on it, and nothing else.
+  # Made by deploy.sh. Only the proxy and the front of each application join it.
   edge:
     name: citsci-staging-edge
     external: true

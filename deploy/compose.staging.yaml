@@ -1,8 +1,5 @@
 # The Brokered Composition on a shared host, as a demo for the team (ADR-0023).
-# deploy.sh runs it, on top of the other two files:
-#
-#     docker compose --env-file .env.staging -f compose.yaml \
-#       -f compose.apps.yaml -f deploy/compose.staging.yaml ...
+# deploy.sh runs it on top of compose.yaml and compose.apps.yaml.
 #
 # Compose adds a list here to the same list in the other files. `!override`
 # replaces it instead, and `!reset` removes it. `pnpm deploy:check` reads the
@@ -27,8 +24,7 @@ services:
     environment:
       MAILPIT_USER: ${MAILPIT_USER:?fill it in .env.staging}
       MAILPIT_PASSWORD_HASH: ${MAILPIT_PASSWORD_HASH:?fill it in .env.staging}
-      # Served from their own compose files, beside this one (ADR-0026,
-      # ADR-0030).
+      # Served from their own compose files (ADR-0026, ADR-0030).
       OPENRED_API_BASE_URL: ${OPENRED_API_BASE_URL:?fill it in .env.staging}
       OPENRED_WEB_BASE_URL: ${OPENRED_WEB_BASE_URL:?fill it in .env.staging}
       CITSCISORT_WEB_BASE_URL: ${CITSCISORT_WEB_BASE_URL:?fill it in .env.staging}
@@ -61,8 +57,7 @@ services:
     restart: unless-stopped
     mem_limit: 2g
     env_file: !reset []
-    # The shared host is slower than a laptop, and after a reset Keycloak also
-    # creates its tables. This is the margin for that, not the usual time.
+    # The margin for a slow host, and for Keycloak's new tables after a reset.
     # Failures in this time spend no retry, and a healthy answer ends it.
     healthcheck:
       start_period: 10m
@@ -184,9 +179,7 @@ services:
     mem_limit: 1536m
 
 networks:
-  # Made by deploy.sh, and shared with the projects of the applications outside
-  # the composition (deploy/compose.citscisort.yaml,
-  # deploy/compose.observatorio.yaml and deploy/compose.openred.yaml). Only the
+  # Made by deploy.sh, and shared with the overlays beside this file. Only the
   # proxy joins it from here.
   edge:
     name: citsci-staging-edge

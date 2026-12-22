@@ -2,9 +2,8 @@
 from openred.settings import *  # noqa: F401,F403
 from openred.settings import FRONTEND_URL
 
-# HTTPS ends at the host's proxy, which tells Django so in this header. Without
-# it Django builds `http://` sign-in addresses, and the Broker refuses them.
-# The header can be trusted because only Caddy reaches this container.
+# Only Caddy reaches this container, so its HTTPS header can be trusted.
+# Without it, the Broker refuses the `http://` sign-in addresses Django builds.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # DEBUG stays on for seed_local, which in openred.settings turns off cookie
