@@ -14,7 +14,7 @@ export interface Repo {
 
 const ADR_FILE = /^docs\/adr\/(\d{4})-[^/]+\.md$/;
 const ADR = /ADR-(\d{4})/g;
-const MD_PATH = /(?<![\w./-])((?:[\w.-]+\/)+[\w.-]+\.md)(?![\w-])/g;
+const MD_PATH = /(?<![\w./-])((?:[\w.-]+\/)*[\w.-]+\.md)(?![\w-])/g;
 // A path inside a command, such as `cat > docs/notes/x.md`, is an example.
 const CODE_SPAN = /`[^`]*`/g;
 const QUOTED = /^`?[,:]?\s*\(?"([^"]+)"/;
@@ -120,7 +120,8 @@ function resolve(
   from: string,
   files: ReadonlyMap<string, string>,
 ) {
-  for (const candidate of [path, normalize(join(dirname(from), path))])
+  const near = normalize(join(dirname(from), path));
+  for (const candidate of path.includes("/") ? [path, near] : [near, path])
     if (files.has(candidate)) return candidate;
   return undefined;
 }
@@ -164,7 +165,7 @@ export function brokenPointers(repo: Repo): string[] {
       const path = match[1] ?? "";
       const target = resolve(path, passage.path, repo.files);
       if (target === undefined) {
-        if (passage.fromComment)
+        if (passage.fromComment && path.includes("/"))
           problems.push(`${where}: ${path} does not exist`);
         continue;
       }
