@@ -166,6 +166,25 @@ lines, and once to the two `print()` strings that the translation rewrote. The t
 If a maintainer asks for English in their own files, this rule no longer applies. That is their
 decision, in their repository.
 
+## One behaviour per test
+
+**A test we write asserts at most five times.** A test with more assertions checks several
+behaviours at once. It stops at the first failed assertion and reports nothing about the others,
+and its name has to describe all of them. A reviewer found a test of ours with thirteen assertions
+in [citscisort#8](https://github.com/Ibercivis/citscisort/pull/8#discussion_r4910735746).
+
+- Split the test by behaviour: one test for each behaviour, named for what it shows. If a test name
+  contains `or`, write two tests.
+- When several fields make one fact, assert on them once: compare a dict or a tuple. Then the
+  failure shows every field.
+- When the same assertions always appear together, put them in a helper such as
+  `assert_refused()`. A call to the helper counts as one assertion.
+
+After each edit, the hook `scripts/hooks/cap-test-assertions.sh` runs
+`scripts/check-test-assertions.py` on the edited file. The script counts only the tests that the
+branch changes, so it ignores the long tests of the application. It reads only Python. The reason
+for the number five is in `docs/notes/2026-12-14-assertions-per-test.md`.
+
 ## Our issues close by hand
 
 When a pull request in an application repository serves one of our issues, its body says what
@@ -326,6 +345,9 @@ clone**: a reset moves `HEAD` without warning for anyone who is on `federation`.
   applies: it prints nothing, or you have read every pair it printed and decided to keep it. It
   reads only the diff unless you give it more; `--help` explains how.
   `docs/notes/2026-11-20-repeated-prose.md` explains what the script can detect and what it cannot.
+- `scripts/check-test-assertions.py`, run in the external clone, prints nothing. The hook runs this
+  script after each edit. Run it by hand too: it finds a test written before the hook existed, or
+  written under Codex, where the hook does not run. See **One behaviour per test**.
 - No hunk in the diff translates a comment that was already in the file. See **Comments keep the
   language they were written in**.
 - If the application has a CI workflow, the workflow names `federation` in both branch filters. See

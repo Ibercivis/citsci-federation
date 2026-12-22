@@ -454,6 +454,11 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
   `ERR_EMPTY_RESPONSE`.
 
   Open it when you write the runner's compose file, or where host networking is not available.
+- **Assertions per test** (`2026-12-14-assertions-per-test.md`) — every test of ours with more
+  than five assertions checked more than one behaviour. In citscisort's own suite, 85% of the
+  tests have five assertions or fewer. `scripts/check-test-assertions.py` holds the limit.
+
+  Open it before you change the limit, or when the hook blocks a test that is worse when split.
 - **Reaching production around the Cutover**
   (`2026-12-16-reaching-production-around-the-cutover.md`) — production runs each application's
   `main`, and the Cutover's switch existed only on `federation`, so the code that the Cutover needs
