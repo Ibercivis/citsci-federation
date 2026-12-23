@@ -5,7 +5,7 @@
     ".claude/workflows": 2,
     ".github": 44,
     ".github/workflows": 19,
-    "(all)": 18,
+    "(all)": 17,
     "(root)": 35,
     "broker": 52,
     "broker/password-notice": 12,
@@ -20,7 +20,7 @@
     "proxy": 52,
     "scripts": 17,
     "scripts/hooks": 18,
-    "tests": 17,
+    "tests": 15,
     "tests/e2e": 20,
     "tests/fixtures": 28
   }
