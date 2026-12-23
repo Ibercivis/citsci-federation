@@ -39,8 +39,7 @@ export const LOSTATNIGHT: BrokeredApp = {
     ),
   },
   closedState: absent(
-    "LostAtNight has no switch yet, so its own sign-in is always open " +
-      "(issue #468)",
+    "LostAtNight's switch closes none of its own ways in yet (issue #468)",
   ),
 
   anonymousUse: {

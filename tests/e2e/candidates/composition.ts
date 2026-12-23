@@ -12,7 +12,7 @@ import { GEONITY } from "./geonity.ts";
 import { LOSTATNIGHT } from "./lostatnight.ts";
 
 export const CANDIDATES: readonly CandidateRun[] = [
-  // LostAtNight has no switch yet (issue #468): its own sign-in is open.
+  // LostAtNight's switch closes none of its own ways in yet (issue #468).
   { candidate: LOSTATNIGHT, run: "open" },
   { candidate: GEONITY, run: "closed" },
 ];
