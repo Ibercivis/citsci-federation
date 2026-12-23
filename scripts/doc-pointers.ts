@@ -5,7 +5,7 @@ export interface Passage {
   path: string;
   line: number;
   text: string;
-  fromComment: boolean;
+  source: "comment" | "code" | "markdown";
 }
 
 export interface Repo {
@@ -19,6 +19,8 @@ const MD_PATH = /(?<![\w./-])((?:[\w.-]+\/)*[\w.-]+\.md)(?![\w-])/g;
 // A path inside a command, such as `cat > docs/notes/x.md`, is an example.
 const CODE_SPAN = /`[^`]*`/g;
 const QUOTED = /^`?[,:]?\s*\(?"([^"]+)"/;
+// The number that the cases of this check use for an ADR that does not exist.
+const INVENTED = { path: "tests/doc-pointers.test.ts", number: "0099" };
 const RETIRED = /^(Superseded by ADR-\d{4}|Withdrawn:)/;
 
 const MARKER: Record<Syntax, RegExp> = {
@@ -35,6 +37,10 @@ function flatten(text: string): string {
   return collapse(text).replace(/[*_]/g, "");
 }
 
+function codeLine(path: string, index: number, text: string): Passage {
+  return { path, line: index + 1, text, source: "code" };
+}
+
 function blocks(path: string, text: string): Passage[] {
   const syntax = syntaxOf(path);
   if (syntax !== null) {
@@ -47,13 +53,14 @@ function blocks(path: string, text: string): Passage[] {
           path,
           line: start,
           text: run.join(" "),
-          fromComment: true,
+          source: "comment",
         });
       run = [];
     };
     classify(text, syntax).forEach((line, index) => {
       if (line.kind !== "comment") {
         close();
+        passages.push(codeLine(path, index, line.text));
         return;
       }
       if (run.length === 0) start = index + 1;
@@ -62,6 +69,8 @@ function blocks(path: string, text: string): Passage[] {
     close();
     return passages;
   }
+  if (path.endsWith(".json"))
+    return text.split("\n").map((line, index) => codeLine(path, index, line));
   if (!path.endsWith(".md") || path.startsWith("docs/notes/")) return [];
   const passages: Passage[] = [];
   let start = 0;
@@ -73,7 +82,7 @@ function blocks(path: string, text: string): Passage[] {
           path,
           line: start,
           text: run.join(" "),
-          fromComment: false,
+          source: "markdown",
         });
       run = [];
       return;
@@ -86,7 +95,7 @@ function blocks(path: string, text: string): Passage[] {
       path,
       line: start,
       text: run.join(" "),
-      fromComment: false,
+      source: "markdown",
     });
   return passages;
 }
@@ -151,6 +160,12 @@ export function brokenPointers(repo: Repo): string[] {
       const number = match[1] ?? "";
       const target = adrs.get(number);
       const name = `ADR-${number}`;
+      if (
+        passage.source === "code" &&
+        passage.path === INVENTED.path &&
+        number === INVENTED.number
+      )
+        continue;
       if (target === undefined) {
         problems.push(`${where}: ${name} is not in docs/adr/`);
         continue;
@@ -160,8 +175,10 @@ export function brokenPointers(repo: Repo): string[] {
         problems.push(`${where}: ${name} is retired: "${retired}"`);
         continue;
       }
-      checkPhrase(target, name, match.index + match[0].length);
+      if (passage.source !== "code")
+        checkPhrase(target, name, match.index + match[0].length);
     }
+    if (passage.source === "code") continue;
 
     const withoutCommands = text.replace(CODE_SPAN, (span) =>
       span.includes(" ") ? " ".repeat(span.length) : span,
@@ -171,7 +188,8 @@ export function brokenPointers(repo: Repo): string[] {
       const end = match.index + match[0].length;
       const target = resolve(path, passage.path, repo.files);
       if (target === undefined) {
-        const cited = passage.fromComment || quoted(text, end) !== undefined;
+        const cited =
+          passage.source === "comment" || quoted(text, end) !== undefined;
         if (cited && path.includes("/"))
           problems.push(`${where}: ${path} does not exist`);
         continue;
