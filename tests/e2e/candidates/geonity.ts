@@ -175,34 +175,29 @@ export const GEONITY: BrokeredApp = {
 
   async arrive(page) {
     // The callback page redeems the code through the API, then goes home.
-    // Before that it may ask one of two things, which are Geonity's and not a
-    // sign-in. An account it has just created accepts its terms. An arrival
-    // at the address of an account from before the Broker, with the switch
-    // closed, accepts the offer to link that account (ADR-0018).
+    // Before that it may ask two things, in this order, which are Geonity's
+    // and not a sign-in. At the address of an account from before the Broker,
+    // with the switch closed, it offers to link that account (ADR-0027). An
+    // account with no accepted terms accepts them.
     const terms = page.getByRole("button", { name: "Accept and continue" });
     const link = page.getByRole("button", { name: "Link my account" });
-    for (let step = 0; step < 3; step += 1) {
-      const next = await Promise.race([
-        terms.waitFor().then(() => "terms" as const),
-        link.waitFor().then(() => "link" as const),
-        page.waitForURL(atHome).then(() => "home" as const),
-      ]);
-      if (next === "home") return;
-      if (next === "terms") {
-        for (const box of await page.getByRole("checkbox").all()) {
-          await box.check();
-        }
-        await terms.click();
-      } else {
-        await link.click();
-      }
-      // The button is gone once its step is done, and the next wait must not
-      // find it again.
-      await (next === "terms" ? terms : link).waitFor({ state: "detached" });
+    await Promise.race([
+      link.waitFor(),
+      terms.waitFor(),
+      page.waitForURL(atHome),
+    ]);
+    if (await link.isVisible()) {
+      await link.click();
+      // The offer stays on the page, under the terms.
+      await Promise.race([terms.waitFor(), page.waitForURL(atHome)]);
     }
-    throw new Error(
-      `Geonity asked more than its terms and the link, at ${page.url()}.`,
-    );
+    if (await terms.isVisible()) {
+      for (const box of await page.getByRole("checkbox").all()) {
+        await box.check();
+      }
+      await terms.click();
+      await page.waitForURL(atHome);
+    }
   },
 
   async personIdentifier(page) {
