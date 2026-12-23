@@ -11,37 +11,19 @@ import { DEMO_IDENTITY } from "../clients.ts";
 import { requireAnswering } from "./composition.ts";
 
 /**
- * A Brokered App signing a Person in, driven as a browser drives it.
- *
- * The protocol suite in `tests/` acts as the Brokered App itself: it builds
- * the authorization request, redeems the code and reads the token. This file
- * acts as the Person instead, and the application is LostAtNight — so what it
- * proves is the half no protocol case can reach. That the button exists, that
- * the application's own OpenID Connect library asks for what the realm
- * requires, that it redeems the code with its own secret, and that the session
- * it leaves behind carries the Person Identifier onto a page.
- *
- * It needs the Brokered App up, which `pnpm broker:up` alone does not start,
- * so it is one of the end-to-end tests: `pnpm apps:up`, then `pnpm test:e2e`.
- * It fails rather than skips when the application does not answer, because a
- * skip is a green run that checked nothing.
- *
- * One application is not single sign-on. Crossing to another client already
- * signed in, and arriving from one, is what the project exists to
- * demonstrate, and the Conformance Suite holds it for each application in
- * the composition: `tests/e2e/conformance.test.ts`.
+ * LostAtNight signing a Person in, driven as a browser drives it. The tests
+ * outside `tests/e2e/` act as the Brokered App. This file acts as the Person,
+ * so it tests what the application itself sends and shows. The crossing to
+ * another client is in `conformance.test.ts`.
  */
 
 const APP = configured("LOSTATNIGHT_BASE_URL");
 
-/** Where the application's own library serves the provider it was configured
- *  with. Written out rather than discovered: the realm registers this path as
- *  a redirect URI, so the two cannot change apart without this failing. */
+/** The realm registers the callback under this path. */
 const SIGN_IN_PATH = "/accounts/oidc/ibercivis/login/";
 
-/** Follows redirects by hand, across both hosts, until a page is served.
- *  `follow` in brokered-app.ts stops at the application's callback, because
- *  there it is the application; here the application answers for itself. */
+/** `follow` in `brokered-app.ts` stops at the application's callback. Here the
+ *  application answers its own callback, so this goes on until a page. */
 async function land(browser: Browser, response: Response): Promise<Page> {
   let current = response;
   for (let hop = 0; hop < 12; hop += 1) {
@@ -55,8 +37,6 @@ async function land(browser: Browser, response: Response): Promise<Page> {
   );
 }
 
-/** Submits a form the way a browser does: its own fields, plus the one
- *  control pressed. */
 async function press(
   browser: Browser,
   page: Page,
@@ -84,10 +64,8 @@ describe("LostAtNight, signed in with an Ibercivis account", () => {
       login.html,
       "the sign-in page offers an Ibercivis account",
     ).toContain(SIGN_IN_PATH);
-    // ADR-0007, asserted rather than checked by hand: the page a newcomer
-    // reaches invites them to the Broker and nowhere else. The address it no
-    // longer links still answers -- it explains itself -- so this reads the
-    // page rather than the status of that path.
+    // ADR-0007. The sign-up address still answers, to explain itself, so this
+    // reads the page and not the status of that address.
     expect(
       login.html,
       "and no longer offers to create an account here",
@@ -111,16 +89,13 @@ describe("LostAtNight, signed in with an Ibercivis account", () => {
       password: DEMO_IDENTITY.password,
     });
 
-    // The sign-in service's terms come once per version of them, so whether
-    // this Identity meets them depends on what earlier runs left behind.
+    // Asked once per version, so earlier runs decide whether they appear.
     const terms = termsFormOn(page);
     if (terms) {
       page = await press(browser, page, terms, { [ACCEPTS_THE_TERMS]: "" });
     }
 
-    // Consent is the realm's decision, not this application's: the client is
-    // declared `consentRequired`, and a Person who has already consented is
-    // not asked again. Either way the sign-in finishes.
+    // Asked once per Person and application (ADR-0020).
     const consent = formsOn(page).find(
       (candidate) => "accept" in candidate.controls,
     );
@@ -133,9 +108,8 @@ describe("LostAtNight, signed in with an Ibercivis account", () => {
     expect(new URL(page.url).host, "back on the application").toBe(
       new URL(APP).host,
     );
-    // ADR-0004 and this ticket's second trap: the Broker confirmed the
-    // address, so the application must not ask again. It would ask by
-    // serving /accounts/confirm-email/ instead of signing the Person in.
+    // The Broker confirmed the address (ADR-0004). An application that asks
+    // again serves /accounts/confirm-email/ instead of signing the Person in.
     expect(page.url, "not asked to confirm the address again").not.toContain(
       "confirm-email",
     );

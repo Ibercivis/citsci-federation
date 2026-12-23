@@ -1,19 +1,8 @@
 /**
- * The Conformance Suite's own client, driven in the candidate's browser: the
- * second party of every crossing the suite checks (ADR-0029).
- *
- * It does what a relying party does and nothing an application adds: an
- * authorization request, the code redeemed, the ID token verified, and a
- * sign-out with its `id_token_hint`. Whatever it finds is the Broker's answer,
- * so a crossing that fails here fails at the candidate or at the Broker, never
- * at a second application.
- *
- * The client's address is served by the suite itself, on the host's loopback,
- * while a candidate is being checked (`openTheSuitesClient`). The page it
- * serves is blank: the code is read off the address, not off the page.
- * Answering inside the browser instead would not work, because Playwright
- * does not intercept the target of a redirect, and the Broker reaches the
- * callback by one.
+ * The Conformance Suite's own client, the second party of every crossing
+ * (ADR-0029). The suite serves the client's address on the loopback. Playwright
+ * cannot answer in its place: it does not intercept the target of a redirect,
+ * and the Broker reaches the callback by one.
  */
 
 import { randomBytes } from "node:crypto";
@@ -31,27 +20,21 @@ import {
 const CLIENT = CONFORMANCE_SUITE_CLIENT;
 const HOME = new URL(CLIENT.redirectUri).origin;
 
-/** What a sign-in through the suite's client leaves it holding. */
 export interface SuiteSignIn {
-  /** The Person Identifier, as the ID token's `sub` carries it. */
   sub: string;
-  /** Kept for the sign-out's `id_token_hint` (ADR-0025). */
+  /** For the sign-out's `id_token_hint` (ADR-0025). */
   idToken: string;
-  /** What the Broker asked for on the way. */
   broker: BrokerVisit;
 }
 
-/** The loopback addresses `localhost` may resolve to. Each one this host has
- *  is listened on, because which one the browser tries first is its
- *  resolver's choice. */
+/** `localhost` may resolve to either, and the browser's resolver chooses which
+ *  one it tries first. */
 const LOOPBACK = ["127.0.0.1", "::1"];
 
-/** What binding an address answers when the host lacks it: an IPv4-only
- *  host, or a container started without IPv6. The browser cannot try an
- *  address the host lacks either, so it is skipped. */
+/** The errors of a host that lacks the address, such as a container without
+ *  IPv6. The browser cannot try that address either. */
 const ABSENT_ADDRESS = new Set(["EADDRNOTAVAIL", "EAFNOSUPPORT"]);
 
-/** Listens on one address, or rejects with the reason it could not. */
 function listenOn(server: Server, port: number, host: string): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -62,14 +45,8 @@ function listenOn(server: Server, port: number, host: string): Promise<void> {
   });
 }
 
-/**
- * Serves the client's address until the returned function is called: a blank
- * page for every request, which is all a callback needs.
- *
- * Fails when the port is taken, naming it, rather than letting the Broker's
- * redirect land on whatever holds it. A loopback address the host lacks is
- * skipped, so long as one is left to listen on.
- */
+/** Fails when the port is taken, so that the Broker's redirect does not reach
+ *  another program. */
 export async function openTheSuitesClient(): Promise<() => Promise<void>> {
   const port = Number(new URL(HOME).port);
   const servers: Server[] = [];
@@ -120,8 +97,6 @@ async function closeAll(servers: Server[]): Promise<void> {
 
 const randomValue = (): string => randomBytes(16).toString("base64url");
 
-/** Sends the browser to the Broker as the suite's client, and returns what
- *  the request was sent with. */
 async function requestAuthorization(
   page: Page,
   extra: Record<string, string> = {},
@@ -145,7 +120,6 @@ async function requestAuthorization(
   return { state, nonce, verifier };
 }
 
-/** The callback's query, once the browser is back at the client's address. */
 async function callback(page: Page, state: string): Promise<URLSearchParams> {
   await page.waitForURL((url) => url.origin === HOME);
   const answer = new URL(page.url()).searchParams;
@@ -158,13 +132,7 @@ async function callback(page: Page, state: string): Promise<URLSearchParams> {
   return answer;
 }
 
-/**
- * Signs in through the suite's client, in this browser.
- *
- * Given a Person, a sign-in form is filled in as them. Given none, a sign-in
- * form is a failure: the Person was meant to arrive already signed in. A
- * consent screen is accepted either way (ADR-0020).
- */
+/** With no `person`, a sign-in form is a failure, as in `throughTheBroker`. */
 export async function signInThroughTheSuite(
   page: Page,
   person?: Person,
@@ -201,13 +169,10 @@ export async function signInThroughTheSuite(
 }
 
 /**
- * Whether this browser holds a Broker session, asked without showing the
- * Person anything: an authorization request with `prompt=none`, answered with
- * a code only when it does.
- *
- * Asked from a tab of its own in the same browser. The session is the
- * browser's, not the tab's, and an application's page may still be
- * navigating on its own after a sign-out, which would cut the request short.
+ * Asks with `prompt=none`, which shows the Person nothing. Asked in another tab
+ * of the same browser, which has the same Broker session: the application's
+ * page may still be navigating after a sign-out, and would cut the request
+ * short.
  */
 export async function asksSilently(
   page: Page,
@@ -224,13 +189,8 @@ export async function asksSilently(
   }
 }
 
-/**
- * Signs out through the suite's client, with the ID token it kept as
- * `id_token_hint`, and returns once the Broker has sent the browser back.
- *
- * Fails when the browser stays on the Broker, which is the Broker asking the
- * Person to confirm: the hint is there so that it does not (ADR-0025).
- */
+/** Fails when the browser stays on the Broker: `id_token_hint` is sent so that
+ *  the Broker does not ask the Person to confirm (ADR-0025). */
 export async function signOutThroughTheSuite(
   page: Page,
   idToken: string,
@@ -252,13 +212,8 @@ export async function signOutThroughTheSuite(
   }
 }
 
-/**
- * Runs a step and returns what it returned, with the client of every
- * authorization request the browser sent the Broker meanwhile, in order.
- *
- * The suite asks it of every sign-in at the candidate: a candidate signing in
- * through the suite's own client would cross nothing (ADR-0029).
- */
+/** Runs the step, and lists the client of every authorization request that the
+ *  browser sent during it, in order. */
 export async function clientsAskedFor<T>(
   page: Page,
   step: () => Promise<T>,
@@ -282,6 +237,4 @@ export async function clientsAskedFor<T>(
   }
 }
 
-/** The suite's client id, for a case that checks a candidate never asks for
- *  it. */
 export const SUITE_CLIENT_ID = CLIENT.id;

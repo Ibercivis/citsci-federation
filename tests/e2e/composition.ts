@@ -1,11 +1,7 @@
 /**
- * The Brokered Composition as a Person meets it: a real Chromium, a fresh
- * browser per case, and the Broker's pages read by what is on them.
- *
- * Nothing here knows an application. Each one is an entry in `apps.ts`, which
- * is where a new Brokered App is added. ADR-0020 holds what these tests may
- * rest on, and why every address and credential can come from the
- * environment.
+ * Drives the Brokered Composition in a real Chromium, under the rules of
+ * ADR-0020. Nothing here names an application: each one is a descriptor in
+ * `candidates/`.
  */
 
 import { createHash } from "node:crypto";
@@ -18,37 +14,29 @@ import { ISSUER, configured } from "../broker.ts";
 import { ACCEPTS_THE_TERMS } from "../brokered-app.ts";
 import { DEMO_IDENTITY } from "../clients.ts";
 
-/** A value the environment may override, and the composition's own otherwise. */
 export function setting(name: string, fallback: string): string {
   return process.env[name] || fallback;
 }
 
 export const BROKER_HOST = new URL(configured("BROKER_ISSUER")).host;
 
-/** Somebody who signs in at the Broker. */
 export interface Person {
   username: string;
   password: string;
 }
 
-/** The Person these tests sign in as: the testing realm's `demo` Identity,
- *  by name rather than as "the only one there" (ADR-0020). */
+/** Named, never "the only account there" (ADR-0020). */
 export const PERSON: Person = {
   username: setting("BROWSER_TESTS_USERNAME", DEMO_IDENTITY.username),
   password: setting("BROWSER_TESTS_PASSWORD", DEMO_IDENTITY.password),
 };
 
 /**
- * The SHA-256 of the public key the Broker's certificate carries, read over a
- * TLS connection Node has verified against the proxy's own certificate
- * authority (vitest.e2e.config.ts adds it).
- *
- * Chromium has no flag that trusts an authority, only one that accepts a
- * named key, and its own trust store is the machine's, which nothing here
- * may change. So Node does the verifying and Chromium is told the one key it
- * vouched for: a certificate anything else presents still fails, and none
- * is accepted that the authority did not sign. Read on every launch, because
- * the proxy renews that certificate on its own.
+ * The SHA-256 of the Broker's public key, for Chromium to accept. No flag
+ * makes Chromium trust a certificate authority, and its own trust store is the
+ * machine's, which the tests must not change. So Node verifies the certificate
+ * against the proxy's authority, and Chromium accepts only that key. Read on
+ * every launch, because the proxy renews the certificate.
  */
 function brokerKeyPin(): Promise<string> {
   const { hostname, port } = new URL(ISSUER);
@@ -84,21 +72,16 @@ export const launch = async (): Promise<Browser> =>
     args: [`--ignore-certificate-errors-spki-list=${await brokerKeyPin()}`],
   });
 
-/** One visit: a browser context of its own, so no session survives from a
- *  previous case, and a record of every host it sent a request to. */
 export interface Visit {
   page: Page;
-  /** Hosts this visit has requested anything from, including scripts and
-   *  API calls a page makes on its own. */
+  /** Every host, including those of scripts and API calls. */
   requested: Set<string>;
   close: () => Promise<void>;
 }
 
-/** Where a failing case leaves what explains it. Git-ignored, because a trace
- *  holds every page the case saw. */
+/** Git-ignored: a trace holds every page the case saw. */
 const RESULTS = join(import.meta.dirname, "../../test-results");
 
-/** A directory name for the case running now, readable and unique per case. */
 function caseDirectory(): string {
   const { currentTestName, testPath } = expect.getState();
   const name = `${basename(testPath ?? "unknown")} ${currentTestName ?? ""}`;
@@ -106,17 +89,12 @@ function caseDirectory(): string {
 }
 
 /**
- * Opens a visit for the case running now. Every visit is traced, and the
- * trace and a screenshot of the last page are kept only when the case fails:
- * a step that times out on a runner that is thrown away explains nothing by
- * its message alone. `npx playwright show-trace <trace.zip>` replays it.
- *
- * Recorded on every visit rather than on a failure, because by the time a
- * case is known to have failed its pages are gone.
+ * Every visit is traced, because the pages of a failed case are gone by the
+ * time it is known to have failed. `npx playwright show-trace <trace.zip>`
+ * replays the trace.
  */
 export async function visit(browser: Browser): Promise<Visit> {
-  // English, because the front ends pick their language from the browser and
-  // the entries in `apps.ts` read the labels a Person reads.
+  // The descriptors read the labels a Person reads, in English.
   const context = await browser.newContext({ locale: "en-US" });
   await context.tracing.start({ screenshots: true, snapshots: true });
   const page = await context.newPage();
@@ -129,8 +107,7 @@ export async function visit(browser: Browser): Promise<Visit> {
     (closing ??= (async () => {
       try {
         await mkdir(directory, { recursive: true });
-        // The page as the case left it, which is the one a failure points at. A
-        // page that has already crashed, closed or hung has nothing to show.
+        // A page that has crashed, closed or hung has nothing to show.
         await page
           .screenshot({
             path: join(directory, "screenshot.png"),
@@ -138,8 +115,8 @@ export async function visit(browser: Browser): Promise<Visit> {
             timeout: 5_000,
           })
           .catch(() => undefined);
-        // Guarded too: throwing out of `finally` would mask the failure that
-        // sent the case there.
+        // `close` runs in the case's `finally`: an error thrown here would
+        // hide the failure of the case.
         await context.tracing
           .stop({ path: join(directory, "trace.zip") })
           .catch(() => undefined);
@@ -148,9 +125,8 @@ export async function visit(browser: Browser): Promise<Visit> {
       }
     })());
 
-  // Runs after the case's own `finally`, or straight away when Vitest times
-  // the case out before `finally` can run; calling `close()` here ensures the
-  // trace and screenshot are written before `afterAll` closes the browser.
+  // When Vitest times a case out, this can run before the case's `finally`.
+  // The trace must be written before `afterAll` closes the browser.
   onTestFinished(async ({ task }) => {
     await close();
     if (task.result?.state !== "fail") {
@@ -162,15 +138,9 @@ export async function visit(browser: Browser): Promise<Visit> {
 }
 
 /**
- * Runs one step of a case under the name of the claim it holds. A failure
- * then reads as the claim that broke, in the spec's vocabulary, with the
- * selector or the timeout underneath it as the detail.
- *
- * The name is the claim in words, prefixed `ADR-NNNN: ` when an ADR decides
- * it. An ADR number is part of a file's name and never reused, and it says
- * why the behaviour is expected. A story number is not cited: the spec
- * numbers its stories for reading, and a renumbered list would leave the name
- * pointing at another story without anything noticing.
+ * Runs one step of a case, and puts the claim it checks before the error. The
+ * name starts with `ADR-NNNN: ` when an ADR decides the claim. It never cites a
+ * story of the spec, because stories can be renumbered.
  */
 export async function claim<T>(
   name: string,
@@ -184,11 +154,8 @@ export async function claim<T>(
   }
 }
 
-/**
- * Fails before any case runs when an address does not answer, saying which
- * one. A case that timed out on a page that never loaded would name a claim
- * that nobody broke.
- */
+/** Fails before any case runs, so that a silent address is not reported as a
+ *  broken claim. */
 export async function requireAnswering(bases: string[]): Promise<void> {
   const silent: string[] = [];
   for (const base of bases) {
@@ -210,21 +177,18 @@ export async function requireAnswering(bases: string[]): Promise<void> {
 
 export const hostOf = (page: Page): string => new URL(page.url()).host;
 
-/** Does what submits a page and waits for the page it leads to, so the page
- *  that was just left is never read as the next one. */
+/** Waits for the next page, so that the page just left is not read as it. */
 export async function navigating(
   page: Page,
   action: () => Promise<void>,
 ): Promise<void> {
-  // The address rather than a navigation event: a single-page app changes its
-  // own address without leaving, and that is not the page being left.
+  // The address, not a navigation event: a single-page app changes its address
+  // without loading a page.
   const before = page.url();
   await action();
   await page.waitForURL((url) => url.href !== before);
 }
 
-/** What the Broker asked for between an application sending a Person off and
- *  taking them back. */
 export interface BrokerVisit {
   askedForPassword: boolean;
   askedToAcceptTerms: boolean;
@@ -235,16 +199,11 @@ const passwordField = (page: Page) => page.locator("input[type=password]");
 const consentButton = (page: Page) => page.locator("[name=accept]");
 const termsButton = (page: Page) => page.locator(`[name=${ACCEPTS_THE_TERMS}]`);
 
-/** What the Broker shows a Person next: its sign-in form, the sign-in
- *  service's terms, its consent screen, or nothing, because the browser is
- *  back on an application's host. */
 async function nextOnTheBroker(
   page: Page,
 ): Promise<"password" | "terms" | "consent" | "left"> {
   if (hostOf(page) !== BROKER_HOST) return "left";
-  // A page that redirects straight on shows neither, so leaving the host is
-  // the third way out of the wait. A wait that fails first, by timing out or
-  // by Playwright refusing the locator, is kept as the cause.
+  // A page that redirects at once shows none of the three.
   try {
     return await Promise.race([
       passwordField(page)
@@ -269,24 +228,16 @@ async function nextOnTheBroker(
   }
 }
 
-/**
- * Whether the Broker, now that an application has sent a Person there, asks
- * them for credentials. It fills nothing in, so the Person is left on the
- * Broker's sign-in form when it does. The terms or a consent screen mean the
- * Broker already knew the Person, so it answers no.
- */
+/** Fills nothing in. The terms or a consent screen mean no: the Broker already
+ *  knew the Person. */
 export async function brokerAsksForCredentials(page: Page): Promise<boolean> {
   return (await nextOnTheBroker(page)) === "password";
 }
 
 /**
- * Follows a Person through the Broker, from the moment an application has
- * sent them there until they are back on an application's host.
- *
- * Given a Person, a sign-in form is filled in as them. Given none, a sign-in
- * form is a failure: a Person already signed in at the Broker is not asked to
- * sign in again. The sign-in service's terms and a consent screen are
- * accepted either way (ADR-0020, ADR-0027).
+ * Goes through the Broker until the browser is back on an application's host.
+ * With no `person`, a sign-in form is a failure. The terms and a consent
+ * screen are accepted either way (ADR-0020, ADR-0027).
  */
 export async function throughTheBroker(
   page: Page,
