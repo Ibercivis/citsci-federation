@@ -22,6 +22,13 @@ measurements still to take.
   possible at all.
 - Anonymous participation already exists and already behaves as ADR-0006 requires: the attempt's
   user is left null when nobody is authenticated. **Nothing about it needs migrating.**
+- **The Account Link is built and switched off** (`issue #462`). With `IBERCIVIS_ACCOUNT_ONLY`
+  on, an arrival that the local guard (R1) accepts is asked first, at `/accounts/ibercivis/connect/`,
+  instead of refused. Accepting attaches a `SocialAccount` for `ibercivis` to the existing user, and
+  allauth then signs that user in. The code is `gdalface/existing_account.py`. The question waits in
+  the session for ten minutes. allauth's own email authentication stays off for this provider,
+  because it wipes the account's password. The page is the only way an existing account gets an
+  Account Link, and nobody can remove the link themselves.
 
 ### Inventory for the Cutover
 
@@ -67,7 +74,11 @@ Described by what each kind of account **has**, because that is what decides its
 - **A password and a verified address.** The ordinary case. Links on arrival after the
   Cutover.
 - **A password and an address nobody ever confirmed.** Whether it links at the Cutover is the
-  production measurement's (spec). Before the Cutover it is the population ADR-0018 excludes.
+  production measurement's (spec). Until then, the guard (R1) refuses it with the switch on or off,
+  and a test asserts the refusal. If the measurement lets these accounts link, the change is one
+  condition in the guard, the `verified` check, and it lands before the date, because the link opens
+  on that date. If the measurement keeps them out, the spec's protocol for a refused Account Link
+  handles them.
 - **A Google provider account and no usable password.** Created through the app's own Google button;
   Django records an unusable password for a social-only signup. **These accounts have no other way
   in**, so they depend on the per-application step being in place on the date.
@@ -82,7 +93,15 @@ Beyond what the spec requires of every application.
 
 - **R1** — The local guard (ADR-0018) reads `EmailAddress.verified`. Sign-in here is allauth's own
   browser flow, which is the cheaper of the two application shapes ADR-0018 costs: the
-  per-application step is a page in this site's own templates.
+  per-application step is a page in this site's own templates. The guard offers an account only
+  when all of these hold:
+  - the `email_verified` claim on the ID token is true;
+  - `auth_user` and `EmailAddress` each have exactly one row whose address differs from the
+    `email` claim at most in letter case, and both rows belong to the same user;
+  - that `EmailAddress` row is verified;
+  - the user is active and has no `ibercivis` `SocialAccount` yet.
+
+  The guard runs again, under a lock on the user, when the Person accepts.
 - **R3** — No two accounts share an address, compared case-insensitively. If that ever stops being
   true, linking has to choose, and it must not choose on its own.
 - **R4** — Each linked account keeps its `UserProfile`, its attempts and its statistics. The Person
@@ -137,7 +156,8 @@ creation.
 
 `not started` — nothing has been agreed with the maintainer. Written 2026-11-11 against
 `Ibercivis/gdalface` at commit `99c560a09` on `main`. The inventory was read at `e347808` on
-`federation`.
+`federation`. `gdalface` PR #49 put the Account Link (`issue #462`) on `federation`, merged as
+`807353d`.
 
 Two of the security findings recorded privately for this app hold its Cutover date: they are fixed
 before the date is set. They do not block building the Account Link or the closure.
@@ -147,8 +167,13 @@ The spec's per-application checklist:
 - [ ] **Inventory.** Drafted in section 1; the export token is open.
 - [ ] **The closure is a switch.** Not built. Registration is closed by its adapter at all times,
   not by a switch.
-- [ ] **The per-application step.** Not built.
-- [ ] **The local guard** (R1). Not built.
+- [x] **The per-application step.** A page of the site's own, behind `IBERCIVIS_ACCOUNT_ONLY`
+      (section 1). It shows the terms of use and the privacy policy. Accepting records the
+      acceptance, and the version of the text, in `user_profile.IbercivisAccountConnection`. A first
+      arrival with no account here still gets a new account with no step. Wording awaits the shared
+      template. The composition's assertion (ADR-0010) waits until LostAtNight enables the link, as
+      ADR-0018 says. Until then the cases are in the application's own suite.
+- [x] **The local guard** (R1). In the same step.
 - [ ] **The address changes only at the Broker** (ADR-0035). Section 1 lists two routes and the
       claim copy. None built.
 - [x] **Stale confirmations cleared.** Not needed, if the guard reads the row of the present address
