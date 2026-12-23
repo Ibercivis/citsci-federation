@@ -15,36 +15,25 @@ import {
 } from "./stack.ts";
 
 /**
- * Seam 2: the stack being exercised is the one this repository declares.
- *
- * Every other case in the suite trusts that, and none of them can see it. It
- * has already failed once: an experiment brought up as an override borrowed
- * this project's name and outlived the session, and the stack spent hours
- * configured by a file in a directory that gets recycled. That one was
- * harmless; the next one decides whether a case passes.
- *
- * So nothing here asserts the Broker's behaviour. It compares what compose
- * says is running with what compose reads from this repository now, and every
- * failure says how to bring the declared stack back — which is what the last
- * describe holds `tests/stack.ts` itself to.
+ * Seam 2 (`docs/specs/spec-shared-identification.md`, "Seam 2"): nothing here
+ * asserts the Broker's behaviour, and every failure says how to bring the
+ * declared stack back.
  */
 
 const STACK: Stack = runningStack();
 
-/** What compose stamps on every container it starts. */
 interface Container {
   name: string;
   service: string;
   configFiles: string;
   workingDir: string;
   configHash: string;
-  /** The version the image says it carries. Compose adds no such label: it
-   *  comes down from the base image, which is the thing that was pinned. */
+  /** Not a compose label: it comes from the base image, which is pinned. */
   imageVersion: string;
 }
 
-/** The project the declared stack's files name. An override that borrows the
- *  name lands its containers here, whichever files it was started from. */
+/** An override that borrows this name puts its containers in this project,
+ *  whichever files it was started from. */
 function projectName(): string {
   return (
     JSON.parse(compose(STACK, "config", "--format", "json")) as {
@@ -53,9 +42,8 @@ function projectName(): string {
   ).name;
 }
 
-/** Every long-running container of that project. `docker compose run` leaves
- *  one-off containers behind it when it is interrupted, and those are no part
- *  of what is declared. */
+/** Without one-off containers: an interrupted `docker compose run` leaves
+ *  them behind. */
 function containersOf(project: string): Container[] {
   const ids = docker(
     "ps",
@@ -82,8 +70,7 @@ function containersOf(project: string): Container[] {
   }));
 }
 
-/** Each declared service's configuration hash, as compose computes it from
- *  the files and `.env` today, for the services this mode starts. */
+/** Compose hashes only the services this mode starts. */
 function declaredHashes(): Record<string, string> {
   return Object.fromEntries(
     compose(STACK, "config", "--hash", "*")
@@ -143,7 +130,6 @@ describe(`the running stack is the one declared by ${STACK.files.join(" and ")}`
   });
 });
 
-/** The Keycloak version `broker/Dockerfile` builds the Broker on. */
 function pinnedKeycloak(): string {
   const dockerfile = readFileSync(join(ROOT, "broker", "Dockerfile"), "utf8");
   const pin = /^FROM quay\.io\/keycloak\/keycloak:(\S+)$/m.exec(
@@ -170,18 +156,9 @@ describe("the Keycloak running", () => {
   });
 });
 
-/**
- * The realm running is the one `broker/realm/` declares for this mode, and so
- * is everything in it that only a reset brings back — the password policy
- * first among them. Seam 1 shows that policy at work; this is what says the
- * Broker it was shown on holds the declaration as it stands.
- *
- * Two steps stand between the two, and either can be left behind. The image
- * carries the realm derived when it was built, so an edit to `broker/realm/`
- * reaches it only through a build. The database keeps the realm it was first
- * given, because `--import-realm` skips a realm that already exists, so a
- * new image or a new `.env` reaches it only through a reset.
- */
+/** The image carries the realm derived at build, and the database keeps the
+ *  first realm imported: `broker/README.md`, "The realm is applied from the
+ *  declaration". */
 describe("the realm running", () => {
   const MODE = configured("BROKER_MODE");
   const declared = derive(
@@ -209,9 +186,8 @@ describe("the realm running", () => {
   });
 
   it("was imported by the Keycloak container running now", () => {
-    // Keycloak says so once per import, and says nothing of the kind when it
-    // finds the realm already in the database. A container recreated over
-    // the same volume — a new image, a changed `.env` — finds it there.
+    // Keycloak logs this once per import, and nothing when the realm is already
+    // in the database, as it is for a container recreated over the volume.
     const realm = `Realm '${String(declared["realm"])}'`;
     const verdicts = compose(STACK, "logs", "--no-log-prefix", "keycloak")
       .split("\n")
@@ -225,16 +201,9 @@ describe("the realm running", () => {
   });
 });
 
-/**
- * What a case gets when it has to observe the compose network from a
- * container on it. `tests/stack.ts` says why asking a stack that is down has
- * to create nothing; this is what holds it to saying so instead (issue #106).
- */
 describe("a shell inside a stack's container", () => {
-  /** The stack that is not up: one proxy, one port 8080 between them, so
-   *  whichever of the two `runningStack()` did not pick has nothing running.
-   *  With neither up it picks the Broker-only one anyway, which leaves this
-   *  case asking after the composition — down either way. */
+  /** The two stacks share the proxy's port, so the one `runningStack()` did
+   *  not pick is down. With neither up, this is the composition. */
   const NOT_UP = STACK === COMPOSITION ? BROKER_ONLY : COMPOSITION;
 
   it("refuses a stack that is down, naming the command that brings it back", () => {

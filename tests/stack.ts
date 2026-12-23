@@ -1,43 +1,30 @@
 /**
- * The compose stack that is up, as `docker` reports it.
- *
- * Two stacks declare the Broker and they are different compose projects:
- * `pnpm broker:up` runs the Broker alone, `pnpm apps:up` runs it with every
- * Brokered App. A case that has to reach a container, or say how to recreate
- * what it found, asks this module which of the two it is looking at.
+ * The compose stack that is up. `pnpm broker:up` and `pnpm apps:up` run the
+ * Broker in two different compose projects, so a case that reaches a
+ * container asks this module which one it is looking at.
  */
 
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
-/** This repository's root: where both compose files live, and where compose
- *  is run from so that it reads the `.env` beside them. */
+/** Compose runs from here, so that it reads the `.env` beside the compose
+ *  files. */
 export const ROOT = join(import.meta.dirname, "..");
 
 /**
- * The environment to run `docker` in.
- *
- * Without `COMPOSE_PROFILES`, deliberately. `.env` declares it as
- * `${BROKER_MODE}`, and `broker.ts` loads that file into this process with
- * Node's own loader, which expands nothing — so an inherited literal
- * `${BROKER_MODE}` reaches compose as a profile name, every service gated
- * behind a profile disappears, and the project is refused as invalid because
- * something still depends on one of them. Compose reads `.env` itself, and
- * resolves it properly when nothing in the environment shadows it.
- *
- * Read when `docker` runs rather than when this module loads, because `.env`
- * may be loaded after it.
+ * Without `COMPOSE_PROFILES`. `.env` declares it as `${BROKER_MODE}`, and the
+ * Node loader in `broker.ts` expands nothing, so compose would get the literal
+ * as a profile name and refuse the project. Compose reads `.env` itself. Read
+ * per call, because `.env` may load after this module.
  */
 function dockerEnv(): NodeJS.ProcessEnv {
   const { COMPOSE_PROFILES: _shadowed, ...env } = process.env;
   return env;
 }
 
-/** One of the two stacks this repository declares. */
 export interface Stack {
-  /** The compose files it is declared by, relative to ROOT. */
+  /** Relative to ROOT. */
   files: ReadonlyArray<string>;
-  /** The command that throws it away and brings it back as declared. */
   recreate: string;
 }
 
@@ -51,7 +38,6 @@ export const COMPOSITION: Stack = {
   recreate: "pnpm apps:reset",
 };
 
-/** Runs `docker` from ROOT and returns what it printed. */
 export function docker(...args: string[]): string {
   return execFileSync("docker", args, {
     cwd: ROOT,
@@ -61,7 +47,6 @@ export function docker(...args: string[]): string {
   });
 }
 
-/** Runs `docker compose` against one stack's files. */
 export function compose(stack: Stack, ...args: string[]): string {
   return docker(
     "compose",
@@ -70,18 +55,13 @@ export function compose(stack: Stack, ...args: string[]): string {
   );
 }
 
-/**
- * `docker compose` against one stack with every profile on, which is what
- * reading a stack this repository did not start requires: the composition is
- * a valid project only in the modes that run the mail catcher its
- * applications depend on, and outside them compose refuses to say anything
- * about it, even that nothing is running.
- */
+/** Every profile on: outside the modes that run the mail catcher, the
+ *  composition is not a valid project, and compose refuses even to say that
+ *  nothing is running. */
 function composeInAnyMode(stack: Stack, ...args: string[]): string {
   return compose(stack, "--profile", "*", ...args);
 }
 
-/** Whether one service of a stack has a container up now. */
 function isRunning(stack: Stack, service: string): boolean {
   return (
     composeInAnyMode(
@@ -95,30 +75,16 @@ function isRunning(stack: Stack, service: string): boolean {
   );
 }
 
-/**
- * The stack that is actually up.
- *
- * The Broker-only stack is the default, because that is what CI runs and what
- * most of the suite needs nothing more than.
- */
+/** The Broker-only stack unless the composition is up: CI runs the Broker
+ *  only. */
 export function runningStack(): Stack {
   return isRunning(COMPOSITION, "keycloak") ? COMPOSITION : BROKER_ONLY;
 }
 
 /**
- * Runs a script in a service's own container and returns what it printed,
- * which is how a case observes the compose network from a container on it.
- *
- * `exec`, never `run`. A throwaway container of a service that waits on
- * another starts what it waits on, so a `run` against a stack that is down
- * leaves the project behind it — a healthy database and a volume, no realm —
- * under a name that belongs to this repository on the whole machine, where a
- * second checkout cannot tell it from somebody else's (issue #106). An `exec`
- * creates nothing: either the container is there or there is nothing to ask.
- *
- * Which is why the refusal below is worth its lines. A stack that is down is
- * what a developer meets before bringing anything up, and what they need told
- * is the stack and the command that starts it.
+ * `exec`, never `run`: a `run` against a stack that is down starts what the
+ * service waits on, and leaves a project behind under a name that a second
+ * checkout of this repository shares (issue #106).
  */
 export function inContainer(
   stack: Stack,
