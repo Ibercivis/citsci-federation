@@ -24,13 +24,39 @@ the decision. But (2) and (3) are not only tie-breakers. If only hand-written pr
 application can satisfy a rule of ours, that is evidence against the rule. We made that argument in
 ADR-0016, and it won.
 
-**Do not propose a shared library for the sign-in.** ADR-0021 already answers this question. We
-write the server half of the sign-in separately for each application. The reason is that the three
-applications pin three generations of `django-allauth`, and we may not raise those pins
-(`docs/agents/external-repos.md`, "Pins").
-The browser half uses `oauth4webapi`, as the existing front ends do. Use it, and do not write PKCE
-by hand. ADR-0021 also says where the module of each application is. Read that before you write
-the module for the next application.
+## No shared library for the sign-in
+
+**Do not propose a shared library for the server half of the sign-in.** We write it separately for
+each application. Geonity, OpenRed and CitSciSort pin three generations of `django-allauth`, and we
+may not raise those pins (`docs/agents/external-repos.md`, "Pins"). Only the newest one, 65.15.0,
+verifies the ID token itself. So a library would be three implementations behind one import, and it
+would help least where the integration is already small. The other two applications would not use
+it: LostAtNight takes the identity from `userinfo`, and the Observatorio signs in with
+`python-social-auth`. A library for only the part that the three share is not worth a new dependency
+in production. That part is small, and each application writes it in its own words.
+
+**We reopen this when the pins converge**: when those three applications run a release of
+`django-allauth` that verifies the ID token itself. Then there is one implementation to share.
+
+**The browser half already shares a library**, `oauth4webapi`, as the existing front ends do. Use
+it, and do not write PKCE by hand.
+
+**If every application needs the same security check, write it once as a rule, and implement it in
+each application.** The local guard of ADR-0027 is the example. The risk is not that the code
+repeats. The risk is that the copies become different, because a copy with a mistake can give an
+account to the wrong person.
+
+This table says where the module of each application is, so that a fix can reach all of them. Read
+those modules before you write the next one. Each path is on the `federation` branch, and the code
+search of GitHub reads only the default branch, so it does not find them.
+
+| Application | Repository | The module |
+| --- | --- | --- |
+| Geonity | `citsci-api` | `users/ibercivis_account.py` |
+| OpenRed | `OpenRed` | `users/ibercivis_account.py`, settings in `openred/ibercivis_account_settings.py` |
+| CitSciSort | `citscisort` | `api/apps/authentication/ibercivis_account.py` |
+| LostAtNight | `gdalface` | `gdalface/adapters.py` |
+| Observatorio | `refactored_platform` | `src/accounts/ibercivis_account.py`, settings in `src/core_code/settings/spain.py` |
 
 ## The questions an integration answers, in its pull request
 

@@ -377,7 +377,7 @@ the public authorities, so the overlay names `bundle.crt`, which holds both, and
 still reach OpenStreetMap.
 
 **The second application to run the released Conformance Suite in its own CI**, and the first
-outside allauth (ADR-0021). The descriptor and `start.sh` are in `test/conformance-test/` on its
+outside allauth. The descriptor and `start.sh` are in `test/conformance-test/` on its
 `federation` branch, and the descriptor is `observatorio.ts`. The workflow and the overlay have the
 same names as CitSciSort's. Three things were new here:
 
