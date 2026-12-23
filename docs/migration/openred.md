@@ -71,6 +71,7 @@ and fails when one is neither closed nor named as harmless, so a new way in cann
 | The application's own Google, `POST /dj-rest-auth/google/` | web, Flutter | The switch. |
 | allauth's own pages under `/accounts/`: sign-in, sign-up, reset, its Google and OpenID Connect flows | none | The switch closes every route under the prefix. |
 | Django's admin password form, `/admin/login/`; the RQ dashboard at `/django-rq/` rides on its session | staff | The switch. Staff arrive another way: R5. |
+| Django admin's two forms that set a password without the old one: the form that creates an account, and the form that sets another account's password | staff | The switch: both answer 403. A new member of staff signs in once through the Broker, and then an admin marks that account as staff. |
 | DRF tokens, one per account, shared by the web and Flutter, with no expiry | web, Flutter | Revocation: `manage.py end_every_sign_in` deletes every `authtoken_token` row. |
 | Sessions, the admin's only: `REST_AUTH['SESSION_LOGIN']` is `False` | staff | Revocation: the same command deletes every `django_session` row. |
 | Address confirmation links, stored (`ACCOUNT_EMAIL_CONFIRMATION_HMAC = False`) | mail | Revocation: the same command deletes every `account_emailconfirmation` row. |

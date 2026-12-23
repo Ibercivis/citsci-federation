@@ -22,6 +22,7 @@ x-django: &django
     CSRF_TRUSTED_ORIGINS_EXTRA: ${OPENRED_API_BASE_URL:?fill it in .env.staging}
     # Where its mail links send a Person, and the one origin CORS lets in.
     FRONTEND_URL: ${OPENRED_WEB_BASE_URL:?fill it in .env.staging}
+    API_PUBLIC_URL: ${OPENRED_API_BASE_URL:?fill it in .env.staging}
     # Only the API holds the secret. It redeems the codes of the React app and
     # the Flutter client, each with its callback from broker/realm/base.json.
     IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?fill it in .env.staging}
