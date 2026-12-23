@@ -59,6 +59,22 @@ the module for the next application.
 - **How long the application's own credential stays valid in a browser.** The section "The
   application's own sign-in expires" below gives the rule.
 
+## What an application outside the Brokered Composition gets
+
+Every new Brokered App is outside the Brokered Composition (ADR-0009). Its integration adds:
+
+- **A client in `broker/realm/base.json`**, under the same refusals as every other client. The
+  application has nothing in `compose.apps.yaml`, `proxy/Caddyfile` or `scripts/apps-up.sh`. The
+  description of the client says that the application is outside the composition.
+- **A local environment** on its `federation` branch, listed in `docs/local-development.md`. The
+  redirect URI of the client is the address of that environment: a port on localhost, which `.env`
+  declares. The environment uses a Broker that `pnpm broker:up` starts from a checkout of this
+  repository.
+- **Its own tests**, in its own repository (ADR-0019).
+- **A place on staging**, beside the composition: an overlay `deploy/compose.<app>.yaml` and a block
+  in `deploy/Caddyfile.staging`. `deploy/README.md` explains how they work. If an integration does
+  this in another way, its pull request says why.
+
 ## Every integration passes the Conformance Suite in its own CI
 
 An application outside the Brokered Composition runs the Conformance Suite before its integration

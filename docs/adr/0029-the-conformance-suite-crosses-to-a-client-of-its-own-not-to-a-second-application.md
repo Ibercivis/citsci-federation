@@ -61,7 +61,7 @@ crossed.
 - **An application built only to be crossed to, kept in the composition and published as an
   image.** Rejected for the reasons above.
 - **A real Brokered App as the other party in every application's CI.** Rejected. Each application's
-  CI would have to build and seed another application, the cost ADR-0026 refused. That other
+  CI would have to build and seed another application, the cost ADR-0009 refused. That other
   application's faults would then turn the first one's CI red.
 
 ## Consequences

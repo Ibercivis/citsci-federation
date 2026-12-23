@@ -110,7 +110,7 @@ interface BrokeredApp {
   prefix: string;
   name: string;
   /** Verbatim, never composed. CitSciSort's says it is outside the Brokered
-   *  Composition (ADR-0019), which is a different sentence and not this one
+   *  Composition (ADR-0009), which is a different sentence and not this one
    *  with another repository in it. */
   description: string;
   /** Where Keycloak's own pages send a Person back to the application, and

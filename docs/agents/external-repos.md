@@ -24,12 +24,12 @@ and we treat it as a main branch:
   from `main`. At the integration release, `federation` is merged into `main` (ADR-0033).
 - The application's **container recipe** is on `federation` too: a Dockerfile and the environment
   that the container needs. The Brokered Composition runs the container recipe (ADR-0009). Outside
-  the composition, the application's local environment and staging run it (ADR-0026). The
-  container recipe gets into `main` together with the rest of `federation`.
+  the composition, the application's local environment and staging run it (ADR-0009). The container
+  recipe gets into `main` together with the rest of `federation`.
 - **A front end that builds to static files gets no container recipe on `federation`.** No such
   front end runs in Docker anywhere on the application's side, so only our staging would read that
-  Dockerfile. Staging builds every such front end with `deploy/static-front-end.Dockerfile`
-  (ADR-0026).
+  Dockerfile. Staging builds every such front end with `deploy/static-front-end.Dockerfile`, which
+  names no application.
 - We do not change the repository's default branch, and we do not ask anyone to change it.
 
 If `federation` already exists in a repository, use it. Do not create it again. Refresh it from

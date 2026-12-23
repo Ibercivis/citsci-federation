@@ -9,11 +9,11 @@ name: citsci-broker
 
 services:
   # In front in every environment, and the only way to the Broker: Keycloak
-  # publishes no port of its own (ADR-0001, ADR-0012).
+  # publishes no port of its own (ADR-0001).
   proxy:
     image: caddy:2.11-alpine
-    # 8443 is the Broker, over HTTPS; 8080 is every other address, over HTTP
-    # (ADR-0012).
+    # 8443 is the Broker, over HTTPS; 8080 is every other address, over HTTP:
+    # proxy/Caddyfile says why.
     ports:
       - "8080:8080"
       - "8443:8443"
@@ -136,8 +136,8 @@ services:
       GEONITY_ADMIN_BASE_URL: ${GEONITY_ADMIN_BASE_URL:?declare it in .env}
       GEONITY_CLIENT_ID: ${GEONITY_CLIENT_ID:?declare it in .env}
       GEONITY_CLIENT_SECRET: ${GEONITY_CLIENT_SECRET:?declare it in .env}
-      # Registered here and run nowhere in this composition (ADR-0019,
-      # ADR-0030): the import needs these values and the proxy needs nothing.
+      # Registered here and run nowhere in this composition (ADR-0009): the
+      # import needs these values and the proxy needs nothing.
       OPENRED_WEB_BASE_URL: ${OPENRED_WEB_BASE_URL:?declare it in .env}
       OPENRED_CLIENT_ID: ${OPENRED_CLIENT_ID:?declare it in .env}
       OPENRED_CLIENT_SECRET: ${OPENRED_CLIENT_SECRET:?declare it in .env}
@@ -147,7 +147,7 @@ services:
       OBSERVATORIO_BASE_URL: ${OBSERVATORIO_BASE_URL:?declare it in .env}
       OBSERVATORIO_CLIENT_ID: ${OBSERVATORIO_CLIENT_ID:?declare it in .env}
       OBSERVATORIO_CLIENT_SECRET: ${OBSERVATORIO_CLIENT_SECRET:?declare it in .env}
-      # HTTP behind the proxy, which terminates TLS (ADR-0012).
+      # HTTP behind the proxy, which terminates TLS.
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
       KC_DB_URL: jdbc:postgresql://broker-db:5432/keycloak
@@ -211,7 +211,7 @@ services:
 
   # The mail catcher: it accepts every message and delivers none. The Broker
   # and every application of the composition send here. `.env` says which
-  # modes run it, and ADR-0023 why `demo` does.
+  # modes run it, and ADR-0009 why `demo` does.
   #
   # No port of its own: each application's own local stack publishes one for
   # its own catcher (docs/local-development.md lists them). Its inbox is at

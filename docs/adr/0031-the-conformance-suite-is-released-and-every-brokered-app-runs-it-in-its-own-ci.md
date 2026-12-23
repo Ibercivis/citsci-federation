@@ -3,7 +3,7 @@
 The Conformance Suite is what the Broker asks of every Brokered App. It runs in two places, against
 the Broker alone (ADR-0029):
 
-- **here**, for the composition's applications, LostAtNight and Geonity (ADR-0030);
+- **here**, for the composition's applications, LostAtNight and Geonity (ADR-0009);
 - **in each outside application's own CI**, on its `federation` branch, from a published release.
 
 A release is `conformance-vX.Y.Z`. It is two public images, a Broker built from the base and testing
@@ -74,7 +74,7 @@ the Broker imports, and nothing signs in through it.
   would then run something else. The digest is only known after the push, so the compose file is a
   release asset rendered then, not a tracked file.
 - **A scheduled job here running every outside application's suite.** Rejected: it needs each
-  application checked out and started here, the cost ADR-0026 refused, and it cannot reach a private
+  application checked out and started here, the cost ADR-0009 refused, and it cannot reach a private
   repository's results.
 
 ## What would change our mind

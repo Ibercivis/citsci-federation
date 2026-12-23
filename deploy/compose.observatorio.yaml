@@ -1,5 +1,5 @@
 # The Observatorio on staging: deploy.sh runs this on top of the compose file
-# of its `federation` branch (ADR-0026), with that checkout as the project
+# of its `federation` branch (ADR-0009), with that checkout as the project
 # directory, so relative paths start there. `pnpm deploy:check` reads the
 # result.
 #

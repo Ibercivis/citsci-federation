@@ -18,8 +18,8 @@ nothing depends on it, and leaves the day as configuration only. The mobile rele
 server's half of their contract in production before they are published (ADR-0034). Those few
 routes reach `main` earlier, by small pull requests of their own.
 
-**What it rules out.** It ends the rule that `main` is never touched (ADR-0009). It also rules out
-two other paths:
+**What it rules out.** It ends the rule that `main` is never touched. It also rules out two other
+paths:
 - deploying production from `federation`, which re-points every application's deploy;
 - a release branch with the container recipe stripped out, a second branch to keep in step for
   files production never reads.

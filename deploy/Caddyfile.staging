@@ -1,4 +1,4 @@
-# The composition's router on a shared host (ADR-0023), behind the host's own
+# The composition's router on a shared host (ADR-0009), behind the host's own
 # HTTPS proxy. compose.staging.yaml gives each address as `http://<host>:8080`.
 
 {
@@ -53,8 +53,8 @@
 	import vite geonity-admin:5173
 }
 
-# These three are outside the composition (ADR-0026, ADR-0030). They answer on
-# the `edge` network, by the aliases their overlays in deploy/ give them.
+# These three are outside the composition (ADR-0009). They answer on the
+# `edge` network, by the aliases their overlays in deploy/ give them.
 
 # One address for both halves, so the React app's API is its own origin.
 {$CITSCISORT_SITE} {

@@ -51,7 +51,7 @@ else
   problem "the staging configuration does not render from the example env file"
 fi
 
-# The applications outside the composition (ADR-0026): deploy/'s overlay for
+# The applications outside the composition (ADR-0009): deploy/'s overlay for
 # each, on a stand-in for its own compose file. CI has no checkout of them,
 # and one is private. deploy.sh reads the real file on the host.
 mkdir -p "$work/stand-in"

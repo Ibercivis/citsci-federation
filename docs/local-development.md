@@ -23,7 +23,7 @@ tried in the composition: start it with `pnpm apps:up`, and when it is up, follo
 same `federation` branches. It reuses the Dockerfile and the `seed_local` command that the work
 below produced.
 
-**Every application outside the composition is tested in this environment** (ADR-0026, ADR-0030).
+**Every application outside the composition is tested in this environment** (ADR-0009).
 The application signs in against a Broker that `pnpm broker:up` starts from this repository. The
 application signs in from the localhost address that `.env` declares for it, because the Broker
 registers the application at that address.
@@ -125,7 +125,7 @@ them apart. A comment in Geonity's `react/vite.config.ts` describes the case tha
 - [`Ibercivis/openred-react`](https://github.com/Ibercivis/openred-react) · `federation` · `LOCAL-DEV.md` — web app
 - [`Ibercivis/openred-flutter`](https://github.com/Ibercivis/openred-flutter) · `federation` · `LOCAL-DEV.md` — mobile app
 
-**Not in the Brokered Composition** (ADR-0030): OpenRed left the composition because it is
+**Not in the Brokered Composition** (ADR-0009): OpenRed left the composition because it is
 Geonity's shape again. So this environment is the only way to start it on a laptop. On staging,
 `deploy/compose.openred.yaml` runs this compose file and serves the React app as a production build.
 
@@ -199,8 +199,7 @@ them from outside the application. `setupProxy.js` forwards `/sdgsat_tiles` to `
 both of these addresses. `config/api.ts` keeps `api.open-red.es` as the fallback for a build that
 gets no `REACT_APP_API_URL`, and development never reads that fallback. `DevicesPage.tsx` shows
 `api.open-red.es` on screen, in an example request. These addresses are read-only. Only that
-application can decide to change them, and that change belongs on the application's own branch
-(ADR-0009).
+application can decide to change them, and that change belongs on the application's own branch.
 
 One deviation is worth knowing about, and the application's `LOCAL-DEV.md` records it. The database
 image is **not** `postgis/postgis`. OpenRed's raw SQL calls a server-side `h3` function for the H3
@@ -235,7 +234,7 @@ abstract texts, years, journals, citation counts and subject areas as published.
 snapshot committed in `local_dev/`. Accounts, profiles, classifications and debates are invented.
 The dataset has sixty abstracts and five accounts.
 
-**Not in the Brokered Composition** (ADR-0019). This was the first entry here that was the only way
+**Not in the Brokered Composition** (ADR-0009). This was the first entry here that was the only way
 to start its application: there is no `pnpm apps:up` for it, and no stack in `compose.apps.yaml`.
 
 **The first application to run the released Conformance Suite in its own CI** (ADR-0031). The

@@ -9,7 +9,7 @@ The evidence is in `docs/notes/2026-12-10-dropping-the-grant-screen-for-first-pa
 ## Why
 
 **An exemption would be granted one client at a time, and there will be many clients.** More
-Brokered Apps are expected than the five taken on (ADR-0026), and not all of them will be
+Brokered Apps are expected than the five taken on (ADR-0009), and not all of them will be
 Ibercivis's. Dropping the screen is safe only for a client whose redirect URIs are all exact `https`
 pages of its own, with no custom scheme, no public client, no `offline_access` and no optional scope.
 Every new client would have to be checked against that, and every change to an old one checked
