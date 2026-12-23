@@ -74,6 +74,10 @@ export interface ClosedState {
    *  do not pass through the Broker. Each is keyed by the name that its
    *  button shows. An application without one declares the part absent. */
   ownProviders: Part<Record<string, WayIn>>;
+  /** The names of the sign-in page's links to registration and to the
+   *  password reset, for a site that does not show English. */
+  registrationOffer?: string | RegExp;
+  passwordResetOffer?: string | RegExp;
 }
 
 /** What a Person would read as an offer to make an account here. */
@@ -184,8 +188,14 @@ export function closedState(
       );
 
       const offers: Array<[string, RegExp | string]> = [
-        ["ADR-0007: registration", AN_OFFER_TO_REGISTER],
-        ["ADR-0027: a password reset", AN_OFFER_TO_RESET],
+        [
+          "ADR-0007: registration",
+          closed.registrationOffer ?? AN_OFFER_TO_REGISTER,
+        ],
+        [
+          "ADR-0027: a password reset",
+          closed.passwordResetOffer ?? AN_OFFER_TO_RESET,
+        ],
         ...providerOffers,
       ];
       for (const [what, offer] of offers) {
