@@ -77,13 +77,13 @@ and fails when one is neither closed nor named as harmless, so a new way in cann
 | DRF tokens, one per account, shared by the web and Flutter, with no expiry | web, Flutter | Revocation: `manage.py end_every_sign_in` deletes every `authtoken_token` row. |
 | Sessions, the admin's only: `REST_AUTH['SESSION_LOGIN']` is `False` | staff | Revocation: the same command deletes every `django_session` row. |
 | Address confirmation links, stored (`ACCOUNT_EMAIL_CONFIRMATION_HMAC = False`) | mail | Revocation: the same command deletes every `account_emailconfirmation` row. |
+| Device ingest tokens, one per `Device` (`ingest_token_hash`), authenticating an upload with no session | devices | Revocation: `manage.py end_every_sign_in` clears `ingest_token_hash` and `ingest_token_created_at` (R7, pending in issue #659). |
 
 **Mailed reset links are not revoked.** Nothing stores them, so nothing can delete them. The switch
 refuses every route that takes one. Reopening the switch within an hour (`PASSWORD_RESET_TIMEOUT`)
 brings them back.
 
-Machine credentials: one ingest token per `Device`, authenticating an upload with no session.
-Revocation leaves them as they are; R7 and `issue #451` decide whether that stands. Role as identity
+Machine credentials: one ingest token per `Device`, revoked at the Cutover (R7). Role as identity
 provider to third parties: none known.
 
 ### Routes that change the address
@@ -124,9 +124,9 @@ Described by what each kind of account **has**, because that is what decides its
 - **A Google account of the application's own**, with no password. Its address was affirmed by
   Google, so it links on arrival like the first kind. **It has no other way in**, so it depends on
   the per-application step being in place on the date.
-- **An account that is also a device owner.** Linking the account does not touch the `Device` or its
-  ingest token. Whether the token is revoked on the day is pending (spec), and section 5 says what
-  revoking costs.
+- **An account that is also a device owner.** Linking the account does not touch the `Device`.
+  Revocation clears its ingest token on the Cutover day (R7). After signing in through the Broker,
+  the owner generates a new token on `/devices` and puts it on the device.
 - **Staff and superusers.** They sign in at `/admin/` with a **username**, which the Broker does not
   send. A sign-in on the web app opens no admin session either: in production the web app and the
   API are different origins, and the web app sends no cookie. So staff reach the admin by R5's link,
@@ -154,8 +154,13 @@ Beyond what the spec requires of every application. One line each, each one test
   sign-in and the Account Link ship in it behind that answer and keep the custom-scheme redirect
   (ADR-0022). It sends its version on every request and stops below the server's minimum. It is
   published before the date, as early as it can be approved (ADR-0034).
-- **R7** — The treatment of device ingest tokens is agreed before the date: they survive, or every
-  device in the field is given a new one.
+- **R7** — Revocation clears every device's ingest token (`ingest_token_hash` and
+  `ingest_token_created_at`) at the Cutover (issue #451). Maintainers agreed to revoke them because
+  owners can create a new token the same way they created the first one. After signing in through
+  the Broker, the device owner opens `/devices` and generates a new token
+  (`POST /api/devices/{id}/regenerate_token/`). The page shows the new token once, and the owner
+  puts it on the device in the field. Extending `end_every_sign_in` to clear these fields is tracked
+  in issue #659.
 - **R8** — A build older than R6 that calls a closed way in, or syncs a track under a revoked token,
   tells its user to update, on a screen that build already renders. Section 5 says how.
 - **R9** — The R6 release names itself and its version in `X-Citsci-App` on every request, and stops at
@@ -192,7 +197,8 @@ The order of the day is the spec's. What is particular here:
 ## 5. Irreversible steps
 
 - **Revoking a device's ingest token.** The token is shown once and a device in the field carries
-  it. Revoked, every device needs a new one, and a Person who cannot reach theirs reflashes it.
+  it. Once revoked, the device stops uploading until its owner generates a new token on `/devices`
+  and puts it on the device.
 - **Installed Flutter builds.** A build that calls the application's own endpoints cannot be
   withdrawn, and nothing forces it to update: it has no minimum-version check, no in-app update and
   no push notifications, and an APK installed from the download page is outside every store. What
@@ -268,7 +274,7 @@ The team performs every step. These touch the production database:
 |---|---|
 | The counts in section 7 | read |
 | Resolving a shared address (R3) | write, authorised when taken |
-| Revocation on the day: `end_every_sign_in`, deleting every `authtoken_token`, `django_session` and `account_emailconfirmation` row, and ingest tokens if R7 says so | write, authorised when taken |
+| Revocation on the day: `end_every_sign_in`, deleting every `authtoken_token`, `django_session` and `account_emailconfirmation` row, and clearing every `Device` ingest token (R7, issue #659) | write, authorised when taken |
 
 **Last sign of use**, when it is measured: the latest of
 `authtoken_token.created`, the `SocialAccount`'s `last_login`, measurements, tracks and spectra
@@ -290,7 +296,8 @@ What is not known, and the measurement that would settle each.
   compared case-insensitively?** R3 rests on the answer.
 - **How many staff and superusers are there, and does any of them sign in only at `/admin/`?** A
   count of `is_staff` rows and their last login. It settles which account is the emergency one.
-- **How many devices upload, and how often?** It sizes what revoking ingest tokens would cost (R7).
+- **How many devices upload, and how often?** It shows how many device owners must replace a
+  revoked token after the Cutover (R7).
 - **Which Flutter versions are installed, and from where?** The repository's history holds 1.0.0+1
   and 1.0.1+3, and both read the fields section 5 relies on. Whether a build of either is in a store,
   and whether any iOS build exists, is the store maintainer's to say. So is the key that signed each,
@@ -308,10 +315,10 @@ The measurements among those are of a production database or a store. Taken, the
 
 ## 8. Status
 
-`not started` — nothing has been agreed with the maintainer. Written 2026-12-09 against
-`Ibercivis/OpenRed` at `1c3de09`, `Ibercivis/openred-react` at `cdc134e`, and
-`Ibercivis/openred-flutter` at `6cfc892`, all on `federation`. The two items built for
-`issue #460` are on `federation` through the pull requests Ibercivis/OpenRed#11,
+`not started` — only R7 (device ingest tokens, issue #451) has been agreed with the maintainer.
+Written 2026-12-09 against `Ibercivis/OpenRed` at `1c3de09`, `Ibercivis/openred-react` at
+`cdc134e`, and `Ibercivis/openred-flutter` at `6cfc892`, all on `federation`. The two items built
+for `issue #460` are on `federation` through the pull requests Ibercivis/OpenRed#11,
 Ibercivis/openred-react#5 and Ibercivis/openred-flutter#4. The inventory was read at the commits
 it names. The switch and revocation built for `issue #466` are on `federation` through the pull
 requests Ibercivis/OpenRed#12 and Ibercivis/openred-react#7. The work of `issue #556` on the
@@ -333,13 +340,15 @@ The spec's per-application checklist:
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
-- [x] **Revocation is ready.** `end_every_sign_in`. Mailed reset links are the exception in
-      section 1.
+- [ ] **Revocation is ready.** `end_every_sign_in` deletes API tokens, sessions and confirmation
+      links, but does not yet clear device ingest tokens (issue #659). Mailed reset links are the
+      exception in section 1.
 - [ ] **Staff reviewed** (R5). The link route is built and recorded in `docs/private/`. Which
       account is the emergency one waits on the staff count in section 7.
 - [ ] **Mobile** (R6, R8–R13). The Broker sign-in exists (`issue #245`); the R6 release does not,
       and neither does anything section 5 asks of the server.
-- [ ] **Machine credentials** (R7). Inventoried; their treatment is pending.
+- [x] **Machine credentials** (R7). Inventoried and agreed (issue #451): revoked at the Cutover;
+      owners generate a new token on `/devices` after signing in through the Broker.
 - [x] **Third-party clients.** Not an identity provider, as far as known.
 - [ ] **Verified.** Waits on the Flutter client run with the switch closed, and on the same Person
       reaching their account in a second application. On 2026-12-15, against the local environment
@@ -352,4 +361,4 @@ The spec's per-application checklist:
       the same POSTs set a password and created an account.
 
 **What the Cutover does not remove.** Every password hash stays until the deletion step the spec
-schedules after the date. Device ingest tokens stay too, unless R7 revokes them.
+schedules after the date.
