@@ -52,7 +52,8 @@ measurements still to take.
 ### Inventory for the Cutover
 
 Read on `federation` at `042aa22` in OpenRed, `e267787` in openred-react and `df69529` in
-openred-flutter, with the change `issue #466` builds on the first two.
+openred-flutter, with the change `issue #466` builds on the first two. The row for the admin's two
+forms that set a password describes the code of PR Ibercivis/OpenRed#18 (`issue #594`).
 
 **The switch is `IBERCIVIS_ACCOUNT_ONLY`**, one setting in the API, refused without the Broker's
 issuer. The web app asks the API for it and hides what it closes. The Flutter client is unchanged:
@@ -145,7 +146,8 @@ Beyond what the spec requires of every application. One line each, each one test
   link minted from a shell on the host, by email address or username, for an active staff account.
   The link route answers only while the switch is closed. Opening the link asks, and only its button
   signs in. A Broker button on the admin is possible later and needs a callback registered at the
-  Broker; it is not built.
+  Broker; it is not built. The API needs `API_PUBLIC_URL`, its own public address, before the switch
+  closes. Without it, the link names `http://localhost:8000`.
 - **R6** — A Flutter release shows the ways in its server reports open: today's until the Cutover,
   and after it the Broker alone, with no registration, password form or Google button. Broker
   sign-in and the Account Link ship in it behind that answer and keep the custom-scheme redirect
@@ -339,10 +341,11 @@ The spec's per-application checklist:
 - [x] **Third-party clients.** Not an identity provider, as far as known.
 - [ ] **Verified.** Waits on the Flutter client run with the switch closed, and on the same Person
       reaching their account in a second application. On 2026-12-15, against the local environment
-      and the Broker, the API refused every way in in section 1 and the web app offered only the
-      Broker's button. An arrival at a confirmed address reached the account here
+      and the Broker, the API refused every way in that section 1 named then, and the web app
+      offered only the Broker's button. An arrival at a confirmed address reached the account here
       through the switch. Revocation signed the web app out, and the link opened the
-      admin once.
+      admin once. The admin's two forms that set a password wait for the same check, at the commit
+      that merges PR Ibercivis/OpenRed#18.
 
 **What the Cutover does not remove.** Every password hash stays until the deletion step the spec
 schedules after the date. Device ingest tokens stay too, unless R7 revokes them.
