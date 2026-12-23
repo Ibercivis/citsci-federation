@@ -40,7 +40,8 @@ the module for the next application.
 - **What the application stores**: the Person Identifier, and no data about the Identity Source.
 - **How it signs out.** Half 1 of ADR-0025 is part of the integration: when a Person signs out of
   the application, the Broker session ends too. Half 2 is not built: signing out of one
-  application does not sign the Person out of any other application.
+  application does not sign the Person out of any other application. The section "What a sign-out
+  does at every application" below gives the requirements.
 - **What it verifies**, and what it does not verify. If a server-rendered application gets the
   identity from `userinfo` over the back channel, it verifies no signature. Say so, and do not
   cite the criterion in place of that statement.
@@ -195,8 +196,26 @@ The pattern at Geonity and OpenRed (issue #546, issue #547):
   these tokens. If the deploy marked them as browser tokens, every phone would be signed out at
   once.
 
-ADR-0025 covers signing out, not this section. Signing out ends the application's credential and
-the Broker session.
+## What a sign-out does at every application
+
+ADR-0025 decides that a sign-out ends the application's own session and the Broker session. Every
+application does it in this way:
+
+- **The application ends its own credential first**, and then sends the browser to the Broker. So if
+  the Broker does not answer, the Person is still signed out of the application.
+- **The application sends `id_token_hint`**, which is the raw ID token of the sign-in. Without it,
+  RP-Initiated Logout 1.0 §2 requires every provider to ask the Person "Do you want to log out?".
+  `client_id` does not replace it.
+- **The application keeps the raw ID token on its server**, and takes it from its own callback. No
+  setting stores it: the `SocialToken` model of `django-allauth` has no field for an ID token.
+- **The browser never gets a Broker token.** If an API redeems the code, that API ends its own
+  credential and answers the sign-out with the URL to visit. The web app then goes to that URL.
+- **The Person returns to the base URL of the application.** It is the only address that the Broker
+  accepts after a sign-out. `broker/README.md`, "Signing out: the Broker session, and no other
+  application's", gives the reason.
+
+The sign-out of a phone app deletes the token of that phone. We do not ask it to end the Broker
+session in the browser of the phone.
 
 ## The criteria are asserted, not only written
 

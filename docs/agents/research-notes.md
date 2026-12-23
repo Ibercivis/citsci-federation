@@ -145,7 +145,7 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
   `PersonIdentifierMapper`, if it also implements `LogoutTokenMapper`, puts the Person Identifier in
   that `sub`. This was measured on `PR #279`, which was closed unmerged until half 2 is built. Until
   then, the Broker sends the bare Keycloak id. ADR-0025 records the decision that came from the
-  note; the note keeps the file and line references.
+  note; the note keeps the file and line references, and the design of half 2.
 
   Open it before you build either half of sign-out in an application. Also open it before you set
   the realm's session lifetimes, because the credential that lives longest is an application's, not
