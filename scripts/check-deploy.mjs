@@ -1,8 +1,5 @@
-// What the rendered staging configuration has to be. Run by check-deploy.sh,
-// which passes two files: the development configuration and the staging one,
-// both as `docker compose config --format json` prints them.
-//
-// It names a variable when something is wrong, and never prints a value.
+// Checks the two rendered configurations that check-deploy.sh passes. Never
+// print the value of a variable: the development one includes `.env.local`.
 import { readFileSync } from "node:fs";
 
 const [development, staging] = process.argv
@@ -15,7 +12,6 @@ if (staging.name !== "citsci-staging") {
   problems.push(`the project is called ${staging.name}, not citsci-staging`);
 }
 
-// One port, on the loopback address.
 const ports = services.flatMap(([name, service]) =>
   (service.ports ?? []).map(
     (port) => `${name} ${port.host_ip} ${port.published}:${port.target}`,
@@ -25,8 +21,7 @@ if (ports.join() !== "proxy 127.0.0.1 8099:8080") {
   problems.push(`published ports: ${ports.join(", ")}`);
 }
 
-// Caddy makes no certificate authority on staging, so whatever waits for one
-// never starts and whatever reads one trusts nothing.
+// Staging has no local certificate authority: what waits for one never starts.
 for (const [name, service] of services) {
   const text = JSON.stringify(service);
   for (const word of [
@@ -42,9 +37,8 @@ for (const [name, service] of services) {
   }
 }
 
-// While PostgreSQL creates its data it runs a temporary server that answers on
-// the socket only. A check made there passes too early, and Django's runserver
-// stays up, dead, after the refused connection.
+// On the socket, the check passes while PostgreSQL is still creating its data.
+// Django's runserver then stays up without a database.
 for (const [name, service] of services) {
   const test = service.healthcheck?.test?.join(" ") ?? "";
   if (test.includes("pg_isready") && !test.includes("-h 127.0.0.1")) {
@@ -52,16 +46,14 @@ for (const [name, service] of services) {
   }
 }
 
-// The image is built already, so a start that builds again costs minutes on
-// the shared host.
+// docs/notes/2026-12-04-keycloak-builds-on-every-start.md
 if (
   !staging.services.keycloak.command.join(" ").includes("start --optimized")
 ) {
   problems.push("keycloak builds again on every start");
 }
 
-// Staging gives Keycloak a longer grace period than local. The rest of its
-// check has to survive the merge: an `!override` there would drop the test too.
+// An `!override` of the health check on staging would drop its test too.
 {
   const local = { ...development.services.keycloak.healthcheck };
   const staged = { ...staging.services.keycloak.healthcheck };
@@ -87,7 +79,6 @@ for (const [name, service] of services) {
   }
 }
 
-// What a variable's value has to be in every container that reads it.
 const expected = {
   "broker-db POSTGRES_PASSWORD": "BROKER_DB_PASSWORD",
   "keycloak KC_DB_PASSWORD": "BROKER_DB_PASSWORD",
@@ -100,7 +91,6 @@ const expected = {
   "keycloak OBSERVATORIO_CLIENT_SECRET": "OBSERVATORIO_CLIENT_SECRET",
   "keycloak OPENRED_CLIENT_SECRET": "OPENRED_CLIENT_SECRET",
   "proxy MAILPIT_USER": "MAILPIT_USER",
-  // A bcrypt hash is full of `$`, which Compose would expand.
   "proxy MAILPIT_PASSWORD_HASH": "MAILPIT_PASSWORD_HASH",
 };
 for (const app of ["lostatnight", "geonity"]) {
@@ -124,7 +114,7 @@ for (const app of ["lostatnight", "geonity"]) {
 }
 for (const [where, variable] of Object.entries(expected)) {
   const [service, key] = where.split(" ");
-  // `config` prints each `$` as `$$`.
+  // `config` prints each `$` as `$$`, and a bcrypt hash is full of them.
   const value = staging.services[service]?.environment?.[key] ?? "";
   if (value === "" || value.replaceAll("$$", "$") !== process.env[variable]) {
     problems.push(`${service}'s ${key} is not ${variable}`);

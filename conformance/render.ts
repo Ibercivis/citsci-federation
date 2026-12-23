@@ -1,25 +1,14 @@
 /**
- * Renders the compose file a Conformance Suite release publishes, from
- * `compose.yaml` beside this file:
- *
- *   BROKER_IMAGE=… RUNNER_IMAGE=… node conformance/render.ts > compose.yaml
- *
- * Every value the composition declares is written in from `.env`, the one
- * place that declares it (ADR-0001), and the two images from the environment,
- * each as `name:tag@digest`. Only `.env` is read: `.env.local`, where an
- * Identity Source's credentials live, never reaches a release.
- *
- * A `${CONFORMANCE_*}` is the application's to supply when it runs the suite,
- * and is left for compose to read then. Any other name left unresolved is a
- * failure, so a release never carries a value nobody declared.
+ * Renders `compose.yaml`, the template beside this file, for a release. Reads
+ * `.env` and never `.env.local`: a release is public, and that file has the
+ * credentials of the Identity Sources.
  */
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
 
-/** `${NAME}`, `${NAME:?message}` or `${NAME:-default}`, not preceded by the
- *  `$` that escapes it. */
+/** A `$` before the reference is Compose's escape, so that one is left alone. */
 const REFERENCE = /(?<!\$)\$\{([A-Z0-9_]+)(?::[?-][^}]*)?\}/g;
 
 const SUPPLIED_AT_RUN = "CONFORMANCE_";
@@ -47,8 +36,6 @@ export function renderCompose(
   return rendered;
 }
 
-/** The release's compose file: `compose.yaml` beside this file, rendered
- *  with `.env` and the two images given. */
 export function renderRelease(images: {
   BROKER_IMAGE: string | undefined;
   RUNNER_IMAGE: string | undefined;

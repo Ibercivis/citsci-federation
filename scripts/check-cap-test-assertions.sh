@@ -22,7 +22,6 @@ git -C "$repo" init -q
 git -C "$repo" -c user.name=x -c user.email=x@x commit -q --allow-empty -m base
 git -C "$repo" update-ref refs/remotes/origin/main HEAD
 
-# A test function named $1 with $2 assertions.
 test_with() {
   printf 'def %s():\n' "$1"
   for _ in $(seq "$2"); do printf '    assert True\n'; done
