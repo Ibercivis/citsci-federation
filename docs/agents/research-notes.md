@@ -168,8 +168,8 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
   does not offer it. Then recovery for a Person who has no password shows no page. It sends the
   Person back to the application, signed in, and writes nothing to the Person at all. Recovery for a
   Person who has a password does not change. So this setting does not close the path to a Local
-  Credential. It changes that path into a sign-in by mail link without a password, and ADR-0005
-  rejected that.
+  Credential. It changes that path into a sign-in by mail link without a password, and
+  `broker/README.md` rejects that.
 
   Open it for the declaration to copy, or before you reopen that choice.
 - **Two factories under one provider id** (`2026-11-25-two-provider-factories-under-one-id.md`) —

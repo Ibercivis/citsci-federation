@@ -91,7 +91,7 @@ Machine credentials: none known. Role as identity provider to third parties: non
 
 ### Routes that change the address
 
-After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
+After the Cutover, the address changes only at the Broker (ADR-0005). Read on `federation` at
 `4ff9ef2`.
 
 | Route | What closes it |
@@ -294,7 +294,7 @@ The spec's per-application checklist:
       still gets a new account with no step, no terms and no record. Wording awaits the shared
       template.
 - [x] **The local guard** (R2, R3). In the same step (`issue #461`).
-- [x] **The address changes only at the Broker** (ADR-0035). The three routes, the claim copy
+- [x] **The address changes only at the Broker** (ADR-0005). The three routes, the claim copy
       and the profile page (section 1).
 - [ ] **Stale confirmations cleared.** Needed (section 1). The command is built (`issue #578`).
       It runs on the day of the Cutover (`issue #476`).

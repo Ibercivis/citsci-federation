@@ -65,7 +65,7 @@ Machine credentials: none known. Role as identity provider to third parties: non
 
 ### Routes that change the address
 
-After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
+After the Cutover, the address changes only at the Broker (ADR-0005). Read on `federation` at
 `218b062` in `citsci-api` and `3a508d3` in `Geonity`.
 
 No API route changes the address. `PATCH /api/users/profile/` writes no address, and every field of
@@ -275,7 +275,7 @@ The spec's per-application checklist:
       panel shows it too, with its Broker sign-in (`Geonity` `53acc03`, PR #43). The composition's
       assertion (ADR-0029) waits until Geonity enables the link.
 - [x] **The local guard** (R1). On `federation` (`issue #459`).
-- [x] **The address changes only at the Broker** (ADR-0035). The two routes, the claim copy
+- [x] **The address changes only at the Broker** (ADR-0005). The two routes, the claim copy
       and the profile page (section 1).
 - [x] **Stale confirmations cleared.** Not needed (section 1).
 - [ ] **The admin action of the protocol.** Not built.

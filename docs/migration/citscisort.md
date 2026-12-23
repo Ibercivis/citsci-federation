@@ -98,7 +98,7 @@ Machine credentials: none known. Role as identity provider to third parties: non
 
 ### Routes that change the address
 
-After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
+After the Cutover, the address changes only at the Broker (ADR-0005). Read on `federation` at
 `91d20c7`.
 
 No route lets a person change their own address: the API serializers ignore `email`, and allauth's
@@ -248,7 +248,7 @@ The spec's per-application checklist:
 - [x] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY`.
 - [x] **The per-application step** (R6, R7). Wording awaits the shared template.
 - [x] **The local guard** (R3, R4). Both tables must identify the same single account.
-- [x] **The address changes only at the Broker** (ADR-0035). The admin, the claim copy and the
+- [x] **The address changes only at the Broker** (ADR-0005). The admin, the claim copy and the
       profile page (section 1).
 - [x] **Stale confirmations cleared.** Not needed (section 1).
 - [ ] **The admin action of the protocol.** Not built.

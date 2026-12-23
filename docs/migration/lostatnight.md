@@ -50,7 +50,7 @@ Role as identity provider to third parties: none.
 
 ### Routes that change the address
 
-After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
+After the Cutover, the address changes only at the Broker (ADR-0005). Read on `federation` at
 `4cc36e5`.
 
 The profile form at `/user-profile/edit/` does not edit the address, and no API route writes it.
@@ -173,7 +173,7 @@ The spec's per-application checklist:
       template. The composition's assertion (ADR-0029) waits until LostAtNight enables the link.
       Until then the cases are in the application's own suite.
 - [x] **The local guard** (R1). In the same step.
-- [ ] **The address changes only at the Broker** (ADR-0035). Section 1 lists two routes and the
+- [ ] **The address changes only at the Broker** (ADR-0005). Section 1 lists two routes and the
       claim copy. None built.
 - [x] **Stale confirmations cleared.** Not needed, if the guard reads the row of the present address
       (section 1).

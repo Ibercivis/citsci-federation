@@ -1,10 +1,6 @@
 {
-  "adrs": 16,
+  "adrs": 15,
   "pastTheLimit": {
-    "0005": {
-      "words": 1051,
-      "otherSections": 4
-    },
     "0006": {
       "otherSections": 1
     },

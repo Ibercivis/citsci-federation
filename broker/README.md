@@ -529,6 +529,46 @@ registration holds a password.
 expiry. The import validates the realm's own users against it, which is why
 `demo`'s password is long.
 
+**Recovery at an address nobody confirmed asks for the confirmation first.** A
+registration that nobody confirmed still has its address, so a Person can ask to
+recover a password that they never set. The recovery link does not confirm the
+address. Keycloak mails the address again, and only the link in that mail leads
+to the password form. So the Person gets three mails: registration, recovery and
+confirmation. We refused to confirm the address on the recovery link. That link
+proves the same mailbox, but it needs a step of our own in Keycloak's recovery
+flow, which we would have to maintain at each upgrade, to save one mail. We would
+look at this again if the extra mail causes real support work, or if Keycloak
+starts to confirm the address on that link.
+
+**A Person who arrived through an Identity Source adds a password with "Forgot
+password?".** They type the address that the Broker has for them, follow the link
+in the mail and choose a password. If they are signed in, they can use "Set up
+password" in the Account Console, which asks for their session and not for their
+mailbox. Their Person Identifier and their Identities stay the same. Registration
+refuses them, because their address is already a username. A Person with no
+address can use neither path: their source is their only way in until they
+confirm an address. The texts of the recovery pages and of the mail fit a first
+password as well as a changed one.
+
+ADR-0005 accepts that a mailbox is enough for this. We refused three ways to
+prevent it:
+
+- **`reset-password` on `CONDITIONAL`.** The mail link then signs in a Person who
+  has no password, with no page, and writes nothing. The same mailbox is still
+  enough. Also, the Admin Console cannot show that requirement, so saving the
+  flow there would lose it.
+- **`resetPasswordAllowed: false`.** It applies to the whole realm, so the Persons
+  who have a Local Credential would lose recovery too.
+- **A condition or a required action of our own.** It is Java and a copy of the
+  recovery flow to maintain at each upgrade, and a mailbox could still do the
+  same.
+
+We would look at this again if Keycloak starts to treat a first password
+differently from a changed one. The measurements are in
+`docs/notes/2026-11-23-adding-a-local-credential-to-a-brokered-person.md`,
+`docs/notes/2026-11-24-what-would-turn-off-adding-a-local-credential.md` and
+`docs/notes/2026-11-25-a-conditional-reset-password-turns-recovery-into-a-mail-link-sign-in.md`.
+
 **An address changes only once the new one is confirmed.** That is the
 `update-email` feature, which `Dockerfile` turns on and says why, with its
 `UPDATE_EMAIL` action. The console's button sends the
@@ -696,7 +736,8 @@ a Person this flow has just made.
 
 **`registrationEmailAsUsername` stays on**, so the address is taken off the
 Person and not left unwritten: Keycloak takes the username from the address, and
-creates nobody without one. With the setting off, Keycloak could create a Person
+creates nobody without one. Until the Person confirms an address, their username
+is their user id. With the setting off, Keycloak could create a Person
 with no address, but we refused that (`issue #156`):
 
 - Registration would still create a Person at an address nobody confirmed.

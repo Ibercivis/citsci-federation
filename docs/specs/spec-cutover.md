@@ -81,7 +81,7 @@ ADR-0027 gives the rule.
 
 ## The address after the Cutover
 
-ADR-0035 gives the decision: after the Cutover, a Person changes their address only at the Broker.
+ADR-0005 gives the decision: after the Cutover, a Person changes their address only at the Broker.
 In each application, `IBERCIVIS_ACCOUNT_ONLY` turns on four things.
 
 - **Every local route that changes the address closes.** Examples are a profile form, an API
@@ -194,7 +194,7 @@ for all of them.
 - [ ] **The per-application step exists:** terms, the link, and the record of the acceptance.
 - [ ] **The local guard exists.** A link happens only to an account whose address matches, and not to
       an address held by two accounts.
-- [ ] **The address changes only at the Broker** (ADR-0035). The migration record lists every local
+- [ ] **The address changes only at the Broker** (ADR-0005). The migration record lists every local
       route that changes the address, and the switch closes each one. The profile page links to the
       Account Console, and each sign-in copies the `email` claim.
 - [ ] **The stale confirmations are cleared**, where the migration record says that the application
