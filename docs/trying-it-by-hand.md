@@ -213,7 +213,7 @@ account.
 
 At LostAtNight, `/accounts/signup/` is closed: it offers the same button, and it creates nothing.
 Today the django-allauth adapter of LostAtNight, the class that decides whether registration is
-open, closes it at all times. ADR-0007 makes this adapter depend on the switch. At the Cutover, the
+open, closes it at all times. ADR-0027 makes this adapter depend on the switch. At the Cutover, the
 switch closes every way in that the application has of its own (issue #468).
 
 Geonity does the same from http://geonity.localhost:8080/login (`issue #31`). There, the web app
@@ -224,7 +224,7 @@ The composition runs Geonity with its switch, `IBERCIVIS_ACCOUNT_ONLY`, closed (
 Geonity shows the state after the Cutover, and LostAtNight does not. The sign-in page offers only
 the Ibercivis button, and `/register` redirects to `/login`. The API refuses every other way in,
 the registration endpoint included. If you arrive with an email address that a Geonity account
-already uses, Geonity offers to link the two accounts (ADR-0018). With the switch open, as on
+already uses, Geonity offers to link the two accounts (ADR-0027). With the switch open, as on
 staging, Geonity shows its own sign-in and registration, and no Ibercivis button.
 
 `pnpm test:e2e` checks **the closed registration** of LostAtNight and Geonity.

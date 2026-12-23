@@ -29,12 +29,12 @@ clicking through it, and what somebody clicks through is worth having a machine 
 break a test here. That is accepted, and it is most of the value: a red test here is the earliest
 signal that an integration has drifted.
 
-**One of the two things the spec said could not be tested becomes testable.** ADR-0007's registration
-closure was listed as unverifiable because the Broker cannot see it. A browser can: with the switch
-closed, the test asserts the application's own web front end offers no registration. It runs here for the
-applications in the composition, and in its own CI for every other Brokered App, as a part of the
-released Conformance Suite (ADR-0031). That each application attaches its roles to the Person
-(ADR-0003) stays untested.
+**One of the two things the spec said could not be tested becomes testable.** The spec listed the
+closed registration (ADR-0027) as unverifiable, because the Broker cannot see it. A browser can:
+with the switch closed, the test asserts the application's own web front end offers no registration.
+It runs here for the applications in the composition, and in its own CI for every other Brokered
+App, as a part of the released Conformance Suite (ADR-0031). That each application attaches its
+roles to the Person (ADR-0003) stays untested.
 
 **Seam 1 does not shrink.** Every protocol assertion stays where it is cheaper and more precise — the
 discovery document, the tokens, the error responses. The end-to-end seam asserts only what a person

@@ -1,6 +1,6 @@
 /**
- * The Conformance Suite's mobile part: the split flow of ADR-0007, at the
- * custom scheme of ADR-0022. A Dart build needs a device, so the suite acts as
+ * The Conformance Suite's mobile part: the split flow at a custom
+ * scheme (ADR-0022). A Dart build needs a device, so the suite acts as
  * the app's browser half and hands the code to the API. The app's own Dart
  * code is not tested.
  *
@@ -36,7 +36,7 @@ export interface MobileSplitFlow {
   personIdentifier(answer: Record<string, unknown>): Promise<string>;
 }
 
-/** ADR-0007 keeps these off the phone. */
+/** ADR-0022 keeps these off the phone. */
 const BROKER_TOKENS = ["id_token", "access_token", "refresh_token"];
 
 interface Authorized {

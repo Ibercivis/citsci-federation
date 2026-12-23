@@ -29,7 +29,7 @@ have reached the application.
   scheme beside the web callback (ADR-0022), and their APIs redeem a code and a verifier from any
   caller. From the second visit on, the remembered grant approves an app that claims the scheme and
   brings its own PKCE pair. RFC 8252 §8.6 asks for an interaction there every time. The screen guards
-  the first visit and nothing after it. ADR-0032 accepts the rest, and names what reopens it.
+  the first visit and nothing after it. ADR-0022 accepts the rest, and names what reopens it.
 - **Clients registered through the registration endpoint.** Anonymous registration is refused, and a
   client registered that way is forced to consent, only by Keycloak's default policies. The realm
   declares neither; `tests/client-registration.test.ts` holds them in place. A client registered

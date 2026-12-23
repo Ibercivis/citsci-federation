@@ -195,7 +195,7 @@ In each Ibercivis application repository, our work goes on a branch named `feder
 that branch from the latest commit of `main`. Our pull requests target `federation`, and the
 Brokered Composition deploys from it. We commit nothing to `main` or `master`. The maintainer of the
 application merges `federation` into `main` or `master` through pull requests. The first of these
-pull requests is merged at the integration release (ADR-0033). **Name what we add there with the
+pull requests is merged at the integration release (ADR-0027). **Name what we add there with the
 words of that application, never with our words.** Our vocabulary stays in this repository. See
 `docs/agents/external-repos.md`.
 
@@ -203,9 +203,10 @@ words of that application, never with our words.** Our vocabulary stays in this 
 
 `docs/agents/brokered-app-integration.md` gives the criteria for every integration: security,
 extensibility, and the cost to the application that we integrate. It also gives the questions that
-the pull request of each integration answers. We weigh the criteria in that order, and we never
-give up security to gain anything else. If each application can meet one of our rules only
-by writing protocol code by hand, that is evidence against the rule (ADR-0016).
+the pull request of each integration answers. We weigh the criteria in that order, and we never give
+up security to gain anything else. ADR-0022 is the only exception: it accepts one gap in the mobile
+sign-in, and it gives the conditions that reopen the decision. If each application can meet one of
+our rules only by writing protocol code by hand, that is evidence against the rule (ADR-0016).
 
 ### Local environments
 

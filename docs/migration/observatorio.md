@@ -51,7 +51,7 @@ measurements still to take.
   address the site already holds is refused rather than joined, so today no existing account is
   reached through the Broker before the Cutover. Two things hold that and not one — the pipeline it runs, and
   the named-backends tuple above, which still refuses if that pipeline setting is ever changed.
-  The sign-in page says it before the button, which is what ADR-0007 asks of the point of choice
+  The sign-in page says it before the button, which is what ADR-0027 asks of the point of choice
   (`issue #327`). An account it makes is a
   `UserSocialAuth(provider='ibercivis', uid=<Person Identifier>)` on a new user row with **no
   usable password**, and with `extra_data` empty.
@@ -124,13 +124,13 @@ the mark off on the other accounts, is not affected.
 
 Described by what each kind of account **has**, because that is what decides its steps.
 
-- **A password and a confirmed address.** The form path, activated. These are the accounts the link
-  in ADR-0018 is written for: the evidence is already on the row.
-- **A password and an address this site never confirmed, inactive.** Registered and never
-  activated, so `is_active` is false and `Profile.email_verified` is false. ADR-0007's amendment of
-  2026-11-24 is this population: until the Cutover the account holds the address, so an arrival at
-  it is refused, and closing registration removes the only way it could be made again. Whether it
-  links at the Cutover is the production measurement's (spec, R2).
+- **A password and a confirmed address.** The form path, activated. These are the accounts that the
+  Account Link is meant for: the evidence is already on the row.
+- **A password and an address this site never confirmed, inactive.** Registered and never activated,
+  so `is_active` is false and `Profile.email_verified` is false. Until the Cutover the account has
+  the address, so the site refuses an arrival at it. Closing registration removes the only way to
+  make the account again. Whether it links at the Cutover is the production measurement's (spec,
+  R2).
 - **An address this site never confirmed, active.** `Profile.email_verified` is false but
   `is_active` is true, so a never-confirmed address does not imply an inactive account. Unlike the
   inactive kind they can sign in, so excluding them from the link at the Cutover locks out working
@@ -148,10 +148,9 @@ Described by what each kind of account **has**, because that is what decides its
   arrival. **It has no other way in**, so it depends on the per-application step being in place on
   the date.
 - **An address another account also holds, in a different case.** The unique constraint is
-  case-sensitive (R3), so ADR-0018's "an address the application holds on more than one account" is
-  not empty here once addresses are compared as a link must compare them. Where one row of such a
-  pair is confirmed and the other is not, a link lands on the confirmed row, and the other is the
-  unconfirmed population above.
+  case-sensitive (R3), so this population is not empty here once addresses are compared as a link
+  must compare them. Where one row of such a pair is confirmed and the other is not, a link lands on
+  the confirmed row, and the other is the unconfirmed population above.
 - **Staff accounts.** They reach the Django admin, which authenticates with `ModelBackend`
   against this same store. After the Cutover they arrive through the Broker like anyone else, and one
   emergency account survives (spec, R7).
@@ -160,10 +159,11 @@ Described by what each kind of account **has**, because that is what decides its
 
 - **R1 — the shared pipeline's join is not the link.**
   `themes.netherlands.auth.pipeline.associate_by_email` joins on an address that this site never
-  verified, and that only Google's route checks at the source. It is **not** ADR-0018's link and must not be reached for as one. The
-  Broker's backend runs a pipeline that leaves it out. The link is a step of that pipeline,
-  `accounts.existing_account.offer_to_connect` (`issue #461`), and never calls this function.
-- **R2 — what an Account Link needs from this site.** Two halves (ADR-0018). The arriving half is
+  verified, and that only Google's route checks at the source. It is **not** the Account Link of
+  ADR-0027, and nobody may use it as one. The Broker's backend runs a pipeline that leaves it out.
+  The link is a step of that pipeline, `accounts.existing_account.offer_to_connect` (`issue #461`),
+  and never calls this function.
+- **R2 — what an Account Link needs from this site.** Two halves (ADR-0027). The arriving half is
   the `email_verified` claim from the ID token, whose signature was checked, and not from the
   userinfo body merged over it. This site's half is `Profile.email_verified` on the account, at the
   address it was confirmed at. `email_verified` survives a change of address in the profile form,
@@ -186,12 +186,12 @@ Described by what each kind of account **has**, because that is what decides its
 - **R4 — every registration path closes, or none does.** Met on `federation`: the three in section 1
   read one setting. A migration that reopens one reopens all three, by that setting. The spain theme
   sets it false at all times. It has to follow the switch instead, so that the three stay open
-  until the Cutover (ADR-0007).
+  until the Cutover (ADR-0027).
 - **R4b — the one link this application could already have offered is refused, and this record is
   where it would be asked for.** `python-social-auth` associates an arriving Identity with whatever
   account the session holds, because `social_django` passes `user=request.user` into the pipeline,
   so "sign in with the password, then arrive through the Broker" needed no code at all — it needed
-  code to *stop*. ADR-0018 rejects that as the rule and says an application may still require it,
+  code to *stop*. ADR-0027 rejects that as the rule and says an application may still require it,
   in its migration record, with the reason. Nothing in section 2 argues for it: the population that
   most needs linking is the one with no usable password, which this route cannot serve. So
   `issue #326` refuses it, at the matching address too, with the link switched off and on, and a

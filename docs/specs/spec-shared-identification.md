@@ -200,9 +200,9 @@ discarded.
 
 ### Integration with the Brokered Apps
 
-- Integration is **additive first and subtractive at the Cutover**: each Brokered App gains delegated sign-in, and at the Cutover it **closes every way in of its own**, its registration among them, behind one switch (ADR-0007, ADR-0027). An application integrated after the Cutover takes both steps in one release.
-- What an integration asks of a Brokered App's repository is **the authentication hook, the registration link and a container recipe**, each asked for rather than assumed. The recipe runs the application in the composition or, outside it, in its local environment and on staging (ADR-0009). All of it lands on the `federation` branch, which reaches `main` by reviewed pull requests, the first at the integration release, weeks before the Cutover and with the switch open. The way those applications are deployed today does not change (ADR-0033). A front end that builds to static files asks for no recipe: staging builds it with the shared one in `deploy/`, which names no application.
-- **Registration stays open until the Cutover.** The integration reaches production weeks before it (ADR-0033), and the Broker there serves only the team (ADR-0027), so a registration closed earlier would leave a newcomer no way in (ADR-0007).
+- Integration is **additive first and subtractive at the Cutover**: each Brokered App gains delegated sign-in, and at the Cutover it **closes every way in of its own**, its registration among them, behind one switch (ADR-0027). An application integrated after the Cutover takes both steps in one release.
+- What an integration asks of a Brokered App's repository is **the authentication hook, the registration link and a container recipe**, each asked for rather than assumed. The recipe runs the application in the composition or, outside it, in its local environment and on staging (ADR-0009). All of it lands on the `federation` branch, which reaches `main` by reviewed pull requests, the first at the integration release, weeks before the Cutover and with the switch open. The way those applications are deployed today does not change (ADR-0027). A front end that builds to static files asks for no recipe: staging builds it with the shared one in `deploy/`, which names no application.
+- **Registration stays open until the Cutover.** The integration reaches production weeks before it, and the Broker there serves only the team, so a registration closed earlier would leave a newcomer no way in (ADR-0027).
 - **The mobile apps are part of this phase, not a later one.** Geonity's and OpenRed's Flutter apps sign in through the Broker in the split flow. Each costs one redirect URI on the application's existing client (ADR-0022). Each app publishes a release in the stores before the Cutover. What the builds people already have installed show at the Cutover is in that application's migration record (`spec-cutover.md`, issue #448).
 
 ### Deployment
@@ -277,18 +277,18 @@ absent fails, so nothing is skipped in silence:
 
 - **Existing accounts.** With the application's switch open, an account that existed before the
   Broker signs in with its email and password, in the application's own form, and the application
-  still offers its own registration (ADR-0007). It is checked until the Cutover, so that each
+  still offers its own registration (ADR-0027). It is checked until the Cutover, so that each
   `federation` branch reaches production with both still working, and removed after the Cutover
   together with the form.
 - **The closed state.** With the application's switch closed, every way in of its own is refused:
   the password form, registration on the web and at its API endpoint, password reset and its own
   provider buttons. A newcomer is sent to the Broker, and an account that existed before the Broker
-  is reached through the Broker as the same Person (ADR-0007, ADR-0027). The Broker cannot see the
+  is reached through the Broker as the same Person (ADR-0027). The Broker cannot see the
   application's own refusals; a browser can. Added in `conformance-v0.2.0` (issue #530).
 - **Anonymous use.** It still works without touching the Broker (ADR-0006).
 - **The mobile split flow.** A code obtained in the system browser comes back at the app's custom
   scheme and is redeemed by the application's API, which hands the app none of the Broker's tokens
-  (ADR-0007, ADR-0022).
+  (ADR-0022).
 
 What this seam does not do: assert anything about Keycloak's internals, and shrink seam 1. Every
 protocol assertion stays at seam 1, where it is cheaper and more precise. Seam 3 asserts only what a
@@ -309,7 +309,7 @@ One thing, and it is the consequence of a decision rather than an oversight:
 - That each Brokered App actually attaches its roles to the Person (ADR-0003). The Broker emits no
   roles, so nothing outside the application can see whether it did.
 
-The Broker cannot verify closed registration (ADR-0007), but a browser can (ADR-0010), and the
+The Broker cannot verify closed registration (ADR-0027), but a browser can (ADR-0010), and the
 Conformance Suite asserts it for every candidate it runs against: one descriptor each, in
 `tests/e2e/candidates/` for the Brokered Composition's and in its own repository for any other
 application (ADR-0031). For every other

@@ -112,8 +112,8 @@ describe(`the running Broker is the ${MODE} declaration`, () => {
 
   describe.each(LOOKED_FOR_IN)("the %s layer", (_layer, layer, expected) => {
     // One case per redirect URI: Keycloak refuses each address the client is not
-    // registered at, and no other case would notice (ADR-0022, "One client, two
-    // redirect URIs").
+    // registered at, and no other case would notice. A mobile Brokered App adds a
+    // redirect URI to the client of its web app (ADR-0022).
     const clients = (layer.clients ?? []).flatMap((declared) =>
       (declared.redirectUris ?? [""]).map((redirectUri) => ({
         id: asImported(declared.clientId),

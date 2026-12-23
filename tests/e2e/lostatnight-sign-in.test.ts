@@ -64,7 +64,7 @@ describe("LostAtNight, signed in with an Ibercivis account", () => {
       login.html,
       "the sign-in page offers an Ibercivis account",
     ).toContain(SIGN_IN_PATH);
-    // ADR-0007. The sign-up address still answers, to explain itself, so this
+    // ADR-0027. The sign-up address still answers, to explain itself, so this
     // reads the page and not the status of that address.
     expect(
       login.html,

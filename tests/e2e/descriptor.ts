@@ -39,10 +39,10 @@ export interface BrokeredApp {
   ibercivisOffer(page: Page): Locator;
   /** The page where a signed-in Person sees their own account. */
   profilePath: string;
-  /** Registration, closed now that the Broker makes accounts (ADR-0007). */
+  /** Registration, which the application closes at the Cutover (ADR-0027). */
   registration: Part<ClosedRegistration>;
-  /** An account that signs in the way it did before the Broker, with an
-   *  address and a password at the application's own form (ADR-0007). */
+  /** An account that signs in at the application's own form, with an address
+   *  and a password, until the Cutover (ADR-0027). */
   existingAccounts: Part<ExistingAccount>;
   /** Using the application without an account (ADR-0006). */
   anonymousUse: Part<AnonymousUse>;

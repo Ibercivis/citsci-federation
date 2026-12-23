@@ -19,7 +19,7 @@ all.
   itself, at the worst possible moment.
 - **Leave passwords where they are, one store per application.** Rejected: that is the problem the
   project exists to shrink. Every application that keeps its own registration keeps its own password
-  store (ADR-0007).
+  store (ADR-0027).
 
 ## Consequences
 

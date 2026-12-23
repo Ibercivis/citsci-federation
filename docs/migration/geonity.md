@@ -115,7 +115,7 @@ Described by what each kind of account **has**:
 
 Beyond what the spec requires of every application.
 
-- **R1** — The local guard (ADR-0018) reads a verified `EmailAddress` row, and `auth_user` and
+- **R1** — The local guard (ADR-0027) reads a verified `EmailAddress` row, and `auth_user` and
   `EmailAddress` must name the same single account. `dj-rest-auth` refuses the link outright, so the
   guard runs on the `ibercivis` path in the API before allauth acts.
 - **R3** — No two `auth_user` rows share an address. allauth enforces uniqueness on its own
@@ -127,12 +127,13 @@ Beyond what the spec requires of every application.
   send.
 - **R7** — A mobile release shows the ways in its server reports open: today's until the Cutover,
   and after it the Broker alone, with no sign-up screen, password form or Google button. Broker
-  sign-in ships in it behind that answer and keeps the custom-scheme redirect (ADR-0032). It is in
+  sign-in ships in it behind that answer and keeps the custom-scheme redirect (ADR-0022). It is in
   both stores before the date, as early as it can be approved (ADR-0034).
 - **R8** — An installed build that calls a closed way in tells its user to update, on a screen that
   build already renders. Section 5 says how.
-- **R9** — The R7 release names itself and its version in `X-Citsci-App` (ADR-0034) on every request, and stops at
-  launch below a minimum version the server sets.
+- **R9** — The R7 release names itself and its version in `X-Citsci-App` on every request, and stops at
+  launch below a minimum version the server sets (`docs/specs/spec-cutover.md`, "The mobile
+  release").
 - **R10** — The R7 release installs on every OS version the installed builds run on, or the notice
   in R8 names the web app as the way in.
 - **R11** — The R7 release's contract (ADR-0034) for the Broker sign-in and the Account Link:
@@ -165,7 +166,7 @@ The order of the day is the spec's. What is particular here:
   older build still shows its password form and its Google button, and each one answers 403. A
   build without those two values shows no Broker sign-in, so with the switch on it has no way in.
   Each one shows the Broker sign-in only once `sign-in-options` says the switch is on, so the public
-  sees no Broker button before the date (ADR-0033).
+  sees no Broker button before the date (ADR-0027).
   The API needs `IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI`, and Geonity's client at the Broker
   needs the same page. Without either one, the admin panel's sign-in is refused.
 - **The header in R9 is in the R7 release before the date.** Without it the server cannot tell an
@@ -272,7 +273,7 @@ The spec's per-application checklist:
       (`issue #459`), shown when the guard (R1) offers an account here. Its text comes
       from the API with the offer (R11), so the shared template changes the API alone. The admin
       panel shows it too, with its Broker sign-in (`Geonity` `53acc03`, PR #43). The composition's
-      assertion (ADR-0010) waits until Geonity enables the link, as ADR-0018 says.
+      assertion (ADR-0010) waits until Geonity enables the link.
 - [x] **The local guard** (R1). On `federation` (`issue #459`).
 - [x] **The address changes only at the Broker** (ADR-0035). The two routes, the claim copy
       and the profile page (section 1).

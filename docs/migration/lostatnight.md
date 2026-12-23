@@ -37,7 +37,7 @@ Read in `gdalface/urls.py`, `gdalface/adapters.py` and `user_profile/` at `e3478
 
 | Way in | What closes it |
 |---|---|
-| Registration, `/accounts/signup/` | Closed at all times: `AccountAdapter.is_open_for_signup` answers no. It answers yes until the Cutover, from the switch (ADR-0007). |
+| Registration, `/accounts/signup/` | Closed at all times: `AccountAdapter.is_open_for_signup` answers no. It answers yes until the Cutover, from the switch (ADR-0027). |
 | A first arrival through the application's own Google button | Not closed: `SocialAccountAdapter.is_open_for_signup` answers yes for every provider, so it still makes accounts. |
 | Password sign-in, `/accounts/login/` | Nothing yet. |
 | Password reset, `/accounts/password/reset/` | Nothing yet. |
@@ -91,10 +91,9 @@ Described by what each kind of account **has**, because that is what decides its
 
 Beyond what the spec requires of every application.
 
-- **R1** — The local guard (ADR-0018) reads `EmailAddress.verified`. Sign-in here is allauth's own
-  browser flow, which is the cheaper of the two application shapes ADR-0018 costs: the
-  per-application step is a page in this site's own templates. The guard offers an account only
-  when all of these hold:
+- **R1** — The local guard (ADR-0027) reads `EmailAddress.verified`. Sign-in here is allauth's own
+  browser flow, so the per-application step is a page in this site's own templates. The guard offers
+  an account only when all of these hold:
   - the `email_verified` claim on the ID token is true;
   - `auth_user` and `EmailAddress` each have exactly one row whose address differs from the
     `email` claim at most in letter case, and both rows belong to the same user;
@@ -171,8 +170,8 @@ The spec's per-application checklist:
       (section 1). It shows the terms of use and the privacy policy. Accepting records the
       acceptance, and the version of the text, in `user_profile.IbercivisAccountConnection`. A first
       arrival with no account here still gets a new account with no step. Wording awaits the shared
-      template. The composition's assertion (ADR-0010) waits until LostAtNight enables the link, as
-      ADR-0018 says. Until then the cases are in the application's own suite.
+      template. The composition's assertion (ADR-0010) waits until LostAtNight enables the link.
+      Until then the cases are in the application's own suite.
 - [x] **The local guard** (R1). In the same step.
 - [ ] **The address changes only at the Broker** (ADR-0035). Section 1 lists two routes and the
       claim copy. None built.

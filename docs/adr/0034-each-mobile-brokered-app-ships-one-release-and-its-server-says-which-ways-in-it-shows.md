@@ -1,56 +1,28 @@
 # Each mobile Brokered App ships one release before the Cutover, and its server says which ways in it shows
 
-**What it carries.** Geonity and OpenRed each publish one release before the Cutover, as early as
-it can be built and approved, and before the team leaves on 2027-01-15. It does three things:
-- It sends a header naming the app and its version on every request. At launch it asks the server
-  for a minimum version, and below it shows a message to update and stops.
-  - The header is `X-Citsci-App: <app>/<version>+<build>`, the app's `pubspec.yaml` name and version
-    as they stand: `X-Citsci-App: geonity/1.4.0+15`. One name for every mobile app, so each server
-    reads it the same way.
-  - The minimum version compares the build number, the one part that only grows.
-  - A server may treat the header's presence as "a phone" without checking its value. A forged
-    header earns its sender nothing but treatment as a phone.
-- At the sign-in screen it asks the server which ways in are open and shows only those: today's
-  until the Cutover, the Broker alone after it. Broker sign-in ships in the release, unused until
-  the server reports it.
-- It tolerates a server without these routes: the app then behaves as it does today.
+Geonity and OpenRed each publish one release before the Cutover, and before the team leaves on
+2027-01-15. At the sign-in screen, the app asks its server which ways in are open and shows only
+those: today's ways in until the Cutover, and only the Broker after it. No store forces an installed
+build to update (`docs/notes/2026-12-16-reaching-production-around-the-cutover.md`), so on the day we
+can count only on the builds that people already have. The answer of the server is the only way to
+change them, and with it the Cutover needs no store release. For the same reason the contract between
+the release and its server only grows: after publication, we never remove or rename anything that the
+release reads, and we never change its meaning. `docs/specs/spec-cutover.md`, "The mobile release",
+gives the contract. The migration record of each application gives its routes, and what its server
+shows to older builds.
 
-The Cutover then needs no store release, because flipping the switch reaches every installed copy
-of it. Builds older than it get what the application's record decides (`docs/migration/<app>.md`).
-
-**Why.** Each alternative fails on one of three facts:
-- A release that signs in only through the Broker cannot be live before the date without locking
-  out whoever installs it early.
-- A release that carries both ways in needs a second release after the date, published when the
-  team is gone, on store timings nobody here controls.
-- No store forces an installed build to update
-  (`docs/notes/2026-12-16-reaching-production-around-the-cutover.md`), so whatever is in the build
-  people already have is all the day can count on.
-
-The server's answer is the only way the switch reaches an app that is already installed.
-
-**The contract is append-only.** Each application's record writes it down once: the requests this
-release sends and the responses it reads.
-- After publication, nothing it reads is removed, renamed or given another meaning. Additions are
-  free.
-- A test in each application's API sends this release's requests and checks the responses, named in
-  that application's words. It runs in CI on `federation`, then on `main`.
-- An installed build cannot be withdrawn. A server change that breaks it breaks a phone nobody here
-  can reach.
-
-**The team signs in before the day** through a hidden gesture that makes the app ask the server for
-the Broker. Anybody who finds the gesture meets the Broker's own barrier (ADR-0027).
-
-**What would change our mind:**
-- App Review refusing a build whose Broker sign-in waits for the server, or the hidden gesture
-  (Apple's guideline 2.3.1 is reported to forbid "hidden, dormant, or undocumented features").
-  Both go in the review notes. If refused, iOS ships without them and needs a second release.
-- Apple asking for Sign in with Apple because the Broker offers Google (guideline 4.8, reported).
-- A store timeline that puts this release after the date anyway.
+Three things would change our mind. First, App Review can refuse a build whose Broker sign-in waits
+for the server, or the hidden gesture with which the team signs in before the day. Apple's guideline
+2.3.1 is reported to forbid "hidden, dormant, or undocumented features". Then iOS ships without them
+and needs a second release, which also reopens ADR-0022. Second, Apple can ask for Sign in with Apple,
+because the Broker offers Google (guideline 4.8, reported). Third, the stores can approve this release
+only after the date.
 
 ## Considered Options
 
-- **A release that signs in only through the Broker, published before the date** (issues #469 and
-  #470 as first written). Rejected: it locks out early installers until the Broker opens.
-- **A forced-update library alone.** Rejected as the answer: it reaches only builds that already
-  carry it. The minimum-version check above is the same idea, under the application's control.
+- **A release that signs in only through the Broker, published before the date.** Rejected: whoever
+  installs it early has no way in until the Broker opens.
+- **A release that always shows both kinds of sign-in.** Rejected: it needs a second release after the
+  date, when the team is gone and the stores decide the timing.
+- **Only a library that forces updates.** Rejected: it reaches only the builds that already include
+  it. The minimum version in the contract is the same idea, and we control it.

@@ -429,7 +429,7 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
   `https` page of the application itself, it exposes nothing new: from the second visit, Keycloak's
   remembered grant already approves automatically. Where a custom scheme is registered, an app that
   impersonates the client gets a token silently, because Geonity's API redeems a code and verifier
-  from any caller (RFC 8252 §8.6). ADR-0028 keeps the screen, and ADR-0032 accepts the impersonation
+  from any caller (RFC 8252 §8.6). ADR-0028 keeps the screen, and ADR-0022 accepts the impersonation
   gap. Only Keycloak's default Trusted Hosts policy refuses anonymous client registration, and
   nothing declares that policy; `tests/client-registration.test.ts` tests that it stays in place.
 
