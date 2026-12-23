@@ -61,8 +61,8 @@ export const GEONITY: BrokeredApp = {
   ibercivisOffer: (page) =>
     page.getByRole("button", { name: "Sign in with your Ibercivis account" }),
   profilePath: "/profile",
-  // The composition runs Geonity with its switch closed, so this part is
-  // skipped there. It is here for a run with the switch open.
+  // Skipped: the composition runs Geonity closed. An open run would fail the
+  // crossing, because Geonity hides its Ibercivis button while it is open.
   existingAccounts: { ...ADA, registration: { signUpPath: "/register" } },
   closedState: {
     account: ADA,
