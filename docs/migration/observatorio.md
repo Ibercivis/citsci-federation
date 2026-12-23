@@ -21,15 +21,16 @@ measurements still to take.
   else. `email_verified` is a gate rather than a record: the community pages check it before
   letting somebody post or be mailed.
 - **Three registration paths, closed together.**
-  - The web form, `POST /signup/`, which created the account **inactive** and mailed an activation
-    link (`accounts/views.py`). `GET /signup/` now answers with a page pointing at the Ibercivis
-    button, because mailed invitations still link there.
+  - The web form, `POST /signup/`, which creates the account **inactive** and mails an activation
+    link (`accounts/views.py`). With the switch on, `GET /signup/` answers with a page pointing at
+    the Ibercivis button, because mailed invitations still link there.
   - djoser's `POST /api/auth/users/`, with `SEND_ACTIVATION_EMAIL = True`.
-  - A first arrival through Google or JOGL at an address the site does not hold, which made an
-    account. An arrival at an address it holds still signs in.
-  One setting, `REGISTRATION_OPEN`, closes all three; the spain theme sets it false
-  (`accounts/registration.py`, `refactored_platform` PR #118). The one way a new account is made
-  is the Broker's backend. Closing one path and leaving the others open would close nothing.
+  - A first arrival through Google or JOGL at an address the site does not hold, which makes an
+    account.
+  All three are open until `IBERCIVIS_ACCOUNT_ONLY` is on, and all three close with it
+  (`accounts/registration.py`, R4). With the switch on, the Google and JOGL buttons are closed
+  outright, so they make no account and reach none. The Broker's backend is then the one way a new
+  account is made. Closing one path and leaving the others open would close nothing.
 - **Sign-in**: the web form at `/login/`, rate-limited to 5 POSTs a minute per IP; and djoser's
   token endpoint, `POST /api/auth/token/login/`, answering with a DRF token.
 - **Two providers of its own, both through `python-social-auth`**, and both reached under
@@ -76,18 +77,27 @@ measurements still to take.
 ### Inventory for the Cutover
 
 Read from this record's own sources at the commits in section 8.
+`accounts/ibercivis_account_only.py` names every route that the switch closes. A test beside it,
+`TheInventory`, reads every route of the site. It fails on a route that could sign somebody in and
+is neither closed nor listed with the reason it stays open.
 
 | Way in | Clients | What closes it |
 |---|---|---|
-| Registration: `POST /signup/`, `POST /api/auth/users/`, a first provider arrival | web, API | `REGISTRATION_OPEN`, false in the spain theme (R4). |
-| Password sign-in, `/login/` | web | Nothing yet. |
-| djoser token sign-in, `POST /api/auth/token/login/` | API | Nothing yet. |
-| Password reset | web, API | Nothing yet. |
-| Google and JOGL, under `/oauth2/` | web | Nothing yet. |
-| Django's admin, through `ModelBackend` | staff | Nothing yet. |
-| DRF tokens, and any token left in the retired providers' tables (R6) | API | Revocation: every row deleted. |
+| Registration: `POST /signup/`, `POST /api/auth/users/`, a first provider arrival | web, API | The switch (R4). The API answers 403 with the code `ibercivis_account_only`. |
+| Password sign-in, `POST /login/` | web | The switch. `GET /login/` stays open, and shows only the Ibercivis button. |
+| djoser token sign-in, `POST /api/auth/token/login/` | API | The switch, through `DJOSER['PERMISSIONS']`: 403 with the code. |
+| The sign-in of DRF's browsable API, `/api-auth/login/`, which opens a session | web | The switch. |
+| Password reset and its mailed link | web, API | The switch, on the pages and on djoser's two routes. |
+| The activation link, which signs the account in, and djoser's activation and resend | web, API | The switch. |
+| Password change | web, API | The switch. A password set while it is on would work once it is off. |
+| Google and JOGL, under `/oauth2/` | web | The switch. The Ibercivis button, under `/oauth2/` too, stays open. |
+| Django's admin password form | staff | The switch sends it to `/login/` (R7). |
+| The admin's forms that add an account, set another account's password, mark an email confirmed or connect a sign-in | staff | The switch: the first two answer 403, the others become read-only. |
+| The admin's form that makes a DRF token for an account, or gives a token to another account. The API accepts that token as a sign-in. | staff | The switch: both forms are refused. Deleting a token stays open. |
+| DRF tokens, sessions, half-done sign-ins, and any token left in the retired providers' tables (R6) | API, web | Revocation: `manage.py end_every_sign_in` deletes every row. |
 
 Machine credentials: none known. Role as identity provider to third parties: none; retired (R6).
+`djangorestframework-simplejwt` is installed, and no route issues a token with it.
 
 ### Routes that change the address
 
@@ -183,10 +193,9 @@ Described by what each kind of account **has**, because that is what decides its
   `A@example.org` and `a@example.org` are two rows the database will accept. Any lookup that
   decides a link compares case-insensitively, and both the refusal written for `issue #326` and
   the guard do.
-- **R4 — every registration path closes, or none does.** Met on `federation`: the three in section 1
-  read one setting. A migration that reopens one reopens all three, by that setting. The spain theme
-  sets it false at all times. It has to follow the switch instead, so that the three stay open
-  until the Cutover (ADR-0027).
+- **R4 — every registration path closes, or none does.** The three in section 1 close with
+  `IBERCIVIS_ACCOUNT_ONLY`, and stay open until the Cutover (ADR-0027). A migration that reopens
+  one reopens all three, by that setting.
 - **R4b — the one link this application could already have offered is refused, and this record is
   where it would be asked for.** `python-social-auth` associates an arriving Identity with whatever
   account the session holds, because `social_django` passes `user=request.user` into the pipeline,
@@ -212,8 +221,16 @@ Described by what each kind of account **has**, because that is what decides its
     another deployment's database and in Moodle's own configuration.
   - **The tables stay, and their tokens are revoked on the date with the rest**, as the spec asks.
     Nothing reads them once the role is gone; revoking them is what keeps a revert from reviving one.
-- **R7 — staff reach the Django admin after the Cutover.** The admin authenticates with
-  `ModelBackend`; a staff member arriving through the Broker needs a session the admin accepts.
+- **R7 — staff reach the Django admin after the Cutover.** The site and the admin share one origin
+  and one session. The admin accepts the session of an active staff account, whatever backend
+  signed it in. So a staff member signs in on `/login/` through the Broker, and then opens
+  `/admin/`, and the admin's password form sends staff to `/login/`. Signing out of the admin
+  also ends the session at the Broker, as signing out of the site does. Otherwise, on a shared
+  computer, the next person could open the admin with that session. If the Broker cannot be
+  reached, a shell on the server prints a single-use link with `manage.py admin_sign_in_link
+  <email>`, the same command as in CitSciSort, OpenRed and Geonity. The link starts with `HOST`,
+  the setting that holds this site's address. `docs/private/` says how to use it, and which account
+  is the emergency one.
 - **R8 — an import command's account is neither linked nor erased.** Nobody arrives for it, so the
   spec's erasure of accounts nobody links would reach it. `Project.creator` and
   `Organisation.creator` are `CASCADE` (`projects/models.py:162`, `organisations/models.py:21`), so
@@ -229,12 +246,11 @@ The order of the day is the spec's. What is particular here:
 - **Google, JOGL and the password form close together**, by the same switch. Closing the providers
   alone leaves the form as a way in, and the form alone leaves the providers.
 - **The link opens as the switch closes.** The switch is `IBERCIVIS_ACCOUNT_ONLY`, the name in every
-  application (spec, "The closure is a switch"). It is off on `federation`. Today it turns on the
-  link and closes the routes that change the address (section 1). It moves the link the other way
-  from `REGISTRATION_OPEN` (R4): turning the switch
-  on turns registration off and the link on, so that the link is on from the moment every other way
-  in is shut (`issue #467`). Registration does not follow it yet. One setting means the closure can
-  never run with the link off. In that state, every arrival at an account here would be refused and
+  application (spec, "The closure is a switch"). It is off on `federation`. It closes every way in
+  of section 1, and it turns on the link. It moves the link the other way
+  from registration (R4): turning the switch on turns registration off and the link on, so that the
+  link is on from the moment every other way in is shut. One setting means the closure can never
+  run with the link off. In that state, every arrival at an account here would be refused and
   sent to a way in the closure has just shut, and an account with no usable password would have no
   way in at all.
 
@@ -251,7 +267,7 @@ The team performs every step. These touch the production database:
 |---|---|
 | The counts in section 7 | read |
 | Resolving a case-variant pair (R3) | write, authorised when taken |
-| Revocation on the day: DRF tokens and the retired providers' tokens | write, authorised when taken |
+| Revocation on the day, `manage.py end_every_sign_in`: tokens, sessions, half-done sign-ins and the retired providers' tokens | write, authorised when taken |
 
 **Last sign of use**, when it is measured: the latest of `last_login`,
 `profiles_loginevent.created_at`, `profiles_profile.last_activity`, `profiles_activeday` rows with
@@ -280,13 +296,13 @@ remembered session, which runs up to 30 days without a sign-in. Not `activeday` 
 `issue #328`'s, and the shared pipeline at `751c320`, after `refactored_platform` PR #120. Section 1 describes what they add.
 The link (`issue #461`) is on `federation` at `714461a` (`refactored_platform` PR #122). The
 work of `issue #556` on the address is on `federation` at `4ff9ef2` (`refactored_platform` PR #123).
+The closure (`issue #467`) is on `federation` at `50df924` (`refactored_platform` PR #132).
 
 The spec's per-application checklist:
 
-- [ ] **Inventory.** Drafted in section 1.
-- [ ] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY` closes only the routes that change the
-      address. Registration has its own setting, `REGISTRATION_OPEN` (R4). `issue #467` makes
-      registration follow the switch and closes the other ways in.
+- [x] **Inventory.** Section 1; a test fails on a way in it does not name.
+- [x] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY` closes every way in of section 1, and
+      registration follows it (R4). On `federation` at `50df924` (`refactored_platform` PR #132).
 - [ ] **The per-application step.** Built for an arrival at an account this site holds: a page of
       the site's own, at `/login/ibercivis/connect/`, behind `IBERCIVIS_ACCOUNT_ONLY`,
       off (`issue #461`). It shows the terms, and accepting records the acceptance and the version
@@ -302,12 +318,25 @@ The spec's per-application checklist:
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
-- [ ] **Revocation is ready.** Not built.
-- [ ] **Staff reviewed** (R7). Open.
+- [x] **Revocation is ready.** `manage.py end_every_sign_in`, on `federation` at `50df924`
+      (`refactored_platform` PR #132).
+- [ ] **Staff reviewed** (R7). Staff reach the admin through the Broker, and the emergency account
+      through the single-use link. The maintainer has not reviewed this, and nobody has named the
+      emergency account yet (`issue #698`).
 - [x] **Mobile.** None.
 - [x] **Machine credentials.** None known.
 - [x] **Third-party clients** (R6). None: the provider role is retired.
-- [ ] **Verified.** Waits on the switch.
+- [x] **Verified** against the local environment and the Broker on 2026-12-26, at `50df924` on
+      `federation`. With the switch closed, every way in of section 1 was refused, on the web and
+      on the API, and `/login/` offered only the Ibercivis button. A Person registered at the
+      Broker with the confirmed address of a staff account here. Sent from `/admin/` to `/login/`,
+      the Person accepted on `/login/ibercivis/connect/`, and came back to `/admin/` in that
+      account. In the same browser, the Person then signed in to LostAtNight, and the Broker asked
+      for no password. LostAtNight showed the same Person Identifier. The Conformance Suite passed
+      in the Observatorio's CI at `50df924` too (ADR-0029). Revocation refused an API token issued
+      before it, and ended the session. Signing out of the admin ended the session at the Broker:
+      the next sign-in asked for the password. The single-use link opened the admin once. With the
+      switch open, each way in worked again.
 
 **What the Cutover does not remove.** Every password hash stays until the deletion step the spec
 schedules after the date.
