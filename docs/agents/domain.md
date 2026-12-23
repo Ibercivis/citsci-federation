@@ -66,8 +66,16 @@ ADR without a word. Write it like this:
 
 All three of these conditions must be true:
 
-1. **Hard to reverse.** If we change our decision later, the change has a real cost: a data
-   migration, a release of an application that we do not own, or a Person who must sign in again.
+1. **Hard to reverse.** We change the decision, or we try the alternative and then return to the
+   decision, and our own work cannot undo the result. That is true in three cases:
+   - Information is lost. For example, if we join two Persons by mistake, nobody can tell afterwards
+     which data belongs to which Person.
+   - The change waits for somebody we do not control. For example, an app store must approve a
+     release, or people must update an installed app.
+   - A Person must act. For example, they must sign in again or confirm an address.
+
+   Work that we can do ourselves does not count: a simple data migration, or a change in the code.
+   A loss of trust alone does not count either.
 2. **Surprising without context.** A reader of the code would ask why the code is this way, and
    might "fix" it.
 3. **A real trade-off.** There was a real alternative, and we rejected it for a reason.
