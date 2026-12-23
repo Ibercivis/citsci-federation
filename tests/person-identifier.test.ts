@@ -11,11 +11,7 @@ import { PERSON_IDENTIFIER } from "./broker.ts";
 import { AFFIRMING_SOURCE_A, arriving } from "./mock-identity-source.ts";
 import { brokeredAppsAsClients } from "./realm.ts";
 
-/*
- * The Person Identifier (ADR-0002) is all a Brokered App ever stores about
- * who signed in. Shown here the only way a Brokered App could see it: in what
- * the Broker hands over.
- */
+// The Person Identifier (ADR-0002), read only in what the Broker hands over.
 
 const NOT_SCOPED =
   "The Person Identifier is not <uuid>@ibercivis.es. A bare UUID here means " +
@@ -23,10 +19,7 @@ const NOT_SCOPED =
   "type the running Keycloak does not have, which Keycloak accepts without " +
   "a word. Rebuild the Broker with `pnpm broker:reset`.";
 
-/**
- * Claims that would mean authorisation is coming from the Broker. It emits
- * none (ADR-0003): roles stay local to each Brokered App.
- */
+/** The Broker emits none of these (ADR-0003). */
 const AUTHORISATION_CLAIMS = [
   "roles",
   "realm_access",
@@ -36,11 +29,7 @@ const AUTHORISATION_CLAIMS = [
   "eduperson_entitlement",
 ];
 
-/**
- * OpenID Connect's standard Profile claims. A Profile is not the Broker's to
- * hold or hand out, and an application that read one from a token would
- * foreclose the Profile service (ADR-0002).
- */
+/** OpenID Connect's standard Profile claims. Why none: ADR-0002. */
 const PROFILE_CLAIMS = [
   "name",
   "given_name",
@@ -60,11 +49,8 @@ const PROFILE_CLAIMS = [
   "phone_number",
 ];
 
-/**
- * Claims that would tell a Brokered App which identity source the Person
- * signed in with. An application stores every claim it is handed, so the
- * Broker is where this has to hold.
- */
+/** User story 35 of the spec. An application stores every claim it is handed,
+ *  so the Broker has to withhold these. */
 const SOURCE_CLAIMS = [
   "identity_provider",
   "identity_provider_identity",
@@ -145,10 +131,7 @@ describe.each(CLIENT_TYPES)(
   },
 );
 
-/**
- * Introspection is a confidential client's, and only for its own tokens: each
- * client is the audience of the access tokens issued to it and of no other's.
- */
+// Why only its own: `broker/README.md`, "An audience per client".
 describe("a confidential Brokered App introspects its own tokens", () => {
   it("is told the token is active, and whose it is", async () => {
     const { claims, accessToken } = await authenticate(CONFIDENTIAL_CLIENT);
@@ -171,15 +154,13 @@ describe("a confidential Brokered App introspects its own tokens", () => {
 });
 
 /**
- * One Person, one `sub`, whichever client asks. The mapper that writes it is
- * configured on each client separately, so this holds only while every client
- * is configured alike.
- *
- * It is what lets the Conformance Suite compare each candidate with its own
- * client alone (ADR-0029): two candidates that each match the suite's client
- * match each other. So the suite's client is compared with every Brokered
- * App's own registration, not with one stand-in.
+ * Each client declares its own mapper (`broker/README.md`, "Mappers on each
+ * client, not in a shared scope"), so this holds only while every client is
+ * configured alike. The Conformance Suite compares each candidate with its own
+ * client alone (ADR-0029), so its client is compared with every Brokered App's
+ * registration.
  */
+
 describe("one Person receives the same sub at every client", () => {
   const OTHERS: ReadonlyArray<[string, Client]> = [
     ...CLIENT_TYPES.map(([shape, client]): [string, Client] => [

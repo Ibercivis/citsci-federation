@@ -15,21 +15,15 @@ import {
 } from "./mock-identity-source.ts";
 
 /**
- * GitHub vouches for an address only when its own email list marks it
- * verified, and the Broker takes its word on that and on nothing less.
+ * Why GitHub runs through a provider of ours: `broker/README.md`, "GitHub
+ * through a provider of ours". These cases arrive through the Mock Identity
+ * Source's imitation, and `checkImitations` in `broker/realm/derive.ts` keeps
+ * the launch source on the same provider.
  *
- * GitHub is not an OpenID provider, so it sends no `email_verified`. Keycloak's
- * own GitHub provider takes the primary address and never reads the `verified`
- * beside it. These cases arrive through the Mock Identity Source's GitHub
- * imitation, which serves that list the way GitHub does. What they prove
- * reaches the launch source — the one a Person presses, which no case here can
- * sign in through — only while both run through one provider, and `derive.ts`
- * refuses a realm where they do not.
- *
- * Each case uses an address of its own: the suite shares one Broker, and a
- * Person outlives the case that created them. A case that finishes a sign-in
- * it had to wait for uses a newcomer minted for the run, because a fixed
- * Identity would arrive the second time as the Person the first run made.
+ * The suite shares one Broker, and a Person outlives the case that created
+ * them, so each case uses an address of its own. A case that waits for a mail
+ * mints its newcomer per run: a fixed Identity would arrive the second time as
+ * the Person the first run made.
  */
 
 describe("a GitHub Identity whose primary address GitHub verified", () => {
@@ -80,19 +74,13 @@ describe("a GitHub Identity whose primary address GitHub did not verify", () => 
       arrivingThroughGitHub("github-spoofer"),
     );
 
-    // Held on a page of the Broker's, with the link on its way to the address
-    // itself: whoever answers it is the Person who holds it (ADR-0004).
-    // Waited for, because the Broker sends it inside the request that ended
-    // there.
+    // ADR-0004: whoever answers the mail holds the address.
     expect(spoofer.outcome).toBe("refused-in-the-browser");
     await linkMailedTo(address, mailsAlreadyThere);
     expect(JSON.stringify(spoofer)).not.toContain(holder.claims.sub);
   });
 
   it("joins whoever answers that mail to the Person holding the address", async () => {
-    // What the mail is for. The holder is made through a source that affirms
-    // the address, and a GitHub Identity minted at the same address arrives
-    // with GitHub saying it did not verify it.
     const holder = aNewcomerWhoseAddressIsAffirmed();
     const person = await authenticate(
       CONFIDENTIAL_CLIENT,
@@ -116,14 +104,12 @@ describe("a GitHub Identity whose primary address GitHub did not verify", () => 
       CONFIDENTIAL_CLIENT,
     );
 
-    // And now that GitHub Identity is one of this Person's.
     const joined = await authenticate(CONFIDENTIAL_CLIENT, gitHub.arriving());
 
     expect(joined.claims.sub).toBe(person.claims.sub);
 
-    // And the Person kept the address: a third source affirming it reaches
-    // them. The line above would pass either way, because the link is by
-    // Identity and not by address.
+    // The check above passes either way, because the link is by Identity.
+    // This one asks by address.
     const byAddress = await authenticate(
       CONFIDENTIAL_CLIENT,
       holder.through(AFFIRMING_SOURCE_B),
@@ -133,14 +119,9 @@ describe("a GitHub Identity whose primary address GitHub did not verify", () => 
   });
 
   it("is not a Person until an address is confirmed by mail", async () => {
-    // Nobody holds this address. The Broker keeps none it was not sure of,
-    // asks for one on "Update email", and mails what is typed there. A
-    // newcomer and an address per run: an Identity held once is not asked
-    // again, so a second run would see no mail.
-    //
-    // This case passes on Keycloak's own GitHub provider too, which leaves
-    // every GitHub arrival unaffirmed. The two verified cases above are what
-    // tell that provider and ours apart.
+    // A newcomer and an address per run: an Identity held once is not asked
+    // again, so a second run would see no mail. This case passes on Keycloak's
+    // own GitHub provider too. The verified cases above tell the two apart.
     const address = `${randomUUID()}@newcomer.test`;
 
     const unconfirmed = await attempt(
@@ -148,20 +129,15 @@ describe("a GitHub Identity whose primary address GitHub did not verify", () => 
       aGitHubNewcomer("unverified").arriving(address),
     );
 
-    // Signed straight in is what an address GitHub had verified would get,
-    // through a source the Broker trusts. GitHub said it had not.
     expect(unconfirmed.outcome).toBe("refused-in-the-browser");
     await linkMailedTo(address);
     expect(await mailCountTo(address)).toBe(1);
   });
 });
 
-/**
- * What the Broker cannot read counts as unverified, whatever GitHub would have
- * said. Both Identities here are ones GitHub verified; the Broker just cannot
- * see that it did. Held, as an unverified newcomer is, rather than let in on a
- * verdict nobody read.
- */
+/** GitHub verified both Identities here, but the Broker cannot read that, so
+ *  it holds them as unverified. */
+
 describe("a GitHub Identity whose verdict the Broker cannot read", () => {
   it.each([
     ["an email list it cannot read", "unreadableEmails"],
