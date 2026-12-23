@@ -1,10 +1,7 @@
 /**
- * Pull request gate: requires `conformance:minor` or `conformance:patch` when
- * a pull request touches `broker/`, `conformance/` or `tests/`, and refuses
- * either label when it does not.
- *
- * Reads changed file paths (one per line) from stdin and the JSON array of
- * pull request label names from `PR_LABELS`.
+ * Requires or refuses the release label of a pull request
+ * (`docs/agents/brokered-app-integration.md`, "Releasing the Conformance
+ * Suite"). Reads the changed paths from stdin and the labels from `PR_LABELS`.
  */
 
 import { readFileSync } from "node:fs";

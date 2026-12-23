@@ -1,20 +1,12 @@
 /**
- * The Broker's authentication flows, read as the tree they are.
- *
- * The realm format declares them as a flat list: a flow holds a subflow by
- * naming it in a `flowAlias` string, and the order of a flow's executions is
- * their `priority` numbers. So the tree is a reconstruction, and the file
- * shows neither its shape nor a break in it.
- *
- * Both things here depend on that reconstruction. `checkFlows` is run by
- * `derive()`, so a break fails the image build rather than a sign-in.
- * `renderFlowTree` draws the tree `broker/README.md` carries, and a case in
- * `tests/realm-derivation.test.ts` holds the drawing to the declaration.
+ * The Broker's authentication flows as a tree. The realm format declares them
+ * as a flat list, so `base.json` does not show a break in the tree.
+ * `derive()` calls `checkFlows`, so a break fails the image build and not a
+ * sign-in.
  */
 
 import type { Realm } from "./derive.ts";
 
-/** One step of a flow: an authenticator, or a subflow named by `flowAlias`. */
 interface Execution {
   authenticator?: string;
   flowAlias?: string;
@@ -29,26 +21,12 @@ interface Flow {
   authenticationExecutions?: Execution[];
 }
 
-/** An execution that declares no `priority` is a 0 like any other 0, so a
- *  missing one ties rather than being excused. */
+/** Keycloak reads a missing `priority` as 0, so a missing one can tie. */
 const priorityOf = (execution: Execution) => execution.priority ?? 0;
 
 /**
- * What every flow in the realm has to be true of, refused where the build can
- * still be stopped:
- *
- * - no alias is declared twice, because a `flowAlias` naming it would name
- *   two flows;
- * - every `flowAlias` names a declared flow, because Keycloak imports a flow
- *   pointing at nothing without saying so;
- * - every declared flow is reached from exactly one execution, or is
- *   `topLevel`, because one nothing reaches is dead and reads as live;
- * - no two executions of one flow share a `priority`, because their order is
- *   then whatever Keycloak makes of a tie;
- * - no execution holds a `topLevel` flow, and every other flow is reached
- *   from a top-level one, because a ring of subflows holding each other is
- *   as dead as one nothing holds, and a ring through a top-level flow has no
- *   tree to read or draw.
+ * Keycloak imports a `flowAlias` that names no flow without an error. When two
+ * executions of a flow have the same `priority`, Keycloak decides their order.
  */
 export function checkFlows(realm: Realm): void {
   const flows = declaredFlows(realm);
@@ -105,8 +83,7 @@ export function checkFlows(realm: Realm): void {
     }
   }
 
-  // Every other flow is now held exactly once, so one a walk down from the
-  // top-level flows misses is held from a ring of subflows and nothing else.
+  // Each subflow is held exactly once here, so one this walk misses is in a ring.
   const byAlias = new Map(flows.map((flow) => [flow.alias, flow]));
   const live = new Set<string>();
   const walk = (flow: Flow) => {
@@ -126,11 +103,6 @@ export function checkFlows(realm: Realm): void {
   }
 }
 
-/**
- * The flow named `rootAlias` as a tree, one execution per line, indented by
- * depth and ending in the requirement — the drawing `broker/README.md`
- * carries. Only flows `checkFlows` accepts are drawn: a cycle has no drawing.
- */
 export function renderFlowTree(realm: Realm, rootAlias: string): string {
   checkFlows(realm);
   const declared = new Map(

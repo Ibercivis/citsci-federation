@@ -1,13 +1,7 @@
 /**
- * Computes `conformance-vX.Y.Z` tag information for `conformance-auto-release.yaml`.
- *
- * Modes:
- *   --latest  Reads `conformance-v*` tags (one per line) from stdin and prints
- *             the numerically highest tag, or nothing if none exist.
- *   default   Reads existing `conformance-v*` tags (one per line) from stdin,
- *             the untagged merge commits JSON array (`CommitPullRequests[]`)
- *             from `COMMITS_JSON`, and the head merge commit SHA from
- *             `COMMIT_SHA`, then prints the next `conformance-vX.Y.Z` tag.
+ * Prints the next `conformance-vX.Y.Z` tag, or the highest one with `--latest`.
+ * Reads the existing tags from stdin. `conformance-auto-release.yaml` sets
+ * `COMMITS_JSON` and `COMMIT_SHA`.
  */
 
 import { readFileSync } from "node:fs";
