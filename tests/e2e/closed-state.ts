@@ -58,7 +58,6 @@ export interface WayIn {
  *  request its form sends. */
 export interface ClosedRegistration extends Registration, WayIn {}
 
-/** What the suite needs for the part. */
 export interface ClosedState {
   /** An account from before the Broker, the same one the existing-accounts
    *  part signs in. The suite registers a Person at the Broker with this
@@ -67,7 +66,6 @@ export interface ClosedState {
   /** An application that never had its own registration declares it
    *  absent. */
   registration: Part<ClosedRegistration>;
-  /** Signing in with the account's password. */
   passwordSignIn: WayIn;
   /** Asking for a password reset for the account's address: a sign-in by
    *  another name. */
@@ -88,13 +86,11 @@ const AN_OFFER_TO_RESET = /forgot|reset/i;
  *  to the application's page on Google Play is no sign-in. */
 const AN_OFFER_OF_GOOGLE = /google(?! play)/i;
 
-/** The names of the providers that the descriptor gives, or none. */
 function namesOf(providers: Part<Record<string, WayIn>> | undefined): string[] {
   if (typeof providers !== "object" || providers === null) return [];
   return "absent" in providers ? [] : Object.keys(providers);
 }
 
-/** How much of a refusal's body a failure quotes. */
 const QUOTED = 300;
 
 /** Holds that the page has no link or button with a name that matches. A
@@ -140,7 +136,6 @@ export async function expectRefused(
   ).toBe(true);
 }
 
-/** Registers the part's cases, inside the `describe` that names it. */
 export function closedState(
   candidate: BrokeredApp,
   browser: () => Browser,

@@ -84,10 +84,6 @@ export function part<T extends object>(
  * are in a group named for that state, and in the other state every case in
  * that group is skipped. The declaration is judged in both states, so a part
  * neither given nor declared absent fails in each run.
- *
- * For example, the existing-accounts part in a run with the switch closed: a
- * descriptor that gives it gets its cases skipped under "with the switch
- * open", and a descriptor that leaves it out fails.
  */
 export function partWhile<T extends object>(
   runsWhile: SwitchState,

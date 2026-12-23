@@ -17,10 +17,8 @@ const STATES: readonly SwitchState[] = ["open", "closed"];
 const isState = (value: string): value is SwitchState =>
   (STATES as readonly string[]).includes(value);
 
-/** The state that `CONFORMANCE_SWITCH` names. Left unset, open: the state
- *  that every application ran the suite in before the closed-state part
- *  existed. Any other value fails, so a misspelt state never runs the wrong
- *  part. */
+/** The state that `CONFORMANCE_SWITCH` names. Left unset, open. Any other
+ *  value fails, so a misspelt state never runs the wrong part. */
 export function switchOfTheRun(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): SwitchState {

@@ -11,7 +11,7 @@ it("is the state CONFORMANCE_SWITCH names", () => {
   expect(switchOfTheRun({ CONFORMANCE_SWITCH: "open" })).toBe("open");
 });
 
-it("is open when CONFORMANCE_SWITCH is unset or blank, as every run was before the closed state", () => {
+it("is open when CONFORMANCE_SWITCH is unset or blank", () => {
   expect(switchOfTheRun({})).toBe("open");
   expect(switchOfTheRun({ CONFORMANCE_SWITCH: " " })).toBe("open");
 });
