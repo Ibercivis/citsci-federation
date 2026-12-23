@@ -59,8 +59,7 @@ inputs:
       The state of the application's switch, `IBERCIVIS_ACCOUNT_ONLY`, during
       this run: `open` or `closed`. With it open, the existing-accounts part
       runs; with it closed, the closed-state part runs.
-    required: false
-    default: open
+    required: true
 
 outputs:
   ca:
