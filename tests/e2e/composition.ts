@@ -1,7 +1,16 @@
 /**
- * Drives the Brokered Composition in a real Chromium, under the rules of
- * ADR-0020. Nothing here names an application: each one is a descriptor in
- * `candidates/`.
+ * Drives a real Chromium. Nothing here names an application: each one is a
+ * descriptor in `candidates/`. The rules of every test in this folder:
+ *
+ * - A case fails, and never skips, when an application does not answer. A
+ *   skip is a green run that checked nothing.
+ * - Each case gets a new browser context. The Broker's session is in the
+ *   browser, so the first sign-in of a case is always a real one.
+ * - The tests never reset the composition, and they pass on a used one. A reset
+ *   takes minutes, deletes what somebody is trying by hand, and hides a fault
+ *   that shows only on a second arrival. A claim that holds only on an empty
+ *   composition would change this: `pnpm test:e2e` would then do the reset,
+ *   never one case.
  */
 
 import { createHash } from "node:crypto";
@@ -25,7 +34,7 @@ export interface Person {
   password: string;
 }
 
-/** Named, never "the only account there" (ADR-0020). */
+/** Named, never "the only account there": a used composition has others. */
 export const PERSON: Person = {
   username: setting("BROWSER_TESTS_USERNAME", DEMO_IDENTITY.username),
   password: setting("BROWSER_TESTS_PASSWORD", DEMO_IDENTITY.password),
@@ -237,7 +246,7 @@ export async function brokerAsksForCredentials(page: Page): Promise<boolean> {
 /**
  * Goes through the Broker until the browser is back on an application's host.
  * With no `person`, a sign-in form is a failure. The terms and a consent
- * screen are accepted either way (ADR-0020, ADR-0027).
+ * screen are accepted either way (ADR-0027).
  */
 export async function throughTheBroker(
   page: Page,

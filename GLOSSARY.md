@@ -24,7 +24,7 @@ relying party, RP, app federada
 **Brokered Composition**:
 The Broker and the Brokered Apps that this repository declares beside it, as one set of containers.
 A single command starts them. The composition contains two applications, LostAtNight and Geonity
-(ADR-0009). Every other Brokered App is tested in its own repository instead (ADR-0019). In the
+(ADR-0009). Every other Brokered App is tested in its own repository instead (ADR-0029). In the
 composition, people try the crossing by hand, and the end-to-end tests run. It is built from the
 `federation` branch of each application. It is **grown rather than replaced**: each phase makes the
 same composition more robust, instead of throwing it away.

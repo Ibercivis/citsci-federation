@@ -134,7 +134,7 @@ file, with the composition's Broker running. That overlay gives the API the Brok
 `extra_hosts` line and the proxy's certificate authority, as CitSciSort's entry below explains. The
 API's `LOCAL-DEV.md` gives the command.
 
-**It runs the released Conformance Suite in its own CI** (ADR-0031), in
+**It runs the released Conformance Suite in its own CI** (ADR-0029), in
 `.github/workflows/ibercivis-sign-in.yml` on the API's `federation` branch. The descriptor and
 `start.sh` are under `test/conformance-test/`. This is the first application whose suite run needs
 two repositories, and it taught four things that CitSciSort did not:
@@ -259,7 +259,7 @@ The dataset has sixty abstracts and five accounts.
 **Not in the Brokered Composition** (ADR-0009). This was the first entry here that was the only way
 to start its application: there is no `pnpm apps:up` for it, and no stack in `compose.apps.yaml`.
 
-**The first application to run the released Conformance Suite in its own CI** (ADR-0031). The
+**The first application to run the released Conformance Suite in its own CI** (ADR-0029). The
 workflow is `.github/workflows/ibercivis-sign-in.yml` on its `federation` branch, and its
 descriptor and `start.sh` are under `ibercivis-sign-in/`. `docker-compose.ibercivis.yml` adds the
 Broker's settings and the Broker's certificate authority on top of the local stack, and its

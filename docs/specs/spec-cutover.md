@@ -235,7 +235,7 @@ In this order. Each step names what goes wrong if it moves.
 
 ## What is verified
 
-What must be shown, not how. ADR-0010 and ADR-0019 decide which suite shows it for each application.
+What must be shown, not how. ADR-0029 decides which suite shows it for each application.
 
 - Every way in of the application's own is refused, on every client it has.
 - An arrival at an address the application holds and confirmed reaches that account, through the

@@ -220,7 +220,7 @@ jobs:
         if: failure()
         run: docker compose logs keycloak
 
-  # The end-to-end tests (ADR-0010, ADR-0020). A job of this workflow, because
+  # The end-to-end tests (ADR-0029). A job of this workflow, because
   # an artifact reaches only the jobs of its own run.
   #
   # On pull requests only, and with no schedule: the next pull request finds a
@@ -273,7 +273,7 @@ jobs:
           APPS_EXTRA_COMPOSE_FILE: .github/compose.cache.yaml
         run: pnpm apps:up
 
-      # A red run can come from a `federation` branch that moved (ADR-0010).
+      # A red run can come from a `federation` branch that moved (ADR-0029).
       - name: The applications' commits
         if: always()
         run: |

@@ -37,7 +37,7 @@ application.
 
 The Broker and the Brokered Apps that show the crossing run as **one Docker composition**, brought
 up with a single command (ADR-0009); every other Brokered App is tested in its own repository
-(ADR-0019). The composition runs on a laptop and is published for the team. Accounts that already
+(ADR-0029). The composition runs on a laptop and is published for the team. Accounts that already
 exist in the applications keep their per-application sign-in until the Cutover: the date the Broker
 opens to the public, on which every application closes every way in of its own and existing accounts
 link to a Person on arrival (ADR-0027, `spec-cutover.md`). The first phase closes at the end of
@@ -259,7 +259,7 @@ Its only job is to catch drift: that the stack being exercised is the stack this
 ### Seam 3 — single sign-on in a browser
 
 A browser test drives the composition of ADR-0009 end to end, and it lives in **this** repository
-rather than in the applications' (ADR-0010).
+rather than in the applications' (ADR-0029).
 
 What is asserted at this seam:
 
@@ -309,10 +309,10 @@ One thing, and it is the consequence of a decision rather than an oversight:
 - That each Brokered App actually attaches its roles to the Person (ADR-0003). The Broker emits no
   roles, so nothing outside the application can see whether it did.
 
-The Broker cannot verify closed registration (ADR-0027), but a browser can (ADR-0010), and the
+The Broker cannot verify closed registration (ADR-0027), but a browser can, and the
 Conformance Suite asserts it for every candidate it runs against: one descriptor each, in
 `tests/e2e/candidates/` for the Brokered Composition's and in its own repository for any other
-application (ADR-0031). For every other
+application (ADR-0029). For every other
 integrated application it stays a check by hand until that application runs the suite, and it stays
 the part on which the project's claim to reduce exposure rests.
 

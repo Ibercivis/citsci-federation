@@ -233,7 +233,7 @@ registered.
 in the Brokered Composition, and it takes no more (ADR-0009). OpenRed,
 CitSciSort and the Observatorio are registered here, absent from that file and
 from the proxy, and tested in their own repositories against their own local
-environments (ADR-0019). So the clients here are the longer list, and that is the one
+environments (ADR-0029). So the clients here are the longer list, and that is the one
 asymmetry a reader of those two files meets.
 
 **They are in the base layer**, not in the testing one. A stand-in exists for

@@ -120,7 +120,7 @@ RUN node derive.ts "$BROKER_MODE" "$MOCK_IDENTITY_SOURCE_ISSUER" > realm-citsci.
 # `docs/notes/2026-11-23-trust-email-and-userinfo.md`.
 FROM quay.io/keycloak/keycloak:26.8.1
 # This label links the GHCR package to the repository, which lets the
-# release workflow's token push the next version (ADR-0031).
+# release workflow's token push the next version (ADR-0029).
 LABEL org.opencontainers.image.source="https://github.com/Ibercivis/citsci-federation" \
   org.opencontainers.image.description="The Broker: Keycloak with this repository's extensions and realm" \
   org.opencontainers.image.licenses="EUPL-1.2"

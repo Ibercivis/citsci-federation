@@ -7,7 +7,7 @@ import { BROKER_HOST, claim, visit } from "./composition.ts";
 
 export interface AnonymousUse {
   /** Returns once the page has answered the visitor, even if the answer is that
-   *  nothing is left to do: a used composition runs out (ADR-0020). */
+   *  nothing is left to do: a used composition runs out. */
   use(page: Page): Promise<void>;
 }
 
