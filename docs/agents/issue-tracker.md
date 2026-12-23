@@ -27,6 +27,9 @@ This repository keeps its issues and specs as GitHub issues. Use the `gh` CLI fo
   This command counts only open blockers, and 0 means that work on the issue can start.
   `gh issue view <n> --json blockedBy` lists closed blockers too, so filter its output:
   `--jq '[.blockedBy.nodes[] | select(.state == "OPEN")] | length'`.
+- **An issue about a decision**: its acceptance criterion is "The decision is recorded in the place
+  that `docs/agents/domain.md` gives". Do not write "An ADR records the decision": when somebody
+  writes the issue, nobody knows yet if the decision needs an ADR.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: first post the explanation with `gh issue comment <number> --body "..."`, then run

@@ -122,3 +122,17 @@ phrase only after its pointer, as in `ADR-0004, "What enforces the negative
 direction"`, and not before it. Change this
 rule if people pass the ratchet by habit, or if a cut removes a trap and
 somebody loses time because of it.
+
+## ADRs
+
+`docs/agents/domain.md`, "When a decision needs an ADR", gives the rule, and
+`pnpm adr-ratchet:check` counts the words, the options and the files. When a
+change adds or edits a file in `docs/adr/`, the reviewer reads that section and
+checks what the script cannot:
+
+- A new ADR meets the three conditions, and the body of the pull request says
+  which case of the first condition is true.
+- No other ADR has the same topic.
+- No sentence repeats the spec, a note, `GLOSSARY.md` or another ADR.
+- Somebody would really propose each rejected option again, and each bullet is
+  one option. Two options joined in one bullet pass the script.

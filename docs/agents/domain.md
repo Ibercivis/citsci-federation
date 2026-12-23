@@ -64,7 +64,15 @@ ADR without a word. Write it like this:
 
 ## When a decision needs an ADR
 
-All three of these conditions must be true:
+This section replaces `ADR-FORMAT.md` of the `/domain-modeling` skill. Follow it also when an issue
+or a prompt asks for an ADR by name.
+
+**First, look in `docs/adr/` for an ADR about the same topic.** If there is one, correct its text and
+do not create a file. The topic is the thing that we decide about, not the decision. For example, the
+Brokered Composition is one topic: which applications are in it, and who can open it, are both in
+ADR-0009.
+
+A new ADR needs all three of these conditions:
 
 1. **Hard to reverse.** We change the decision, or we try the alternative and then return to the
    decision, and our own work cannot undo the result. That is true in three cases:
@@ -91,11 +99,18 @@ If a thing fails one of these conditions, it goes in another place:
 | A line of code that looks wrong but is correct | a comment on that line, which names where the reason is written |
 | What is already in the code or in a config file | nowhere |
 
-An ADR has a title that states the decision. After the title come one to three short paragraphs:
-what we decided and why, what the decision excludes, and the condition that would change our
-decision. Add `## Considered Options` only for a rejected alternative that somebody would otherwise
-propose again. Put the details of how something works, measurements and lists of tickets in the
-places that the table above gives.
+The body of the pull request says which case of condition 1 is true for a new ADR.
+
+An ADR has a title that states the decision. After the title come one to three paragraphs: what we
+decided and why, what the decision excludes, and the condition that would change our decision. The
+whole file has at most 350 words. The only other section is `## Considered Options`. It has at most 3
+rejected options, one sentence each: the ones that somebody would otherwise propose again. Put the
+details of how something works, measurements and lists of tickets in the places that the table above
+gives.
+
+`pnpm adr-ratchet:check` reads the two limits from this file. An older ADR that is past a limit can
+only get shorter. So when you add a sentence to it, first cut or move another one. When you combine
+ADRs, the limits stay the same: move the detail to the spec, or delete it.
 
 When a detail changes, correct the text of the ADR itself. When we reverse the decision, or combine
 it with another ADR, the file then contains only one line: `Superseded by ADR-00NN.` or

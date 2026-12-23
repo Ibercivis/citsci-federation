@@ -1,0 +1,64 @@
+{
+  "adrs": 18,
+  "pastTheLimit": {
+    "0001": {
+      "otherSections": 1
+    },
+    "0002": {
+      "words": 493,
+      "otherSections": 1
+    },
+    "0003": {
+      "otherSections": 1
+    },
+    "0004": {
+      "words": 2837,
+      "otherSections": 4
+    },
+    "0005": {
+      "words": 1051,
+      "otherSections": 4
+    },
+    "0006": {
+      "otherSections": 1
+    },
+    "0009": {
+      "words": 599,
+      "options": 6
+    },
+    "0011": {
+      "words": 1258,
+      "options": 5,
+      "otherSections": 1
+    },
+    "0016": {
+      "words": 828,
+      "options": 4,
+      "otherSections": 1
+    },
+    "0021": {
+      "words": 945,
+      "otherSections": 1
+    },
+    "0022": {
+      "words": 622
+    },
+    "0025": {
+      "words": 1610,
+      "options": 6,
+      "otherSections": 8
+    },
+    "0027": {
+      "words": 926,
+      "options": 7
+    },
+    "0028": {
+      "words": 599,
+      "otherSections": 3
+    },
+    "0029": {
+      "words": 686,
+      "options": 4
+    }
+  }
+}
