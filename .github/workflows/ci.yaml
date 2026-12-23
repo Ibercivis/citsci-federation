@@ -63,7 +63,7 @@ jobs:
   #
   # The three jobs run on `!cancelled()` and fail at the download when this
   # job failed. GitHub counts a job skipped for a failed `needs:` as passing,
-  # and ADR-0014 requires `tests` and `base`.
+  # and the ruleset on `main` requires `tests` and `base`.
   broker-extensions:
     runs-on: ubuntu-latest
     # Two attempts, and each can wait minutes inside Maven after a 429. A job
@@ -174,7 +174,7 @@ jobs:
         if: failure()
         run: docker compose logs keycloak mock-identity-source
 
-  # The base alone, as a deployment runs it (ADR-0014). It runs only the files
+  # The base alone, as a deployment runs it. It runs only the files
   # that need no testing layer: seam 2's two files that read the running
   # stack, and the registration policies. Seam 2's secrets file reads only the
   # repository, so the `tests` job runs it.

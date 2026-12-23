@@ -2,7 +2,7 @@
 
 **What we do.** Each Brokered App's `federation` branch is merged into its `main` once, at the
 integration release:
-- by a pull request its maintainer reviews and merges (ADR-0014);
+- by a pull request its maintainer reviews and merges;
 - deployed to production the way that application deploys today;
 - everything on `federation` goes in, container recipe and CI workflows included.
 

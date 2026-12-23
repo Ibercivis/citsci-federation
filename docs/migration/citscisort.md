@@ -46,8 +46,8 @@ It is stated as the requirement it is, and the finding is not described here
   existing links in place.
 - **No version pin moves for the integration.** dj-rest-auth 5.0.2 redeems a code against allauth
   0.57.0 without raising — it calls `provider.get_scope(request)`, which that allauth accepts — so
-  the pair this application already runs is the pair the integration runs. ADR-0017's exception is
-  not needed here, unlike OpenRed's.
+  the pair this application already runs is the pair the integration runs. The exception in
+  `docs/agents/external-repos.md`, "Pins", is not needed here.
 - **One API token per account, refused ten hours after the sign-in that created it**
   (`rest_framework.authtoken`, wrapped by `ActivityTokenAuthentication`, which also records one
   `DailyActivity` row per account per day; the lifetime is `API_TOKEN_LIFETIME`, in `tokens.py`).

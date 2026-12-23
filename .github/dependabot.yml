@@ -1,6 +1,6 @@
 # No `commit-message` prefix: `scripts/check-pr-metadata.sh` refuses a
-# `chore(deps):` title (ADR-0014). Dependabot adds a prefix by itself only
-# when recent commits use one.
+# `chore(deps):` title. Dependabot adds a prefix by itself only when recent
+# commits use one.
 version: 2
 
 updates:
@@ -30,13 +30,13 @@ updates:
         patterns:
           - "*"
 
-  # `compose.yaml` holds only pins of ours (ADR-0017), so they are kept current.
+  # `compose.yaml` holds only pins of ours, so they are kept current.
   #
   # `docker-compose`, not `docker`: the `docker` ecosystem does not read
   # compose files.
   #
   # `compose.apps.yaml` is excluded: Dependabot cannot tell its mirrored pins
-  # from ours, and raised them in PR #131 and PR #132 (ADR-0017). Why a file
+  # from ours (`docs/agents/external-repos.md`, "Pins"). Why a file
   # exclusion and not an `ignore`, and why a bare filename:
   # `docs/notes/2026-11-19-dependabot-one-entry-two-compose-files.md`.
   #

@@ -24,7 +24,8 @@ rule of ours, that is evidence against the rule. We made that argument in ADR-00
 
 **Do not propose a shared library for the sign-in.** ADR-0021 already answers this question. We
 write the server half of the sign-in separately for each application. The reason is that the three
-applications pin three generations of `django-allauth`, and we may not raise those pins (ADR-0017).
+applications pin three generations of `django-allauth`, and we may not raise those pins
+(`docs/agents/external-repos.md`, "Pins").
 The browser half uses `oauth4webapi`, as the existing front ends do. Use it, and do not write PKCE
 by hand. ADR-0021 also says where the module of each application is. Read that before you write
 the module for the next application.
@@ -101,7 +102,7 @@ After the release is published and checked from outside, the `ibercivis-sign-in-
 opens or updates one rolling bump pull request into `federation` on each Brokered App listed in
 `scripts/conformance-apps.ts`. When a new Brokered App adopts the suite, add it to
 `scripts/conformance-apps.ts` and install that GitHub App on its repository. A person merges each
-bump pull request; no agent and no auto-merge does (ADR-0014).
+bump pull request; no agent and no auto-merge does.
 
 ## The application's own sign-in expires
 

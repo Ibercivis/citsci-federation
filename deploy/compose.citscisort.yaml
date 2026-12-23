@@ -71,7 +71,7 @@ services:
       # Read from the context, the application's checkout.
       dockerfile: ../../../deploy/static-front-end.Dockerfile
       args:
-        # As the application's own CI builds it (ADR-0017).
+        # As the application's own CI builds it.
         NODE_VERSION: "24"
         BUILD_DIR: dist
         # Vite writes these into the bundle. The client id is public by

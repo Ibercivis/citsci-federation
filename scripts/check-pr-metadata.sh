@@ -39,8 +39,8 @@ if [[ $title == *. ]]; then
   fail "The title ends in a period. A commit subject does not."
 fi
 
-# Subjects are sentences, not Conventional Commits (ADR-0014): a capital
-# letter, after the optional `[#12]` prefix.
+# Subjects are sentences, not Conventional Commits (`docs/verification.md`,
+# "The gate on `main`"): a capital letter, after the optional `[#12]` prefix.
 if [[ -n ${title//[[:space:]]/} && ! $title =~ ^(\[#[0-9]+\][[:space:]]+)?[A-Z] ]]; then
   fail "The title should start with a capital letter, or with [#12] and then one."
 fi

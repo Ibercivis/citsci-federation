@@ -2,7 +2,8 @@
 
 Scope: this file applies to every repository that is **not this one**. That means the Ibercivis
 application repositories that become Brokered Apps, and any other repository whose code this
-project has to change. It does not apply to work inside `citsci-federation` itself.
+project has to change. It does not apply to work inside `citsci-federation` itself, except the
+section **Pins**, which also covers the Brokered Composition.
 
 ## The rule
 
@@ -60,7 +61,7 @@ about a defect, we wait.
 
 The pull request **says what the defect is and gives the reasons for the change**, in the
 application's own words (see the Vocabulary section below). A pull request against `main` that does
-not do this breaks the rule. A human still reads the diff and merges the pull request (ADR-0014).
+not do this breaks the rule. A human still reads the diff and merges the pull request.
 
 Two such pull requests have been merged. [OpenRed#3](https://github.com/Ibercivis/OpenRed/pull/3)
 fixed two problems. First, a CI workflow failed on Python versions that the runners no longer
@@ -92,8 +93,8 @@ gives us that. The rules below cover the actions that could lose it.
   The reason: the `git pull` of a deploy overwrites an *ignored* file without any warning. So a
   committed file that differed by one byte would have destroyed the only record of the history that
   production's `django_migrations` table holds.
-- **A human merges**, in their repositories as in this one (ADR-0014). Green checks are required
-  before a merge, but they never decide the merge.
+- **A human merges**, in their repositories as in this one (`AGENTS.md`, "Merging"). Green checks are
+  required before a merge, but they never decide the merge.
 - **A write to a production database still follows the rule in CLAUDE.md**: the user authorises
   each write, in the same turn, in explicit words. Work in an application's repository gives no
   permission to touch its data.
@@ -106,6 +107,45 @@ request body says what we did and why, early enough that the person who merges c
 question that the maintainer must answer before we can start is a worse way to use the same trust.
 `OpenRed#3` was merged with three judgement calls unanswered, and that was safe because the body
 recorded them.
+
+## Pins
+
+**We do not raise a version that an application pins.** A pin is an exact version in a file. This
+rule covers the `federation` branches and the Brokered Composition. There are three kinds of pin,
+and the kind says who may change it:
+
+- **Theirs.** These are the application's requirements file, its lockfile, and the tag that its own
+  compose file gives a datastore that we also declare. We mirror these pins: we use the same version,
+  and we change it only after they change theirs. In `compose.apps.yaml`, each mirrored tag names the
+  file it comes from. If the two files disagree, ours is wrong.
+- **Ours, but the application limits it.** This is the `FROM` of a Dockerfile that we wrote on
+  `federation`. The reason for the version is beside each `FROM`: read it first. For example,
+  Geonity's API needs a Python version that has a wheel for every pin in its requirements.
+- **Ours.** These are the proxy, the mail catcher, the Broker's PostgreSQL, and any version that the
+  application does not pin. We keep them current. If the application pins one later, it becomes
+  theirs.
+
+The kind depends on whose service it is, not on who else pins the same image. For example, the
+applications pin `axllent/mailpit` too, but the mail catcher of the composition is ours.
+
+**There is one exception: a pin that the integration needs to be correct.** LostAtNight's
+`django-allauth` moved to 65.15.0, because from that version the library validates the ID token. The
+exception applies only if the application still works after the change. Run its test suite on the new
+version before you propose it. On OpenRed (`issue #30`), the same change stopped the confirmation
+mail of its registration API, so the pin stayed and our code does the check. Give the reasons in the
+commit, in the application's words. Write the version that production still runs in
+`docs/migration/<app>.md`.
+
+- **A warning from a scanner or a bot about a mirrored pin is not fixed here.** If it shows a real
+  weakness in the application, follow `docs/agents/security-findings.md`.
+- **A new major version of a mirrored datastore needs an empty volume**, so run `pnpm apps:reset` with
+  it. `docs/notes/2026-11-21-postgis-18-needs-a-wiped-volume.md` has the evidence.
+- **Geonity's two Vite dev servers do not install its lockfile.** `compose.apps.yaml` gives the
+  reason beside them.
+
+We do not raise every pin just because the composition runs on laptops: the composition would then
+test versions that no application runs. If the composition ever runs in production, decide this rule
+again, because production also needs current versions.
 
 ## Vocabulary: the application's words, never ours
 
@@ -150,8 +190,8 @@ it, do not rename it into an application's words, and do not add a second settin
 
 **A comment already in the file stays as it is**, even a Spanish one. A string that the application
 prints also stays as it is. In this repository, we translate the Spanish that we find in a file we
-are already editing (ADR-0008). That rule applies only inside this repository. A comment that **we**
-add is in English, like the rest of an integration. But a string that the application will show to
+are already editing (`AGENTS.md`, "Language"). That rule applies only inside this repository. A
+comment that **we** add is in English, like the rest of an integration. But a string that the application will show to
 a person is in the language that the application uses with that person. That string is not a
 comment, and its language is not ours to choose.
 
@@ -206,7 +246,7 @@ production follows `main`.
 The line is still useful as a mention. The reference `Ibercivis/citsci-federation#62` on its own
 adds a cross-reference to the timeline of that issue. So the issue shows which external pull request
 answers it, and nobody has to link them by hand. **The person who merges the pull request closes the
-issue**, in the same pass in which they read the diff (ADR-0014).
+issue**, in the same pass in which they read the diff.
 
 Two things could automate this. One is a token with write access to this issue tracker, stored in a
 repository that is not ours. The other is a scheduled job in this repository that closes an issue

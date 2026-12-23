@@ -73,8 +73,8 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
   address until somebody who affirms that address arrives at the Broker.
 - **PostGIS 18 over an older cluster** (`2026-11-21-postgis-18-needs-a-wiped-volume.md`) — an 18
   image uses nothing that a 16 image left in the volume, however the volume is mounted. So the cost
-  of a move to a new major version is the data in the volume. ADR-0017 decided Geonity's version:
-  Geonity chooses it.
+  of a move to a new major version is the data in the volume. Geonity chooses its own version
+  (`docs/agents/external-repos.md`, "Pins").
 
   Open the note before you mount a database volume here, or to estimate the cost of a major version
   that Geonity itself asks for.
@@ -304,8 +304,8 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
 - **A Flutter lock names its SDK** (`2026-12-02-a-flutter-lock-names-its-sdk.md`) — Geonity's mobile
   client builds with **Flutter 3.38.x**, and only the lockfile shows this. The six packages that the
   Flutter SDK pins to an exact version identify the SDK. Homebrew's current cask (3.50.1) cannot
-  build the client at all. Every wrong SDK rewrites those six packages, and ADR-0017 leaves that
-  change to the application.
+  build the client at all. Every wrong SDK rewrites those six packages, and that change belongs
+  to the application (`docs/agents/external-repos.md`, "Pins").
 
   Open it before you run `pub get` or build a Flutter Brokered App, or when a `pubspec.lock` diff is
   larger than your change.
@@ -330,8 +330,8 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
   merge. `main`'s ruleset already declares the one gate that detects it,
   `strict_required_status_checks_policy: true`. Three users have a `pull_request` bypass, and the
   merge used it. A local `typecheck` hook and a required `e2e-tests` do not work, because both are
-  green on both branches. ADR-0014 made the decision that the note left open: `strict` stays on, and
-  the bypass is for the review and not for the checks.
+  green on both branches. `docs/verification.md`, "The gate on `main`", has the decision
+  that the note left open: `strict` stays on, and the bypass is for the review and not for the checks.
 
   Open it before you add a hook or a check to catch something that CI already runs.
 - **Compiling the Broker's extensions once per push**

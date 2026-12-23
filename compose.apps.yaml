@@ -10,8 +10,8 @@
 # checks out at its `federation` branch. The Dockerfile is on that branch, not
 # here (ADR-0009).
 #
-# Who may move each image pin: ADR-0017. A mirrored tag names the file that it
-# mirrors.
+# Who may move each image pin: `docs/agents/external-repos.md`, "Pins". A
+# mirrored tag names the file that it mirrors.
 #
 # Nothing here publishes a port: every service is reached through the proxy
 # (ADR-0012). The databases stay unpublished too, because a laptop that runs

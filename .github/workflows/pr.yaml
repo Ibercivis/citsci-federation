@@ -15,7 +15,7 @@ permissions:
   pull-requests: read
 
 jobs:
-  # The ruleset on `main` requires this context by its name (ADR-0014).
+  # The ruleset on `main` requires this context by its name.
   pr:
     runs-on: ubuntu-latest
     timeout-minutes: 5
