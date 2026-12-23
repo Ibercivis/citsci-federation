@@ -3,8 +3,9 @@
 # A front end built once and served as static files. Each staging overlay with
 # one builds it from here, with its own checkout as the context:
 #
-#   NODE_VERSION  the Node major. ADR-0017 says who chooses it, so it has no
-#                 default, and BuildKit is told not to ask for one.
+#   NODE_VERSION  the Node major. `docs/agents/external-repos.md`, "Pins", says
+#                 who chooses it, so it has no default, and BuildKit is told
+#                 not to ask for one.
 #   BUILD_DIR     the folder `npm run build` writes.
 #   BUILD_ENV     KEY=value lines, written to .env.production.local, which
 #                 Create React App and Vite both read. A `$` in a value is

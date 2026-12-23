@@ -4,9 +4,11 @@ This page lists the checks that run against this repository, and the checks that
 It has three layers: what checks the code today, where the checks run, and what we leave out on
 purpose.
 
-This page decides nothing. The reasons for each tool are in the config file of that tool, beside the
-tool. This page is only an index of those files. If a rule is written in two places, the two copies
-will one day disagree. `CODING_STANDARDS.md` contains the three rules that no tool enforces.
+The reasons for each tool are in the config file of that tool, beside the tool, and this page is only
+an index of those files. If a rule is written in two places, the two copies will one day disagree.
+The gate on `main` is different: it is a set of GitHub settings, which no file here shows, so this
+page records the settings and their reasons. `CODING_STANDARDS.md` contains the three rules that no
+tool enforces.
 
 ## Layer 0 — what checks the code
 
@@ -24,9 +26,9 @@ will one day disagree. `CODING_STANDARDS.md` contains the three rules that no to
 
 `pnpm check` runs the first six rows and the other checks that `package.json` lists. It is the only
 definition of "checked". The licence check needs Docker running, so `pnpm check` needs Docker too.
-ADR-0013 explains why the licence check is worth that cost. The test cases of the hook need `jq`,
-and the hook itself has always needed `jq`. Every case in the test suite (`pnpm test`) uses the same
-running Broker, instead of starting its own. The cases do not run in parallel, because several of
+`reuse` is a Python tool, and the container saves us a Python toolchain beside Node. The test cases
+of the hook need `jq`, and the hook itself has always needed `jq`. Every case in the test suite
+(`pnpm test`) uses the same running Broker, instead of starting its own. The cases do not run in parallel, because several of
 them sign the same Identity in and out.
 
 The linter runs only the `correctness` and `suspicious` categories. Type-aware rules are on, and
@@ -48,10 +50,7 @@ separate pass. It is the reference implementation, so it shows where
 A developer can skip a hook, but nobody can skip CI in that way. Since 13 November 2026, **a red CI
 stops the merge**. A ruleset on `main` requires a pull request, one approving review, every review
 thread resolved, and four contexts green. A context is the name of a status check. The ruleset lists
-the contexts that it requires. `agorer`, `frasanz` and `agualis` can bypass the ruleset to merge a
-pull request, and GitHub records each bypass. Nobody can push to `main`. This page does not give the
-merge method. The merge method is a repository setting, and ADR-0014 explains it with the rest of
-these rules.
+the contexts that it requires. "The gate on `main`" below gives the reasons.
 
 `pr` is the newest context. It checks the **title and body** of the pull request, for two reasons.
 GitHub publishes those two strings as the subject and the message of the merge commit. And unlike a
@@ -87,6 +86,49 @@ merge.
 A rule decides which row a new check joins, and that rule is not on this page.
 `CODING_STANDARDS.md` contains it. That file also gives the reason why the test suite, the
 end-to-end tests and `pr` stay out of `pnpm check`.
+
+## The gate on `main`
+
+**A pull request is merged with a merge commit, and in no other way.** Squash and rebase are off in
+the repository settings. The ruleset allows every method, so that the method is set in one place. An
+agent writes in each commit why it took that step, and squash deletes that record. Rebase keeps the
+commits, but no single commit then represents the pull request, so a revert needs a range. The merge
+commit takes the title and the body of the pull request, so `git log --first-parent --oneline` shows
+one line for each pull request.
+
+**One person other than the author approves.** An agent opens most pull requests here. A check can
+say that a change is well formed, but only a person can say that we want it. We chose to keep an
+approval after a later push. If each push removed it, each rebase onto `main` would need a new
+review. We also do not require that somebody else approves the last push: when the reviewer pushes a
+commit, the author cannot approve it, and nobody can merge.
+
+**The branch must be up to date with `main`** (`strict_required_status_checks_policy`). Two pull
+requests can each be green and break `main` together. For example, one changes the signature of a
+function, and the other adds a call to it. This happened when somebody bypassed this rule:
+`docs/notes/2026-12-03-a-semantic-conflict-past-green-checks.md`. CI tests the branch merged with
+`main`, but it does not run again when `main` changes. GitHub then shows the check as "expected":
+the green result was for an older `main`. Rebase the branch onto `main`, and CI runs again.
+
+**`agorer`, `frasanz` and `agualis` can bypass the ruleset, but only for an absent reviewer.** They
+can do it only to merge a pull request, and GitHub records each bypass. They wait for the checks
+like everybody else: a rebase fixes an "expected" check in minutes. Our one ruleset contains both
+the review and the checks, so a bypass skips both, and this limit depends on cooperation. The
+ruleset names three people and not the admin role, because most admins work on other projects.
+Nobody can push to `main`, force-push to it or delete it.
+
+**Auto-merge is off**, because the checks are a condition for a merge and never its cause.
+
+We rejected or postponed these options:
+
+- **`strict` off.** We tried it (`issue #80`), because the "Update branch" button of GitHub merges
+  `main` into the branch by default. We turned `strict` on again: without it, two green pull requests
+  can break `main` together. We removed the button instead.
+- **A merge queue.** It tests pull requests together, so nobody has to rebase. But our workflows do
+  not run on `merge_group`, the event that a queue sends, and `pr` reads a title and a body that a
+  merge group does not have. Decide again when two pull requests a day conflict in `main`.
+- **Conventional Commits.** A title here is a sentence. A prefix such as `feat:` serves a changelog
+  that we do not have.
+- **Signed commits.** Postponed: every checkout would need a signing key before its first commit.
 
 ## Layer 2 — what we do not have, and what would buy it
 

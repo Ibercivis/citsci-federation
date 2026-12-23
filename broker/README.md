@@ -720,7 +720,7 @@ later decides its own `trustEmail` (ADR-0004).
   anything else, so there is no file to drop in, and `displayIconClasses`
   swaps the whole button for a span `keycloak.v2` loads no icon font for. The
   one route left is a login theme of our own, maintained against every move of
-  the Keycloak pin (ADR-0017), for one icon: refused, and the id moved
+  the Keycloak pin, for one icon: refused, and the id moved
   instead.
 - **Their credentials are `${NAME:not-configured}`.** The value comes from
   outside the repository (`.env.example` names them). A name nobody valued

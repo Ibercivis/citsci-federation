@@ -4,8 +4,9 @@
 
 **Write every document in English**: ADRs, `GLOSSARY.md`, specs, agent docs, orientation docs,
 issue and PR bodies, commit messages, and the gitignored notes under `docs/private/`. If the prompt
-is in Spanish, still write the documents in English. Reply to the user in the user's language. See
-ADR-0008.
+is in Spanish, still write the documents in English. Reply to the user in the user's language. The
+reason is accountability: project partners, reviewers of the European funding, auditors and future
+developers must all be able to read the record.
 
 Some text goes to people outside the project, for example an email to a supplier or a message to a
 partner. Write that text in the language that the person reads. The repository keeps an English
@@ -159,7 +160,8 @@ Use the five canonical triage labels, without changes. See `docs/agents/triage-l
 An agent never merges a pull request: not with `gh`, not in the web UI, and not by asking for
 auto-merge. Auto-merge is turned off for the repository, and an agent must not turn it back on. A
 person does every merge: that person reads the diff, then presses the button. Passing checks are a
-condition for a merge, but they never decide the merge. See ADR-0014.
+condition for a merge, but they never decide the merge. `docs/verification.md`, "The gate on `main`",
+gives the rules of a merge and their reasons.
 
 To update a branch, rebase it onto `main`. Never merge `main` into it. Then the only merge commit
 in the history of the branch is the one that merges the branch into `main`. Stop rebasing a branch
@@ -179,10 +181,13 @@ the project. These files decide nothing. The spec, `GLOSSARY.md` and `docs/adr/`
 truth. If an explanation disagrees with them, the explanation is wrong. Keep the files **short**:
 each one links to the source and does not repeat it. A file is no longer needed when people
 understand what it explains, and then somebody deletes it. Write the files in English, including the
-titles (ADR-0008).
+titles.
 
-**Publish nothing as a Claude artifact.** ADR-0015 gives the reasons. `.claude/settings.json`
-denies the `Artifact` tools.
+**Publish nothing as a Claude artifact.** A published page has no diff and no review, so nobody
+notices when it stops agreeing with the ADRs. This happened to two pages in November 2026. Commit a
+figure as ASCII or as an SVG file. `.claude/settings.json` denies the `Artifact` tools, because the
+harness tells an agent to publish, and a rule in this file alone would compete with that
+instruction. Do not remove the denial.
 
 ### External repositories
 
@@ -222,7 +227,8 @@ application is not in the index, that application has no local environment.
 ### Dependency pins
 
 **We do not raise a version that an application pins**: not in the Brokered Composition, and not on
-a `federation` branch. ADR-0017 describes the three kinds of pin, and who may change each kind.
+a `federation` branch. `docs/agents/external-repos.md`, "Pins", describes the three kinds of pin, and
+who may change each kind.
 
 ### Research notes
 

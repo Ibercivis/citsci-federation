@@ -30,14 +30,14 @@ measurements still to take.
   no usable password. An address already held by an account is refused, unless the Account Link in
   `issue #460` offers that account. The offer requires the switch below, which is off until the
   Cutover. Turning it off leaves existing links in place.
-- **One library version differs between the branches.** `dj-rest-auth` is 7.2.0 on `federation`,
-  in both of its dependency lists. On 6.0.0 two call sites raise a `TypeError` against the pinned
+- **One library version differs between the branches.** `dj-rest-auth` is 7.2.0 on `federation`, in
+  both of its dependency lists. On 6.0.0 two call sites raise a `TypeError` against the pinned
   allauth before any request leaves the process — the mechanism sits beside the pin in that
   application's `local_dev/requirements.txt` — so the code flow needs either this version or
-  application code that absorbs both. The version was chosen over that code, which is the
-  weighing ADR-0017's exception asks for rather than a case of the pin being immovable. `main`
-  keeps 6.0.0, which is what production installs until the integration lands there; both lists on
-  `federation` agree, so nothing deploying that branch is caught out (ADR-0017).
+  application code that absorbs both. The version was chosen over that code, which is the exception
+  in `docs/agents/external-repos.md`, "Pins". `main` keeps 6.0.0, which is what production installs
+  until the integration lands there; both lists on `federation` agree, so nothing deploying that
+  branch is caught out.
 - **An account with no usable password survives in the Flutter client, but not at its password
   form.** That form posts to `/dj-rest-auth/login/`, which refuses such an account. A password is
   read nowhere else in the client — registration aside — and once signed in it holds a DRF token and

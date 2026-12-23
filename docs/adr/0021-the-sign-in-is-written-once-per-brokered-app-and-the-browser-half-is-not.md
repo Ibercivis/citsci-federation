@@ -17,9 +17,9 @@ dependency's API:
 | OpenRed | `OpenRed` | 65.0.2 | our call to allauth's `verify_and_decode` | 174 lines |
 | CitSciSort | `citscisort` | 0.57.0 | `verify_id_token`, hand-written on PyJWT | 295 lines |
 
-The pin decides how much code the integration writes, and ADR-0017 says the pin is not ours to
-raise. A library written now spans all three answers, and the application furthest behind is the one
-that would need most from it — so the library is largest and least shared exactly where it would
+The pin decides how much code the integration writes, and the pin is not ours to raise
+(`docs/agents/external-repos.md`, "Pins"). A library written now spans all three answers, and the
+application furthest behind is the one that would need most from it — so the library is largest and least shared exactly where it would
 help. On 65.15.0 the integration is thin enough that a library saves little, which is the argument
 for waiting rather than for hurrying.
 
@@ -47,7 +47,8 @@ library instead of hand-writing what CitSciSort hand-wrote and then
 **The condition that reopens this is the pins converging.** When the three applications run a
 release whose OpenID Connect provider verifies the ID token itself, there is one implementation to
 share and this record is worth revisiting. Until then, raising a pin to reach that state is
-ADR-0017's exception, available only where the move leaves the application working.
+the exception in `docs/agents/external-repos.md`, "Pins", available only where the move leaves the
+application working.
 
 ## Considered Options
 
@@ -56,7 +57,7 @@ ADR-0017's exception, available only where the move leaves the application worki
   application exercises. A dependency whose correctness depends on which of three code paths a
   given host takes is harder to audit than the 295 lines it replaces.
 - **Raising every pin to 65.15.0 first, then writing the library.** Rejected as a precondition:
-  ADR-0017 measured this on OpenRed, where the move breaks that project's own registration mail and
+  we measured this on OpenRed, where the move breaks that project's own registration mail and
   two of its tests. A library cannot be gated on a change in somebody else's repository that we have
   already found we cannot make.
 - **A library for the thin part only** — settings shaping, the claims kept, the error strings.

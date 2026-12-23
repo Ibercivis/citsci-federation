@@ -26,8 +26,7 @@ So a new check is added to `pnpm check`, never to the hook or the workflow
 alone. A check that lives only in CI is one nobody can run before pushing, and
 a check that lives only in the hook is one `--no-verify` deletes.
 
-`reuse lint` runs from a container, so `pnpm check` needs Docker running;
-ADR-0013 says why.
+`reuse lint` runs from a container, so `pnpm check` needs Docker running.
 
 The suite (`pnpm test`) stays out of it, because it has a precondition: it needs
 a Broker answering. `pre-push` runs it when one is up

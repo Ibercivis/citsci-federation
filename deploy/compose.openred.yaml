@@ -79,7 +79,7 @@ services:
       # Read from the context, the application's checkout.
       dockerfile: ../../deploy/static-front-end.Dockerfile
       args:
-        # OpenRed pins no Node version, so this one is ours (ADR-0017).
+        # OpenRed pins no Node version, so this one is ours.
         NODE_VERSION: "24"
         BUILD_DIR: build
         # Create React App writes these into the bundle: the client id is public
