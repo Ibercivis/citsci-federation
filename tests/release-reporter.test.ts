@@ -1,15 +1,6 @@
-/**
- * Issue #485: a failed run of the published runner says which release of the
- * suite ran and which commit of the Broker it ran against, so a red run in an
- * application's CI can be told apart from a Broker that changed under it.
- * Needs neither the Broker nor a browser.
- */
-
 import { describe, expect, it } from "vitest";
 import { releaseReporter } from "./e2e/release-reporter.ts";
 
-/** What the reporter writes at the end of a run that ended as `reason`,
- *  with `errors` unhandled errors outside any case. */
 function endOfRun(
   env: Record<string, string>,
   reason: "passed" | "failed" | "interrupted",

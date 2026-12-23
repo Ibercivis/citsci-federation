@@ -1,8 +1,3 @@
-/**
- * The labels the existing-accounts part reads on an application's own
- * sign-in form. Needs neither the Broker nor a browser.
- */
-
 import { describe, expect, it } from "vitest";
 import { signInLabels } from "./e2e/existing-accounts.ts";
 

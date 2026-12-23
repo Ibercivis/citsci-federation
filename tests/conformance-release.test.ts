@@ -1,8 +1,3 @@
-/**
- * Automated Conformance Suite release versioning, pull request label checks,
- * app registry and rolling bump pull requests (`scripts/conformance-*.ts`).
- */
-
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { CONFORMANCE_APPS } from "../scripts/conformance-apps.ts";
@@ -140,8 +135,6 @@ describe("version computation", () => {
   });
 
   it("bumps minor if any earlier untagged merge in the range carries conformance:minor", () => {
-    // Merge 2 carried `conformance:minor` and was cancelled while pending;
-    // merge 3 carries `conformance:patch` and must still cut a minor tag.
     expect(
       bumpKindFromCommitRange("merge-3", [
         {
@@ -169,8 +162,6 @@ describe("version computation", () => {
       ]),
     ).toBe("minor");
 
-    // Earlier untagged commits without `conformance:minor` (including commits
-    // merged before this workflow existed) keep a patch bump as patch.
     expect(
       bumpKindFromCommitRange("merge-3", [
         {
@@ -198,7 +189,7 @@ describe("version computation", () => {
       ]),
     ).toBe("patch");
 
-    // The head merge commit itself still fails loudly if its label is missing.
+    // The head merge itself still needs its label.
     expect(() =>
       bumpKindFromCommitRange("merge-3", [
         {
@@ -483,9 +474,8 @@ describe("rolling bump pull request lifecycle", () => {
       },
     ]);
 
-    // Next release arrives before the first bump PR is merged: updates PR #1
-    // with a normal commit (no branch deletion / force-push) and lists all
-    // changes since `federation`'s pinned release (v0.1.1).
+    // The next release, before the first bump pull request is merged. The list
+    // of changes still starts at the version `federation` pins.
     let requestedRange = "";
     const second = await bumpApplication({
       app,
@@ -509,7 +499,7 @@ describe("rolling bump pull request lifecycle", () => {
       "Changes since `conformance-v0.1.1`",
     );
 
-    // An older release finishing late never downgrades the open bump PR.
+    // An older release that finishes late.
     const late = await bumpApplication({
       app,
       newTag: "conformance-v0.1.3",
@@ -570,8 +560,8 @@ describe("rolling bump pull request lifecycle", () => {
     const state = makeState("conformance-v0.1.1");
     const client = createFakeClient(state);
 
-    // Simulate an open PR for v0.1.2 whose branch already received the v0.2.0
-    // file update before `updatePullRequest` failed transiently.
+    // The branch already pins v0.2.0, as when `updatePullRequest` failed after
+    // the commit.
     await bumpApplication({
       app,
       newTag: "conformance-v0.1.2",
@@ -597,7 +587,6 @@ describe("rolling bump pull request lifecycle", () => {
     expect(state.pulls[0]?.title).toContain("conformance-v0.2.0");
     expect(state.pulls[0]?.body).toContain("- Ibercivis/citsci-federation#575");
 
-    // A second re-run once title and body match is a no-op.
     const cleanRerun = await bumpApplication({
       app,
       newTag: "conformance-v0.2.0",

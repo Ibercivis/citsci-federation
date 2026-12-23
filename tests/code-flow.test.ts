@@ -3,14 +3,6 @@ import { CLIENT_TYPES } from "./clients.ts";
 import { authenticate } from "./brokered-app.ts";
 import { ISSUER } from "./broker.ts";
 
-/**
- * The tracer: a Person arrives through the Broker and a Brokered App
- * receives valid tokens. Everything added later rests on this.
- *
- * Both shapes of client run the same flow, because a Broker that works only
- * for a single-page application or only for a server-rendered backend serves
- * half the applications it exists for.
- */
 describe.each(CLIENT_TYPES)(
   "a %s Brokered App authenticates a Person at the Broker",
   (_shape, client) => {
@@ -22,10 +14,8 @@ describe.each(CLIENT_TYPES)(
     });
 
     it("issues tokens whose iss is the configured issuer", async () => {
-      // The token verified against keys fetched from the issuer's own
-      // discovery document, and against the issuer string this repository
-      // configures — which is all a Brokered App holds (ADR-0001). It
-      // persisted nothing to get here.
+      // The string this repository configures, never one read from the Broker
+      // (ADR-0001).
       const { claims } = await authenticate(client);
 
       expect(claims.iss).toBe(ISSUER);

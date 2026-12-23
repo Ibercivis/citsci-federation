@@ -4,25 +4,12 @@ import type { Realm } from "../broker/realm/derive.ts";
 import { checkFlows, renderFlowTree } from "../broker/realm/flows.ts";
 
 /**
- * Laws `checkFlows` and `renderFlowTree` hold over generated flow forests,
- * where `realm-derivation.test.ts` holds them to worked examples. The examples
- * show each broken graph refused; only a generator shows every sound one
- * accepted and drawn, in any order.
- *
- * The rest of the derivation is held to worked examples alone. Laws over
- * generated declarations found the gaps those examples now pin, and were
- * dropped: they restated the examples, and their generator had to follow
- * every change to the declaration's shape. Issue #431 runs them again.
- *
- * Both laws were calibrated by breaking `flows.ts` by hand, which a test file
- * cannot keep. Each break below has to meet its own refusal, so a graph
- * refused by the wrong rule still fails.
+ * Laws over generated flow forests. `realm-derivation.test.ts` has the worked
+ * examples, and only a generator shows that every sound forest is accepted and
+ * drawn, in any order. Why the rest of the derivation has no laws: issue #425.
  */
 
 type Entry = Record<string, unknown>;
-
-// ---------------------------------------------------------------------------
-// Flows, generated as the tree they are and flattened as the realm lists them
 
 const REQUIREMENTS = ["REQUIRED", "ALTERNATIVE", "CONDITIONAL", "DISABLED"];
 
@@ -31,7 +18,6 @@ interface Step {
   priority: number;
   holds: { authenticator: string } | { tree: Tree };
 }
-/** A flow's steps, in the order they run. */
 interface Tree {
   steps: Step[];
 }
@@ -56,7 +42,6 @@ const { tree: treeArb } = fc.letrec<{ tree: Tree; step: Step }>((tie) => ({
   }),
 }));
 
-/** A tree whose flows have aliases, every one distinct across the forest. */
 interface NamedFlow {
   alias: string;
   steps: {
@@ -79,8 +64,8 @@ function withAliases(trees: Tree[]): NamedFlow[] {
   return trees.map(name);
 }
 
-/** The realm's flat list: one flow per tree node, a subflow named by its
- *  alias, and a priority of 0 sometimes left out, which is what it means. */
+/** As the realm lists them. A priority of 0 is left out, which means the
+ *  same. */
 function flattened(roots: NamedFlow[]): Entry[] {
   const flows: Entry[] = [];
   const visit = (flow: NamedFlow, topLevel: boolean) => {
@@ -105,16 +90,12 @@ function flattened(roots: NamedFlow[]): Entry[] {
   return flows;
 }
 
-/** A permutation of `items`, so nothing may depend on the order they are
- *  listed in. */
 const shuffled = <T>(items: T[]) =>
   fc.shuffledSubarray(items, {
     minLength: items.length,
     maxLength: items.length,
   });
 
-/** A forest: its trees, and its flows as a realm would list them, in any
- *  order and with each flow's executions in any order. */
 const forestArb = fc
   .array(treeArb, { minLength: 1, maxLength: 3 })
   .map(withAliases)
@@ -134,9 +115,7 @@ const forestArb = fc
       .map((flows) => ({ roots, flows })),
   );
 
-/** The drawing `renderFlowTree` makes, made from the tree instead of the
- *  list: each step on its own line, two spaces deeper per level, and every
- *  requirement in one column two past the longest name. */
+/** What `renderFlowTree` draws, made from the tree instead of the list. */
 function drawn(root: NamedFlow): string {
   const rows: { name: string; requirement: string }[] = [];
   const visit = (flow: NamedFlow, depth: number) => {
@@ -154,16 +133,11 @@ function drawn(root: NamedFlow): string {
   ].join("\n");
 }
 
-// ---------------------------------------------------------------------------
-// The laws
-
-/** The flows, as a realm holding nothing else. */
 const flowRealm = (flows: Entry[]): Realm => ({ authenticationFlows: flows });
 
 const executionsOf = (flow: Entry) =>
   (flow["authenticationExecutions"] ?? []) as Entry[];
 
-/** A priority none of the flow's executions has. */
 const freePriority = (flow: Entry) =>
   Math.max(
     0,
@@ -176,7 +150,7 @@ const holding = (alias: string, flow: Entry): Entry => ({
   priority: freePriority(flow),
 });
 
-/** Every flow in a tree, the root first. */
+/** The root first. */
 function flowsIn(root: NamedFlow): NamedFlow[] {
   return [
     root,
@@ -186,23 +160,21 @@ function flowsIn(root: NamedFlow): NamedFlow[] {
   ];
 }
 
-/** Every flow of the forest that is not top-level. */
 const subflowsOf = (roots: NamedFlow[]) =>
   roots.flatMap((root) => flowsIn(root).slice(1));
 
 interface Break {
   name: string;
-  /** The refusal the break has to meet, so one met by another rule fails. */
+  /** So that a break refused by another rule fails. */
   refusedFor: RegExp;
-  /** The forest broken, or null where it has nothing to break. */
+  /** Null where the forest has nothing to break. */
   apply: (
     forest: { roots: NamedFlow[]; flows: Entry[] },
     pick: number,
   ) => Entry[] | null;
 }
 
-/** A forest broken one way, leaving every other rule of `checkFlows`
- *  standing. */
+/** Each leaves every other rule of `checkFlows` standing. */
 const BREAKS: Break[] = [
   {
     name: "a ring of subflows nothing top-level reaches",

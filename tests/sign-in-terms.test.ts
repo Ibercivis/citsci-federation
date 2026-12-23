@@ -23,17 +23,9 @@ import {
   register,
 } from "./registering.ts";
 
-/**
- * The terms of the sign-in service and the information Art. 13 GDPR requires,
- * shown once, when the Person is created, and accepted before any application
- * receives anything (ADR-0027). Accepted as terms, never as consent.
- *
- * "Once" is once per version: the Broker records which version a Person
- * accepted, and asks whoever holds no acceptance of the version the realm
- * declares.
- */
+/** The rules these cases hold: `broker/README.md`, "The sign-in service's terms,
+ *  once per version" (ADR-0027). */
 
-/** The version the realm declares, read from the declaration itself. */
 const VERSION = (() => {
   const action = base.requiredActions.find(
     ({ alias }) => alias === "citsci-sign-in-terms",
@@ -44,8 +36,7 @@ const VERSION = (() => {
   return version;
 })();
 
-/** What the Broker recorded on the Person holding `address`, as an
- *  administrator reads it: the exception the root README allows. */
+/** Read as an administrator: `README.md`, "There is one exception". */
 async function recordOf(address: string): Promise<Record<string, string[]>> {
   const found = (await readAsAnAdministrator(
     `users?email=${encodeURIComponent(address)}&exact=true`,
@@ -72,8 +63,7 @@ describe("the sign-in service's terms", () => {
       CONFIDENTIAL_CLIENT,
       newcomer.through(AFFIRMING_SOURCE_A),
     );
-    // Before the grant screen, so before the application is named a single
-    // claim, and before the code that carries them.
+    // Before the grant screen, so before the application receives any claim.
     expect(kinds(created.asked)).toEqual([
       "choose-source",
       "sign-in",
@@ -84,8 +74,7 @@ describe("the sign-in service's terms", () => {
       VERSION,
     ]);
 
-    // Again, in a browser holding no Broker session: signing in is asked
-    // for, the terms are not.
+    // Again, in a browser with no Broker session.
     const again = await authenticate(
       CONFIDENTIAL_CLIENT,
       newcomer.through(AFFIRMING_SOURCE_A),
@@ -93,8 +82,7 @@ describe("the sign-in service's terms", () => {
     expect(kinds(again.asked)).toEqual(["choose-source", "sign-in"]);
     expect(again.claims.sub).toBe(created.claims.sub);
 
-    // And at another application: its own grant, and still not the terms.
-    // They are the sign-in service's, accepted once for every application.
+    // The terms are the sign-in service's: accepted once for every application.
     const elsewhere = await authenticate(
       PUBLIC_CLIENT,
       newcomer.through(AFFIRMING_SOURCE_A),
@@ -132,13 +120,12 @@ describe("the sign-in service's terms", () => {
     expect(record.signInTermsVersion).toEqual([VERSION]);
     const [acceptedAt] = record.signInTermsAcceptedAt ?? [];
     const at = new Date(acceptedAt ?? "");
-    // Keycloak's clock and this one are the same machine's, to the second.
+    // One second of tolerance between Keycloak's clock and this one.
     expect(at.getTime()).toBeGreaterThanOrEqual(before.getTime() - 1000);
     expect(at.getTime()).toBeLessThanOrEqual(after.getTime() + 1000);
 
-    // Terms, never consent (ADR-0027): neither the page nor the record says
-    // otherwise. The grant screen that follows is Keycloak's consent, and
-    // ADR-0028's, which is why only the terms page is read.
+    // Only the terms page: the grant screen after it is Keycloak's consent
+    // (ADR-0028).
     expect(readableTextOf(termsPage(asked))).not.toMatch(/consent/i);
     expect(Object.keys(record).join(" ")).not.toMatch(/consent/i);
   });

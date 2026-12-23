@@ -1,9 +1,3 @@
-/**
- * Loading a Candidate from a descriptor file, the way the published runner
- * does for an application outside the composition. Needs neither the Broker
- * nor a browser.
- */
-
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadCandidate } from "./e2e/candidate.ts";

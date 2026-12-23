@@ -6,12 +6,6 @@ import {
   declaredSource,
 } from "./realm.ts";
 
-/**
- * How the readers in `realm.ts` refuse an alias the realm declares nothing
- * under. The alias below is this file's own: a case about a refusal has
- * nothing to learn from the realm's aliases, and would go stale with them.
- */
-
 const UNDECLARED = "no-identity-source-is-declared-under-this";
 
 describe("an alias the realm declares no Identity Source under", () => {
@@ -27,19 +21,9 @@ describe("an alias the realm declares no Identity Source under", () => {
 });
 
 /**
- * Keycloak's own columns, which the realm file can overrun without saying so.
- *
- * `clients.description` is `varchar(255)`. A longer one does not import: the
- * whole realm fails with `value too long for type character varying(255)`,
- * naming no client and no field, and the Broker then does not start at all —
- * so every case in every other file fails for a reason none of them mentions.
- * A client added with 335 characters of description is what wrote this.
- *
- * Read as imported, because a `${NAME}` is substituted before Keycloak sees it.
- * And read from the derived realm rather than from the layer files, because a
- * Brokered App's client is declared as five values and assembled by
- * `derive.ts`: its description is one of the five, and the one that has
- * already been too long once.
+ * Keycloak keeps `clients.description` in a `varchar(255)`. With a longer one,
+ * the import of the whole realm fails and names no client and no field. The
+ * Broker then does not start, and every case in every other file fails.
  */
 
 const KEYCLOAK_VARCHAR = 255;
