@@ -241,6 +241,9 @@ What must be shown, not how. ADR-0029 decides which suite shows it for each appl
 - An arrival at an address the application holds and confirmed reaches that account, through the
   per-application step, with nothing re-keyed.
 - The same Person then reaches their account in a second application.
+- Where the application has machine credentials, the machine process still works with the switch
+  closed. If revocation clears them, the application refuses the old credential, issues a new one,
+  and accepts the new one.
 
 ## After the Cutover
 

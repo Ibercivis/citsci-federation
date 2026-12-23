@@ -350,15 +350,16 @@ The spec's per-application checklist:
 - [x] **Machine credentials** (R7). Inventoried and agreed (issue #451): revoked at the Cutover;
       owners generate a new token on `/devices` after signing in through the Broker.
 - [x] **Third-party clients.** Not an identity provider, as far as known.
-- [ ] **Verified.** Waits on the Flutter client run with the switch closed, and on the same Person
-      reaching their account in a second application. On 2026-12-15, against the local environment
-      and the Broker, the API refused every way in that section 1 named then, and the web app
-      offered only the Broker's button. An arrival at a confirmed address reached the account here
-      through the switch. Revocation signed the web app out, and the link opened the
-      admin once. The admin's two forms that set a password were verified on 2026-12-23, at
-      `917b251`, in the local environment without the Broker. With the switch closed, staff in the
-      admin got 403 from both forms, and a POST to each changed no account. With the switch open,
-      the same POSTs set a password and created an account.
+- [ ] **Verified.** Waits on the Flutter client run with the switch closed, on the same Person
+      reaching their account in a second application, and on verifying device ingest after
+      revocation (old token refused, new token issued on `/devices`, upload accepted; issue #659).
+      On 2026-12-15, against the local environment and the Broker, the API refused every way in
+      that section 1 named then, and the web app offered only the Broker's button. An arrival at a
+      confirmed address reached the account here through the switch. Revocation signed the web app
+      out, and the link opened the admin once. The admin's two forms that set a password were
+      verified on 2026-12-23, at `917b251`, in the local environment without the Broker. With the
+      switch closed, staff in the admin got 403 from both forms, and a POST to each changed no
+      account. With the switch open, the same POSTs set a password and created an account.
 
 **What the Cutover does not remove.** Every password hash stays until the deletion step the spec
 schedules after the date.
