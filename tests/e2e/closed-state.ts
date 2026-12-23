@@ -153,8 +153,10 @@ export function closedState(
     const { page, close } = await visit(browser());
     try {
       await page.goto(`${base}${signInPath}`);
-      // Once the offer is there, the page has chosen which forms to show.
+      // The offer can show before the API has said which forms to show, so
+      // wait for the page's requests before looking for what is absent.
       await candidate.ibercivisOffer(page).waitFor();
+      await page.waitForLoadState("networkidle");
 
       await claim(
         `ADR-0027: ${name}'s sign-in page shows no password field`,
@@ -204,6 +206,7 @@ export function closedState(
             async () => {
               await page.goto(`${base}${signUpPath}`);
               await candidate.ibercivisOffer(page).waitFor();
+              await page.waitForLoadState("networkidle");
               // Either it leads to the sign-in page, whose password field the
               // case above checks, or what it serves has no field to choose a
               // password in. Both are closed.
