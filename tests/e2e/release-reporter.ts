@@ -1,12 +1,7 @@
 /**
- * What a failed run of the Conformance Suite says last: the suite's release
- * and the Broker's commit it ran against. An application's CI turns red for
- * two reasons, its own change or a new release of the suite, and these two
- * lines tell them apart without opening anything.
- *
- * Both come from the runner image, which the release workflow builds from the
- * same commit as the Broker it publishes beside it. A run from a checkout of
- * this repository has neither, and says so.
+ * Names the suite's release and the Broker's commit after a failed run, so that
+ * an application can tell a new release of the suite from a change of its own.
+ * Both come from the runner image. A run from a checkout has neither.
  */
 
 import type { Reporter } from "vitest/node";

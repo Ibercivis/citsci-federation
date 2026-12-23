@@ -1,8 +1,8 @@
 /**
- * A Candidate read from a descriptor file: how the published runner learns
- * which application it checks. The file is the application's, written outside
- * this repository and held by no type, so what it exports is checked here
- * before any case is registered. Its parts are `parts.ts`'s to judge.
+ * Reads a Candidate from a descriptor file, for the released runner. The
+ * application writes that file outside this repository, where no type checks
+ * it, so this module checks it before any case is registered. `parts.ts` checks
+ * its parts.
  */
 
 import { access } from "node:fs/promises";
@@ -10,8 +10,6 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { BrokeredApp } from "./descriptor.ts";
 
-// Held to `BrokeredApp`, so a field renamed there is a type error here rather
-// than a check of a name nothing has any more.
 const STRINGS = [
   "name",
   "base",
@@ -25,14 +23,10 @@ const FUNCTIONS = [
   "pressSignOut",
 ] as const satisfies readonly (keyof BrokeredApp)[];
 
-/** Words, not blank: an empty address fails later as an invalid URL that
- *  names no field. */
+/** An empty address would fail later as an invalid URL that names no field. */
 const isWords = (value: unknown): boolean =>
   typeof value === "string" && value.trim() !== "";
 
-/** Imports the descriptor at `path` and returns the Candidate it exports by
- *  default. Fails, naming the file, when there is none or it lacks any of
- *  what every Candidate has. */
 export async function loadCandidate(path: string): Promise<BrokeredApp> {
   const file = resolve(path);
   try {
