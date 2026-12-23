@@ -9,10 +9,9 @@ import { switchOfTheRun } from "./switch.ts";
  * its switch in the state `CONFORMANCE_SWITCH` names: how the published
  * runner checks an application outside the composition. Otherwise every
  * Candidate of the Brokered Composition, each in the state the composition
- * runs it in. Each run checks one
- * application against the suite's own client. Together they stand for the
- * direct crossing between the two: one Person gets the same `sub` at every
- * client, which `tests/person-identifier.test.ts` holds.
+ * runs it in. Each run checks one application against the suite's own client.
+ * Together they stand for the direct crossing between the two: one Person gets
+ * the same `sub` at every client, which `tests/person-identifier.test.ts` holds.
  */
 
 const descriptor = process.env.CONFORMANCE_DESCRIPTOR;

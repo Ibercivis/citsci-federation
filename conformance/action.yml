@@ -8,7 +8,7 @@
 #       switch: closed
 #
 # An application's CI runs it twice, once with its switch,
-# `IBERCIVIS_ACCOUNT_ONLY`, open and once with it closed (ADR-0031). `start`
+# `IBERCIVIS_ACCOUNT_ONLY`, open and once with it closed (ADR-0029). `start`
 # reads the state as CONFORMANCE_SWITCH and starts the application in it.
 #
 # The application reaches the Broker through the host's 8443 at the issuer

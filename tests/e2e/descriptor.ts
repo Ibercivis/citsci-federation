@@ -67,7 +67,7 @@ export interface BrokeredApp {
   /** Back from the Broker: finishes whatever the application asks of a
    *  Person on arrival that is not a sign-in, and returns once they are in.
    *  With the switch closed, that includes accepting the offer to link an
-   *  account from before the Broker (ADR-0018). */
+   *  account from before the Broker (ADR-0027). */
   arrive(page: Page): Promise<void>;
   /** The Person Identifier, read where the application shows it to the
    *  Person it belongs to. */

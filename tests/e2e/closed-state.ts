@@ -2,8 +2,8 @@
  * The Conformance Suite's closed-state part, run with the switch closed: the
  * state after the Cutover (ADR-0027). Every way in of the application's own
  * is refused or absent, on its pages and at its API. A newcomer is sent to
- * the Broker, which is where an account is made now (ADR-0007). An account
- * from before the Broker is reached through the Broker, as the same Person.
+ * the Broker, which creates the account. An account from before the Broker is
+ * reached through the Broker, as the same Person.
  *
  * The Broker cannot see the refusals: they are on the application's own
  * pages and routes. On Geonity those pages exist only once JavaScript has
@@ -31,7 +31,6 @@ import {
 import { type Part, part } from "./parts.ts";
 import { openTheSuitesClient, signInThroughTheSuite } from "./suite-client.ts";
 
-/** Who a way in is tried for. */
 export interface Trying {
   /** The account from before the Broker, for a sign-in or a reset. */
   account: ExistingAccount;
@@ -80,10 +79,8 @@ export interface ClosedState {
   passwordResetOffer?: string | RegExp;
 }
 
-/** What a Person would read as an offer to make an account here. */
 const AN_OFFER_TO_REGISTER = /sign ?up|register|create (an |your )?account/i;
 
-/** What a Person would read as an offer to reset a password. */
 const AN_OFFER_TO_RESET = /forgot|reset/i;
 
 /** What a Person would read as the application's own Google button. A link
@@ -120,7 +117,6 @@ export async function expectRefused(
   wayIn: WayIn,
   trying: Trying,
 ): Promise<void> {
-  // The descriptor may not have been held by the type.
   if (typeof wayIn?.attempt !== "function") {
     throw new Error(`The descriptor gives no attempt for ${what}.`);
   }
@@ -189,7 +185,7 @@ export function closedState(
 
       const offers: Array<[string, RegExp | string]> = [
         [
-          "ADR-0007: registration",
+          "ADR-0027: registration",
           closed.registrationOffer ?? AN_OFFER_TO_REGISTER,
         ],
         [
@@ -216,7 +212,7 @@ export function closedState(
         const { page, close } = await visit(browser());
         try {
           await claim(
-            `ADR-0007: ${name}'s old registration address creates nothing`,
+            `ADR-0027: ${name}'s old registration address creates nothing`,
             async () => {
               await page.goto(`${base}${signUpPath}`);
               await candidate.ibercivisOffer(page).waitFor();
@@ -243,7 +239,7 @@ export function closedState(
           }
 
           await claim(
-            `ADR-0007: ${name} sends a newcomer to the Broker`,
+            `ADR-0027: ${name} sends a newcomer to the Broker`,
             async () => {
               await sendToTheBroker(page, candidate, signUpPath);
               expect(hostOf(page), "the Broker's own page").toBe(BROKER_HOST);
@@ -260,7 +256,7 @@ export function closedState(
 
       it(`refuses a registration at ${name}'s API`, async () => {
         await claim(
-          "ADR-0007: registration is closed at the API as well as on the web",
+          "ADR-0027: registration is closed at the API as well as on the web",
           () => expectRefused("Registration", registration, trying()),
         );
       });

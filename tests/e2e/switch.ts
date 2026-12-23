@@ -1,7 +1,7 @@
 /**
  * The state of the Candidate's switch, `IBERCIVIS_ACCOUNT_ONLY`, during one
  * run of the Conformance Suite. An application's CI runs the suite twice,
- * once in each state (ADR-0031). The existing-accounts part runs only with
+ * once in each state (ADR-0029). The existing-accounts part runs only with
  * the switch open, and the closed-state part only with it closed.
  *
  * The suite cannot read the switch: the application's CI sets it, starts the

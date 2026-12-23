@@ -123,7 +123,7 @@ export function existingAccounts(
         const { page, close } = await visit(browser());
         try {
           await claim(
-            `ADR-0007: ${name} keeps its own registration until the Cutover`,
+            `ADR-0027: ${name} keeps its own registration until the Cutover`,
             async () => {
               await page.goto(`${base}${signUpPath}`);
               // A field to choose a password in: the form that creates an

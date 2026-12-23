@@ -290,9 +290,9 @@ export async function aPersonWithACredential(
  * registered and confirmed as `aPersonWithACredential` does it.
  *
  * This is the fixture for a case about an address that an application held
- * before the Broker. A composition that somebody used already has this Person
- * (ADR-0020). So the Person signs in first, and is registered only if the
- * Broker refuses that sign-in. For example, the first run registers
+ * before the Broker. The tests pass on a used composition (`e2e/composition.ts`),
+ * which already has this Person. So the Person signs in first, and is registered
+ * only if the Broker refuses. For example, the first run registers
  * `ada@geonity.invalid`, and the second run signs in as that Person.
  */
 export async function thePersonAt(

@@ -54,7 +54,7 @@ switch open or closed. The suite has five parts:
   Person signs out at the Candidate or at the other client, the Broker session ends (ADR-0025).
 - **Existing accounts.** It runs with the switch open, the state before the Cutover. An account
   from before the Broker signs in with its email and password, in the Candidate's own form, and the
-  Candidate still offers its own registration (ADR-0007).
+  Candidate still offers its own registration (ADR-0027).
 - **The closed state.** It runs with the switch closed, the state after the Cutover. None of the
   Candidate's own ways in is open, registration included, and a newcomer is sent to the Broker.
   The owner of an account from before the Broker reaches that account through the Broker, as the
