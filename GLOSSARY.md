@@ -162,6 +162,16 @@ interests, external links. A Profile can be changed, and it grants no rights by 
 App may define a local type that it calls `Profile`, and that type is not this Profile.
 _Avoid_: user data, account details, perfil
 
+## Authorisation
+
+**Scoped Grant**:
+A permission that names an object inside one Brokered App: "coordinates this campaign", "edits this
+entry". It is stored in that application, and the Broker never emits it (ADR-0003). Membership of
+an organisation is not a Scoped Grant, because it names no object of an application.
+_Avoid_: project role, project permission. Do not use *project* for a scope that several applications
+share: Geonity, OpenRed and the Observatorio each have an entity called `Project`, and the three are
+unrelated.
+
 ## Names from outside
 
 **AS2**:

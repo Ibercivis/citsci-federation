@@ -175,6 +175,7 @@ discarded.
 
 - Authorisation attaches to the **Person**. The Identity used to arrive does not change what a Person may do (ADR-0003).
 - The Broker emits **no role and no entitlement claims**. Roles stay local to each Brokered App.
+- An application that records each role by Person Identifier, in a versioned file, makes a later move of membership to the Broker (ADR-0003) a comparison and not a migration. This is advice: no integration has to do it.
 - **Assurance is no longer uniform**: "Google affirms this address" and "somebody confirmed a link in that mailbox" are different things, and no Brokered App can tell them apart. That is accepted for now, and ADR-0003 leaves a per-action assurance check available later without changing the model.
 - No **Organization** entity exists yet. It becomes an attribute of an Identity Source when a second organisation exists.
 
@@ -327,7 +328,7 @@ the part on which the project's claim to reduce exposure rests.
 - **The central Profile service.** Out of scope and deliberately not foreclosed — which is why tokens must not become the transport for Profile data.
 - **An Organization entity.**
 - **Claiming an anonymous contribution** for a Person afterwards. That anonymous use produces no Person is now decided (ADR-0006); whether a past anonymous contribution can ever be attributed is recorded as undecided, and making it possible would be work in the application, not in the Broker.
-- **Roles, entitlements or group membership issued by the Broker.**
+- **Roles, entitlements or group membership issued by the Broker.** We also refuse a policy engine, a permission ontology, a group hierarchy that copies the domain of the applications, and an entitlements API. If the Broker ever emits membership (ADR-0003), it stays one small claim that each application maps to its own roles.
 - **Outbound federation** — other organisations consuming identities we issue — and any test of it.
 - **Any implementation of OpenID Federation.**
 - **EOSC, eduGAIN and AARC conformance**: no Infrastructure Proxy, no eduGAIN service-provider membership, no Sirtfi self-assessment, no REFEDS Code of Conduct notice, no R&S declaration, no AARC-G069 URN namespace, no published collaborations page. Whenever this step is costed, cost it as **operations rather than protocol**: the current EOSC EU Node onboarding policy makes mandatory a Service Management System compliant with ISO/IEC 20000 or FitSM, TRL 7 with defined SLAs, integration with the Node's monitoring and helpdesk — the latter requiring a level 2/3 support rota — infrastructure located in the EU27, and Free and Open Source Software throughout. For a foundation this size the binding constraint is the helpdesk rota and the service management system, not the AAI integration. Two things follow: previous estimates of this step are too low, and the mandatory-FOSS clause is one we already satisfy, Keycloak being Apache-2.0 and this repository being public. Note also that **reaching eduGAIN and being an AARC-conformant Community AAI are separable**, with very different costs; when the step arrives, establish which of the two is actually wanted. Evidence in `docs/notes/cos4cloud-research.md`.
