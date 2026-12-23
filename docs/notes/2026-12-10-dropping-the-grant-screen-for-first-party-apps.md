@@ -17,7 +17,9 @@ redirect neither holds: Geonity's API redeems a code and a verifier from any cal
 claims the scheme and brings its own PKCE pair gets a Geonity token. RFC 8252 §8.6 says not to
 auto-approve exactly that client. Dynamic registration is not a way in: anonymous registration is
 refused by Keycloak's default Trusted Hosts policy, which the realm only has because nothing
-declares another. ADR-0028 keeps the screen on every client, and holds what would reopen it.
+declares another. The spec keeps the screen on every client
+(`docs/specs/spec-shared-identification.md`, "Protocol"). "What would reopen the decision", at the
+end of this note, has the conditions.
 
 **Read on only if** you are changing `consentRequired`, adding a redirect URI or a public client,
 moving the Keycloak pin, opening client registration, or putting a mobile client in scope.
@@ -121,3 +123,21 @@ moving the Keycloak pin, opening client registration, or putting a mobile client
   **after** `sub` and the address were released to it, so it meets story 6 and 7 in a weaker form.
   The cutover note's verdict, that the Broker's terms are contract rather than consent, means the
   screen was never the GDPR basis.
+
+## What would reopen the decision
+
+The decision is that every client keeps the screen. One thing would reopen it: evidence that the
+screen at the first arrival turns people away. Even then, a client loses the screen only if all of
+these are true:
+
+- Its redirect URIs are exact `https` pages of its own.
+- It has no custom scheme, and no other redirect whose owner the Broker cannot verify.
+- It is not a public client.
+- `pkce-enforcer` still applies to every client (`any-client`).
+- The Broker refuses anonymous client registration, and a test asserts it.
+- It has neither `offline_access` nor an optional scope.
+
+On 10 December 2026, CitSciSort, the Observatorio and LostAtNight could lose the screen safely.
+Geonity and OpenRed could not, because of their custom scheme. We still rejected consent only for the
+clients that need it: then somebody has to classify every client, and keep that right, to save one
+click for each Person at each application.

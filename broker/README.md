@@ -420,7 +420,7 @@ they were created.
   them.
 - **Terms, never consent.** Nothing on the page or in the record is named
   consent. The grant screen that follows is Keycloak's consent, and a separate
-  thing (ADR-0028).
+  thing ("Consent required on every client", above).
 - **Declining** records no acceptance, and the application receives
   `access_denied`. The Person already exists by then: Keycloak creates them
   before any required action runs. The action stays pending, so the next

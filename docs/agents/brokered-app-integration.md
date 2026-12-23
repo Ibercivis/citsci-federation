@@ -7,8 +7,8 @@ Read this document **before** you write the integration, not while you review it
 
 1. **Security.** The Broker keeps refusing what it refuses now. It requires the code flow with
    PKCE S256. It refuses the implicit grant. It authenticates every confidential client. It requires
-   consent on every client (ADR-0028). No integration relaxes one of these rules to make its own
-   work easier.
+   consent on every client (`docs/specs/spec-shared-identification.md`, "Protocol"). No integration
+   relaxes one of these rules to make its own work easier.
 2. **Extensibility.** Adding the fourth Identity Source or the fourth Brokered App takes no more
    work than adding the third did. Argue against a change that adds a step for each application, or
    for each source.

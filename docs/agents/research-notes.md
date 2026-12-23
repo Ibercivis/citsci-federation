@@ -429,12 +429,13 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
   `https` page of the application itself, it exposes nothing new: from the second visit, Keycloak's
   remembered grant already approves automatically. Where a custom scheme is registered, an app that
   impersonates the client gets a token silently, because Geonity's API redeems a code and verifier
-  from any caller (RFC 8252 §8.6). ADR-0028 keeps the screen, and ADR-0022 accepts the impersonation
-  gap. Only Keycloak's default Trusted Hosts policy refuses anonymous client registration, and
-  nothing declares that policy; `tests/client-registration.test.ts` tests that it stays in place.
+  from any caller (RFC 8252 §8.6). The spec keeps the screen ("Protocol"), and ADR-0022 accepts the
+  impersonation gap. The note has the conditions under which a client could lose the screen. Only
+  Keycloak's default Trusted Hosts policy refuses anonymous client registration, and nothing
+  declares that policy; `tests/client-registration.test.ts` tests that it stays in place.
 
-  Open it before you reopen ADR-0028, before you add a redirect URI, a public client or
-  `offline_access`, or before you open client registration.
+  Open it before you exempt a client from the screen, before you add a redirect URI, a public client
+  or `offline_access`, or before you open client registration.
 - **Where the applications keep roles** (`2026-11-12-where-the-applications-keep-roles.md`) — every
   scope is an object inside one application, and no scope covers two. The staff flag is the only role
   that the five applications share. It opens nothing in the API of OpenRed and all the moderation of

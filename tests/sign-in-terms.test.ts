@@ -124,8 +124,7 @@ describe("the sign-in service's terms", () => {
     expect(at.getTime()).toBeGreaterThanOrEqual(before.getTime() - 1000);
     expect(at.getTime()).toBeLessThanOrEqual(after.getTime() + 1000);
 
-    // Only the terms page: the grant screen after it is Keycloak's consent
-    // (ADR-0028).
+    // Only the terms page: the grant screen after it is Keycloak's consent.
     expect(readableTextOf(termsPage(asked))).not.toMatch(/consent/i);
     expect(Object.keys(record).join(" ")).not.toMatch(/consent/i);
   });
