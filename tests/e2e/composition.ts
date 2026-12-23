@@ -16,6 +16,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, rm } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { connect } from "node:tls";
 import { type Browser, type Page, chromium } from "playwright";
 import { expect, onTestFinished } from "vitest";
@@ -163,19 +164,50 @@ export async function claim<T>(
   }
 }
 
+const ATTEMPTS = 5;
+const PAUSE_MS = 1_000;
+
+/** `fetch` says only "fetch failed": the network error is in its `cause`. */
+function reasonOf(error: unknown): string {
+  if (error instanceof AggregateError) {
+    return error.errors.map(reasonOf).join("; ");
+  }
+  if (!(error instanceof Error)) return String(error);
+  return error.cause
+    ? `${error.message}: ${reasonOf(error.cause)}`
+    : error.message;
+}
+
+/** Why `base` does not answer, or `undefined` when it does. */
+async function silence(base: string): Promise<string | undefined> {
+  try {
+    const { status } = await fetch(base, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(5_000),
+    });
+    return status < 500 ? undefined : `HTTP ${status}`;
+  } catch (error) {
+    return reasonOf(error);
+  }
+}
+
+/** Logs every failed attempt, so that a passing run also shows the fault. */
+async function lastingSilence(base: string): Promise<string | undefined> {
+  let reason: string | undefined;
+  for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
+    if (attempt > 1) await sleep(PAUSE_MS);
+    reason = await silence(base);
+    if (!reason) return undefined;
+    console.warn(`${base}, attempt ${attempt} of ${ATTEMPTS}: ${reason}`);
+  }
+  return `${base} (${reason})`;
+}
+
 /** Fails before any case runs, so that a silent address is not reported as a
  *  broken claim. */
 export async function requireAnswering(bases: string[]): Promise<void> {
-  const silent: string[] = [];
-  for (const base of bases) {
-    const answered = await fetch(base, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(5_000),
-    })
-      .then((response) => response.status < 500)
-      .catch(() => false);
-    if (!answered) silent.push(base);
-  }
+  const found = await Promise.all(bases.map(lastingSilence));
+  const silent = found.filter((reason) => reason !== undefined);
   if (silent.length > 0) {
     throw new Error(
       `Not answering: ${silent.join(", ")}. The end-to-end tests need the whole ` +
