@@ -146,7 +146,8 @@ Beyond what the spec requires of every application. One line each, each one test
   link minted from a shell on the host, by email address or username, for an active staff account.
   The link route answers only while the switch is closed. Opening the link asks, and only its button
   signs in. A Broker button on the admin is possible later and needs a callback registered at the
-  Broker; it is not built.
+  Broker; it is not built. The API needs `API_PUBLIC_URL`, its own public address, before the switch
+  closes. Without it, the link names `http://localhost:8000`.
 - **R6** — A Flutter release shows the ways in its server reports open: today's until the Cutover,
   and after it the Broker alone, with no registration, password form or Google button. Broker
   sign-in and the Account Link ship in it behind that answer and keep the custom-scheme redirect
