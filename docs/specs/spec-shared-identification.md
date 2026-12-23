@@ -191,8 +191,7 @@ discarded.
 - **Consent is required on every client.** This is the mechanism behind stories 6 and 7: the consent screen is what names the application asking and lists what it will receive. Keycloak remembers a granted consent per client, so it is seen once per application rather than once per session, and story 14 is unaffected. No client is exempted, first-party or not (ADR-0028).
 - **OIDC Discovery** is published; a Brokered App that reads the ID token verifies it against the
   published JWKS. One that takes the identity from `userinfo` over the back channel, as a
-  server-rendered Django application does, verifies no signature and is not asked to
-  (ADR-0016).
+  server-rendered Django application does, verifies no signature and is not asked to.
 - **Token introspection** (RFC 7662) is available to confidential clients.
 
 ### Configuration

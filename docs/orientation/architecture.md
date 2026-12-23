@@ -41,7 +41,8 @@ business (`GLOSSARY.md`, "Broker").
    carrying no role, no entitlement, and no mention of the Identity Source (ADR-0003).
 6. The app stores the Person Identifier. If it reads the ID token it verifies the signature against
    the JWKS from discovery; a server-rendered app may instead ask `userinfo` over the back channel,
-   which is what LostAtNight's library does (ADR-0016).
+   which is what LostAtNight's library does (`docs/specs/spec-shared-identification.md`,
+   "Protocol").
 
 The session cookie belongs to the Broker, not to the apps. At the second application, steps 2–4 do
 not happen: that is what makes moving between projects feel like one system.

@@ -372,9 +372,12 @@ A second policy requires a `nonce`, and applies to **public clients only** —
 its condition is `client-access-type`. A nonce binds an ID token to the sign-in
 that asked for it, which is worth having where a browser can see that token and
 is nothing a confidential client can use, since it fetches its own tokens over
-a channel no browser is on. ADR-0016 has the argument, and the measurement that
-forced it: no release of `django-allauth` sends a nonce for OpenID Connect, so
-requiring one of every client refuses every Django Brokered App.
+a channel no browser is on. ADR-0016 has the argument: no release of
+`django-allauth` sends a nonce for OpenID Connect, so requiring one of every
+client refuses every Django Brokered App. The condition reads the type of the
+client on each request. So if a confidential client becomes public, the Broker
+starts to refuse its requests that have no nonce. That is correct, and not a
+regression.
 
 The PKCE setting on each client stays anyway. The realm's discovery document
 advertises `plain` in `code_challenge_methods_supported` and that list cannot
