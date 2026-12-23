@@ -1,10 +1,10 @@
 # The Broker's OpenID provider
 
-Keycloak at a pinned version with three extensions of ours — the Person
-Identifier mapper, the Verified Email rules and the sign-in service's terms —
-behind the reverse proxy `compose.yaml` puts in front of it, and configured
-entirely by the declaration in `realm/`. `Dockerfile` builds them into one
-image.
+Keycloak at a pinned version, behind the reverse proxy that `compose.yaml`
+puts in front of it. The declaration in `realm/` is its whole configuration.
+`Dockerfile` builds Keycloak and our extensions into one image. The
+extensions are the Person Identifier mapper, the Verified Email rules, the
+sign-in service's terms and the mail sent when a password is set.
 
 ```sh
 pnpm broker:up      # docker compose up -d --wait --build
@@ -886,3 +886,32 @@ the Broker's mails the look of the Cuenta ibercivis design.
   Helvetica or Arial.
 
 `tests/mail-theme.test.ts` reads the mails in the mail catcher.
+
+### The mail sent when a password is set
+
+`citsci-password-notice`, in `password-notice/`, is an event listener. It
+sends a mail to the Person each time they set a password, except the first
+password of a registration. The realm declares it in `eventsListeners`, as it
+declares `citsci-end-sessions-of-an-unaffirmed-address`. Its words are the
+realm's `eventUpdateCredential*` texts.
+
+- **It is ours, not Keycloak's `email` listener.** That listener sends two
+  mails for each change, and one for the first password of a registration.
+  `docs/notes/2026-12-21-a-notice-when-a-password-changes.md` gives the
+  reasons and the other options.
+- **It skips a Person who has the `UPDATE_PASSWORD` required action.** The
+  registration, an administrator's temporary password, and an administrator
+  who adds the action by hand put that action on the Person. Keycloak removes
+  the action only after it saves the password. So a Person who has the action
+  gets no mail. This is on purpose for a change that an administrator forces,
+  even when the new password replaces a real one. A password expiry in the
+  policy would add the action too, and then send no mail.
+- **A Person who signed in through an Identity Source and adds a password
+  gets the mail.** For that Person the password is new, not changed. The mail
+  states only that the account has a new password, so it fits both cases.
+- **It sends only to a verified address.** It sends after the transaction
+  commits, as Keycloak's own listener does, so a change that fails sends
+  nothing.
+
+`tests/local-credential.test.ts` counts the mails. `tests/mail-theme.test.ts`
+compares the mail with the design.

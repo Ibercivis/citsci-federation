@@ -36,6 +36,7 @@ import {
   freshAddress,
   openConfirmation,
   pageOf,
+  recoverPassword,
   register as registerAt,
   registrationForm,
 } from "./registering.ts";
@@ -296,19 +297,8 @@ async function personWithALocalCredential(password = A_PASSWORD) {
   return { address, sub: claims.sub };
 }
 
-/**
- * Asks the Broker to recover the password for an address, follows the link
- * that is mailed, and chooses a new password where that link leads.
- */
-async function recover(address: string, password: string): Promise<void> {
-  const mailsAlreadyThere = await mailsTo(address);
-  const { browser } = await askForRecovery(CONFIDENTIAL_CLIENT, address);
-  await choosePassword(
-    browser,
-    await confirmationForm(browser, address, mailsAlreadyThere),
-    password,
-  );
-}
+const recover = (address: string, password: string) =>
+  recoverPassword(CONFIDENTIAL_CLIENT, address, password);
 
 describe("recovering a forgotten password", () => {
   it("is done by mail, and the new password replaces the old one", async () => {
@@ -786,6 +776,82 @@ describe("changing the password in the Account Console", () => {
     const withOld = await attempt(CONFIDENTIAL_CLIENT, signingIn(address));
     expect(withNew.claims.sub).toBe(sub);
     expect(withOld.outcome).toBe("refused-in-the-browser");
+  });
+});
+
+/**
+ * The subjects of the mails that reached `address` after the mark, newest
+ * first. It first asks for a recovery mail and waits for it. The Broker sends
+ * its mails in order, so every mail that an earlier step sent, a second
+ * notice too, has arrived before that one.
+ */
+async function subjectsMailedSince(
+  address: string,
+  mailsAlreadyThere: readonly string[],
+): Promise<string[]> {
+  const beforeTheLast = await mailsTo(address);
+  await askForRecovery(CONFIDENTIAL_CLIENT, address);
+  await linkMailedTo(address, beforeTheLast);
+  const mailed = await mailsSince(address, mailsAlreadyThere);
+  return Promise.all(mailed.map(async (id) => (await mailRead(id)).Subject));
+}
+
+// Issue #551, and `docs/notes/2026-12-21-a-notice-when-a-password-changes.md`.
+describe("the mail sent when a password is set", () => {
+  it("is not sent for the first password a registration chooses", async () => {
+    const { address } = await personWithALocalCredential();
+
+    expect(await subjectsMailedSince(address, [])).toEqual([
+      declaredText("passwordResetSubject"),
+      declaredText("emailVerificationSubject"),
+    ]);
+  });
+
+  it("is sent once when a recovery replaces the password", async () => {
+    const { address } = await personWithALocalCredential();
+
+    const { mailsBeforeChoosing } = await recover(
+      address,
+      "a new password, chosen by mail",
+    );
+
+    expect(await subjectsMailedSince(address, mailsBeforeChoosing)).toEqual([
+      declaredText("passwordResetSubject"),
+      declaredText("eventUpdateCredentialSubject"),
+    ]);
+  });
+
+  it("is sent once when the Account Console changes the password", async () => {
+    const { address } = await personWithALocalCredential();
+    const console = await signedInToTheConsole(address);
+    const mailsBeforeChoosing = await mailsTo(address);
+
+    await changePassword(console, "a new password, chosen in the console");
+
+    expect(await subjectsMailedSince(address, mailsBeforeChoosing)).toEqual([
+      declaredText("passwordResetSubject"),
+      declaredText("eventUpdateCredentialSubject"),
+    ]);
+  });
+
+  it("is sent once when a Person who signed in through an Identity Source adds a password", async () => {
+    const newcomer = aNewcomerWhoseAddressIsAffirmed();
+    await authenticate(
+      CONFIDENTIAL_CLIENT,
+      newcomer.through(AFFIRMING_SOURCE_A),
+    );
+
+    const { mailsBeforeChoosing } = await recover(
+      newcomer.address,
+      "a first password, chosen by mail",
+    );
+
+    expect(
+      await subjectsMailedSince(newcomer.address, mailsBeforeChoosing),
+    ).toEqual([
+      declaredText("passwordResetSubject"),
+      declaredText("eventUpdateCredentialSubject"),
+    ]);
   });
 });
 

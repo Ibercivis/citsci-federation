@@ -7,6 +7,7 @@ import {
   aPersonWithACredential,
   askForRecovery,
   freshAddress,
+  recoverPassword,
   register,
 } from "./registering.ts";
 import { declaredText } from "./realm.ts";
@@ -19,6 +20,7 @@ const MAILS = [
     mail: "the address verification mail",
     subject: declaredText("emailVerificationSubject"),
     preheader: declaredText("preheader.email-verification"),
+    brokerLinks: 1,
     send: async (): Promise<Mail> => {
       const address = freshAddress();
       await register(CONFIDENTIAL_CLIENT, address);
@@ -29,6 +31,7 @@ const MAILS = [
     mail: "the password recovery mail",
     subject: declaredText("passwordResetSubject"),
     preheader: declaredText("preheader.password-reset"),
+    brokerLinks: 1,
     send: async (): Promise<Mail> => {
       const { address } = await aPersonWithACredential(CONFIDENTIAL_CLIENT);
       const alreadySent = await mailsTo(address);
@@ -36,12 +39,27 @@ const MAILS = [
       return mailArrivedAt(address, alreadySent);
     },
   },
+  {
+    mail: "the mail sent when a password is set",
+    subject: declaredText("eventUpdateCredentialSubject"),
+    preheader: declaredText("preheader.event-update_credential"),
+    brokerLinks: 0,
+    send: async (): Promise<Mail> => {
+      const { address } = await aPersonWithACredential(CONFIDENTIAL_CLIENT);
+      const { mailsBeforeChoosing } = await recoverPassword(
+        CONFIDENTIAL_CLIENT,
+        address,
+        "a new password, for the mail",
+      );
+      return mailArrivedAt(address, mailsBeforeChoosing);
+    },
+  },
 ];
 
 const imagesIn = (html: string): string[] =>
   [...html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1] ?? "");
 
-describe.each(MAILS)("$mail", ({ subject, preheader, send }) => {
+describe.each(MAILS)("$mail", ({ subject, preheader, brokerLinks, send }) => {
   let mail: Mail;
   beforeAll(async () => {
     mail = await send();
@@ -68,12 +86,12 @@ describe.each(MAILS)("$mail", ({ subject, preheader, send }) => {
     expect(response.headers.get("content-type")).toBe("image/png");
   });
 
-  it("gives the same link in the button and in the line below it", () => {
+  it("links to the Broker only from its button and the line below it, if it has a button", () => {
     const toTheBroker = linksOn({ url: ISSUER, html: mail.HTML })
       .map((link) => link.href)
       .filter((href) => href.startsWith(ISSUER));
 
-    expect(toTheBroker).toHaveLength(2);
-    expect(new Set(toTheBroker).size).toBe(1);
+    expect(toTheBroker).toHaveLength(2 * brokerLinks);
+    expect(new Set(toTheBroker).size).toBe(brokerLinks);
   });
 });
