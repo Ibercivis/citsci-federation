@@ -37,7 +37,7 @@ public class FreeAnUnaffirmedAddress
       BrokeredIdentityContext brokerContext) {
     if (UnverifiedEmailCondition.nobodyAffirmedTheAddress(context)) {
       // The mail subflow's arrival: freeing the address would withhold it
-      // again on the restart (ADR-0004).
+      // again on the restart (broker/README.md).
       context.success();
       return;
     }
@@ -55,7 +55,7 @@ public class FreeAnUnaffirmedAddress
     }
 
     WithholdUnverifiedEmail.takeTheAddressOff(holder);
-    // No session outlives the address it was issued under: ADR-0004, issue #255.
+    // No session outlives the address it was issued under: broker/README.md, issue #255.
     EndSessionsOfAnUnaffirmedAddress.endEverySession(
         context.getSession(), context.getRealm(), holder);
 

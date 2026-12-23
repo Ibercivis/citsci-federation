@@ -48,7 +48,9 @@ the module for the next application.
   makes the library accept it. Its Identity Source affirmed this address as verified when the
   Identity first arrived, or the Broker confirmed it (ADR-0004). So if an application checks the
   address again, or confirms it a second time, it is writing code for a case that no flow
-  produces.
+  produces. In `django-allauth` the setting is `SOCIALACCOUNT_EMAIL_VERIFICATION`. It is global, so it
+  has the same value for the application's other providers. This does not replace the local guard of
+  ADR-0027, which reads the application's own accounts.
 - **What the integration closes, and what it leaves unchanged.** When the switch is closed, the
   application refuses every way in of its own (ADR-0027). The closed-state part of the Conformance
   Suite shows this. When the switch is open, an account from before the Broker signs in with its

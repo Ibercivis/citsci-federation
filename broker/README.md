@@ -620,6 +620,10 @@ Five things about that shape are decisions rather than taste:
   every Identity Source uses, and no source names a flow of its own, so one
   added later cannot miss this rule by nobody remembering to attach it.
 
+**The Person who has the address pays for this mail.** Each unverified arrival at
+their address sends them one that they did not ask for. Keycloak limits a resend
+inside one sign-in, and nothing limits the rest.
+
 Everything else is the built-in flow's shape, `idp-review-profile` included:
 the only step that decides differently is the join. Declaring these flows does
 not cost the realm its built-in ones — the note says what that was measured
@@ -637,11 +641,11 @@ abandoned `UPDATE_PASSWORD` they never asked for (`issue #148`).
 `citsci-free-an-unaffirmed-address` is what answers it: the address goes to the
 arrival whose source affirmed it, the Person who held it is asked for another
 one, and the flow restarts from its first execution so that Keycloak creates
-the arrival's Person itself.
+the arrival's Person itself. Refusing the arrival would lock the real owner out
+(ADR-0004). Two Persons at one address are not possible, because the realm signs
+in with the address.
 
-Two things about the **declaration** are decisions rather than taste. Why it
-decides as it does is the authenticator's own, and ADR-0004 holds why the
-address moves at all rather than the join being refused.
+Two things about the **declaration** are decisions rather than taste:
 
 - **An authenticator rather than a conditional subflow.** The decision needs
   two facts read together, and a condition answers with one bit. No condition
@@ -654,16 +658,28 @@ address moves at all rather than the join being refused.
 **What that subflow's own arrivals need is done inside it, and the tree above
 cannot show it.** They join the same abandoned registration on the click, so
 `citsci-confirm-address-by-mail` affirms the address there and clears every
-action pending on the Person (`issue #316`; ADR-0004 has the rule). There is no
-execution to read it off — the authenticator that sends the mail is the one
-that sees it answered — so what holds it up is `tests/verified-email-join.test.ts`
-and nothing static.
+action pending on the Person (`issue #316`). There is no execution to read it
+off — the authenticator that sends the mail is the one that sees it answered —
+so what holds it up is `tests/verified-email-join.test.ts` and nothing static.
+
+- **Why every pending action goes.** In this realm, a Person at an address nobody
+  affirmed is a registration that nobody finished. Nobody who can still arrive
+  asked for its pending actions. If they stayed, whoever answered the mail would
+  have to confirm the same address again, and then choose a password for a
+  registration that somebody else abandoned.
+- **What would change this rule**: an administrator who writes an unaffirmed
+  address on a Person whose pending actions matter.
+- **The address does not move to these arrivals.** The flow would restart, and the
+  rule below would take the address off them, because their source did not affirm
+  it. Somebody who had just proved a mailbox would be asked for another address.
 
 ### The rule on the create path: no Person keeps an address nobody affirmed
 
 The rule above guards the join, and the same takeover works by arriving
-**first**, on a path that never reaches `idp-auto-link`. ADR-0004 has that
-argument.
+**first**, on a path that never reaches `idp-auto-link`. Somebody takes the
+address of another person at a source that affirms nothing, and the Broker
+creates a Person there. When the real owner arrives with that address verified,
+Keycloak joins them to that Person, because it matches on the address alone.
 
 What the realm does about it: a second conditional subflow at the **end** of
 the flow, the same condition, and `citsci-withhold-unverified-email` from
@@ -677,18 +693,32 @@ there is nowhere inside the create path to put it. So the rule runs after the
 decision and reads which way it went — which is also why it only ever reaches
 a Person this flow has just made.
 
-Everything else about the shape is decided elsewhere: ADR-0004 for why the
-address is taken off rather than never written and what that costs a Person;
-the authenticator for why `UPDATE_EMAIL` and not `VERIFY_EMAIL`; and
-`docs/notes/2026-11-20-withholding-an-unaffirmed-address.md` for the
-measurements.
+**`registrationEmailAsUsername` stays on**, so the address is taken off the
+Person and not left unwritten: Keycloak takes the username from the address, and
+creates nobody without one. With the setting off, Keycloak could create a Person
+with no address, but we refused that (`issue #156`):
+
+- Registration would still create a Person at an address nobody confirmed.
+- The username would come from the source. Keycloak also joins on the username,
+  and sends no mail first.
+- Registration would ask for a username, which ADR-0005 rules out.
+
+We would look at this again if Keycloak confirms an address before it creates the
+user.
+
+The authenticator says why it asks for `UPDATE_EMAIL` and not `VERIFY_EMAIL`.
+`docs/notes/2026-11-20-withholding-an-unaffirmed-address.md` has the
+measurements, and two results of this rule: a Person whose source affirms no
+address is asked for one twice, and an arrival that never answers the mail does
+not create a second Person when it comes back.
 
 ### Outside the flow: no session outlives an affirmed address
 
 The three rules above guard authentication flows, and a refresh enters none.
 An administrator's write can leave a signed-in Person holding an address
 nobody affirmed, and their next refresh would hand it on with
-`email_verified: false` (ADR-0004, `issue #255`).
+`email_verified: false` (`issue #255`). Once the session ends, userinfo and
+introspection refuse its access token too.
 
 `citsci-end-sessions-of-an-unaffirmed-address`, from `verified-email/`, is an
 admin event listener that ends every session of such a Person. Three things

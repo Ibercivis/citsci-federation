@@ -24,7 +24,7 @@ import org.keycloak.sessions.AuthenticationSessionModel;
  * typed on the review page as well as one its source sent.
  *
  * <p>Unlike the stock authenticator, it also mails when the address was
- * changed on the review page: ADR-0004, issue #182.
+ * changed on the review page: {@code broker/README.md}, issue #182.
  */
 public class ConfirmAddressByMail
     extends IdpEmailVerificationAuthenticator implements AuthenticatorFactory {
@@ -79,15 +79,15 @@ public class ConfirmAddressByMail
   }
 
   /**
-   * Why every pending action goes, and when that is wrong: ADR-0004,
-   * issue #316.
+   * Why every pending action goes, and when that is wrong:
+   * {@code broker/README.md}, issue #316.
    *
    * <p>Only when nobody had affirmed the address: a Person who did owns what
    * is pending on them.
    *
    * <p>The verdict is set, not {@code VERIFY_EMAIL} removed: Keycloak adds that
    * action again at each sign-in while the address is unaffirmed, and a refresh
-   * reads the flag (ADR-0004, issue #255).
+   * reads the flag ({@code broker/README.md}, issue #255).
    *
    * <p>A Person that {@link FreeAnUnaffirmedAddress} freed never reaches here:
    * Keycloak refuses an action token whose address is no longer theirs. If one
