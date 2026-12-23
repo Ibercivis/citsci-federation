@@ -20,7 +20,8 @@ measurements still to take.
 - A Person's work hangs off Django's own user: `GeoAttempt.assignedUser`, `Batch.user`,
   `UserProfile` (one-to-one). Nothing is keyed on an email address, which is what makes a move
   possible at all.
-- Anonymous participation already exists and already behaves as ADR-0006 requires: the attempt's
+- Anonymous participation already exists and already behaves as the spec requires
+  (`docs/specs/spec-shared-identification.md`, "Anonymity and visibility"): the attempt's
   user is left null when nobody is authenticated. **Nothing about it needs migrating.**
 - **The Account Link is built and switched off** (`issue #462`). With `IBERCIVIS_ACCOUNT_ONLY`
   on, an arrival that the local guard (R1) accepts is asked first, at `/accounts/ibercivis/connect/`,
@@ -50,7 +51,7 @@ Role as identity provider to third parties: none.
 
 ### Routes that change the address
 
-After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
+After the Cutover, the address changes only at the Broker (ADR-0005). Read on `federation` at
 `4cc36e5`.
 
 The profile form at `/user-profile/edit/` does not edit the address, and no API route writes it.
@@ -173,7 +174,7 @@ The spec's per-application checklist:
       template. The composition's assertion (ADR-0029) waits until LostAtNight enables the link.
       Until then the cases are in the application's own suite.
 - [x] **The local guard** (R1). In the same step.
-- [ ] **The address changes only at the Broker** (ADR-0035). Section 1 lists two routes and the
+- [ ] **The address changes only at the Broker** (ADR-0005). Section 1 lists two routes and the
       claim copy. None built.
 - [x] **Stale confirmations cleared.** Not needed, if the guard reads the row of the present address
       (section 1).

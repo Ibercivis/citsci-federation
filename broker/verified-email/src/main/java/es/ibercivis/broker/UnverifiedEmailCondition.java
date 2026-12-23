@@ -56,7 +56,7 @@ public class UnverifiedEmailCondition
         context
             .getAuthenticationSession()
             .getAuthNote(ReviewPageNotes.ADDRESS_CHANGED))) {
-      // Changed on the review page: its source affirmed another address (ADR-0004).
+      // Changed on the review page: its source affirmed another address (issue #182).
       // The address note only: this realm never shows the username (ADR-0005).
       // If Keycloak renames the note, this check fails open: see ReviewPageNotes.
       return true;

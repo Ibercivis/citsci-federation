@@ -68,8 +68,8 @@ measurements still to take.
 - A person's work hangs off the user row: projects they created or edit, organisations, platforms,
   resources, reviews, community posts and messages, events, blog posts, follows, bookmarks and the
   digest subscriptions. None of it is keyed on an address.
-- **Anonymous use produces no account**, and the integration did not change that (ADR-0006). The
-  catalogue, the map, the chat assistant and the community feed are all readable without signing
+- **Anonymous use produces no account**, and the integration did not change that. The catalogue,
+  the map, the chat assistant and the community feed are all readable without signing
   in; there are anonymous rate limits and an anonymous visit counter to prove the public paths are
   meant to be public. There is no Anonymous Contribution here to migrate.
 
@@ -91,7 +91,7 @@ Machine credentials: none known. Role as identity provider to third parties: non
 
 ### Routes that change the address
 
-After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
+After the Cutover, the address changes only at the Broker (ADR-0005). Read on `federation` at
 `4ff9ef2`.
 
 | Route | What closes it |
@@ -294,7 +294,7 @@ The spec's per-application checklist:
       still gets a new account with no step, no terms and no record. Wording awaits the shared
       template.
 - [x] **The local guard** (R2, R3). In the same step (`issue #461`).
-- [x] **The address changes only at the Broker** (ADR-0035). The three routes, the claim copy
+- [x] **The address changes only at the Broker** (ADR-0005). The three routes, the claim copy
       and the profile page (section 1).
 - [ ] **Stale confirmations cleared.** Needed (section 1). The command is built (`issue #578`).
       It runs on the day of the Cutover (`issue #476`).

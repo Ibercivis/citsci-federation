@@ -48,14 +48,16 @@ the module for the next application.
   makes the library accept it. Its Identity Source affirmed this address as verified when the
   Identity first arrived, or the Broker confirmed it (ADR-0004). So if an application checks the
   address again, or confirms it a second time, it is writing code for a case that no flow
-  produces.
+  produces. In `django-allauth` the setting is `SOCIALACCOUNT_EMAIL_VERIFICATION`. It is global, so it
+  has the same value for the application's other providers. This does not replace the local guard of
+  ADR-0027, which reads the application's own accounts.
 - **What the integration closes, and what it leaves unchanged.** When the switch is closed, the
   application refuses every way in of its own (ADR-0027). The closed-state part of the Conformance
   Suite shows this. When the switch is open, an account from before the Broker signs in with its
   password, as it did before the integration. The application also still offers its own
   registration (ADR-0027). The existing-accounts part of the suite shows this until the Cutover.
   Anonymous use still allows what it allowed before. Measure all of this, and do not assume it
-  (ADR-0006).
+  (`docs/specs/spec-shared-identification.md`, "Anonymity and visibility").
 - **Which Conformance Suite release its CI passes**, and each part that its descriptor declares
   absent, with the reason for each one. Until its CI runs the suite, a person checks its closed
   registration by hand, and the pull request names that person.

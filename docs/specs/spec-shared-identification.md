@@ -148,7 +148,7 @@ discarded.
 ### The Broker
 
 - The Broker is **Keycloak**, at a **pinned version**, run behind a **reverse proxy in every environment, including local**. The reason for the proxy is parity of form: cookie, TLS, redirect-URI and CORS failures that depend on deployment shape otherwise appear for the first time in production. The reason for pinning is ADR-0004: a security property of the design rests on how Keycloak treats a verified email, so the version is not allowed to move on its own.
-- The `issuer` differs per environment and is **read from configuration**. It is never persisted in any database and never reconstructed by concatenating parts (ADR-0001). `/realms/<name>` stays in the path; stripping it fights Keycloak's multi-realm design and, with ADR-0001 and ADR-0002 in place, protects nothing still at risk.
+- The `issuer` differs per environment and is **read from configuration**. It is never persisted in any database and never reconstructed by concatenating parts (ADR-0002). `/realms/<name>` stays in the path; stripping it fights Keycloak's multi-realm design and, with ADR-0002 in place, protects nothing still at risk.
 - The Broker's own `compose` stack — Keycloak, the PostgreSQL it needs and an **SMTP endpoint** — is declared **in this repository**. Locally the SMTP endpoint is a mail catcher. Mail is not optional: ADR-0004 and ADR-0005 both depend on the Broker being able to confirm an address.
 - **This repository declares the Brokered Composition, not any application's production infrastructure.** Alongside the Broker's own services, it declares how the Brokered Apps in it are run **in the composition** — built from each application's `federation` branch (ADR-0009).
 
@@ -166,15 +166,18 @@ discarded.
 
 ### Anonymity and visibility
 
-- **Anonymous use never reaches the Broker and produces no Person** (ADR-0006). A contribution carries a Person Identifier or carries none, and that absence is the only mark of anonymity needed.
-- **No shared sentinel Person** stands in for anonymous contributors. An identifier that looks like a subject must never be issued for something nobody authenticated.
-- An application that needs to tell anonymous contributors apart mints a **handle of its own** that never leaves it, shaped unlike a Person Identifier.
+- **Anonymous use never reaches the Broker and produces no Person.** An application that lets people contribute without an account continues to do so. A contribution has a Person Identifier or has none, and nothing else marks it as anonymous.
+- **Anonymous contributors never share one Person.** A Person Identifier means "we know that this is one human". If nobody authenticated the contributor, that is false, and sooner or later an application would give that Person a role, a reputation or a mailbox.
+- **An anonymous session does not get a Person of its own.** Nobody could name that Person, reach them or join them to an Identity, and every later migration would have to include all of them.
+- **We can count anonymous contributions, but not anonymous contributors.** The missing Person Identifier shows how many contributions are anonymous, what part of the data they are, and how that changes. It does not show whether ninety contributions came from ninety people or from one. If an application needs to know that, it is a question of traffic and rate limits in that application, not of identity.
+- An application that needs to tell anonymous contributors apart creates a **handle of its own**. The handle never leaves the application, and it does not look like a Person Identifier.
 - **Hidden** is visibility, not authentication. It is decided and enforced where the Profile lives, and the Broker emits nothing about it.
 
 ### Authorisation
 
 - Authorisation attaches to the **Person**. The Identity used to arrive does not change what a Person may do (ADR-0003).
 - The Broker emits **no role and no entitlement claims**. Roles stay local to each Brokered App.
+- An application that records each role by Person Identifier, in a versioned file, makes a later move of membership to the Broker (ADR-0003) a comparison and not a migration. This is advice: no integration has to do it.
 - **Assurance is no longer uniform**: "Google affirms this address" and "somebody confirmed a link in that mailbox" are different things, and no Brokered App can tell them apart. That is accepted for now, and ADR-0003 leaves a per-action assurance check available later without changing the model.
 - No **Organization** entity exists yet. It becomes an attribute of an Identity Source when a second organisation exists.
 
@@ -213,7 +216,7 @@ discarded.
 - **Everything in the composition is fixtures.** The stories about accounts that existed before the Broker need an account that already exists, and the composition creates it. No production data and no personal data goes into it, and we revisit the demo the day either does (ADR-0009).
 - Production, afterwards, is OVH virtual or physical machines. The existing applications run there **directly on the host** — a process manager, a reverse proxy and a PostgreSQL local to each machine — and **none of them is containerised today**. A containerised Broker is therefore a new shape on those machines rather than a continuation of one.
 - **Backups are inherited, not designed.** Daily PostgreSQL dumps and folder copies already exist and will be followed; this repository declares none. What inheriting them means in practice is **confirming that the policy reaches the Broker's own PostgreSQL**, which is a new database no existing policy knows about. That confirmation is a task before production, not an assumption.
-- Deferring production's hostname is free because of ADR-0001: the hostname is configuration, so choosing it later costs a coordinated configuration change and one forced re-login, not a data migration.
+- Deferring production's hostname is free because of ADR-0002: the hostname is configuration, so choosing it later costs a coordinated configuration change and one forced re-login, not a data migration.
 
 ### Reuse from the earlier effort
 
@@ -247,7 +250,7 @@ What is asserted at this seam:
 - **ADR-0004, the negative direction, and it is the most important assertion in the repository** — an Identity presenting an **unverified** email joins nobody on that claim; where a Person holds the address, the join waits for the Broker's own mail. This single test is what separates automatic joining from account takeover. It is a first-class assertion, written first, and it is also where the reported `trustEmail` advisory gets checked against the pinned version.
 - **ADR-0004, the stated limit** — two different Verified Emails yield **two** Person Identifiers, and nothing in the responses offers to join them.
 - **ADR-0002** — the Person Identifier is present in `sub` and `voperson_id`; present in ID token, userinfo, introspection and access token; identical across two sign-ins; never changed by an email address changing afterwards.
-- **ADR-0001** — the `issuer` in the discovery document and in the tokens' `iss` equals the configured value; a Brokered App needs nothing persisted to validate it.
+- **ADR-0002, the `issuer`** — the `issuer` in the discovery document and in the tokens' `iss` equals the configured value; a Brokered App needs nothing persisted to validate it.
 - **ADR-0003, the half that is observable** — the same Person Identifier arrives regardless of Identity Source, which is the mechanical precondition of roles belonging to the Person; and **no token carries a role or entitlement claim**, which shows authorisation does not come from the Broker.
 - **ADR-0005** — a Local Credential signs in and yields a Person Identifier indistinguishable in shape and placement from one obtained through Google or GitHub; a registration whose address has not been confirmed grants nothing.
 - **Hardening** — PKCE is required and a request without it is refused; the implicit grant and access-token-returning response types are refused; confidential clients are required to authenticate.
@@ -285,7 +288,7 @@ absent fails, so nothing is skipped in silence:
   provider buttons. A newcomer is sent to the Broker, and an account that existed before the Broker
   is reached through the Broker as the same Person (ADR-0027). The Broker cannot see the
   application's own refusals; a browser can. Added in `conformance-v0.2.0` (issue #530).
-- **Anonymous use.** It still works without touching the Broker (ADR-0006).
+- **Anonymous use.** It still works without touching the Broker ("Anonymity and visibility").
 - **The mobile split flow.** A code obtained in the system browser comes back at the app's custom
   scheme and is redeemed by the application's API, which hands the app none of the Broker's tokens
   (ADR-0022).
@@ -326,14 +329,14 @@ the part on which the project's claim to reduce exposure rests.
 - **A custom Broker theme** beyond the foundation's name and logo.
 - **The central Profile service.** Out of scope and deliberately not foreclosed — which is why tokens must not become the transport for Profile data.
 - **An Organization entity.**
-- **Claiming an anonymous contribution** for a Person afterwards. That anonymous use produces no Person is now decided (ADR-0006); whether a past anonymous contribution can ever be attributed is recorded as undecided, and making it possible would be work in the application, not in the Broker.
-- **Roles, entitlements or group membership issued by the Broker.**
+- **Claiming an anonymous contribution** for a Person afterwards. It is impossible today, because anonymous use produces no Person ("Anonymity and visibility"). Whether to make it possible is undecided. The application would then have to keep something of its own about the contribution, and the Broker would still issue no identifier for it.
+- **Roles, entitlements or group membership issued by the Broker.** We also refuse a policy engine, a permission ontology, a group hierarchy that copies the domain of the applications, and an entitlements API. If the Broker ever emits membership (ADR-0003), it stays one small claim that each application maps to its own roles.
 - **Outbound federation** — other organisations consuming identities we issue — and any test of it.
 - **Any implementation of OpenID Federation.**
 - **EOSC, eduGAIN and AARC conformance**: no Infrastructure Proxy, no eduGAIN service-provider membership, no Sirtfi self-assessment, no REFEDS Code of Conduct notice, no R&S declaration, no AARC-G069 URN namespace, no published collaborations page. Whenever this step is costed, cost it as **operations rather than protocol**: the current EOSC EU Node onboarding policy makes mandatory a Service Management System compliant with ISO/IEC 20000 or FitSM, TRL 7 with defined SLAs, integration with the Node's monitoring and helpdesk — the latter requiring a level 2/3 support rota — infrastructure located in the EU27, and Free and Open Source Software throughout. For a foundation this size the binding constraint is the helpdesk rota and the service management system, not the AAI integration. Two things follow: previous estimates of this step are too low, and the mandatory-FOSS clause is one we already satisfy, Keycloak being Apache-2.0 and this repository being public. Note also that **reaching eduGAIN and being an AARC-conformant Community AAI are separable**, with very different costs; when the step arrives, establish which of the two is actually wanted. Evidence in `docs/notes/cos4cloud-research.md`.
 - **Application registration by third-party organisations.** The applications integrated here are Ibercivis's own.
 - **Resource discovery and streaming** — the third service of the wider programme. Untouched, and its vocabulary is still undefined, though it need not start from a blank page: **STAplus**, an adopted OGC Implementation Standard (OGC 22-022r1, 2023), is a freely implementable vocabulary for exactly this shape of problem — many contributors, each owning what they uploaded, each wanting attribution, across platforms run by different organisations. Its reference server implementation already authenticates against Keycloak, so a STAplus endpoint would need no broker but ours; that implementation also tells you not to run it in production, and the standard ships no machine-readable schema. Read it before inventing a vocabulary, and expect to hand-write what sits under it; summary and citations in `docs/notes/cos4cloud-research.md`.
-- **The final production hostname.** Deferred on purpose; ADR-0001 is what makes deferring it safe.
+- **The final production hostname.** Deferred on purpose; ADR-0002 is what makes deferring it safe.
 
 ## Further Notes
 

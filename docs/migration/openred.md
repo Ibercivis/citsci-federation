@@ -47,7 +47,7 @@ measurements still to take.
 - A Person's work hangs off Django's own user: devices, tracks, measurements, missions, campaigns
   and stations. Nothing is keyed on an email address, which is what makes a move possible at all.
 - Anonymous reading already exists and produces no account: `IsAuthenticatedOrReadOnly` serves the
-  map, the aggregations and the reports to anybody. **Nothing about it needs migrating** (ADR-0006).
+  map, the aggregations and the reports to anybody. **Nothing about it needs migrating.**
 
 ### Inventory for the Cutover
 
@@ -88,7 +88,7 @@ provider to third parties: none known.
 
 ### Routes that change the address
 
-After the Cutover, the address changes only at the Broker (ADR-0035). Read on `federation` at
+After the Cutover, the address changes only at the Broker (ADR-0005). Read on `federation` at
 `7328ffd` in OpenRed and `d4caa00` in `openred-react`.
 
 | Route | What closes it |
@@ -326,7 +326,7 @@ The spec's per-application checklist:
       here. An arrival at an address no account here holds is shown no terms. Wording awaits the
       shared template.
 - [x] **The local guard** (R3, R4).
-- [x] **The address changes only at the Broker** (ADR-0035). The two routes, the claim copy and
+- [x] **The address changes only at the Broker** (ADR-0005). The two routes, the claim copy and
       the profile page (section 1).
 - [x] **Stale confirmations cleared.** Not needed (section 1).
 - [ ] **The admin action of the protocol.** Not built.

@@ -118,10 +118,9 @@ skill applies this rule to the comments of an area or a branch.
 `scripts/check-doc-pointers.ts` fails when a pointer leads to no text: an ADR
 that is not there or is retired, a quoted phrase that its file no longer
 contains, or a Markdown path that does not exist. The gate reads a quoted
-phrase only after its pointer, as in `ADR-0004, "What enforces the negative
-direction"`, and not before it. Change this
-rule if people pass the ratchet by habit, or if a cut removes a trap and
-somebody loses time because of it.
+phrase only after its pointer, as in `ADR-0004, "We accept one risk"`, and not
+before it. Change this rule if people pass the ratchet by habit, or if a cut
+removes a trap and somebody loses time because of it.
 
 ## ADRs
 

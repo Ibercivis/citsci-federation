@@ -24,9 +24,9 @@ import org.keycloak.provider.ProviderConfigProperty;
  * <p>Same request as the create, so no committed Person holds an address
  * nobody affirmed (ADR-0004).
  *
- * <p>Why the rule exists and what it leaves open: ADR-0004. What was measured
- * to arrive at this shape, and the first thing to read before changing any of
- * it: {@code docs/notes/2026-11-20-withholding-an-unaffirmed-address.md}.
+ * <p>Why the rule exists: {@code broker/README.md}. What was measured to
+ * arrive at this shape, what it leaves open, and the first thing to read before
+ * changing any of it: {@code docs/notes/2026-11-20-withholding-an-unaffirmed-address.md}.
  */
 public class WithholdUnverifiedEmail
     extends AbstractIdpAuthenticator implements AuthenticatorFactory {
@@ -89,7 +89,7 @@ public class WithholdUnverifiedEmail
    * <p>The username goes too, because the next arrival is matched on it as
    * well ({@code docs/notes/2026-11-20-withholding-an-unaffirmed-address.md}).
    * The verdict goes because a refresh reads it apart from the address:
-   * ADR-0004, issue #255.
+   * {@code broker/README.md}, issue #255.
    */
   static void takeTheAddressOff(UserModel person) {
     person.setUsername(person.getId());

@@ -151,7 +151,7 @@ cannot have two Identities from the same source, and the rule that the tests che
 second Identity of a Person. The proxy is in front of the OpenID provider **in every environment,
 including local**. So the issuer has the same shape in every environment. Otherwise, the cookie,
 TLS, redirect-URI and CORS failures that depend on that shape appear for the first time in
-production (ADR-0001).
+production (`docs/specs/spec-shared-identification.md`, "The Broker").
 
 `compose.apps.yaml` declares how each Brokered App runs **in the Brokered Composition**. That is not
 the same as declaring the infrastructure of that application. The development environment, the

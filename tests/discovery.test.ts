@@ -89,12 +89,12 @@ describe("the Broker announces itself as one issuer", () => {
   });
 
   it("serves a discovery document whose issuer is the configured value", () => {
-    // Why: ADR-0001.
+    // Why: ADR-0002, "configuration, not data".
     expect(discovery.issuer).toBe(ISSUER);
   });
 
   it("keeps /realms/<name> in the path", () => {
-    // Why: ADR-0001, "stays in the path".
+    // Why: docs/specs/spec-shared-identification.md, "stays in the path".
     expect(new URL(discovery.issuer).pathname).toMatch(/^\/realms\/[^/]+$/);
   });
 
@@ -106,7 +106,7 @@ describe("the Broker announces itself as one issuer", () => {
 
   it("lets a Brokered App validate tokens knowing only the issuer", async () => {
     // Starts from the issuer string, not from `fetchDiscovery()`: that string
-    // is all a Brokered App holds (ADR-0001).
+    // is all a Brokered App holds (ADR-0002).
     const announced = await fetch(`${ISSUER}/.well-known/openid-configuration`);
     expect(announced.ok).toBe(true);
     const { jwks_uri } = (await announced.json()) as Discovery;
@@ -133,7 +133,7 @@ describe("the Broker announces itself as one issuer", () => {
   });
 
   it("is not reachable through the proxy by a hostname it does not serve", async () => {
-    // Why a hostname is the only way in: `proxy/Caddyfile` and ADR-0001.
+    // Why: docs/specs/spec-shared-identification.md, "reached through the proxy".
     // `localhost`, because it is the address somebody types.
     const refused = await overPlainHttpAsHost("localhost:8080");
 

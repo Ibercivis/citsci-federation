@@ -104,7 +104,7 @@ check() {
 check_addresses() {
   addresses_failed=0
 
-  # The realm announces the issuer it was configured with (ADR-0001), so no
+  # The realm announces the issuer it was configured with (ADR-0002), so no
   # other Keycloak can answer with it.
   check broker "$BROKER_ISSUER/.well-known/openid-configuration" "\"issuer\":\"$BROKER_ISSUER\""
 

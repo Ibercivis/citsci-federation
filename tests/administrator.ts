@@ -4,7 +4,7 @@
 import { ISSUER } from "./broker.ts";
 
 /** Cut from the issuer as compose.yaml cuts Keycloak's `--hostname`, never
- *  assembled (ADR-0001). */
+ *  assembled (ADR-0002). */
 const [, SITE, REALM] = /^(.*)\/realms\/([^/]+)$/.exec(ISSUER) ?? [];
 if (!SITE || !REALM) {
   throw new Error(`${ISSUER} does not end in /realms/<realm>.`);

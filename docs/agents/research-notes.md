@@ -168,8 +168,8 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
   does not offer it. Then recovery for a Person who has no password shows no page. It sends the
   Person back to the application, signed in, and writes nothing to the Person at all. Recovery for a
   Person who has a password does not change. So this setting does not close the path to a Local
-  Credential. It changes that path into a sign-in by mail link without a password, and ADR-0005
-  rejected that.
+  Credential. It changes that path into a sign-in by mail link without a password, and
+  `broker/README.md` rejects that.
 
   Open it for the declaration to copy, or before you reopen that choice.
 - **Two factories under one provider id** (`2026-11-25-two-provider-factories-under-one-id.md`) —
@@ -435,6 +435,13 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
 
   Open it before you reopen ADR-0028, before you add a redirect URI, a public client or
   `offline_access`, or before you open client registration.
+- **Where the applications keep roles** (`2026-11-12-where-the-applications-keep-roles.md`) — every
+  scope is an object inside one application, and no scope covers two. The staff flag is the only role
+  that the five applications share. It opens nothing in the API of OpenRed and all the moderation of
+  the Observatorio. No application builds its roles on Django groups or model permissions.
+
+  Open it before you add a role or membership claim to the Broker, or when somebody says that a scope
+  covers several applications.
 - **Statistics and administration panels** (`2026-12-09-statistics-and-administration-panels.md`) —
   a panel for the whole foundation is worth building first in its aggregate shape. Its cost is a
   contract, not computation: no two applications count `participants` the same way. `stats.json` is

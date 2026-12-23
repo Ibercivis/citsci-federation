@@ -1,28 +1,27 @@
-# Roles belong to the Person, not the Identity
+# What authorisation crosses the Broker
 
-A Person may have several Identities, and the first intention was for each Identity to carry its own
-roles and authorisations. Authorisation attaches to the **Person** instead: the Identity used to
-arrive does not change what the Person may do.
+A role belongs to the **Person**, whichever Identity they sign in with, and it is local to each
+Brokered App. Today the Broker emits no role and no entitlement claim. One question decides what it
+could emit later: can we state the permission without naming an object inside a Brokered App? "Is one
+of the foundation's people" names no such object, so this membership could move to the Broker, and
+each application would map it to its own roles. "Coordinates this campaign" names one: it is a Scoped
+Grant, and the Broker never emits it. To do that, the Broker would have to copy the domain of the
+application. Also, a token is a snapshot, and a Scoped Grant must stop when somebody revokes it.
+
+We would reopen this if a scope covers several applications, if an external application asks us for
+authorisation, or if somebody leaves the foundation and keeps a role in an application. A scope that
+covers several applications would need a shared domain service, not the Broker. Membership at the
+Broker would first require three things. The first is an assurance check on the actions that it opens,
+for example "only after an arrival through ORCID", because whoever controls a mailbox can become its
+Person (ADR-0004). An application can add that check to any action without changing this decision. The
+second is an Organization entity. The third is an intermediate role in each application, because the
+staff flag opens all the moderation of at least one of them.
 
 ## Considered Options
 
-**Roles per Identity** was the original intention and is recorded here because someone will propose
-it again. It has no good answer to what happens when a Person links a second Identity: inheriting the
-union of roles makes per-Identity roles meaningless, and starting the new Identity empty silently
-downgrades the Person. It also pushes a second identifier and a per-Identity permission check into
-every Brokered App, against the requirement that apps change as little as possible.
-
-## Consequences
-
-Roles stay local to each Brokered App for now; nothing about roles crosses the Broker.
-
-That a broker can decline to carry authorisation data and still be useful is not only our
-expectation. AARC-style research AAIs typically do carry group and entitlement claims, but AUTHENIX —
-the shared sign-in built for EU citizen-science projects — emits none: no groups, no roles, no
-`eduperson_entitlement`, only provenance about which Identity Source was used. Worth citing when
-someone proposes that the Broker should start issuing entitlements. Evidence in
-`docs/notes/authenix-research.md`.
-
-Requiring a minimum assurance for specific actions — "publishing data requires having arrived via
-ORCID" — remains available later as a claim checked at those few actions, and adding it does not
-change this model.
+- **Roles for each Identity.** Rejected: when a Person links a second Identity, either both share all
+  the roles and the separation means nothing, or the Person loses permissions.
+- **Role claims from the Broker.** Rejected: the staff flag, the one role that the applications share,
+  means something different in each (`docs/notes/2026-11-12-where-the-applications-keep-roles.md`).
+- **A group for each project in the Broker, emitted as a claim.** Rejected: it looks free, but the
+  Broker is the last place that learns that a project started or closed.

@@ -99,7 +99,7 @@ const personArrivingWithAVerifiedEmail = (
 ): Promise<string> => personFrom(arriving(AFFIRMING_SOURCE_A, identity));
 
 /**
- * ADR-0004, "What enforces the negative direction" (`issue #149`).
+ * `broker/README.md`, "The first broker login flow" (`issue #149`).
  *
  * **A mail arriving is how these cases know the Broker stopped the join.** The
  * page saying so is Keycloak's own wording, and the flow could stop on a page
@@ -268,9 +268,9 @@ describe("an unverified address joins no existing Person until its mail is answe
 
   /**
    * An address typed on the review page over the one a trusted source
-   * affirmed: ADR-0004, "A verdict is about the address its source sent"
-   * (`issue #182`). The claim is true and the source is trusted, and the
-   * address is still nobody's.
+   * affirmed: `broker/README.md`, "an address typed over the one that arrived
+   * was affirmed by nobody" (`issue #182`). The claim is true and the source is
+   * trusted, and the address is still nobody's.
    */
   it("mails an address typed over the one its source affirmed", async () => {
     const holder = aNewcomerWhoseAddressIsAffirmed();
@@ -292,7 +292,7 @@ describe("an unverified address joins no existing Person until its mail is answe
    * The review page reached the other way, the one `issue #182` reports: the
    * source sends no address, so `email` is required and empty, and the arrival
    * types one a Person holds. No verdict arrived, so what this case holds is
-   * only the mail: ADR-0004, "Nothing in the flow is a closed door".
+   * only the mail: `broker/README.md`, "declines to mail an address changed".
    */
   it("mails an address typed by an arrival whose source sent none", async () => {
     const holder = aNewcomerWhoseAddressIsAffirmed();
@@ -400,7 +400,7 @@ describe("a Verified Email joins the Person that holds it", () => {
   });
 });
 
-/** ADR-0004, Consequences: two addresses are two Persons. */
+/** ADR-0004: two addresses are two Persons. */
 describe("two Verified Emails are two Persons", () => {
   it("gives each address its own Person Identifier, and offers to join neither", async () => {
     const one = aNewcomerWhoseAddressIsAffirmed();
@@ -500,7 +500,7 @@ describe("an Identity's address is read once, when it first arrives", () => {
   });
 });
 
-/** ADR-0004, "An Identity does not bring an address its source did not affirm" (`issue #88`). */
+/** `broker/README.md`, "no Person keeps an address nobody affirmed" (`issue #88`). */
 describe("a Person is never created at an address nobody affirmed", () => {
   it("lets the holder of an address in, whoever arrived at it first", async () => {
     // The lockout ADR-0004 refuses in place of the takeover: any enforcement
@@ -545,8 +545,8 @@ describe("a Person is never created at an address nobody affirmed", () => {
   });
 
   it("does not hand the holder of an address to whoever typed it on the review page", async () => {
-    // The create half of `issue #182`: ADR-0004, "A verdict is about the
-    // address its source sent".
+    // The create half of `issue #182`: `broker/README.md`, "an address typed
+    // over the one that arrived was affirmed by nobody".
     const holder = aNewcomerWhoseAddressIsAffirmed();
     const arrival = aNewcomerWhoseAffirmedAddressIsUnusable();
 
@@ -601,8 +601,8 @@ describe("a Person is never created at an address nobody affirmed", () => {
 });
 
 /**
- * A registration abandoned at somebody else's address: ADR-0004, "The Broker's
- * own registration is the third place this rule is applied" (`issue #148`).
+ * A registration abandoned at somebody else's address: `broker/README.md`,
+ * "The rule on the join path's other side" (`issue #148`).
  *
  * **It is no takeover**: the registered Person cannot set a password without
  * the mailbox, which is the victim's. These cases read what it costs the
@@ -686,8 +686,8 @@ describe("a registration nobody confirmed keeps no address against a verified ar
 
 /**
  * An arrival whose source affirms no address, at the address of an abandoned
- * registration: ADR-0004, "What such a Person absorbs is an arrival the Broker
- * has to mail" (`issue #316`).
+ * registration: `broker/README.md`, "Why every pending action goes"
+ * (`issue #316`).
  *
  * **Which Person they become is not what these cases are about**, and neither
  * case below asserts it. What the Broker owes them is a sign-in that asks for
@@ -813,9 +813,8 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
 });
 
 /**
- * ADR-0004, "What a Brokered App does with the address it receives", read
- * where an application reads it. No application checks the address itself
- * (`issue #119`), so these cases are all that holds the promise. A refresh
+ * ADR-0004, "every address on a token is verified", read where an application
+ * reads it. No application checks the address itself (`issue #119`), so these cases are all that holds the promise. A refresh
  * enters no authentication flow: the next `describe` holds that half.
  */
 describe("no authentication flow hands a Brokered App an address nobody affirmed", () => {
@@ -858,7 +857,7 @@ describe("no authentication flow hands a Brokered App an address nobody affirmed
   });
 });
 
-/** The refresh half (`issue #255`): ADR-0004, "The refresh is held by ending the session". */
+/** The refresh half (`issue #255`): `broker/README.md`, "no session outlives an affirmed address". */
 describe("a refresh hands no Brokered App an address nobody affirmed", () => {
   it("leaves no session to refresh on once an administrator unaffirms the address", async () => {
     const newcomer = aNewcomerWhoseAddressIsAffirmed();

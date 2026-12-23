@@ -20,10 +20,9 @@ import org.keycloak.models.UserSessionProvider;
  * Ends every session of a Person an administrator's write leaves holding an
  * address nobody affirmed.
  *
- * <p>No session outlives an affirmed address: ADR-0004, issue #255.
- *
- * <p>Keycloak calls it only in a realm that lists it in {@code eventsListeners}
- * ({@code broker/README.md}).
+ * <p>No session outlives an affirmed address, and Keycloak calls this only in
+ * a realm that lists it in {@code eventsListeners}: {@code broker/README.md},
+ * issue #255.
  */
 public class EndSessionsOfAnUnaffirmedAddress implements EventListenerProviderFactory {
 

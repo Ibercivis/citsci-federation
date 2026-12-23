@@ -204,7 +204,7 @@ export function brokeredAppsAsClients(): ReadonlyArray<DrivenBrokeredApp> {
 
 /**
  * A declaration string as Keycloak imported it. The layer files reference a
- * Brokered App's id, address and secret (ADR-0001), and Keycloak substitutes
+ * Brokered App's id, address and secret (ADR-0002), and Keycloak substitutes
  * them on import: unsubstituted, a case looks for a client called
  * `${LOSTATNIGHT_CLIENT_ID}`. An unset name throws, because the Broker would
  * have imported the literal.

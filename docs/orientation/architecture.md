@@ -27,7 +27,7 @@ browser     OIDC client                                │ reverse proxy        
 The arrow that does **not** exist is Brokered App → Identity Source. That absence is why a fourth
 source can be added without touching any application, and why no application learns which source a
 Person used. The `issuer` is the whole frontier: what sits behind it is not an application's
-business (ADR-0001).
+business (`GLOSSARY.md`, "Broker").
 
 ## A first sign-in, in six moves
 

@@ -14,8 +14,8 @@
 # mirrored tag names the file that it mirrors.
 #
 # Nothing here publishes a port: every service is reached through the proxy
-# (ADR-0001). The databases stay unpublished too, because a laptop that runs
-# these applications' own stacks already uses 5432 and 5436.
+# (docs/specs/spec-shared-identification.md, "Deployment"). Nor do the databases:
+# a laptop that runs these applications' own stacks already uses 5432 and 5436.
 #
 # This is a development build (ADR-0009): every credential is a development
 # constant, DEBUG is on, and the data is invented. deploy/compose.staging.yaml
@@ -29,7 +29,7 @@ name: citsci-apps
 # ----------------------------------------------------------------- shared
 #
 # Each application reads where the Broker is from `.env`, never from its code
-# (ADR-0001), under a name that its integration chose in the application's own
+# (ADR-0002), under a name that its integration chose in the application's own
 # words (docs/agents/external-repos.md). Inside this network, the proxy's
 # alias answers for the issuer's host (compose.yaml, and `.env` says why).
 #
@@ -55,7 +55,7 @@ x-lostatnight: &lostatnight
   DJANGO_SETTINGS_MODULE: gdalface.settings_local
   DEBUG: "True"
   # Open, because the proxy is the only way in, and it forwards only the
-  # hostnames that it serves. A list here would repeat `.env` (ADR-0001).
+  # hostnames that it serves. A list here would repeat `.env`.
   ALLOWED_HOSTS: "*"
   DB_NAME: gdalface
   DB_USER: gdalface

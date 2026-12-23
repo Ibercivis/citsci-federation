@@ -15,7 +15,7 @@ describe.each(CLIENT_TYPES)(
 
     it("issues tokens whose iss is the configured issuer", async () => {
       // The string this repository configures, never one read from the Broker
-      // (ADR-0001).
+      // (ADR-0002).
       const { claims } = await authenticate(client);
 
       expect(claims.iss).toBe(ISSUER);

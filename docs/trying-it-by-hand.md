@@ -139,7 +139,8 @@ curl -i http://localhost:8080/
 
 The answer is a 404, with `Not a hostname this composition serves.` If a request to
 `localhost:8080` succeeded, it would succeed with cookies and a `redirect_uri` of a shape that
-production never sees. This composition exists to find that kind of failure early (ADR-0001).
+production never sees. This composition exists to find that kind of failure early
+(`docs/specs/spec-shared-identification.md`, "Deployment").
 
 ### 2. A sign-in at the Broker, asked for by an application
 
