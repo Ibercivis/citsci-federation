@@ -95,7 +95,7 @@ describe("LostAtNight, signed in with an Ibercivis account", () => {
       page = await press(browser, page, terms, { [ACCEPTS_THE_TERMS]: "" });
     }
 
-    // Asked once per Person and application (ADR-0020).
+    // Asked once per Person and application.
     const consent = formsOn(page).find(
       (candidate) => "accept" in candidate.controls,
     );

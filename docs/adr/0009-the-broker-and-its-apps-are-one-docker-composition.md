@@ -16,7 +16,7 @@ front end that starts the sign-in, an API that redeems the code, and a mobile ap
 Brokered Apps than the ones integrated today. Each one here would add containers, seeded data and a
 build that CI keeps green, and it would show the same crossing again. If its repository is private,
 every laptop and every CI run would also need a credential. So every other application is tested in
-its own repository (ADR-0019), and it runs beside the composition on staging, the team demo
+its own repository (ADR-0029), and it runs beside the composition on staging, the team demo
 described below. Three things would change our mind:
 - One of the two applications leaves the project.
 - A Broker change breaks OpenRed while LostAtNight and Geonity still pass, and a dated note records

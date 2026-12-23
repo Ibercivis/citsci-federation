@@ -57,7 +57,8 @@ the module for the next application.
   Anonymous use still allows what it allowed before. Measure all of this, and do not assume it
   (ADR-0006).
 - **Which Conformance Suite release its CI passes**, and each part that its descriptor declares
-  absent, with the reason for each one.
+  absent, with the reason for each one. Until its CI runs the suite, a person checks its closed
+  registration by hand, and the pull request names that person.
 - **How long the application's own credential stays valid in a browser.** The section "The
   application's own sign-in expires" below gives the rule.
 
@@ -72,7 +73,7 @@ Every new Brokered App is outside the Brokered Composition (ADR-0009). Its integ
   redirect URI of the client is the address of that environment: a port on localhost, which `.env`
   declares. The environment uses a Broker that `pnpm broker:up` starts from a checkout of this
   repository.
-- **Its own tests**, in its own repository (ADR-0019).
+- **Its own tests**, in its own repository (ADR-0029).
 - **A place on staging**, beside the composition: an overlay `deploy/compose.<app>.yaml` and a block
   in `deploy/Caddyfile.staging`. `deploy/README.md` explains how they work. If an integration does
   this in another way, its pull request says why.
@@ -80,7 +81,7 @@ Every new Brokered App is outside the Brokered Composition (ADR-0009). Its integ
 ## Every integration passes the Conformance Suite in its own CI
 
 An application outside the Brokered Composition runs the Conformance Suite before its integration
-is finished (ADR-0031). It runs the suite in a workflow on its `federation` branch, at an exact
+is finished (ADR-0029). It runs the suite in a workflow on its `federation` branch, at an exact
 release `conformance-vX.Y.Z`. The workflow starts the application. It then uses
 `Ibercivis/citsci-federation/conformance` at that release, with the descriptor of the application.
 The descriptor lists each part that the application has. It declares absent each part that the

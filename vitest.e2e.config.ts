@@ -6,8 +6,9 @@ import { PROXY_CA } from "./tests/proxy-ca.ts";
 // certificate authority through tests/e2e/composition.ts.
 process.env.NODE_EXTRA_CA_CERTS ??= PROXY_CA;
 
-// The end-to-end tests: ADR-0020. They need `pnpm apps:up`, not
-// `pnpm broker:up`.
+// The end-to-end tests: tests/e2e/composition.ts has their rules. They need
+// `pnpm apps:up`, not `pnpm broker:up`. Not `@playwright/test`: that is a second
+// runner, and its parallel workers are of no use on one shared composition.
 export default defineConfig({
   test: {
     include: ["tests/e2e/**/*.test.ts"],

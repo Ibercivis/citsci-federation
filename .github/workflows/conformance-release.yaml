@@ -1,7 +1,7 @@
 name: Conformance Suite release
 
-# What a release contains, and why it is published only after the suite
-# passes: ADR-0031.
+# What a release contains: conformance/compose.yaml. Who runs it, and why it is
+# published only after the suite passes: ADR-0029.
 
 on:
   push:

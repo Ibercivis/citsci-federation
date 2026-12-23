@@ -36,7 +36,7 @@ Mock Identity Source publishes 8090. So `localhost:8000` can answer while
 The end-to-end tests do part of this walkthrough in a browser, with no person:
 
 ```sh
-pnpm test:e2e        # a real Chromium across LostAtNight and Geonity; ADR-0020
+pnpm test:e2e        # a real Chromium across LostAtNight and Geonity; rules in tests/e2e/composition.ts
 ```
 
 The tests cover steps 2, 5, 6 and 7 for those two applications, and also anonymous use. They also

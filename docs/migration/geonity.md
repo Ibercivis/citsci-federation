@@ -273,7 +273,7 @@ The spec's per-application checklist:
       (`issue #459`), shown when the guard (R1) offers an account here. Its text comes
       from the API with the offer (R11), so the shared template changes the API alone. The admin
       panel shows it too, with its Broker sign-in (`Geonity` `53acc03`, PR #43). The composition's
-      assertion (ADR-0010) waits until Geonity enables the link.
+      assertion (ADR-0029) waits until Geonity enables the link.
 - [x] **The local guard** (R1). On `federation` (`issue #459`).
 - [x] **The address changes only at the Broker** (ADR-0035). The two routes, the claim copy
       and the profile page (section 1).

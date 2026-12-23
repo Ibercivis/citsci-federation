@@ -1,76 +1,53 @@
-# The Conformance Suite crosses to a client of its own, not to a second application
+# Every Brokered App passes one Conformance Suite, here or in its own CI
 
-The Conformance Suite checks a crossing, so it needs a second party: somewhere the Person goes after
-signing in at the candidate, and somewhere they sign in before arriving at it. The suite fills that
-role itself. It signs in through a public client of the realm's testing layer, in the same browser
-the candidate used, and reads the Person Identifier from the ID token the Broker gives it. No
-application is built, published or started to play that part.
+The Conformance Suite is what the Broker asks of every Brokered App. We write it once, in this
+repository, because its claim is about the Broker and the applications together: one sign-in,
+several applications, the same Person Identifier. It runs in two places: **here**, before a merge,
+for the two applications of the Brokered Composition (ADR-0009), and **in the CI of every other
+Brokered App**, on its `federation` branch only. That CI pins an exact release of the suite. It runs
+the suite with the application's switch open and with it closed, the states before and after the
+Cutover (ADR-0027). We publish a release only after the two applications here pass the suite with
+the images of that release. So a change in the Broker turns the CI of an outside application red on
+the pull request that raises its pin, and not on the day when a person signs in. The tests of an
+application's own behaviour, such as what it stores and what it refuses, are in its own repository.
+Of an outside application, this repository runs nothing and declares only the client:
+`docs/agents/brokered-app-integration.md`, "What an application outside the Brokered Composition
+gets". The tests here run code that is not ours, so a push to a `federation` branch can make them
+fail. We accept that, because it is the earliest signal that an integration has changed.
 
-## Why
+**The suite crosses to a client of its own, never to a second application.** The suite signs in
+through that client in the Candidate's browser. It checks four things: leaving the Candidate,
+arriving at it, signing out at it, and signing out at the suite's client. A second application would
+show only two facts, and both are about the Broker: whether the browser has a Broker session, and
+which `sub` the Broker sends. One authorization request from the suite's client shows both. Also, a
+fault in the second application would turn the Candidate's CI red for something that the Candidate
+did not do. The Broker must send one Person the same `sub` at every client, and the realm's tests
+check that. We would add a second application if a crossing fails between two applications that both
+pass the suite, and a dated note records it.
 
-**A second application would check nothing about the candidate that the suite's client does not.**
+**A representative is an application outside the composition that also runs here before a merge**,
+because its sign-in has a shape that the composition does not cover. There is none today. We add or
+remove one by changing this ADR, and we add one only when both of these are true:
 
-A second application tells the crossing only two things, and both are about the Broker: whether the
-browser holds a Broker session, and which `sub` the Broker sends. One authorization request from the
-suite's client answers both. Whether that `sub` is the same at every client is the Broker's
-property, and the realm's tests hold it. Anything else a second application could fail on is a fault
-of that application, not of the candidate.
+- It differs from LostAtNight and Geonity in something that the Broker sees: the client type, where
+  the application checks the identity (the ID token in the browser, or `userinfo` over the back
+  channel), the OpenID Connect library, the flow, or the sign-out mechanism. The language, the
+  framework and the database do not count.
+- A dated note records a breakage: a change in the Broker turned a pull request that raises the pin
+  red, and the composition did not catch that change.
 
-`tests/sign-out.test.ts` asks whether a sign-out ended the Broker session with `prompt=none`, and
-uses no application at all.
-
-An application built only to be crossed to would add costs. It is a relying party to write and keep
-working, an image to publish, a client to declare, and a page to label as fake. A fault in it would
-turn a candidate's CI red for something the candidate did not do. Examples are a local session that
-outlives the Broker's, or a callback that breaks. A test that drives an application tests that
-application. `tests/clients.ts` gives this as the reason the realm has stand-in clients.
-
-## What the suite checks this way
-
-These are the checks for a candidate. The other party is the suite's client:
-
-- **Leaving the candidate.** A Person signed in at the candidate reaches the suite's client with no
-  password field. The ID token's `sub` is the Person Identifier the candidate shows.
-- **Arriving at the candidate.** A Person signed in through the suite's client reaches the candidate
-  with no password field, as the same Person. A Person arrives at an application as often as they
-  leave one.
-- **Signing out at the candidate.** Afterwards, the suite's client asks with `prompt=none` and gets
-  `login_required`, and the candidate's next sign-in asks for credentials. The first shows the Broker
-  session ended, the second that the candidate's own did too (ADR-0025).
-- **Signing out somewhere else.** The suite's client signs out with its `id_token_hint`. After that,
-  the candidate's next sign-in asks for credentials (ADR-0025).
-
-ADR-0020's rules apply. A consent screen is accepted whenever one appears. "Not asked to sign in
-again" means no password field. The suite's client keeps the grant screen, as every client does
-(ADR-0028).
-
-A candidate never signs in through the suite's client. If the two shared a client, nothing would be
-crossed.
-
-## What it leaves to others
-
-- **One Person gets the same `sub` at every client.** This is a property of the Broker, not of the
-  candidate, so the realm's tests hold it. It also lets two candidates that each match the suite's
-  client be counted as matching each other. That is why the composition's two suite runs replace the
-  direct test between LostAtNight and Geonity.
-- **Two real applications crossing.** People still click across the Brokered Composition by hand
-  (ADR-0009).
+We prefer a public example repository of ours with that shape to the real application. If a fault of
+one application reaches production although its CI passes the suite, the suite misses a check, and
+we look at this decision again.
 
 ## Considered Options
 
-- **An application built only to be crossed to, kept in the composition and published as an
-  image.** Rejected for the reasons above.
-- **A real Brokered App as the other party in every application's CI.** Rejected. Each application's
-  CI would have to build and seed another application, the cost ADR-0009 refused. That other
-  application's faults would then turn the first one's CI red.
-
-## Consequences
-
-- The published suite is two images: a Broker and a runner.
-- The suite's client is declared in the testing layer and is never in demo mode. The generic
-  candidate clients of issue #488 are separate from it.
-
-## What would change our mind
-
-A crossing that fails between two applications even though each one passes the suite, recorded in a
-dated note. That would be a fault only a second relying party can show, and it would need one.
+- **All the tests in this repository.** Rejected: to test an outside application here, we would have
+  to build it, start it and fill it with data. ADR-0009 refuses that cost, so nobody would test that
+  application at all.
+- **All the tests in the applications' repositories.** Rejected: a change in the Broker would have no
+  signal before its merge.
+- **A sign-in suite that each application writes for itself.** Rejected as a requirement: it is the
+  same checks, written once for each repository. An application can still have one.
+- **A scheduled job here that runs the suite for every application.** Rejected: it has the cost of
+  the first option, and it cannot reach the results of a private repository.

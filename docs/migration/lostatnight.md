@@ -170,7 +170,7 @@ The spec's per-application checklist:
       (section 1). It shows the terms of use and the privacy policy. Accepting records the
       acceptance, and the version of the text, in `user_profile.IbercivisAccountConnection`. A first
       arrival with no account here still gets a new account with no step. Wording awaits the shared
-      template. The composition's assertion (ADR-0010) waits until LostAtNight enables the link.
+      template. The composition's assertion (ADR-0029) waits until LostAtNight enables the link.
       Until then the cases are in the application's own suite.
 - [x] **The local guard** (R1). In the same step.
 - [ ] **The address changes only at the Broker** (ADR-0035). Section 1 lists two routes and the

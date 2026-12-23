@@ -14,9 +14,9 @@
  * other.
  *
  * Parameterised by the candidate's descriptor and nothing else, so the same
- * checks run for every candidate. ADR-0020's rules hold throughout: a fresh
- * browser per case, a consent screen accepted whenever one appears, and "not
- * asked to sign in again" read as no password field.
+ * checks run for every candidate. The rules of `composition.ts` hold. A
+ * consent screen is accepted whenever one appears, and "not asked to sign in
+ * again" means no password field.
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

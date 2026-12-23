@@ -40,7 +40,7 @@ export const LOSTATNIGHT: BrokeredApp = {
     async use(page) {
       // The task page asks for a photo to georeference once it loads. While one
       // is left, it opens the photo's details. When none is, it says so. A used
-      // composition runs out (ADR-0020), so either answer counts. The notice
+      // composition runs out, so either answer counts. The notice
       // that the visitor takes part anonymously is in the details whether or
       // not they open: the server renders it only for a visitor without an
       // account.
