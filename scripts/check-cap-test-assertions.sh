@@ -4,6 +4,12 @@
 
 set -euo pipefail
 
+# `pnpm check` runs from `pre-push`, and git hands a hook its own repository in
+# the environment. Inherited, those variables send every `git -C "$repo"` below
+# to this checkout: its commits land on the branch being pushed.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR \
+  GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+
 hook=$(cd "$(dirname "$0")" && pwd)/hooks/cap-test-assertions.sh
 
 failures=()
