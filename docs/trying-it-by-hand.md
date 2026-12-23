@@ -225,8 +225,8 @@ The composition runs Geonity with its switch, `IBERCIVIS_ACCOUNT_ONLY`, closed (
 Geonity shows the state after the Cutover, and LostAtNight does not. The sign-in page offers only
 the Ibercivis button, and `/register` redirects to `/login`. The API refuses every other way in,
 the registration endpoint included. If you arrive with an email address that a Geonity account
-already uses, Geonity offers to link the two accounts (ADR-0027). With the switch open, as on
-staging, Geonity shows its own sign-in and registration, and no Ibercivis button.
+already uses, Geonity offers to link the two accounts (ADR-0027). With the switch open, Geonity
+shows its own sign-in and registration, and no Ibercivis button.
 
 `pnpm test:e2e` checks **the closed state** of Geonity, and the open state of LostAtNight. To reach
 `ada@geonity.invalid` through the Broker, the suite registers that address at the Broker with the
