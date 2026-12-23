@@ -6,7 +6,6 @@ export type Texts = Record<string, Record<string, string>>;
 
 const TEXT_FILE = /^(?<key>.+)\.(?:html|txt)$/;
 
-/** Finder leaves a `.DS_Store` in any folder it opens. */
 const visibleIn = (folder: string) =>
   readdirSync(folder).filter((name) => !name.startsWith("."));
 

@@ -25,8 +25,8 @@ moving the Keycloak pin, opening client registration, or putting a mobile client
 ## What the screen does in this realm
 
 - Every Brokered App client is generated with `consentRequired: true`
-  (`broker/realm/derive.ts:163`), confidential (`:158`), PKCE S256 (`:169`), with the default
-  scopes `acr`, `basic`, `email`, `web-origins` and no optional scope (`:191-192`). So the screen
+  (`brokeredAppClient` in `broker/realm/derive.ts`), confidential, PKCE S256, with the default
+  scopes `acr`, `basic`, `email`, `web-origins` and no optional scope. So the screen
   lists one thing: the address.
 - A grant is remembered per Person per client (`broker/README.md:354-361`,
   `tests/consent.test.ts:10-13`, spec line 186). Every flow after the first is auto-approved today.
@@ -45,8 +45,8 @@ moving the Keycloak pin, opening client registration, or putting a mobile client
 - The registration endpoint is advertised in discovery and reachable through the proxy, locally
   (`proxy/Caddyfile:35-38`) and on staging (`deploy/Caddyfile.staging:37-39`), which forward the
   whole host.
-- The realm declares no registration policy. `derive.ts:52` refuses `components` in the base and
-  `:79` writes only the user profile. Keycloak adds its defaults on import. The local realm holds
+- The realm declares no registration policy. `derive` in `derive.ts` refuses `components` in the
+  base and writes only the user profile. Keycloak adds its defaults on import. The local realm holds
   them all: anonymous Trusted Hosts (no hosts, host and client URIs must match), Consent Required,
   Max Clients 200, Full Scope Disabled, Allowed Client Scopes, Allowed Protocol Mapper Types; and
   the authenticated ones.
@@ -104,7 +104,8 @@ moving the Keycloak pin, opening client registration, or putting a mobile client
   risk is a code landing on a path under the prefix that leaks it: an open redirect, a `Referer`.
   Without consent that code is minted silently for every Person with a Broker session, not only
   those who already used LostAtNight. Make it the one callback django-allauth serves first.
-- No `webOrigins` (`derive.ts:166`), so no browser script reads a token cross-origin.
+- No `webOrigins` (`brokeredAppClient` in `derive.ts`), so no browser script reads a token
+  cross-origin.
 
 ## 4. What else the screen guards
 

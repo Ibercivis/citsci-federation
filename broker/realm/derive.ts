@@ -1,27 +1,7 @@
 /**
- * The one step between the Broker's declaration and what Keycloak imports.
- *
- * Keycloak imports one complete realm per file and cannot layer two, so the
- * layering happens here, inside the image build (`broker/Dockerfile`):
- *
- *   node derive.ts <testing|production|demo> \
- *     <MOCK_IDENTITY_SOURCE_ISSUER> > realm-citsci.json
- *
- * `base.json` is the whole Broker anywhere it runs. `testing.json` only adds
- * to it, and only in `testing`: `production` and `demo` import the base alone,
- * and differ only in the services compose.yaml starts beside it.
- * `user-profile.json` becomes the realm's user profile, and the files in
- * `texts/` its `localizationTexts`. In `testing`, the Mock Identity Source's
- * issuer is written into the layer here, so the build fails without it rather
- * than importing endpoints with nothing in front of them.
- * Each Brokered App the base declares becomes a client here, from the values
- * that differ between them. What comes out is never written into this
- * repository, so there is nothing to edit by hand. `broker/README.md` says
- * which layer an addition belongs in.
- *
- * It is also the last place a broken realm can be stopped cheaply, which is
- * what the refusals here and in `flows.ts` are for: afterwards the only reader
- * is Keycloak's import, which says nothing about most of them.
+ * Builds the one realm file that Keycloak imports, inside the image build:
+ * `broker/README.md`, "Two layers, one realm". Keycloak gives no error for
+ * most of the mistakes that this file and `flows.ts` refuse.
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -38,8 +18,6 @@ export interface Declaration {
   texts: Texts;
 }
 
-/** The three ways the Broker runs. Anything else is refused, so a typo cannot
- *  quietly build the base alone. */
 const MODES = ["testing", "production", "demo"];
 
 export function derive(
@@ -67,6 +45,7 @@ export function derive(
       `The testing layer declares "${BROKERED_APPS}", and only the base may: a stand-in client exists for the tests and is declared as a client there, where a Brokered App is one of the applications themselves. broker/README.md says which layer an addition belongs in.`,
     );
   }
+  // Before the testing layer, so that `appendLayer` sees these client ids.
   const realm: Realm = expandBrokeredApps(declaration.base);
   checkUnique("base", realm);
   if (mode === "testing") {
@@ -91,53 +70,24 @@ export function derive(
   return realm;
 }
 
-/** The field the base declares its Brokered Apps under. It is not part of the
- *  realm format, so a layer holding it never reaches Keycloak. */
+/** Not a field of Keycloak's realm format: `expandBrokeredApps` removes it. */
 const BROKERED_APPS = "brokeredApps";
 
-/**
- * What one Brokered App's client does not share with the others.
- *
- * Everything else about those clients is identical, so it is written once
- * below rather than once per application. `name` and `description` are the
- * consent screen's, and `broker/README.md` says why a client exists per
- * application at all.
- */
+/** What differs between applications: `broker/README.md`, "And one client per
+ *  Brokered App". */
 interface BrokeredApp {
-  /** The name `.env` declares this application's three values under. The
-   *  client's id, its secret and the audience of its tokens are all this
-   *  prefix, so the realm references each one rather than spelling it. */
   prefix: string;
   name: string;
-  /** Verbatim, never composed. CitSciSort's says it is outside the Brokered
-   *  Composition (ADR-0009), which is a different sentence and not this one
-   *  with another repository in it. */
   description: string;
-  /** Where Keycloak's own pages send a Person back to the application, and
-   *  the only place they look for it (`issue #257`). Verbatim for the same
-   *  reason as the URIs below: LostAtNight and the Observatorio are served at
-   *  their own address where the others have a web app in front of the API,
-   *  so the name of the variable does not follow from the prefix. */
+  /** `broker/README.md`, "A base address on every client". */
   baseUrl: string;
-  /** Verbatim, never composed. Each is one exact address the application
-   *  receives its code at: a page on LostAtNight's or the Observatorio's own
-   *  address, a page on the web app in front of the others' API, or a mobile
-   *  app's custom scheme. Neither the path nor the name of the variable
-   *  follows from the prefix. Never a pattern: `broker/README.md` says why. */
+  /** `broker/README.md`, "No redirect URI here is a pattern". */
   redirectUris: ReadonlyArray<string>;
-  /** Where the Broker POSTs a logout token when the Person's Broker session
-   *  ends (ADR-0025, half 2, which is not built). Optional: an entry declares
-   *  it once its application serves the endpoint, and until then the Broker
-   *  POSTs nothing. */
+  /** Only once the application serves the endpoint (ADR-0025, half 2). */
   backchannelLogoutUrl?: string;
-  /** A file in `logos/`. The client's `logoUri` holds the file as a `data:`
-   *  URI, so the sign-in page and the grant screen load no image from
-   *  another origin. Optional: without one, the sign-in page shows the name
-   *  alone. */
   logo?: string;
 }
 
-/** Where an entry's `logo` names a file. */
 const LOGOS = join(import.meta.dirname, "logos");
 
 const LOGO_FILE = /^[a-z0-9-]+\.(svg|png)$/;
@@ -150,9 +100,7 @@ const LOGO_TYPES: Readonly<Record<string, string>> = {
 const logoUri = (logo: string): string =>
   `data:${LOGO_TYPES[logo.split(".").pop() ?? ""]};base64,${readFileSync(join(LOGOS, logo)).toString("base64")}`;
 
-/** A Person Identifier mapper, which puts the same value in `sub` and in
- *  `voperson_id`. On each client rather than in a shared scope, for the reason
- *  `broker/README.md` gives. */
+/** `broker/README.md`, "Mappers on each client, not in a shared scope". */
 const personIdentifier = (claim: string) => ({
   name: claim,
   protocol: "openid-connect",
@@ -167,9 +115,7 @@ const personIdentifier = (claim: string) => ({
   },
 });
 
-/** The client one Brokered App is registered as: confidential, code flow with
- *  PKCE, consent required, and the audience of its own tokens and no others.
- *  Its sign-out settings are ADR-0025's, and `broker/README.md` says why. */
+/** Its sign-out settings: `broker/README.md`, "Signing out: the Broker session". */
 function brokeredAppClient({
   prefix,
   name,
@@ -227,21 +173,11 @@ function brokeredAppClient({
   };
 }
 
-/** What `.env` can declare a value under, and what `asImported` in
- *  `tests/realm.ts` can see. A prefix outside it would be substituted by
- *  nobody. */
+/** `asImported` in `tests/realm.ts` substitutes only upper-case names. */
 const PREFIX = /^[A-Z][A-Z0-9_]*$/;
 
-/**
- * One entry, read as a Brokered App or refused.
- *
- * Refused here because an incomplete entry imports cleanly. Keycloak takes
- * `${undefined_CLIENT_ID}` as a client id and starts, and the application it
- * was added for then meets `invalid_client` on a page of its own, which names
- * neither this file nor the field that was left out. An unvalued `${NAME}`
- * surviving the import is the signature of a missing variable in `.env`; this
- * would be the same string with no variable behind it anywhere.
- */
+/** Keycloak imports an incomplete entry without an error: with no prefix, the
+ *  client id is the literal `${undefined_CLIENT_ID}`. */
 function brokeredApp(entry: unknown, at: number): BrokeredApp {
   const {
     prefix,
@@ -299,14 +235,6 @@ function brokeredApp(entry: unknown, at: number): BrokeredApp {
   } as BrokeredApp;
 }
 
-/**
- * A layer with each Brokered App it declares turned into a client, in front of
- * any client it declares as a block, and without the field they came from.
- *
- * Applied to the base before the testing layer is appended, so the base's
- * client ids are in `realm` by the time `appendLayer` builds the set it
- * refuses a re-declaration against.
- */
 export function expandBrokeredApps(layer: Realm): Realm {
   const blocks = layer["clients"] ?? [];
   if (!Array.isArray(blocks)) {
@@ -330,23 +258,11 @@ export function expandBrokeredApps(layer: Realm): Realm {
   return expanded;
 }
 
-/** The prefix every Mock Identity Source alias carries. What follows it names
- *  the launch source the imitation stands in for, where it imitates one. */
 const IMITATION_PREFIX = "mock-identity-source-";
 
-/**
- * An imitation runs through the provider of the source it imitates.
- *
- * `mock-identity-source-github` imitates `github`, and the GitHub cases reach
- * that provider only through the imitation: no test can sign in through the
- * launch source itself, which needs a real account. The shared `providerId` is
- * the whole of what carries those cases onto the button a Person presses.
- *
- * Refused here because nothing downstream would say anything. Split the two
- * ids and Keycloak imports two working sources, each passing its own cases,
- * while the button goes back to stock Keycloak — which is what issue #145
- * closed and issue #225 found reopened.
- */
+/** No test can sign in through the launch source itself, so nothing else
+ *  notices when the two providers differ: `broker/README.md`, "The Mock Identity
+ *  Source". */
 function checkImitations(realm: Realm): void {
   const providers = (realm["identityProviders"] ?? []) as ReadonlyArray<{
     alias: string;
@@ -369,8 +285,7 @@ function checkImitations(realm: Realm): void {
   }
 }
 
-/** The base's entries with the layer's after them, refusing what
- *  `broker/README.md`, "A layer only adds", rules out. */
+/** `broker/README.md`, "A layer only adds". */
 function appendLayer(field: string, base: unknown, layer: unknown): unknown[] {
   if (!Array.isArray(layer) || !Array.isArray(base)) {
     throw new Error(
@@ -389,14 +304,8 @@ function appendLayer(field: string, base: unknown, layer: unknown): unknown[] {
   return [...base, ...layer];
 }
 
-/**
- * No list in the layer holds two entries with one `clientId`, `alias` or
- * `username`.
- *
- * Checked per layer, since `appendLayer` already refuses a key in both. What
- * Keycloak's import makes of a duplicate was never checked, and at best it
- * says so at start-up, after the build.
- */
+/** Per layer, because `appendLayer` refuses a key that is in both. Nobody has
+ *  checked what Keycloak does with a duplicate. */
 function checkUnique(layerName: string, layer: Realm): void {
   for (const [field, entries] of Object.entries(layer)) {
     if (!Array.isArray(entries)) continue;
@@ -414,13 +323,10 @@ function checkUnique(layerName: string, layer: Realm): void {
   }
 }
 
-/** The fields an entry is known by, the most specific first. `name` is not
- *  among them: an identity provider's mappers are known by one, and two
- *  providers may each have a mapper of the same name. */
+/** Without `name`: two identity providers can each have a mapper of one name. */
 const KEYS = ["clientId", "alias", "username"];
 
-/** The field an entry of the realm is known by, whichever kind it is. `name`
- *  comes last: a client carries one too, but is known by its `clientId`. */
+/** `name` is last, because a client has one too. */
 function keyOf(entry: unknown, keys = [...KEYS, "name"]): string | undefined {
   const fields = entry as Record<string, unknown>;
   const key = keys
@@ -429,8 +335,6 @@ function keyOf(entry: unknown, keys = [...KEYS, "name"]): string | undefined {
   return typeof key === "string" ? key : undefined;
 }
 
-/** Every `${MOCK_IDENTITY_SOURCE_ISSUER}` in the layer's strings, replaced
- *  by the issuer. */
 function withIssuer(value: unknown, issuer: string): unknown {
   if (typeof value === "string") {
     return value.replaceAll("${MOCK_IDENTITY_SOURCE_ISSUER}", issuer);
@@ -449,12 +353,8 @@ function withIssuer(value: unknown, issuer: string): unknown {
   return value;
 }
 
-/**
- * The realm format has no field of its own for a user profile. It takes one
- * only as a component whose value is the whole profile as a single string,
- * which nobody can review in a diff. So the profile is kept readable in
- * `user-profile.json`, and the string is made here.
- */
+/** The realm format takes a user profile only as one string:
+ *  `broker/README.md`, "Names are optional". */
 function userProfileComponent(profile: object) {
   return {
     "org.keycloak.userprofile.UserProfileProvider": [
@@ -470,7 +370,6 @@ function userProfileComponent(profile: object) {
 const read = (name: string) =>
   JSON.parse(readFileSync(join(import.meta.dirname, name), "utf8"));
 
-/** The declaration as this directory holds it. */
 export function readDeclaration(): Declaration {
   return {
     base: read("base.json"),
