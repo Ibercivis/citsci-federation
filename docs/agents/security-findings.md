@@ -96,7 +96,7 @@ branch onto the branch before it. For example, with branches A and B, we rebase 
 `federation`, then B onto A. The result is one branch. That branch goes into `federation` through
 one ordinary pull request, and a person merges that pull request.
 
-**Do not use a merge button before that day**, on either of these two pages:
+**Never use the merge button on either of these two pages**, not even on that day:
 
 - **A pull request in the fork.** Its base is the `federation` branch of the **public** repository,
   not the branch with the same name in the fork. A merge there makes the commits public immediately.
