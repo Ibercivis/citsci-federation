@@ -114,8 +114,8 @@ is finished (ADR-0029). It runs the suite in a workflow on its `federation` bran
 release `conformance-vX.Y.Z`. The workflow starts the application. It then uses
 `Ibercivis/citsci-federation/conformance` at that release, with the descriptor of the application.
 The descriptor lists each part that the application has. It declares absent each part that the
-application does not have, and gives the reason. If the suite did not run a part, and the
-descriptor does not declare that part absent, the suite reports the part as a failure.
+application does not have, and gives the reason. If the descriptor neither gives a part nor declares
+it absent, the suite reports the part as a failure.
 
 Give the descriptor and the workflow names in the words that the application uses
 (`external-repos.md`). The application signs in through its own client in the realm, never through
@@ -127,7 +127,8 @@ Broker is up and before the suite runs, and gives it the folder of the certifica
 The workflow runs the suite twice: once with the Action's `switch` input `open`, and once with
 `closed`. The Action gives that value to `start` and to the suite as `CONFORMANCE_SWITCH`, so
 `start` opens or closes the application's switch to match. The existing-accounts part runs only
-with the switch open, and the closed-state part runs only with it closed.
+with the switch open, and the closed-state part runs only with it closed. Each run reports the cases
+of the other part as skipped.
 
 ## Releasing the Conformance Suite
 

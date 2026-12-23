@@ -63,8 +63,8 @@ switch open or closed. The suite has five parts:
 - **The mobile split flow.** A mobile app signs in through the split flow (ADR-0022).
 
 For each part except the crossing, the Candidate may declare the part absent, with the reason,
-when the Candidate does not have what that part checks. A part that is neither checked nor declared
-absent fails.
+when the Candidate does not have what that part checks. A part that the Candidate neither gives nor
+declares absent fails.
 _Avoid_: kit, harness, e2e suite, integration suite (integration names joining the Broker),
 EOSC conformance (that is this project measured against EOSC, not an application against the Broker),
 Mock Brokered App (no second application takes part: the suite crosses to a client of its own,
