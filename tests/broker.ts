@@ -1,5 +1,5 @@
 /** A Brokered App may know two things about the Broker: a discovery URL and a
- *  client id. The issuer is read from configuration (ADR-0001). */
+ *  client id. The issuer is read from configuration (ADR-0002). */
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -7,7 +7,7 @@ import { join } from "node:path";
 const ENV_FILE = join(import.meta.dirname, "..", ".env");
 
 /** Used whole: never assembled from a hostname and a realm, never stored
- *  (ADR-0001). */
+ *  (ADR-0002). */
 export const ISSUER = configured("BROKER_ISSUER");
 
 /**
@@ -20,7 +20,7 @@ export const PERSON_IDENTIFIER =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}@ibercivis\.es$/;
 
 /** From the environment, else from `.env`. No default: a guessed issuer is
- *  the one thing a Brokered App cannot be lied to about (ADR-0001). */
+ *  the one thing a Brokered App cannot be lied to about (ADR-0002). */
 export function configured(name: string): string {
   // The released runner has no `.env`: its compose file sets every name.
   if (!process.env[name] && existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);

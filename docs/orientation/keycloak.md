@@ -51,7 +51,7 @@ protocol/openid-connect/logout        sign-out
 ```
 
 In practice an application configures only the first: its OIDC library discovers the rest. That is
-why moving the Broker is a configuration change there and not a data migration (ADR-0001).
+why moving the Broker is a configuration change there and not a data migration (ADR-0002).
 
 Outside the realm path sit `/admin` (the console — for looking, not for changing) and the Admin REST
 API under `/admin/realms/<realm>/`, which nothing in this repository configures the realm through:

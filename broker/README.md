@@ -14,7 +14,7 @@ pnpm broker:down    # and removes the volume
 ```
 
 Discovery: `$BROKER_ISSUER/.well-known/openid-configuration`, where
-`BROKER_ISSUER` is declared in `.env` and nowhere else (ADR-0001). The
+`BROKER_ISSUER` is declared in `.env` and nowhere else (ADR-0002). The
 hostname means the same thing to a browser and to a container on the compose
 network, and `.env` says why.
 
@@ -134,8 +134,9 @@ That is also why the earlier effort's `realm-config.test.ts` was not carried
 over. It read this declaration back and asserted its shape. Almost everything
 it asserted is shown at seam 1 instead, by driving the Broker the way a
 Brokered App does, and the three prohibitions it existed to guard — no
-protocol mappers, no user attributes in the provider, no Admin API — were
-repealed on purpose by ADR-0002.
+protocol mappers, no user attributes in the provider, no Admin API — no longer
+apply (`docs/specs/spec-shared-identification.md`, "Reuse from the earlier
+effort").
 
 ### The Person Identifier: the user id, scoped
 
@@ -201,7 +202,7 @@ One per application that has been integrated; which those are is `.env`'s
 business, not this one's. Each one's id, secret and address are read from `.env`
 and substituted into the realm by the import, so the Broker and the application
 are told the same three values from one declaration. The application reads them
-as configuration (ADR-0001) and holds none of them in its code.
+as configuration (ADR-0002) and holds none of them in its code.
 
 **Declared once, as the five values that differ.** These clients are identical
 but for the env-var prefix the three values above are read under, the `name` and

@@ -8,8 +8,8 @@
 name: citsci-broker
 
 services:
-  # In front in every environment, and the only way to the Broker: Keycloak
-  # publishes no port of its own (ADR-0001).
+  # In front in every environment, and the only way to the Broker, so Keycloak
+  # publishes no port: docs/specs/spec-shared-identification.md, "The Broker".
   proxy:
     image: caddy:2.11-alpine
     # 8443 is the Broker, over HTTPS; 8080 is every other address, over HTTP:
@@ -36,7 +36,7 @@ services:
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
     # BROKER_SITE is the issuer without its realm path. The container's shell
     # cuts it, as it cuts Keycloak's `--hostname` below, so no second variable
-    # can disagree with the issuer (ADR-0001).
+    # can disagree with the issuer (ADR-0002).
     entrypoint: ["/bin/sh", "-c"]
     command:
       - export BROKER_SITE="$${BROKER_ISSUER%/realms/*}" && exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
@@ -125,7 +125,7 @@ services:
         required: false
     environment:
       # `--hostname` below is cut from the issuer, never assembled beside it
-      # (ADR-0001).
+      # (ADR-0002).
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
       # Each Brokered App's client, which the realm import registers.
       # broker/README.md says why every one is required in every mode.
