@@ -1,10 +1,6 @@
-/**
- * The runner image's browser is the one its Playwright drives. Playwright's
- * own image carries the browser of one Playwright version, and a bump of
- * `package.json` alone leaves the runner looking for a browser it lacks,
- * which fails only once a release is in somebody's CI. Needs neither the
- * Broker nor a browser.
- */
+/** A bump of `package.json` alone leaves the runner looking for a browser its
+ *  image does not have. Without this case, that shows only when a release is
+ *  built. */
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";

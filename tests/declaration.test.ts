@@ -16,27 +16,13 @@ import base from "../broker/realm/base.json" with { type: "json" };
 import testing from "../broker/realm/testing.json" with { type: "json" };
 
 /**
- * Seam 2: the running Broker is the declaration this stack claims to be.
+ * Seam 2: the running Broker is the declaration `BROKER_MODE` claims. What each
+ * mode holds: `broker/README.md`, "Two layers, one realm". An entry is expected
+ * exactly when its layer is claimed, so a testing layer that another mode left
+ * in the database fails too.
  *
- * The claim is BROKER_MODE: `testing` is the base plus the testing layer, and
- * `production` and `demo` are the base alone. Each entry the two layers
- * declare is looked for the way a Brokered App or a Person would meet it, and
- * expected exactly when its layer is claimed. So a testing layer present where
- * it should be absent fails here, and so does one missing where it should be
- * present — including a realm left in the database by a stack built in another
- * mode, which `--import-realm` does not replace.
- *
- * The entries are read from the layer files, so an entry added to either is
- * covered without touching this file — for the kinds in LOOKED_FOR. The
- * testing layer may declare no other, so a new kind there fails until this
- * file learns how to look for it.
- *
- * Each layer's clients come from `tests/realm.ts` instead, which derives them:
- * the base declares a Brokered App as five values and `derive.ts` writes the
- * client. Read off the layer file, the base would hold no `clients` at all and
- * `runIf` below would skip every one of these cases in silence — leaving the
- * `production` run, the only one that shows a real deployment knows its
- * applications, green while checking none of them.
+ * The clients come from `declaredClients`, not from the layer files. The base
+ * file declares no `clients`, so `runIf` below would skip its cases in silence.
  */
 
 const MODE = configured("BROKER_MODE");
@@ -55,7 +41,6 @@ interface Layer {
   }>;
 }
 
-/** The kinds of entry this file knows how to look for. */
 const LOOKED_FOR: ReadonlyArray<keyof Layer> = [
   "clients",
   "identityProviders",
@@ -71,21 +56,16 @@ const LAYERS: ReadonlyArray<[string, Layer, boolean]> = [
   ],
 ];
 
-/** The layers holding something to look for. Vitest refuses a suite with no
- *  case in it, so a layer emptied of every kind above drops out rather than
- *  failing the file. */
+/** Vitest refuses a suite with no case in it, so a layer with none of these
+ *  kinds drops out. */
 const LOOKED_FOR_IN = LAYERS.filter(([, layer]) =>
   LOOKED_FOR.some((kind) => (layer[kind]?.length ?? 0) > 0),
 );
 
 const presence = (expected: boolean) => (expected ? "present" : "absent");
 
-/** What every case below says when the Broker is not the mode it claims. A
- *  realm left in the database by another mode is the usual cause, and only a
- *  reset replaces it. */
 const NOT_THE_CLAIMED_MODE = `This Broker is not the ${MODE} declaration: built for another BROKER_MODE, or holding a realm a stack in another mode left in the database. Recreate the declared stack with:  ${runningStack().recreate}`;
 
-/** Where an authorization request from this client lands, in a fresh browser. */
 async function landingFor(client: Client) {
   const browser = new Browser();
   const { challenge } = createPkce("S256");
@@ -97,8 +77,7 @@ async function landingFor(client: Client) {
   return follow(browser, response, client);
 }
 
-/** Whether an authorization request from this client reaches a sign-in form.
- *  A client the Broker does not know gets an error page, and no form. */
+/** A client the Broker does not know gets an error page, with no form. */
 async function offersSignIn(client: Client): Promise<boolean> {
   const landing = await landingFor(client);
   if (landing.at !== "a page") return false;
@@ -107,10 +86,9 @@ async function offersSignIn(client: Client): Promise<boolean> {
   );
 }
 
-/** The link texts on the sign-in page a Person meets, which is where the
- *  Identity Sources are offered. Reached from the Account Console, which every
- *  realm has: a client from the testing layer would find no page at all on a
- *  `production` Broker, and the base's sources would read as absent. */
+/** From the Account Console, which every realm has. A client from the testing
+ *  layer finds no page on a `production` Broker, and the base's sources would
+ *  read as absent. */
 async function signInPageLinks(): Promise<string[]> {
   const landing = await landingFor(ACCOUNT_CONSOLE);
   if (landing.at !== "a page") {
@@ -133,16 +111,9 @@ describe(`the running Broker is the ${MODE} declaration`, () => {
   });
 
   describe.each(LOOKED_FOR_IN)("the %s layer", (_layer, layer, expected) => {
-    // One case per redirect URI rather than per client, because a client is
-    // reachable at each of them separately: Keycloak refuses an authorization
-    // request naming an address the client is not registered at, so a URI
-    // added to the declaration and not to the Broker shows up here and in no
-    // other case. OpenRed is registered at two, its web app's callback page
-    // and its mobile app's (ADR-0022), and Geonity at three, with its admin
-    // panel's page.
-    //
-    // Read as Keycloak imported them, so a client the layer references by
-    // `${NAME}` is looked for under the id and the address `.env` declares.
+    // One case per redirect URI: Keycloak refuses each address the client is not
+    // registered at, and no other case would notice (ADR-0022, "One client, two
+    // redirect URIs").
     const clients = (layer.clients ?? []).flatMap((declared) =>
       (declared.redirectUris ?? [""]).map((redirectUri) => ({
         id: asImported(declared.clientId),

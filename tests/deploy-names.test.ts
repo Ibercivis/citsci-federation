@@ -4,18 +4,11 @@ import { describe, expect, it } from "vitest";
 import { clientNames } from "./realm.ts";
 
 /**
- * The deploy carries every name a client of the realm is read under.
+ * The deploy's copies of the names in `broker/README.md`, "And one client per
+ * Brokered App". `deploy/deploy.sh` refuses a development secret, which is
+ * public, only for the names in its lists.
  *
- * Adding a Brokered App is an entry in `broker/realm/base.json` and its names
- * in `.env`, which `referenced-secrets.test.ts` checks. The deploy surface
- * restates those names, and nothing else checks that it does. A name missing
- * from `deploy/deploy.sh` is neither cleared, nor required, nor checked for
- * its shape; the deploy succeeds, and Keycloak imports a client whose secret
- * is the literal `${NAME}`. The Person meets it as `invalid_client`, on a page
- * of the application's own that names nothing in this repository.
- *
- * Containment, not equality: every list here also holds names no client is
- * read under.
+ * Containment, not equality: every list also has names no client is read under.
  */
 
 const ROOT = new URL("../", import.meta.url);
@@ -23,7 +16,6 @@ const read = (path: string) => readFileSync(new URL(path, ROOT), "utf8");
 
 const names = clientNames();
 
-/** One of the variable lists `deploy.sh` clears, requires and checks. */
 function deployList(list: string): ReadonlyArray<string> {
   const value = new RegExp(`^${list}="([^"]*)"`, "m").exec(
     read("deploy/deploy.sh"),
@@ -34,10 +26,8 @@ function deployList(list: string): ReadonlyArray<string> {
   return value.split(/\s+/).filter(Boolean);
 }
 
-/** What `deploy/env.staging.example` assigns, each name with its value. */
 const staging = parseEnv(read("deploy/env.staging.example"));
 
-/** The lines of one service in `compose.yaml`, up to the next service. */
 function composeService(service: string): string {
   const text = read("compose.yaml");
   const start = text.search(new RegExp(`^  ${service}:$`, "m"));
@@ -56,7 +46,6 @@ const missing = (
 
 describe("the names a client of the realm is read under", () => {
   it("are found, so the cases below have something to look for", () => {
-    // A scan that found nothing would pass every case below in silence.
     expect(names.ids.length).toBeGreaterThan(0);
     expect(names.secrets.length).toBeGreaterThan(0);
     expect(names.addresses.length).toBeGreaterThan(0);
@@ -104,8 +93,8 @@ describe("the names a client of the realm is read under", () => {
   });
 
   it("are handed to the Broker by compose.yaml, which refuses to start without them", () => {
-    // Without the line, Keycloak imports the literal `${NAME}`, and the cases
-    // that fail say which client is wrong rather than which line is missing.
+    // What a missing line does: `broker/README.md`, "An unset name survives the
+    // import".
     const keycloak = composeService("keycloak");
 
     expect(

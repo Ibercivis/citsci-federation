@@ -3,30 +3,20 @@ import { ISSUER } from "./broker.ts";
 import { readAsAnAdministrator } from "./administrator.ts";
 
 /**
- * The registration endpoint is no way in: nobody registers a client without
- * an administrator, and a client registered anonymously would still have to
- * show the grant screen (ADR-0028).
- *
- * Both hold only by policies Keycloak adds when it imports the realm. The
- * declaration says nothing about them, and is not meant to: `derive.ts` would
- * then own Keycloak's whole default set. So these cases hold the defaults in
- * place, and fail the day a trusted host, an initial access token, or the
- * removal of the consent policy turns registration into a door.
+ * Only Keycloak's default policies refuse an anonymous registration and hold it
+ * to the grant screen: ADR-0028, "Clients registered through the registration
+ * endpoint". The realm does not declare them, because `derive.ts` would then
+ * own Keycloak's whole default set.
  */
 
-/** Keycloak's own registration provider. The OIDC one, the endpoint discovery
- *  advertises, cannot carry a PKCE method in its metadata, so `code-flow-only`
- *  refuses every request there before Trusted Hosts runs. A refusal there
- *  would pass whether or not anonymity is refused. Both providers answer to
- *  the same policies. */
+/** Keycloak's own provider, not the OIDC one that discovery advertises. The
+ *  metadata of that one cannot name a PKCE method, so `code-flow-only` refuses
+ *  every request there before Trusted Hosts runs. */
 const REGISTRATION_ENDPOINT = `${ISSUER}/clients-registrations/default`;
 
-/** Metadata `code-flow-only` accepts: a public client, code flow only,
- *  S256 PKCE. Anything refused for this request is refused for who sent it.
- *
- *  It names no URL. Trusted Hosts checks the sender's host and every URL the
- *  client names, each check behind its own switch, so a client that names
- *  none passes on the URL check alone: only the host check refuses it. */
+/** `code-flow-only` accepts it, so a refusal is about who sent it. It names no
+ *  URL: Trusted Hosts checks the sender and the URLs behind separate switches,
+ *  and only the sender check can refuse this request. */
 const VALID_METADATA = {
   clientId: "anonymously-registered",
   publicClient: true,
@@ -58,8 +48,8 @@ describe("the Broker registers no client nobody authorised", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(VALID_METADATA),
     });
-    // Read as text first: the proxy answers a Broker that is still starting
-    // with a page that is not JSON, and only the status says so.
+    // Text first: the proxy answers for a Broker that is still starting with a
+    // page that is not JSON.
     const text = await response.text();
     let body: Record<string, unknown>;
     try {
@@ -73,8 +63,7 @@ describe("the Broker registers no client nobody authorised", () => {
       removed =
         " It answered with no JSON, so no registration token came back to delete the client with.";
     } else if (response.ok) {
-      // A client now exists. Take it back out with the token it came with,
-      // so one failure does not leave a stranger registered in the realm.
+      // Delete it, so that one failure leaves no stranger in the realm.
       const deleted = await fetch(
         `${REGISTRATION_ENDPOINT}/${String(body.clientId)}`,
         {
@@ -88,8 +77,8 @@ describe("the Broker registers no client nobody authorised", () => {
         ? " The client it registered was deleted again."
         : ` The client it registered is still there: deleting it answered ${deleted.status}.`;
     }
-    // Trusted Hosts by name: `invalid_client_metadata` would mean the
-    // metadata was refused and anonymity never tested.
+    // Trusted Hosts by name: with `invalid_client_metadata`, the Broker refused
+    // the metadata and never tested anonymity.
     expect(
       { status: response.status, ...body },
       `Anyone can register a client at the Broker without an administrator.${removed}`,
@@ -101,9 +90,8 @@ describe("the Broker registers no client nobody authorised", () => {
   });
 
   it("trusts no host to register anonymously", async () => {
-    // The host check is left to the refusal above: the probe names no URL, so
-    // it is admitted the day that check is turned off. The URL check needs no
-    // case: with the host check on and this list empty, nobody is admitted.
+    // The case above fails if the sender check is off. The URL check needs no
+    // case: with the sender check on and this list empty, nobody is admitted.
     const trustedHosts = (await anonymousPolicies())
       .filter((policy) => policy.providerId === "trusted-hosts")
       .map(({ config = {} }) => config["trusted-hosts"] ?? []);
@@ -120,12 +108,11 @@ describe("the Broker registers no client nobody authorised", () => {
   });
 
   it("holds no initial access token", async () => {
-    // A client registered with one is held to the authenticated policies,
-    // and none of those requires the grant screen. With none in the realm,
-    // only an administrator can register, and an administrator can make a
-    // client without the screen anyway.
     const tokens = await readAsAnAdministrator("clients-initial-access");
 
-    expect(tokens).toEqual([]);
+    expect(
+      tokens,
+      "a client registered with an initial access token skips the grant screen (ADR-0028)",
+    ).toEqual([]);
   });
 });

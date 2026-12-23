@@ -1,7 +1,3 @@
-/**
- * Rendering the compose file a release publishes (`conformance/render.ts`).
- */
-
 import { describe, expect, it } from "vitest";
 import { renderCompose, renderRelease } from "../conformance/render.ts";
 
