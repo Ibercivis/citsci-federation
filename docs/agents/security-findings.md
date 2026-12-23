@@ -94,9 +94,14 @@ On the day of the deployment, we take the reviewed branches from the advisory fo
 repository. We rebase the first branch onto the latest `federation`. Then we rebase each next
 branch onto the branch before it. For example, with branches A and B, we rebase A onto
 `federation`, then B onto A. The result is one branch. That branch goes into `federation` through
-one ordinary pull request, and a person merges that pull request. Do not use
-the merge button of the advisory. GitHub documents that button only for `main`, and does not say
-which branch it merges into.
+one ordinary pull request, and a person merges that pull request.
+
+**Do not use a merge button before that day**, on either of these two pages:
+
+- **A pull request in the fork.** Its base is the `federation` branch of the **public** repository,
+  not the branch with the same name in the fork. A merge there makes the commits public immediately.
+- **The advisory.** GitHub documents that button only for `main`, and does not say which branch it
+  merges into.
 
 **Keep commit messages, branch names and pull request titles in the fork neutral**: no finding id,
 and nothing that names the weakness. They become public when the branch is merged.
