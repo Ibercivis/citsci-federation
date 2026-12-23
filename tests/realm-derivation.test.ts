@@ -12,12 +12,6 @@ import { type Realm, derive, readDeclaration } from "../broker/realm/derive.ts";
 import { renderFlowTree } from "../broker/realm/flows.ts";
 import { readTexts } from "../broker/realm/texts.ts";
 
-/**
- * The step that turns the Broker's declaration into the one realm Keycloak
- * imports. It runs inside the image build, so these cases are the only place
- * it is exercised without building one.
- */
-
 const ISSUER = "http://mock-identity-source.localhost:8090";
 
 const PROFILE = { attributes: [{ name: "email" }] };
@@ -199,7 +193,6 @@ describe("deriving the realm Keycloak imports", () => {
   });
 });
 
-/** A folder of text files, by path under it, deleted when the case ends. */
 function textFiles(files: Record<string, string>): string {
   const folder = mkdtempSync(join(tmpdir(), "realm-texts-"));
   onTestFinished(() => rmSync(folder, { recursive: true, force: true }));
@@ -267,8 +260,6 @@ describe("reading the realm's texts from their files", () => {
   });
 });
 
-/** A base declaring one Brokered App, which is the one thing the cases below
- *  vary. */
 const declaringBrokeredApp = (entry: unknown) => ({
   base: { ...BASE, brokeredApps: [entry] },
   testing: TESTING,
@@ -286,9 +277,6 @@ const LOSTATNIGHT = {
   ],
 };
 
-/** What a Brokered App's entry is refused for, and what the refusal says. The
- *  message names the field, because the client an accepted entry produces
- *  imports cleanly and says nothing about this file. */
 const REFUSED: ReadonlyArray<[string, unknown, string]> = [
   [
     "declares no prefix",
@@ -509,8 +497,6 @@ describe("a Brokered App's client, assembled from the values that differ", () =>
   });
 });
 
-/** A declaration whose imitation of `github` runs through `providerId`, which
- *  is the one thing the cases below vary. */
 const imitatingGitHubThrough = (providerId: string) =>
   derive(
     "testing",
@@ -544,8 +530,6 @@ describe("refusing an imitation that proves nothing about the source it imitates
   });
 });
 
-/** A declaration whose base declares flows, which only these cases and the
- *  real one do. */
 const declaringFlows = (authenticationFlows: unknown[]) => ({
   base: { ...BASE, authenticationFlows },
   testing: TESTING,
@@ -553,14 +537,11 @@ const declaringFlows = (authenticationFlows: unknown[]) => ({
   texts: TEXTS,
 });
 
-/** The flow every case below hangs its graph from, since only a top-level one
- *  is reached from nothing. */
 const TOP_LEVEL_FLOW = {
   alias: "citsci first broker login",
   topLevel: true,
 };
 
-/** A cycle through the top-level flow, which has no tree to draw. */
 const CYCLE = declaringFlows([
   {
     ...TOP_LEVEL_FLOW,
@@ -681,11 +662,6 @@ describe("the first broker login flow, drawn", () => {
   });
 });
 
-/**
- * The fenced block in `broker/README.md` whose first line names the flow. That
- * first line is how the block is found, so the drawing identifies itself and
- * nothing in the prose has to mark it.
- */
 function fencedTree(rootAlias: string): string {
   const readme = readFileSync(
     join(import.meta.dirname, "../broker/README.md"),

@@ -19,8 +19,7 @@ import {
 } from "./clients.ts";
 import { declaredText } from "./realm.ts";
 
-/** Issue #551: the Broker serves its own fonts and styles, and no page it
- *  shows loads them from a third party. */
+/** `broker/README.md`, "The login theme". */
 
 async function signInPage(client: Client = PUBLIC_CLIENT): Promise<Page> {
   const browser = new Browser();

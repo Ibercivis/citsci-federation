@@ -19,42 +19,19 @@ import {
   register,
 } from "./registering.ts";
 
-/**
- * Seam 1: a Person the Broker has finished with is offered the way back to
- * the application that sent them.
- *
- * The dialogue the Broker conducts lives in one browser, and a mail client
- * opens a link in whichever browser the machine calls default. So a Person
- * registers in one, confirms the address in another, and is left at the Broker
- * with nowhere to go (`issue #257`).
- *
- * Every client the realm registers is walked, so an application added to the
- * realm is covered without touching this file. What each page reads that link
- * from is `broker/README.md`'s.
- */
+/** `broker/README.md`, "A base address on every client, so a Person can get
+ *  back". */
 
-/** Each registered client, as an application driving the walk: one address to
- *  ask to come back to is enough, and no case arrives there.
- *
- *  A trailing `*` is a pattern rather than an address. Keycloak matches it
- *  against whatever is asked for, so anything it accepts will do. */
+/** A trailing `*` is a pattern: Keycloak accepts any address that matches it. */
 const asClient = (declared: DeclaredClient): Client => ({
   id: declared.clientId,
   name: declared.name,
   redirectUri: (declared.redirectUris[0] ?? "").replace(/\*$/, "way-back"),
 });
 
-/**
- * Every client the realm registers, with the address its way back has to
- * lead to.
- *
- * That address is the client's own `baseUrl`, which is the field these cases
- * are about: it is what Keycloak's pages read, so it is what a link on one of
- * them is measured against. Taken from a redirect URI instead, a client whose
- * callback and whose base address differ would be asked for a way back to
- * neither — and Geonity's mobile callback, `es.ibercivis.geonity:/…`
- * (ADR-0022), has no origin for a URL to parse out of it at all.
- */
+/** The third value is the client's `baseUrl`, not the origin of a redirect URI:
+ *  Geonity's mobile callback, `es.ibercivis.geonity:/oauth2redirect`, has
+ *  none. */
 const EVERY_CLIENT_AND_ITS_HOME: ReadonlyArray<[string, Client, string]> =
   registeredClients().map((declared) => [
     declared.name || declared.clientId,
@@ -62,27 +39,17 @@ const EVERY_CLIENT_AND_ITS_HOME: ReadonlyArray<[string, Client, string]> =
     declared.baseUrl,
   ]);
 
-/**
- * Registers a Local Credential and comes back with the two pages that end the
- * Person's dialogue, in the browser that was never part of it.
- *
- * `confirmed` is where confirming the address leaves them, past the sign-in
- * service's terms, which a new Person accepts in that browser too: the
- * dialogue is not finished until they do. `refreshed` is what that same
- * address gives when they reload it, the Broker having forgotten the dialogue
- * entirely.
- */
+/** Finishes a registration in a second browser. `confirmed` is the page after
+ *  the password and the terms. `refreshed` is the same address loaded again,
+ *  when the Broker has forgotten the dialogue. */
 async function strandedBy(
   client: Client,
 ): Promise<{ confirmed: Page; refreshed: Page }> {
   const address = freshAddress();
   const { landing } = await register(client, address);
-  // Registering leaves the Person on the Broker's own page asking them to
-  // open the mail, never back at the application.
+  // Throws if registering did not leave the Person on a page of the Broker.
   pageIn(landing);
 
-  // The mail opened elsewhere: a browser of this Person's that was never part
-  // of the dialogue, and holds none of its cookies.
   const elsewhere = new Browser();
   const form = await openConfirmation(elsewhere, client, address);
   let confirmed = await pageOf(
@@ -101,9 +68,6 @@ async function strandedBy(
       client,
     );
   }
-  // Read like every other page here, through `follow`: a reload answered with
-  // a redirect is then reported as where it led, rather than arriving as a
-  // page with nothing on it.
   const reloaded = await elsewhere.get(confirmed.url);
   return { confirmed, refreshed: await pageOf(elsewhere, reloaded, client) };
 }
@@ -117,10 +81,6 @@ describe.each(EVERY_CLIENT_AND_ITS_HOME)(
       stranded = await strandedBy(client);
     });
 
-    /** Every address on the page that would take the Person to the
-     *  application. The Broker's own pages are served from somewhere else
-     *  entirely, so which link says what does not matter: one of them leads
-     *  home. */
     const waysBack = (page: Page) =>
       linksOn(page)
         .map((link) => link.href)
