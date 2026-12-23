@@ -149,6 +149,18 @@ export function closedState(
   const email: string = account?.email ?? "the account from before the Broker";
   const trying = (): Trying => ({ account, newAddress: freshAddress() });
 
+  // A Google button fails the case even when the descriptor gives no
+  // Google: a forgotten Google is the likeliest provider to slip through.
+  const providerOffers: Array<[string, RegExp | string]> = [
+    ["ADR-0027: the application's own Google", AN_OFFER_OF_GOOGLE],
+    ...namesOf(closed.ownProviders)
+      .filter((provider) => !AN_OFFER_OF_GOOGLE.test(provider))
+      .map((provider): [string, string] => [
+        `ADR-0027: the application's own ${provider}`,
+        provider,
+      ]),
+  ];
+
   it(`offers only the Ibercivis account on ${name}'s sign-in page`, async () => {
     const { page, close } = await visit(browser());
     try {
@@ -171,18 +183,10 @@ export function closedState(
         },
       );
 
-      // A Google button fails the case even when the descriptor gives no
-      // Google: a forgotten Google is the likeliest provider to slip through.
       const offers: Array<[string, RegExp | string]> = [
         ["ADR-0007: registration", AN_OFFER_TO_REGISTER],
         ["ADR-0027: a password reset", AN_OFFER_TO_RESET],
-        ["ADR-0027: the application's own Google", AN_OFFER_OF_GOOGLE],
-        ...namesOf(closed.ownProviders)
-          .filter((provider) => !AN_OFFER_OF_GOOGLE.test(provider))
-          .map((provider): [string, string] => [
-            `ADR-0027: the application's own ${provider}`,
-            provider,
-          ]),
+        ...providerOffers,
       ];
       for (const [what, offer] of offers) {
         await claim(`${what} is not offered on ${name}'s sign-in page`, () =>
@@ -220,6 +224,13 @@ export function closedState(
               ).toHaveLength(0);
             },
           );
+
+          for (const [what, offer] of providerOffers) {
+            await claim(
+              `${what} is not offered at ${name}'s old registration address`,
+              () => expectNoOffer(page, offer),
+            );
+          }
 
           await claim(
             `ADR-0007: ${name} sends a newcomer to the Broker`,
