@@ -52,7 +52,8 @@ measurements still to take.
 ### Inventory for the Cutover
 
 Read on `federation` at `042aa22` in OpenRed, `e267787` in openred-react and `df69529` in
-openred-flutter, with the change `issue #466` builds on the first two.
+openred-flutter, with the change `issue #466` builds on the first two. The row for the admin's two
+forms that set a password describes the code of PR Ibercivis/OpenRed#18 (`issue #594`).
 
 **The switch is `IBERCIVIS_ACCOUNT_ONLY`**, one setting in the API, refused without the Broker's
 issuer. The web app asks the API for it and hides what it closes. The Flutter client is unchanged:
