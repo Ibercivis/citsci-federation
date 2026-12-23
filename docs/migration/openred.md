@@ -53,7 +53,8 @@ measurements still to take.
 
 Read on `federation` at `042aa22` in OpenRed, `e267787` in openred-react and `df69529` in
 openred-flutter, with the change `issue #466` builds on the first two. The row for the admin's two
-forms that set a password describes the code of PR Ibercivis/OpenRed#18 (`issue #594`).
+forms that set a password describes the code of PR Ibercivis/OpenRed#18 (`issue #594`), which is on
+`federation` at `917b251`.
 
 **The switch is `IBERCIVIS_ACCOUNT_ONLY`**, one setting in the API, refused without the Broker's
 issuer. The web app asks the API for it and hides what it closes. The Flutter client is unchanged:
@@ -344,8 +345,10 @@ The spec's per-application checklist:
       and the Broker, the API refused every way in that section 1 named then, and the web app
       offered only the Broker's button. An arrival at a confirmed address reached the account here
       through the switch. Revocation signed the web app out, and the link opened the
-      admin once. The admin's two forms that set a password wait for the same check, at the commit
-      that merges PR Ibercivis/OpenRed#18.
+      admin once. The admin's two forms that set a password were verified on 2026-12-23, at
+      `917b251`, in the local environment without the Broker. With the switch closed, staff in the
+      admin got 403 from both forms, and a POST to each changed no account. With the switch open,
+      the same POSTs set a password and created an account.
 
 **What the Cutover does not remove.** Every password hash stays until the deletion step the spec
 schedules after the date. Device ingest tokens stay too, unless R7 revokes them.
