@@ -112,7 +112,7 @@ describe("the Broker registers no client nobody authorised", () => {
 
     expect(
       tokens,
-      "a client registered with an initial access token skips the grant screen (ADR-0028)",
+      "a client registered with an initial access token skips the grant screen",
     ).toEqual([]);
   });
 });
