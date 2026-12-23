@@ -21,7 +21,7 @@ and we treat it as a main branch:
   describes both: `federation` itself, when its integration is ready, and a fix for a defect in
   `main`.
 - The composition deploys from `federation`. The application's own deployment continues to deploy
-  from `main`. At the integration release, `federation` is merged into `main` (ADR-0033).
+  from `main`. At the integration release, `federation` is merged into `main` (ADR-0027).
 - The application's **container recipe** is on `federation` too: a Dockerfile and the environment
   that the container needs. The Brokered Composition runs the container recipe (ADR-0009). Outside
   the composition, the application's local environment and staging run it (ADR-0009). The container
@@ -41,7 +41,7 @@ did it.
 **Production follows `main`. After we put a change on `main`, it is not our decision to take it
 back.** Only two kinds of pull request target `main`. No other pull request does.
 
-**The first kind: `federation` itself, at the integration release** (ADR-0033). The rules:
+**The first kind: `federation` itself, at the integration release** (ADR-0027). The rules:
 - It is one pull request. We open it weeks before the Cutover, with the switch open.
 - Its body says, in the application's words, what changes for the people who run production:
   nothing that a visitor sees, and what the switch does on the day of the Cutover.

@@ -23,7 +23,7 @@ every client that the layers declare. So the client of an application that nobod
 tested exactly as the others are, with nothing added.
 
 The workflow runs **on that branch only** — pushes to `federation` and pull requests into it. It
-reaches `main` with the rest of `federation` (ADR-0033) and does not run there: the pinned release
+reaches `main` with the rest of `federation` (ADR-0027) and does not run there: the pinned release
 moves on `federation`, by the bump pull request. The mobile contract test (ADR-0034) is the
 application's own test and runs wherever its CI runs, `main` included.
 

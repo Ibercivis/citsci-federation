@@ -67,12 +67,12 @@ application working.
 
 ## Consequences
 
-**A rule every application needs is written as a rule, not as shared code.** ADR-0018 is the
-instrument: the both-sides-verified guard is required of every application that enables linking,
-stated once as a decision and implemented per application, with the argument for why that is the
-right shape for it. A future security-critical requirement follows that pattern. This matters
-because the recurrence, not the repetition, was the thing worth worrying about: four copies of
-today's sign-in cost reading, while four divergent copies of tomorrow's guard would cost accounts.
+**A rule every application needs is written as a rule, not as shared code.** ADR-0027 is the
+example. Every application needs the local guard of the Account Link. The ADR states the guard once
+and says why it is code in each application, and each application implements it. A future
+security-critical requirement follows that pattern. This matters because the recurrence, not the
+repetition, was the thing worth worrying about: four copies of today's sign-in cost reading, while
+four divergent copies of tomorrow's guard would cost accounts.
 
 **Each integration's pull request still answers for every line it adds**, as
 `docs/agents/brokered-app-integration.md` requires. Rejecting the library does not make hand-written

@@ -80,7 +80,7 @@ one is neither closed nor named as harmless, so a new way in cannot open unnotic
 
 | Way in | What closes it |
 |---|---|
-| Registration, `POST /api/auth/registration/` | The switch. The web page `/register` shows the sign-up form while the switch is open, and only the Ibercivis account while it is closed (`issue #537`, ADR-0007). |
+| Registration, `POST /api/auth/registration/` | The switch. The web page `/register` shows the sign-up form while the switch is open, and only the Ibercivis account while it is closed (`issue #537`, ADR-0027). |
 | Confirming an address, and asking for the mail again | The switch: confirmation decides whether an account can link, so it stays fixed while the switch is closed. |
 | Password sign-in, `POST /api/auth/login/` | The switch. |
 | Password reset, asking for a link and following one | The switch. |

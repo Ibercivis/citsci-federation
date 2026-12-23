@@ -17,7 +17,7 @@ measurements still to take.
   `ACCOUNT_EMAIL_VERIFICATION = 'mandatory'`. The username is generated from the address and
   nobody types it, except in Django's own admin.
 - **Registration** is `POST /dj-rest-auth/registration/`. The React app has offered none since
-  `issue #30`. `issue #537` offers it again until the Cutover (ADR-0007). The Flutter client still does — `lib/api_service.dart` posts to it — and the endpoint
+  `issue #30`. `issue #537` offers it again until the Cutover (ADR-0027). The Flutter client still does — `lib/api_service.dart` posts to it — and the endpoint
   stays open for that until the switch below closes it, although the client offers the Broker too
   on its `federation` branch (`issue #245`).
 - **A Google provider of its own**: `POST /dj-rest-auth/google/`, with the application's own Google
@@ -140,7 +140,7 @@ Beyond what the spec requires of every application. One line each, each one test
   `EmailAddress` table, not on `auth_user.email`, so rows created outside allauth can collide — and
   this application's `CustomRegisterSerializer` checks `User.objects.filter(email=...)` rather than
   `EmailAddress`, so the two tables can disagree.
-- **R4** — The local guard (ADR-0018) reads a verified `account_emailaddress` row, and both tables
+- **R4** — The local guard (ADR-0027) reads a verified `account_emailaddress` row, and both tables
   must name the same single account. `dj-rest-auth` refuses the link outright, so the guard runs on
   the `ibercivis` path before allauth acts.
 - **R5** — Staff reach `/admin/` with the switch closed, without a username: through a single-use
@@ -152,14 +152,15 @@ Beyond what the spec requires of every application. One line each, each one test
 - **R6** — A Flutter release shows the ways in its server reports open: today's until the Cutover,
   and after it the Broker alone, with no registration, password form or Google button. Broker
   sign-in and the Account Link ship in it behind that answer and keep the custom-scheme redirect
-  (ADR-0032). It sends its version on every request and stops below the server's minimum. It is
+  (ADR-0022). It sends its version on every request and stops below the server's minimum. It is
   published before the date, as early as it can be approved (ADR-0034).
 - **R7** — The treatment of device ingest tokens is agreed before the date: they survive, or every
   device in the field is given a new one.
 - **R8** — A build older than R6 that calls a closed way in, or syncs a track under a revoked token,
   tells its user to update, on a screen that build already renders. Section 5 says how.
-- **R9** — The R6 release names itself and its version in `X-Citsci-App` (ADR-0034) on every request, and stops at
-  launch below a minimum version the server sets. A launch that cannot reach the server starts as
+- **R9** — The R6 release names itself and its version in `X-Citsci-App` on every request, and stops at
+  launch below a minimum version the server sets (`docs/specs/spec-cutover.md`, "The mobile
+  release"). A launch that cannot reach the server starts as
   usual: recording in the field needs no network.
 - **R10** — The R6 release installs on every OS version the older builds run on, or the notice in R8
   names the web app as the way in. Their iOS target is 13.0. Whoever cannot install it keeps the

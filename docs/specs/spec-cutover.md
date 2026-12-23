@@ -18,12 +18,12 @@ One date for every integrated application, on which the Broker opens to the publ
 
 Weeks before it, both halves are in production:
 - each application runs its integration with its switch open, and looks as it does today
-  (ADR-0033);
+  (ADR-0027);
 - the Broker serves production for the team only (ADR-0027).
 
 Each application passes a checklist or fails it, and the Cutover happens only when all of them
 pass. On the day, the applications enter a maintenance window, close every way in of their own and
-revoke what they issued, the Broker opens, and they come back with the Broker as the only door.
+revoke what they issued, the Broker opens, and they come back with the Broker as the only way in.
 Every step of the day is configuration. Existing accounts link to a Person when that Person
 arrives.
 
@@ -51,6 +51,8 @@ Two things survive:
 
 1. **At the Broker, once, when the Person is created:** the terms of the sign-in service and the
    information Art. 13 GDPR requires. Shown as terms, never as consent (ADR-0027).
+   No application can show them instead, because a Person can be created at the Broker without
+   passing through any application.
 2. **At each application, once, on first arrival:** one step. It shows the application's own terms
    and, where the application holds an account at the arriving address, says that this account is
    being linked. Accepting links the account and records the acceptance. The wording is a template
@@ -64,7 +66,7 @@ application. Every client keeps it (ADR-0028).
 
 ## The Account Link
 
-ADR-0018 gives the rule, and ADR-0027 amends it.
+ADR-0027 gives the rule.
 
 - An Account Link happens when the Person arrives, in one application at a time. It never happens
   in bulk, and an operator never makes one.
@@ -131,6 +133,34 @@ If the Person cannot receive the code, the team judges as in the second row. Eac
 an admin action that makes these corrections and records who made each one and why. Without that
 action, the team would have to write to the production database by hand.
 
+## The mobile release
+
+ADR-0034 gives the decision: each mobile app publishes one release before the Cutover. This is the
+contract between that release and its server. The migration record of each application gives the
+routes.
+
+- **Every request names the app and its version**, in the header
+  `X-Citsci-App: <app>/<version>+<build>`. An example is `X-Citsci-App: geonity/1.4.0+15`. The app
+  takes both values from its `pubspec.yaml`. The header has the same name in every mobile app, so
+  each server reads it the same way. A server may use the presence of the header as the sign that a
+  phone sends the request, and not check the value. Whoever forges the header is only treated as a
+  phone.
+- **At launch, the app asks for the minimum version.** Below it, the app shows a message to update,
+  and stops. It compares the build number, because that is the only part that only grows.
+- **At the sign-in screen, the app asks which ways in are open** and shows only those. It reads the
+  field `ibercivis_account_only`.
+- **The app works with a server that does not have these routes yet.** Then it behaves as the app
+  does today.
+- **A hidden gesture lets the team sign in before the day.** It makes the app ask the server for the
+  Broker sign-in. If somebody else finds the gesture, the Broker refuses them (ADR-0027).
+- **The review notes for each store name the gesture**, and say that the Broker sign-in waits for the
+  server.
+- **After publication, the contract only grows.** The server can add to it, but it never removes or
+  renames anything that the release reads, and never changes its meaning. Nobody can withdraw an
+  installed build, so a server change that breaks the contract breaks phones that we cannot reach.
+- **A test in the API of each application sends the requests of this release** and checks the
+  answers. It uses the words of that application. It runs in CI on `federation`, and then on `main`.
+
 ## The checklist
 
 The Cutover date is set only when every item holds. A failed item in any application holds the date
@@ -148,7 +178,7 @@ for all of them.
 
 ### Per application
 
-- [ ] **In production with the switch open** (ADR-0033). `federation` is merged into `main` and
+- [ ] **In production with the switch open** (ADR-0027). `federation` is merged into `main` and
       deployed. To the public the application looks as it does today, and only the team reaches the
       Broker through it.
 - [ ] **Inventory.** Every client and every way in from the scope above, recorded in the application's

@@ -1,8 +1,8 @@
 /**
- * The Conformance Suite's existing-accounts part. ADR-0007: an account that
- * existed before the Broker signs in the way it always did, at the
- * application's own form, and the Broker never hears of it. Closing
- * registration took nothing away from the people already there.
+ * The Conformance Suite's existing-accounts part. ADR-0027: until the Cutover,
+ * an account that existed before the Broker signs in at the application's own
+ * form, as before, and the browser sends no request to the Broker. After the
+ * Cutover that form is closed, and this part is removed.
  */
 
 import { expect, it } from "vitest";
@@ -56,7 +56,7 @@ export function existingAccounts(
     const { page, requested, close } = await visit(browser());
     try {
       await claim(
-        `ADR-0007: ${account.email} signs in at ${name} the old way`,
+        `ADR-0027: ${account.email} signs in at ${name} the old way`,
         async () => {
           const labels = signInLabels(account);
           await page.goto(`${base}${signInPath}`);
@@ -81,7 +81,7 @@ export function existingAccounts(
       );
 
       await claim(
-        `ADR-0007: ${name} signs an existing account in without the Broker`,
+        `ADR-0027: ${name} signs an existing account in without the Broker`,
         async () => {
           expect([...requested], "hosts requested").not.toContain(BROKER_HOST);
         },

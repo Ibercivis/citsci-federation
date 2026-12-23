@@ -1,7 +1,7 @@
 /**
- * The Conformance Suite's closed-registration part. ADR-0007: a Brokered App
- * no longer creates accounts. A newcomer is sent to the Broker, which is where
- * an account is made now.
+ * The Conformance Suite's closed-registration part. ADR-0027: from the Cutover,
+ * a Brokered App creates no accounts of its own. It sends a newcomer to the
+ * Broker, which creates the account.
  *
  * The Broker cannot see this and seam 1 cannot either: it is an absence on
  * the application's own pages, and on Geonity those pages exist only once
@@ -37,7 +37,7 @@ export function closedRegistration(
     const { page, close } = await visit(browser());
     try {
       await claim(
-        `ADR-0007: ${name}'s sign-in page offers no registration`,
+        `ADR-0027: ${name}'s sign-in page offers no registration`,
         async () => {
           await page.goto(`${base}${signInPath}`);
           await candidate.ibercivisOffer(page).waitFor();
@@ -58,7 +58,7 @@ export function closedRegistration(
     const { page, close } = await visit(browser());
     try {
       await claim(
-        `ADR-0007: ${name}'s old registration address creates nothing`,
+        `ADR-0027: ${name}'s old registration address creates nothing`,
         async () => {
           await page.goto(`${base}${signUpPath}`);
           await candidate.ibercivisOffer(page).waitFor();
@@ -77,7 +77,7 @@ export function closedRegistration(
       );
 
       await claim(
-        `ADR-0007: ${name} sends a newcomer to the Broker`,
+        `ADR-0027: ${name} sends a newcomer to the Broker`,
         async () => {
           await sendToTheBroker(page, candidate, signUpPath);
           expect(hostOf(page), "the Broker's own page").toBe(BROKER_HOST);

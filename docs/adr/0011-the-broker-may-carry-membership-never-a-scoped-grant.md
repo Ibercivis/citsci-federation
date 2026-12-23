@@ -60,11 +60,11 @@ application is an object inside that application** — not one of them crosses a
 
 ## Consequences
 
-**Nothing is built, and the promise made to the applications does not change.** ADR-0007 amended
-that promise to "the authentication hook and the registration link", and this decision does not add a
-third item to it. What follows is what we would want to be true when an implementation is eventually
-written — for our own applications as they gain an intermediate role, and as advice to whoever
-implements the Broker's half. It is not an ask today.
+**Nothing is built, and the promise made to the applications does not change.** The spec promises
+that an integration asks for "the authentication hook, the registration link and a container
+recipe", and this decision does not add a fourth item. What follows is what we would want to be true
+when an implementation is eventually written — for our own applications as they gain an intermediate
+role, and as advice to whoever implements the Broker's half. It is not an ask today.
 
 **The cheap thing to get right is where a local grant is written down.** A grant indexed by Person
 Identifier — already the only identifier an application gets — and kept as versioned configuration

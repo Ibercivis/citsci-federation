@@ -18,9 +18,11 @@ Read this document **before** you write the integration, not while you review it
    security-sensitive. People who did not ask for it maintain it. And every application that
    follows pays that cost again.
 
-We weigh the criteria in that order, and we never weaken (1) to gain anything else. But (2) and (3)
-are not only tie-breakers. If only hand-written protocol code in every application can satisfy a
-rule of ours, that is evidence against the rule. We made that argument in ADR-0016, and it won.
+We weigh the criteria in that order, and we never weaken (1) to gain anything else. ADR-0022 is the
+only exception: it accepts one gap in the mobile sign-in, and it gives the conditions that reopen
+the decision. But (2) and (3) are not only tie-breakers. If only hand-written protocol code in every
+application can satisfy a rule of ours, that is evidence against the rule. We made that argument in
+ADR-0016, and it won.
 
 **Do not propose a shared library for the sign-in.** ADR-0021 already answers this question. We
 write the server half of the sign-in separately for each application. The reason is that the three
@@ -51,7 +53,7 @@ the module for the next application.
   application refuses every way in of its own (ADR-0027). The closed-state part of the Conformance
   Suite shows this. When the switch is open, an account from before the Broker signs in with its
   password, as it did before the integration. The application also still offers its own
-  registration (ADR-0007). The existing-accounts part of the suite shows this until the Cutover.
+  registration (ADR-0027). The existing-accounts part of the suite shows this until the Cutover.
   Anonymous use still allows what it allowed before. Measure all of this, and do not assume it
   (ADR-0006).
 - **Which Conformance Suite release its CI passes**, and each part that its descriptor declares

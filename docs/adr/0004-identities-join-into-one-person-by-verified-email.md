@@ -206,10 +206,10 @@ produces (`issue #119`). So an application configures its library to take the Br
 confirmation of its own. The setting is global in that library rather than per provider, so an
 application that has it off for one source has it off for ours.
 
-**This is not ADR-0018's local guard, which stays.** That guard reads the application's own account
-rows before an existing account is linked, and the Broker can neither see them nor hold them. What
-is refused here is an application re-checking the Broker's own claim; what ADR-0018 requires is the
-half only the application has.
+**This is not the local guard of ADR-0027, which stays.** That guard reads the application's own
+account rows before an existing account is linked, and the Broker can neither see them nor hold
+them. What is refused here is an application re-checking the Broker's own claim; what ADR-0027
+requires is the half only the application has.
 
 **The refresh is held by ending the session, not by a check.** No required action is evaluated on a
 refresh, so a refresh carries whatever the Person's stored flag says, `false` included. So a Person
