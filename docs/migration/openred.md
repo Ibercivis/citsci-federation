@@ -339,10 +339,11 @@ The spec's per-application checklist:
 - [x] **Third-party clients.** Not an identity provider, as far as known.
 - [ ] **Verified.** Waits on the Flutter client run with the switch closed, and on the same Person
       reaching their account in a second application. On 2026-12-15, against the local environment
-      and the Broker, the API refused every way in in section 1 and the web app offered only the
-      Broker's button. An arrival at a confirmed address reached the account here
+      and the Broker, the API refused every way in that section 1 named then, and the web app
+      offered only the Broker's button. An arrival at a confirmed address reached the account here
       through the switch. Revocation signed the web app out, and the link opened the
-      admin once.
+      admin once. The admin's two forms that set a password wait for the same check, at the commit
+      that merges PR Ibercivis/OpenRed#18.
 
 **What the Cutover does not remove.** Every password hash stays until the deletion step the spec
 schedules after the date. Device ingest tokens stay too, unless R7 revokes them.
