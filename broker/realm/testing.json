@@ -16,7 +16,8 @@
       "redirectUris": ["http://localhost:3000/*"],
       "webOrigins": ["+"],
       "attributes": {
-        "pkce.code.challenge.method": "S256"
+        "pkce.code.challenge.method": "S256",
+        "logoUri": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxIDEiPjxyZWN0IHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMwMDNhNmMiLz48L3N2Zz4="
       },
       "protocolMappers": [
         {
@@ -161,6 +162,28 @@
         "pkce.code.challenge.method": "S256",
         "access.token.lifespan": "5",
         "post.logout.redirect.uris": "http://localhost:3002"
+      },
+      "defaultClientScopes": ["acr", "basic", "email", "web-origins"],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "nameless-client",
+      "description": "Testing only: see NAMELESS_CLIENT in tests/clients.ts.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "consentRequired": true,
+      "baseUrl": "http://localhost:3004",
+      "redirectUris": ["http://localhost:3004/*"],
+      "webOrigins": [],
+      "frontchannelLogout": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3004"
       },
       "defaultClientScopes": ["acr", "basic", "email", "web-origins"],
       "optionalClientScopes": []

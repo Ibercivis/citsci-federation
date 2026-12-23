@@ -24,7 +24,7 @@
  * is Keycloak's import, which says nothing about most of them.
  */
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkFlows } from "./flows.ts";
 import { type Texts, readTexts } from "./texts.ts";
@@ -130,7 +130,25 @@ interface BrokeredApp {
    *  it once its application serves the endpoint, and until then the Broker
    *  POSTs nothing. */
   backchannelLogoutUrl?: string;
+  /** A file in `logos/`. The client's `logoUri` holds the file as a `data:`
+   *  URI, so the sign-in page and the grant screen load no image from
+   *  another origin. Optional: without one, the sign-in page shows the name
+   *  alone. */
+  logo?: string;
 }
+
+/** Where an entry's `logo` names a file. */
+const LOGOS = join(import.meta.dirname, "logos");
+
+const LOGO_FILE = /^[a-z0-9-]+\.(svg|png)$/;
+
+const LOGO_TYPES: Readonly<Record<string, string>> = {
+  svg: "image/svg+xml",
+  png: "image/png",
+};
+
+const logoUri = (logo: string): string =>
+  `data:${LOGO_TYPES[logo.split(".").pop() ?? ""]};base64,${readFileSync(join(LOGOS, logo)).toString("base64")}`;
 
 /** A Person Identifier mapper, which puts the same value in `sub` and in
  *  `voperson_id`. On each client rather than in a shared scope, for the reason
@@ -159,6 +177,7 @@ function brokeredAppClient({
   baseUrl,
   redirectUris,
   backchannelLogoutUrl,
+  logo,
 }: BrokeredApp): Realm {
   const clientId = `\${${prefix}_CLIENT_ID}`;
   return {
@@ -184,6 +203,7 @@ function brokeredAppClient({
         ? {}
         : { "backchannel.logout.url": backchannelLogoutUrl }),
       "backchannel.logout.session.required": "true",
+      ...(logo === undefined ? {} : { logoUri: logoUri(logo) }),
     },
     protocolMappers: [
       personIdentifier("sub"),
@@ -230,6 +250,7 @@ function brokeredApp(entry: unknown, at: number): BrokeredApp {
     baseUrl,
     redirectUris,
     backchannelLogoutUrl,
+    logo,
   } = (entry ?? {}) as Partial<BrokeredApp>;
   const wrong = Object.entries({ prefix, name, description, baseUrl })
     .filter(([, value]) => typeof value !== "string" || value === "")
@@ -249,13 +270,22 @@ function brokeredApp(entry: unknown, at: number): BrokeredApp {
   ) {
     wrong.push("a backchannelLogoutUrl that is not a string");
   }
+  if (logo !== undefined) {
+    if (typeof logo !== "string" || !LOGO_FILE.test(logo)) {
+      wrong.push(
+        `a logo, ${JSON.stringify(logo)}, that is not the name of an SVG or PNG file`,
+      );
+    } else if (!existsSync(join(LOGOS, logo))) {
+      wrong.push(`a logo, "${logo}", that broker/realm/logos/ does not hold`);
+    }
+  }
   if (typeof prefix === "string" && prefix !== "" && !PREFIX.test(prefix)) {
     wrong.push(`a prefix, "${prefix}", that .env cannot declare a value under`);
   }
   if (wrong.length > 0) {
     throw new Error(
       `The Brokered App the base declares at ${BROKERED_APPS}[${at}] has ${wrong.join(", ")}. ` +
-        "A Brokered App declares a prefix, a name, a description, a base URL and at least one redirect URI, and may declare a back-channel logout URL. derive.ts writes the rest of its client.",
+        "A Brokered App declares a prefix, a name, a description, a base URL and at least one redirect URI, and may declare a back-channel logout URL and a logo. derive.ts writes the rest of its client.",
     );
   }
   return {
@@ -265,6 +295,7 @@ function brokeredApp(entry: unknown, at: number): BrokeredApp {
     baseUrl,
     redirectUris,
     backchannelLogoutUrl,
+    logo,
   } as BrokeredApp;
 }
 

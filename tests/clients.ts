@@ -83,6 +83,17 @@ export const EXPIRING_CLIENT: Client = {
 };
 
 /**
+ * Not a Brokered App: a client with no name and no logo. Every other client
+ * declares a name, so this one is the only case of the sign-in page that has
+ * no application to show (`theme.test.ts`).
+ */
+export const NAMELESS_CLIENT: Client = {
+  id: "nameless-client",
+  name: "",
+  redirectUri: "http://localhost:3004/auth/callback",
+};
+
+/**
  * Not a Brokered App: the Conformance Suite's own client, the second party of
  * every crossing it checks (ADR-0029). The suite signs in through it in the
  * candidate's browser, and reads the Person Identifier from the ID token the
