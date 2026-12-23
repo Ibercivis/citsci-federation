@@ -1,10 +1,10 @@
 {
   // Prose is not formatted. The Markdown output pads every table cell to the
-  // widest one, so a later edit to one row reflows the whole table, and it
-  // rewrites `*emphasis*` as `_emphasis_`. An ignore pattern, not a list of
-  // types, so that a new file type is formatted without being listed.
+  // widest one, so an edit to one row reflows the whole table, and it rewrites
+  // `*emphasis*` as `_emphasis_`. A reflowed realm text is a changed mail.
+  // Ignore patterns, so that a new file type is formatted without being listed.
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": ["**/*.md"],
+  "ignorePatterns": ["**/*.md", "broker/realm/texts/**"],
 
   // Not the default (100): changing it rewraps every file.
   "printWidth": 80

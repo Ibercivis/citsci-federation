@@ -1,8 +1,16 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { type Realm, derive, readDeclaration } from "../broker/realm/derive.ts";
 import { renderFlowTree } from "../broker/realm/flows.ts";
+import { readTexts } from "../broker/realm/texts.ts";
 
 /**
  * The step that turns the Broker's declaration into the one realm Keycloak
@@ -13,6 +21,8 @@ import { renderFlowTree } from "../broker/realm/flows.ts";
 const ISSUER = "http://mock-identity-source.localhost:8090";
 
 const PROFILE = { attributes: [{ name: "email" }] };
+
+const TEXTS = { en: { signInTermsAccept: "Accept the terms" } };
 
 const BASE = {
   realm: "citsci",
@@ -29,14 +39,16 @@ const declaration = (testing: Realm = TESTING) => ({
   base: BASE,
   testing,
   userProfile: PROFILE,
+  texts: TEXTS,
 });
 
 describe("deriving the realm Keycloak imports", () => {
-  it("builds the base alone in production, with the user profile as its components entry", () => {
+  it("builds the base alone in production, with the user profile as its components entry and the texts as its localizationTexts", () => {
     expect(derive("production", declaration())).toEqual({
       realm: "citsci",
       clients: [{ clientId: "brokered-app-public" }],
       identityProviders: [],
+      localizationTexts: { en: { signInTermsAccept: "Accept the terms" } },
       components: {
         "org.keycloak.userprofile.UserProfileProvider": [
           {
@@ -95,6 +107,7 @@ describe("deriving the realm Keycloak imports", () => {
           base,
           testing: redeclaring,
           userProfile: PROFILE,
+          texts: TEXTS,
         },
         ISSUER,
       ),
@@ -143,9 +156,29 @@ describe("deriving the realm Keycloak imports", () => {
     };
 
     expect(() =>
-      derive("production", { base, testing: TESTING, userProfile: PROFILE }),
+      derive("production", {
+        base,
+        testing: TESTING,
+        userProfile: PROFILE,
+        texts: TEXTS,
+      }),
     ).toThrow(
       'The base declares "components", which derive.ts builds from user-profile.json. Declare a component by changing derive.ts.',
+    );
+  });
+
+  it("refuses a base that declares localizationTexts, which the text files would overwrite", () => {
+    const base = { ...BASE, localizationTexts: { en: {} } };
+
+    expect(() =>
+      derive("production", {
+        base,
+        testing: TESTING,
+        userProfile: PROFILE,
+        texts: TEXTS,
+      }),
+    ).toThrow(
+      'The base declares "localizationTexts", which derive.ts builds from the files in texts/. Declare a text by adding texts/<locale>/<key>.txt, or .html for HTML.',
     );
   });
 
@@ -166,12 +199,81 @@ describe("deriving the realm Keycloak imports", () => {
   });
 });
 
+/** A folder of text files, by path under it, deleted when the case ends. */
+function textFiles(files: Record<string, string>): string {
+  const folder = mkdtempSync(join(tmpdir(), "realm-texts-"));
+  onTestFinished(() => rmSync(folder, { recursive: true, force: true }));
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(folder, path)), { recursive: true });
+    writeFileSync(join(folder, path), content);
+  }
+  return folder;
+}
+
+describe("reading the realm's texts from their files", () => {
+  it("gives each file's content under its locale and its key, dots included", () => {
+    const folder = textFiles({
+      "en/passwordResetBodyHtml.html": '<a href="{0}">Set my password</a>\n',
+      "en/preheader.password-reset.txt": "Use this link.\n",
+      "es/preheader.password-reset.txt": "Usa este enlace.\n",
+    });
+
+    expect(readTexts(folder)).toEqual({
+      en: {
+        passwordResetBodyHtml: '<a href="{0}">Set my password</a>',
+        "preheader.password-reset": "Use this link.",
+      },
+      es: { "preheader.password-reset": "Usa este enlace." },
+    });
+  });
+
+  it("removes the last newline alone, since a mail shows the others", () => {
+    const folder = textFiles({ "en/passwordResetBody.txt": "One\n\nTwo\n\n" });
+
+    expect(readTexts(folder)).toEqual({
+      en: { passwordResetBody: "One\n\nTwo\n" },
+    });
+  });
+
+  it("skips a hidden file, such as the .DS_Store macOS leaves", () => {
+    const folder = textFiles({
+      ".DS_Store": "",
+      "en/.DS_Store": "",
+      "en/signInTermsAccept.txt": "Accept the terms\n",
+    });
+
+    expect(readTexts(folder)).toEqual({
+      en: { signInTermsAccept: "Accept the terms" },
+    });
+  });
+
+  it("refuses a file that is neither .txt nor .html, rather than leaving its text out", () => {
+    const folder = textFiles({ "en/signInTermsAccept.md": "Accept\n" });
+
+    expect(() => readTexts(folder)).toThrow(
+      'texts/en/signInTermsAccept.md is not a text: a text is "<key>.txt", or "<key>.html" for HTML.',
+    );
+  });
+
+  it("refuses two files for one key, where one would replace the other", () => {
+    const folder = textFiles({
+      "en/signInTermsText.html": "<p>Terms</p>\n",
+      "en/signInTermsText.txt": "Terms\n",
+    });
+
+    expect(() => readTexts(folder)).toThrow(
+      'texts/en/ has two files for "signInTermsText". A text has one file.',
+    );
+  });
+});
+
 /** A base declaring one Brokered App, which is the one thing the cases below
  *  vary. */
 const declaringBrokeredApp = (entry: unknown) => ({
   base: { ...BASE, brokeredApps: [entry] },
   testing: TESTING,
   userProfile: PROFILE,
+  texts: TEXTS,
 });
 
 const LOSTATNIGHT = {
@@ -314,7 +416,12 @@ describe("a Brokered App's client, assembled from the values that differ", () =>
     };
 
     expect(() =>
-      derive("production", { base, testing: TESTING, userProfile: PROFILE }),
+      derive("production", {
+        base,
+        testing: TESTING,
+        userProfile: PROFILE,
+        texts: TEXTS,
+      }),
     ).toThrow(
       'The base declares clients "${LOSTATNIGHT_CLIENT_ID}" twice. An entry is declared once.',
     );
@@ -328,7 +435,12 @@ describe("a Brokered App's client, assembled from the values that differ", () =>
     };
 
     expect(() =>
-      derive("production", { base, testing: TESTING, userProfile: PROFILE }),
+      derive("production", {
+        base,
+        testing: TESTING,
+        userProfile: PROFILE,
+        texts: TEXTS,
+      }),
     ).toThrow(
       'The base declares clients "${LOSTATNIGHT_CLIENT_ID}" twice. An entry is declared once.',
     );
@@ -338,7 +450,12 @@ describe("a Brokered App's client, assembled from the values that differ", () =>
     const base = { ...BASE, brokeredApps: { prefix: "LOSTATNIGHT" } };
 
     expect(() =>
-      derive("production", { base, testing: TESTING, userProfile: PROFILE }),
+      derive("production", {
+        base,
+        testing: TESTING,
+        userProfile: PROFILE,
+        texts: TEXTS,
+      }),
     ).toThrow(
       '"brokeredApps" is not a list of Brokered Apps. Each entry declares one application\'s prefix, name, description, base URL and redirect URIs.',
     );
@@ -348,7 +465,12 @@ describe("a Brokered App's client, assembled from the values that differ", () =>
     const base = { ...BASE, clients: { clientId: "brokered-app-public" } };
 
     expect(() =>
-      derive("production", { base, testing: TESTING, userProfile: PROFILE }),
+      derive("production", {
+        base,
+        testing: TESTING,
+        userProfile: PROFILE,
+        texts: TEXTS,
+      }),
     ).toThrow(
       'A layer sets "clients" to something other than a list of clients.',
     );
@@ -379,6 +501,7 @@ const imitatingGitHubThrough = (providerId: string) =>
         ],
       },
       userProfile: PROFILE,
+      texts: TEXTS,
     },
     ISSUER,
   );
@@ -403,6 +526,7 @@ const declaringFlows = (authenticationFlows: unknown[]) => ({
   base: { ...BASE, authenticationFlows },
   testing: TESTING,
   userProfile: PROFILE,
+  texts: TEXTS,
 });
 
 /** The flow every case below hangs its graph from, since only a top-level one

@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import base from "../broker/realm/base.json" with { type: "json" };
 import { ISSUER } from "./broker.ts";
 import { linksOn } from "./brokered-app.ts";
 import { CONFIDENTIAL_CLIENT } from "./clients.ts";
@@ -10,17 +9,16 @@ import {
   freshAddress,
   register,
 } from "./registering.ts";
+import { declaredText } from "./realm.ts";
 
 /** Issue #551: the Broker's mails have the look of the Cuenta ibercivis
  *  design, and load nothing from a third party. */
 
-const texts = base.localizationTexts.en;
-
 const MAILS = [
   {
     mail: "the address verification mail",
-    subject: texts.emailVerificationSubject,
-    preheader: texts["preheader.email-verification"],
+    subject: declaredText("emailVerificationSubject"),
+    preheader: declaredText("preheader.email-verification"),
     send: async (): Promise<Mail> => {
       const address = freshAddress();
       await register(CONFIDENTIAL_CLIENT, address);
@@ -29,8 +27,8 @@ const MAILS = [
   },
   {
     mail: "the password recovery mail",
-    subject: texts.passwordResetSubject,
-    preheader: texts["preheader.password-reset"],
+    subject: declaredText("passwordResetSubject"),
+    preheader: declaredText("preheader.password-reset"),
     send: async (): Promise<Mail> => {
       const { address } = await aPersonWithACredential(CONFIDENTIAL_CLIENT);
       const alreadySent = await mailsTo(address);

@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseEnv } from "node:util";
+import { readTexts } from "../broker/realm/texts.ts";
 import { declaredCredentials, referencedNames } from "./realm.ts";
 
 /** Seam 2: no credential worth protecting is committed. The rule:
@@ -13,9 +14,11 @@ const git = (...args: string[]) =>
   execFileSync("git", args, { cwd: ROOT, encoding: "utf8" });
 
 const referenced = new Set(
-  ["broker/realm/base.json", "broker/realm/testing.json"].flatMap((path) =>
-    referencedNames(read(path)),
-  ),
+  [
+    read("broker/realm/base.json"),
+    read("broker/realm/testing.json"),
+    JSON.stringify(readTexts()),
+  ].flatMap(referencedNames),
 );
 
 const constants = new Set(Object.keys(parseEnv(read(".env"))));
