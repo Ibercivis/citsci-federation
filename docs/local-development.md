@@ -129,10 +129,32 @@ them apart. A comment in Geonity's `react/vite.config.ts` describes the case tha
 Geonity's shape again. So this environment is the only way to start it on a laptop. On staging,
 `deploy/compose.openred.yaml` runs this compose file and serves the React app as a production build.
 
-**Its compose file does not give the API the Broker's variables yet.** It also does not have the
-`extra_hosts` line that CitSciSort's entry below explains. So before you can sign in here with an
-Ibercivis account, both must be added. The Conformance Suite in its CI (`issue #490`) needs them
-too. Until then, people test the sign-in through the Broker on staging.
+**To sign in with an Ibercivis account here**, lay `compose.ibercivis.yaml` over the API's compose
+file, with the composition's Broker running. That overlay gives the API the Broker's settings, the
+`extra_hosts` line and the proxy's certificate authority, as CitSciSort's entry below explains. The
+API's `LOCAL-DEV.md` gives the command.
+
+**It runs the released Conformance Suite in its own CI** (ADR-0031), in
+`.github/workflows/ibercivis-sign-in.yml` on the API's `federation` branch. The descriptor and
+`start.sh` are under `test/conformance-test/`. This is the first application whose suite run needs
+two repositories, and it taught four things that CitSciSort did not:
+
+- **The workflow is in the API's repository, and it checks out the web app's `federation` beside
+  it.** The API's repository has the compose stack, the seed and the CI. So a pull request into
+  `openred-react` alone does not run the suite: the suite runs on the next push or pull request to
+  the API's `federation`. A change that both repositories need is merged in the web app first.
+- **The suite runs with the switch closed.** The registration part checks that registration is
+  closed, and with the switch open, OpenRed's web app is to offer its own registration
+  (`issue #537`). A closed switch refuses a password sign-in, so the existing-accounts part is
+  declared absent.
+- **A full page load of a page behind the sign-in can lose the page.** In OpenRed's web app,
+  `page.goto("/profile")` by a signed-in Person ends on the map. The app sends the page to `/login`
+  before it has read the stored sign-in, and `/login` then sends the Person to `/`. So the
+  descriptor opens the profile from the avatar menu, as a Person does.
+- **`pressSignOut` waits for the application's page to load again.** `signOutAt` returns when
+  the browser is back at the application, before that page has loaded. The next check then opens
+  `/login`, and while the dev server is still serving `/`, the browser never sends that request.
+  OpenRed's descriptor waits up to 15 seconds for the `load` event.
 
 Django REST + PostGIS, Redis, **three** `rq` queues and a scheduler. This was the first application
 where the environment had to be **built instead of reused**. There was no Dockerfile and no compose

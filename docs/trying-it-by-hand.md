@@ -229,12 +229,8 @@ staging, Geonity shows its own sign-in and registration, and no Ibercivis button
 
 `pnpm test:e2e` checks **the closed registration** of LostAtNight and Geonity.
 
-OpenRed is outside the composition (ADR-0009). So `agorer` checks its closed registration by hand on
-staging, the team demo. `agorer` does this until OpenRed runs the Conformance Suite in
-its own CI (`issue #490`). OpenRed has the same shape as Geonity: the same callback page, and the
-same refusal of an email address that an OpenRed account already uses. Sign in at its `/login` with
-an Ibercivis account. **My Profile** names the Person Identifier, and `/register` redirects to
-`/login`. The navbar, the landing page and the confirmation screens offer no way to register.
+OpenRed is outside the composition (ADR-0009). The Conformance Suite checks its closed registration
+in OpenRed's own CI, with its switch closed.
 
 ### 6. Signing out
 

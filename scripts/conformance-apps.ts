@@ -24,6 +24,12 @@ export const CONFORMANCE_APPS: readonly ConformanceApp[] = [
     branch: "federation",
     workflow: ".github/workflows/ibercivis-sign-in.yml",
   },
+  {
+    owner: "Ibercivis",
+    repo: "OpenRed",
+    branch: "federation",
+    workflow: ".github/workflows/ibercivis-sign-in.yml",
+  },
 ];
 
 if (import.meta.main) {
