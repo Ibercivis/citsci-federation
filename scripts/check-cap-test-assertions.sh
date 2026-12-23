@@ -17,7 +17,7 @@ total=0
 note() { failures+=("$1"); }
 
 repo=$(mktemp -d)
-trap 'rm -r "$repo"' EXIT
+trap 'rm -rf "$repo"' EXIT
 git -C "$repo" init -q
 git -C "$repo" -c user.name=x -c user.email=x@x commit -q --allow-empty -m base
 git -C "$repo" update-ref refs/remotes/origin/main HEAD
