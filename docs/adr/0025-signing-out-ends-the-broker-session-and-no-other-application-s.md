@@ -1,159 +1,30 @@
 # Signing out of an application ends the Broker session, and no other application's
 
-Story 17 is met by one half of OpenID Connect logout:
+When a Person signs out of a Brokered App, the application ends its own session and then the Broker
+session. We call this half 1. The next sign-in with Ibercivis, at any application, asks for
+credentials. Without it, the next person at a shared computer presses the Ibercivis button and
+enters as the first one. The application sends `id_token_hint`, so the Broker asks nothing. No
+library that the applications pin does this, so we write it by hand. The argument of ADR-0016 does
+not apply: it is about a rule of ours, and the spec promises this sign-out (story 17).
+`docs/agents/brokered-app-integration.md`, "What a sign-out does at every application", has the
+requirements.
 
-1. **RP-initiated logout, at every Brokered App.** Signing out of a Brokered App ends the Broker
-   session as well as the application's own. The next "Sign in with your Ibercivis account", at that
-   application or any other, asks for credentials.
-2. **Back-channel logout is not built.** Ending the Broker session does not end the session at the
-   other applications the Person entered. Each keeps it until the Person signs out there, or until
-   it expires.
+Half 2 is back-channel logout: the Broker would also end the session at the other applications that
+the Person entered. We do not build it. Each session stays until the Person signs out there or it
+expires. Many people do not know that the applications share one account, so a session that ends at
+a second one looks like a fault. We build half 2 when we can expect a Person to know it.
+`docs/notes/2026-11-24-signing-out-across-the-brokered-apps.md` has the design.
 
-Front-channel logout stays ruled out. It depends on cookies that browsers block across sites, so it
-would work under `.localhost` and fail in production. Issue #157 rejected silent sign-in for the same
-reason.
-
-The measurements behind every point here are in
-`docs/notes/2026-11-24-signing-out-across-the-brokered-apps.md`.
-
-## Why half 1
-
-Without it, the Broker session outlives every application's sign-out. Pressing "Sign in with your
-Ibercivis account" again, at that application or any other, signs the next person straight in.
-
-Half 1 changes nothing a Person sees at the moment of signing out. It shows only at the next
-sign-in, as a request for credentials, which is what a Person expects after signing out.
-
-## Why not half 2
-
-A Person who signs out of one application and finds they are signed out of the others does not know
-why. At first, a Person does not know the applications share one account. Each is a project they
-joined on its own, so losing their session at a second one looks like a fault in that application.
-
-Build half 2 when a Person can be expected to know that the applications share one account, so that
-a sign-out reaching all of them is what they expect.
-
-## What half 1 alone leaves open
-
-An application the Person already entered stays signed in until its own credential ends. In a
-browser, that is 10 hours from sign-in at every application (issue #370). At Geonity and OpenRed, a
-phone's token ends after 30 days without use (issue #394).
-
-The application's own credential lifetime is the only bound on that.
-`docs/agents/brokered-app-integration.md` holds the rule, under "The application's own sign-in
-expires", and story 18 owns the lifetimes.
-
-## A web sign-out leaves the Person's phone signed in
-
-Signing out in a browser ends that browser's credential and its Broker session, and no phone app's
-credential. A phone is the Person's own, not the shared computer story 17 is about, and ending its
-session costs the Person a sign-in and protects nobody.
-
-Geonity and OpenRed have phone apps. Each issued one API token per Person, shared by the web app
-and the phone app, so deleting it on a web sign-out signed the phone out. Each now issues a token
-per sign-in, and a sign-out deletes only its own: Geonity's `citsci-api` since issue #388, and
-OpenRed since issue #547. The phone app's sign-out then reaches only the phone.
-
-With one token per Person, CitSciSort keeps one ID token per Person, the latest Ibercivis sign-in's
-(issue #360). A sign-out in another browser, including one signed in with a password or Google,
-hands the Broker that ID token. If that browser has its own Broker
-session, the Broker asks before ending both. If not, it ends the other browser's session without
-asking. Both end more sessions than the Person asked to, never fewer.
-
-This is accepted. The sign-out has already deleted the token the other browser held, so that browser
-is signed out of the application either way. An ID token per sign-in needs a token per sign-in
-first.
-
-## Half 1, the same at every application
-
-- **The sign-out sends `id_token_hint`.** Without it, RP-Initiated Logout 1.0 §2 requires the
-  provider to ask "Do you want to log out?". That requirement binds every provider, Keycloak
-  included, so sending `client_id` alone is not an option.
-- **The application keeps the raw ID token on its server, taken from its own callback.** No setting
-  stores it: allauth's `SocialToken` has no field for one.
-- **The browser still never holds a Broker token.** Where an API redeems the code, the API ends its
-  own credential and answers the sign-out with the URL to visit. The web app follows that URL.
-- **The post-logout redirect is the application's base URL.** `derive.ts` builds it from the
-  `baseUrl` every Brokered App already declares. Every redirect URI is a callback, and a callback
-  reached with no `code` is an error page.
-- **The application ends its own credential first.** A Broker that cannot be reached never leaves
-  the Person signed in at the application.
-
-## Half 2, when it is built
-
-The shape was measured and decided along with half 1. It holds until the condition above is met.
-
-- **It follows one application at a time, each after its own half 1.** A client's
-  `backchannel.logout.url` points at an endpoint, and the endpoint has to exist first.
-- **Every Brokered App client declares `backchannel.logout.session.required`**, so every logout
-  token carries `sid`. It is one default in `derive.ts`, and it is already there: it sends nothing
-  until a client declares a URL.
-- **A client declares `backchannel.logout.url` once its application's endpoint exists**, in the
-  `brokeredApps` entry.
-- **The logout token carries the Person Identifier in `sub`**, as every other token does (ADR-0002).
-  `PR #279` builds it, and was closed unmerged: it lands with half 2. No application needs to know
-  the bare Keycloak id that `sub` holds without it.
-- **What an application ends follows from what it holds:**
-  - **A credential per sign-in** (LostAtNight, Geonity's `citsci-api`, OpenRed, and the
-    Observatorio, whose sessions are Django's): the application ends the one whose `sid` matches,
-    and no other. LostAtNight indexes `sid` through `allauth.usersessions`, which allauth ships
-    unused. The Observatorio has no allauth and keeps its own `sid → session_key` record. OpenRed
-    finds a Person's tokens by `sub`, and there can now be several, so it needs a way to find the
-    one whose `sid` matches.
-  - **One API token per Person** (CitSciSort): the application deletes that Person's
-    token, found by `sub`. This signs out every client holding the token, as the application's own
-    sign-out already does. A narrower teardown needs a token per sign-in, and that is each
-    application's model to change, not ours.
-- **The endpoint verifies the logout token as Back-Channel Logout 1.0 §2.6 requires**: signature,
-  issuer, audience, expiry, `events`, `sub` or `sid` present, and no `nonce`. It answers 200 or 400
-  (§2.8), and reuses the verification the application's sign-in already has, minus the `nonce`.
-- **It is best effort.** The Broker POSTs once and does not retry. The Person is never told that a
-  POST failed: the note measured this, and §2.5 allows it. An application that is down at that
-  moment keeps its session. Accept that rather than build retries; the application's credential
-  lifetime bounds it, as above.
-
-## Outside this record
-
-- **Session lifetimes**, the realm's and each application's, belong to story 18. The note's finding
-  goes there with them: the clock a Person meets first is the application's, so shortening the
-  Broker's changes nothing a Person sees.
-- **A phone app's own sign-out.** The Geonity phone app keeps it, and it deletes the phone's token.
-  Nothing here asks it to end the Broker session held in the system browser.
-- **Silent sign-in** stays rejected (issue #157). If it is reopened, no application ships it before
-  its own half 1.
+**A web sign-out leaves the Person's phone signed in.** The phone is not the shared computer of
+story 17. So an application with a phone app issues one token for each sign-in, and a sign-out
+deletes only its own token. CitSciSort has no phone app. It keeps one API token and one ID token for
+each Person, so a sign-out in one browser can also end the Broker session of another browser. We
+accept this, because that sign-out already signs the Person out of CitSciSort in both. To change it,
+CitSciSort first needs one token for each sign-in.
 
 ## Considered Options
 
-- **Both halves: half 1 at every application, then half 2 one application at a time.** Not now: a
-  Person signed out of applications they did not sign out of, before they know those applications
-  share an account, is the confusion in "Why not half 2".
-- **Both halves at one application before starting the next.** Rejected for the same reason, and
-  because re-entry with no password is the larger risk, which half 1 everywhere closes sooner.
-- **`client_id` instead of `id_token_hint`.** Rejected: the specification requires the
-  confirmation page whenever the hint is missing.
-- **A `sid → token` record at an application with one API token per Person.** Rejected: it adds a
-  model and a migration, and narrows nothing, because there is only one token to delete.
-- **A web sign-out that deletes the one API token a Person's clients share.** Rejected: it signs
-  the Person's phone out, which is not the shared computer story 17 protects. It cost no code at
-  Geonity, and the token per sign-in it was weighed against costs one model and a migration in
-  `citsci-api`.
-- **Front-channel logout.** Rejected for the third-party cookies it depends on.
-
-## Consequences
-
-- The build is these tickets:
-  - The realm: issue #354. It measured that the Broker accepts an expired `id_token_hint`, which
-    half 1 depends on.
-  - Half 1: LostAtNight issue #357, Geonity issue #358 after issue #388, OpenRed issue #359,
-    CitSciSort issue #360, Observatorio issue #361.
-  - The browser assertion: issue #362.
-- **Half 2's tickets are closed as not planned**: LostAtNight issue #363, Geonity issue #364,
-  OpenRed issue #365, CitSciSort issue #355, Observatorio issue #356. Each still holds its
-  application's plan. Reopen them when half 2 is built.
-- **Every sign-out path is hand-written, per application.** `django-allauth` has neither half as a
-  relying party at any version the applications pin. ADR-0016's argument against hand-written
-  protocol code does not apply: it weighs a rule of ours, and story 17 is a story the spec commits
-  to. Each pull request still answers for its lines, as `docs/agents/brokered-app-integration.md`
-  requires.
-- **An application integrated from now on includes half 1 in its integration**, so the gap closed
-  here does not reopen with each new application.
+- **Front-channel logout.** Rejected: it needs third-party cookies, which browsers block, so it
+  would work under `.localhost` and fail in production.
+- **One API token for the web and the phone, which a web sign-out deletes.** Rejected: it signs the
+  phone out and protects nobody.

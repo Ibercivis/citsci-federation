@@ -188,9 +188,9 @@ describe("the Broker holds a public Brokered App to a nonce", () => {
 });
 
 describe("the Broker takes a confidential Brokered App as the libraries write it", () => {
-  // ADR-0016: a refusal cannot show that an ordinary request is accepted. This
-  // is the request django-allauth sends, with no nonce. Geonity (`issue #31`)
-  // sends it too, split between its web app and its API.
+  // `docs/agents/brokered-app-integration.md`, "The criteria are asserted, not
+  // only written". This is the request django-allauth sends, with no nonce.
+  // Geonity (`issue #31`) sends it too, split between its web app and its API.
   it("authenticates a code flow that carries no nonce", async () => {
     const result = await attempt(CONFIDENTIAL_CLIENT, {
       pkce: createPkce("S256"),

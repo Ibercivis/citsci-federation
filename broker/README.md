@@ -372,9 +372,12 @@ A second policy requires a `nonce`, and applies to **public clients only** —
 its condition is `client-access-type`. A nonce binds an ID token to the sign-in
 that asked for it, which is worth having where a browser can see that token and
 is nothing a confidential client can use, since it fetches its own tokens over
-a channel no browser is on. ADR-0016 has the argument, and the measurement that
-forced it: no release of `django-allauth` sends a nonce for OpenID Connect, so
-requiring one of every client refuses every Django Brokered App.
+a channel no browser is on. ADR-0016 has the argument: no release of
+`django-allauth` sends a nonce for OpenID Connect, so requiring one of every
+client refuses every Django Brokered App. The condition reads the type of the
+client on each request. So if a confidential client becomes public, the Broker
+starts to refuse its requests that have no nonce. That is correct, and not a
+regression.
 
 The PKCE setting on each client stays anyway. The realm's discovery document
 advertises `plain` in `code_challenge_methods_supported` and that list cannot
@@ -417,7 +420,7 @@ they were created.
   them.
 - **Terms, never consent.** Nothing on the page or in the record is named
   consent. The grant screen that follows is Keycloak's consent, and a separate
-  thing (ADR-0028).
+  thing ("Consent required on every client", above).
 - **Declining** records no acceptance, and the application receives
   `access_denied`. The Person already exists by then: Keycloak creates them
   before any required action runs. The action stays pending, so the next

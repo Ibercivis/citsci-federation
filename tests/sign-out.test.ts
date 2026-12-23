@@ -14,9 +14,10 @@ import { type Client, EXPIRING_CLIENT } from "./clients.ts";
 import { brokeredAppsAsClients } from "./realm.ts";
 
 /**
- * What a sign-out sends and gets back: ADR-0025, "Half 1, the same at every
- * application". The last two `describe` blocks hold Keycloak answers that the
- * applications build on, so an upgrade that changes either one fails a case.
+ * What a sign-out sends and gets back: `docs/agents/brokered-app-integration.md`,
+ * "What a sign-out does at every application". The last two `describe` blocks
+ * hold Keycloak answers that the applications build on, so an upgrade that
+ * changes either one fails a case.
  */
 
 const EVERY_BROKERED_APP: ReadonlyArray<[string, Client, string]> =

@@ -469,6 +469,44 @@ may redirect either: a sign-in page that does not ask silently cannot loop on it
 Reopening silent sign-in brings the constraint back per application rather than globally: **no
 application ships it before its own sign-out ends the Broker session.**
 
+## The design of half 2, for when it is built
+
+Written 23 December 2026. ADR-0025 gives the condition for building half 2. This is the design that we
+decided together with half 1. It is newer than the rest of this note in one point: Geonity's
+`citsci-api` (issue #388) and OpenRed (issue #547) now issue one API token for each sign-in, not one
+for each Person.
+
+- **One application at a time, each after its own half 1.** The endpoint exists first. Then the
+  `brokeredApps` entry of the application declares its `backchannelLogoutUrl`. `broker/README.md`,
+  "Signing out: the Broker session, and no other application's", describes the settings of the client.
+- **The `LogoutTokenMapper` of PR #279 is merged with half 2**, so that `sub` has the Person
+  Identifier. No application has to know the bare Keycloak id.
+- **What the application ends depends on the credential it has:**
+  - **One credential for each sign-in** (LostAtNight, `citsci-api`, OpenRed, the Observatorio): the
+    application ends the one whose `sid` matches, and no other. LostAtNight gets the index from
+    `allauth.usersessions`, and the Observatorio needs a `sid → session_key` record of its own.
+    OpenRed can find the tokens of a Person by `sub`, but there can be several, so it needs a way to
+    find the one whose `sid` matches.
+  - **One API token for each Person** (CitSciSort): the application finds the token by `sub` and
+    deletes it. This signs out every client that has the token, as the sign-out of the application
+    already does. We rejected a `sid → token` record there: it adds a model and a migration, and
+    there is only one token to delete. To end less, the application needs one token for each sign-in,
+    and that change belongs to the application.
+- **The endpoint checks the logout token** as "The hand-written code" describes. It reuses the check
+  that the sign-in already has, without the `nonce`.
+- **We accept that it is best effort**, and we build no retries. The Broker sends one POST. An
+  application that is down at that moment keeps its session until its own credential expires, and
+  nobody tells the Person.
+
+The plan of each application is in an issue that we closed as not planned: LostAtNight issue #363,
+Geonity issue #364, OpenRed issue #365, CitSciSort issue #355 and Observatorio issue #356. Reopen them
+when half 2 is built. Issue #364 and issue #365 still describe one token for each Person.
+
+We rejected two other orders of work. If both halves start now, people are signed out of applications
+before they know that these share one account. If one application gets both halves before the next one
+starts, the larger risk stays open for longer at the others: a sign-in with no password after a
+sign-out.
+
 ## What this leaves open
 
 - **Nothing in the suite asserts the logout token.** The capture above is a script, run by hand: the

@@ -1,34 +1,16 @@
 {
-  "adrs": 14,
+  "adrs": 12,
   "pastTheLimit": {
     "0009": {
       "words": 599,
       "options": 6
     },
-    "0016": {
-      "words": 828,
-      "options": 4,
-      "otherSections": 1
-    },
-    "0021": {
-      "words": 945,
-      "otherSections": 1
-    },
     "0022": {
       "words": 622
-    },
-    "0025": {
-      "words": 1610,
-      "options": 6,
-      "otherSections": 8
     },
     "0027": {
       "words": 926,
       "options": 7
-    },
-    "0028": {
-      "words": 599,
-      "otherSections": 3
     },
     "0029": {
       "words": 686,

@@ -704,7 +704,8 @@ export async function attempt(
   }
   const claims = await verifyIdToken(tokens.body.id_token, client);
   if (nonce !== null && claims.nonce !== nonce) {
-    // Not a refusal by the Broker: ADR-0016, "What a nonce does".
+    // Not a refusal by the Broker: the client makes this comparison
+    // (`broker/README.md`, "Code flow only, for every client").
     throw new Error(
       `The id_token carries nonce ${JSON.stringify(claims.nonce)}, not the ` +
         `${JSON.stringify(nonce)} this request sent.`,

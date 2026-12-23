@@ -62,7 +62,7 @@ Two things survive:
    without signing in.
 
 Before step 2, the Broker's grant screen names the application and what it will receive, once per
-application. Every client keeps it (ADR-0028).
+application. Every client keeps it (`docs/specs/spec-shared-identification.md`, "Protocol").
 
 ## The Account Link
 

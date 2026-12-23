@@ -4,9 +4,9 @@ import { readAsAnAdministrator } from "./administrator.ts";
 
 /**
  * Only Keycloak's default policies refuse an anonymous registration and hold it
- * to the grant screen: ADR-0028, "Clients registered through the registration
- * endpoint". The realm does not declare them, because `derive.ts` would then
- * own Keycloak's whole default set.
+ * to the grant screen. The realm does not declare them, because `derive.ts`
+ * would then own Keycloak's whole default set. No policy holds a client to the
+ * screen if it is registered with an initial access token, so the realm has none.
  */
 
 /** Keycloak's own provider, not the OIDC one that discovery advertises. The

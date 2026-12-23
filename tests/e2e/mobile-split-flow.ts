@@ -24,7 +24,9 @@ import { CONFIDENTIAL_CLIENT, type Client } from "../clients.ts";
 import { aPersonWithACredential } from "../registering.ts";
 import { requireAnswering } from "./composition.ts";
 
-/** Each API redeems the code in a module of its own (ADR-0021). */
+/** Each API redeems the code in a module of its own
+ *  (`docs/agents/brokered-app-integration.md`, "No shared library for the
+ *  sign-in"). */
 export interface MobileSplitFlow {
   /** The web application's client, at the mobile callback (ADR-0022). Its
    *  secret is here so that the refusals below can try to use it. */

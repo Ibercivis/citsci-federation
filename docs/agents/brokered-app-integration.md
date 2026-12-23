@@ -7,8 +7,8 @@ Read this document **before** you write the integration, not while you review it
 
 1. **Security.** The Broker keeps refusing what it refuses now. It requires the code flow with
    PKCE S256. It refuses the implicit grant. It authenticates every confidential client. It requires
-   consent on every client (ADR-0028). No integration relaxes one of these rules to make its own
-   work easier.
+   consent on every client (`docs/specs/spec-shared-identification.md`, "Protocol"). No integration
+   relaxes one of these rules to make its own work easier.
 2. **Extensibility.** Adding the fourth Identity Source or the fourth Brokered App takes no more
    work than adding the third did. Argue against a change that adds a step for each application, or
    for each source.
@@ -24,13 +24,39 @@ the decision. But (2) and (3) are not only tie-breakers. If only hand-written pr
 application can satisfy a rule of ours, that is evidence against the rule. We made that argument in
 ADR-0016, and it won.
 
-**Do not propose a shared library for the sign-in.** ADR-0021 already answers this question. We
-write the server half of the sign-in separately for each application. The reason is that the three
-applications pin three generations of `django-allauth`, and we may not raise those pins
-(`docs/agents/external-repos.md`, "Pins").
-The browser half uses `oauth4webapi`, as the existing front ends do. Use it, and do not write PKCE
-by hand. ADR-0021 also says where the module of each application is. Read that before you write
-the module for the next application.
+## No shared library for the sign-in
+
+**Do not propose a shared library for the server half of the sign-in.** We write it separately for
+each application. Geonity, OpenRed and CitSciSort pin three generations of `django-allauth`, and we
+may not raise those pins (`docs/agents/external-repos.md`, "Pins"). Only the newest one, 65.15.0,
+verifies the ID token itself. So a library would be three implementations behind one import, and it
+would help least where the integration is already small. The other two applications would not use
+it: LostAtNight takes the identity from `userinfo`, and the Observatorio signs in with
+`python-social-auth`. A library for only the part that the three share is not worth a new dependency
+in production. That part is small, and each application writes it in its own words.
+
+**We reopen this when the pins converge**: when those three applications run a release of
+`django-allauth` that verifies the ID token itself. Then there is one implementation to share.
+
+**The browser half already shares a library**, `oauth4webapi`, as the existing front ends do. Use
+it, and do not write PKCE by hand.
+
+**If every application needs the same security check, write it once as a rule, and implement it in
+each application.** The local guard of ADR-0027 is the example. The risk is not that the code
+repeats. The risk is that the copies become different, because a copy with a mistake can give an
+account to the wrong person.
+
+This table says where the module of each application is, so that a fix can reach all of them. Read
+those modules before you write the next one. Each path is on the `federation` branch, and the code
+search of GitHub reads only the default branch, so it does not find them.
+
+| Application | Repository | The module |
+| --- | --- | --- |
+| Geonity | `citsci-api` | `users/ibercivis_account.py` |
+| OpenRed | `OpenRed` | `users/ibercivis_account.py`, settings in `openred/ibercivis_account_settings.py` |
+| CitSciSort | `citscisort` | `api/apps/authentication/ibercivis_account.py` |
+| LostAtNight | `gdalface` | `gdalface/adapters.py` |
+| Observatorio | `refactored_platform` | `src/accounts/ibercivis_account.py`, settings in `src/core_code/settings/spain.py` |
 
 ## The questions an integration answers, in its pull request
 
@@ -40,7 +66,8 @@ the module for the next application.
 - **What the application stores**: the Person Identifier, and no data about the Identity Source.
 - **How it signs out.** Half 1 of ADR-0025 is part of the integration: when a Person signs out of
   the application, the Broker session ends too. Half 2 is not built: signing out of one
-  application does not sign the Person out of any other application.
+  application does not sign the Person out of any other application. The section "What a sign-out
+  does at every application" below gives the requirements.
 - **What it verifies**, and what it does not verify. If a server-rendered application gets the
   identity from `userinfo` over the back channel, it verifies no signature. Say so, and do not
   cite the criterion in place of that statement.
@@ -195,8 +222,26 @@ The pattern at Geonity and OpenRed (issue #546, issue #547):
   these tokens. If the deploy marked them as browser tokens, every phone would be signed out at
   once.
 
-ADR-0025 covers signing out, not this section. Signing out ends the application's credential and
-the Broker session.
+## What a sign-out does at every application
+
+ADR-0025 decides that a sign-out ends the application's own session and the Broker session. Every
+application does it in this way:
+
+- **The application ends its own credential first**, and then sends the browser to the Broker. So if
+  the Broker does not answer, the Person is still signed out of the application.
+- **The application sends `id_token_hint`**, which is the raw ID token of the sign-in. Without it,
+  RP-Initiated Logout 1.0 §2 requires every provider to ask the Person "Do you want to log out?".
+  `client_id` does not replace it.
+- **The application keeps the raw ID token on its server**, and takes it from its own callback. No
+  setting stores it: the `SocialToken` model of `django-allauth` has no field for an ID token.
+- **The browser never gets a Broker token.** If an API redeems the code, that API ends its own
+  credential and answers the sign-out with the URL to visit. The web app then goes to that URL.
+- **The Person returns to the base URL of the application.** It is the only address that the Broker
+  accepts after a sign-out. `broker/README.md`, "Signing out: the Broker session, and no other
+  application's", gives the reason.
+
+The sign-out of a phone app deletes the token of that phone. We do not ask it to end the Broker
+session in the browser of the phone.
 
 ## The criteria are asserted, not only written
 
