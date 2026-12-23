@@ -111,7 +111,7 @@ The questions that an audience asks, and the document that decides each answer:
   separate Person for you. It asks you nothing, and it sends no mail (ADR-0004).
 - **"What do the applications learn about me?"** The Person Identifier, and anything that you tell
   them yourself. They learn no name and no roles, because the Broker issues neither (ADR-0003).
-- **"Where can I try it?"** On the team demo (ADR-0023), or on a laptop. The team shares the URL of
+- **"Where can I try it?"** On the team demo (ADR-0009), or on a laptop. The team shares the URL of
   the team demo internally, and this file does not give it.
 
 ## The URLs
@@ -229,8 +229,8 @@ staging, Geonity shows its own sign-in and registration, and no Ibercivis button
 
 `pnpm test:e2e` checks **the closed registration** of LostAtNight and Geonity.
 
-OpenRed is outside the composition (ADR-0030). So `agorer` checks its closed registration by hand on
-staging, the team demo of ADR-0023. `agorer` does this until OpenRed runs the Conformance Suite in
+OpenRed is outside the composition (ADR-0009). So `agorer` checks its closed registration by hand on
+staging, the team demo. `agorer` does this until OpenRed runs the Conformance Suite in
 its own CI (`issue #490`). OpenRed has the same shape as Geonity: the same callback page, and the
 same refusal of an email address that an OpenRed account already uses. Sign in at its `/login` with
 an Ibercivis account. **My Profile** names the Person Identifier, and `/register` redirects to

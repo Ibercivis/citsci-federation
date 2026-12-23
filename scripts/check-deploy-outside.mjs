@@ -1,5 +1,5 @@
 // What the staging configuration of each application outside the composition
-// has to be (ADR-0026, ADR-0030). Run by check-deploy.sh, which passes one file per
+// has to be (ADR-0009). Run by check-deploy.sh, which passes one file per
 // application, `docker compose config --format json` of deploy/'s overlay on
 // top of a stand-in for the application's own compose file, in the order of
 // `apps` below.

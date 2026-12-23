@@ -63,8 +63,8 @@ in the main checkout starts the stack that `compose.yaml` declares again.
 
 The **Brokered Composition** (ADR-0009) is one set of containers: the Broker, the proxy, the mail
 catcher and two Brokered Apps. The two applications show the crossing: a Person signs in to one,
-then opens the other as the same Person, without signing in again (ADR-0030). People try single
-sign-on by hand here.
+then opens the other as the same Person, without signing in again. People try single sign-on by hand
+here.
 
 ```sh
 pnpm clean-slate  # every stack down first, and this repository's data with them
@@ -105,10 +105,11 @@ browsers resolve every `.localhost` name to the loopback address, and public DNS
 through a network alias in `compose.yaml`. If your router drops public names that resolve to
 127.0.0.1, or if you have no network, add `127.0.0.1 broker.localtest.me` to `/etc/hosts`.
 
-Only the Broker is served over HTTPS, and not under `.localhost`, for the reasons that ADR-0012
-gives. The proxy's own certificate authority signs the certificate of the Broker. Each machine makes
-its own certificate authority on the first `up`, and keeps it in `proxy/data/`. No two machines
-share a certificate authority. Trust the certificate authority once, after the first `up`:
+Only the Broker is served over HTTPS, and not under `.localhost`.
+[`proxy/Caddyfile`](proxy/Caddyfile) gives the reasons. The proxy's own certificate authority signs
+the certificate of the Broker. Each machine makes its own certificate authority on the first `up`,
+and keeps it in `proxy/data/`. No two machines share a certificate authority. Trust the certificate
+authority once, after the first `up`:
 
 ```sh
 # macOS: Safari and Chrome read this; Firefox has its own store
@@ -134,10 +135,10 @@ can try both halves by clicking, and not only read a claim about them. Until the
 account signs in with its password. After the Cutover, a Person reaches that account through the
 Broker. There is no production data and no personal data in any of it.
 
-**The Brokered Composition, as it is now, is the development build** (ADR-0009). It has
-development constants that anyone can read, DEBUG on, the Django development server, and parts that
-are missing on purpose. The team's demo runs it in this state (ADR-0023). Nothing in this state goes
-to production. Hardening it is later work on this same Brokered Composition, not on a rewrite.
+**The Brokered Composition, as it is now, is the development build** (ADR-0009). It has development
+constants that anyone can read, DEBUG on, the Django development server, and parts that are missing
+on purpose. The team's demo runs it in this state. Nothing in this state goes to production.
+Hardening it is later work on this same Brokered Composition, not on a rewrite.
 
 ## What is declared here, and what is not
 
@@ -152,11 +153,11 @@ including local**. So the issuer has the same shape in every environment. Otherw
 TLS, redirect-URI and CORS failures that depend on that shape appear for the first time in
 production (ADR-0001).
 
-`compose.apps.yaml` declares how each Brokered App runs **in the Brokered Composition**. That is
-not the same as declaring the infrastructure of that application. The development environment,
-the Dockerfile and the production deployment of the application all stay in its own repository.
-ADR-0009 explains what that distinction costs. About an application, this repository declares only
-two things: how the Brokered Composition runs it, and the client by which the Broker knows it.
+`compose.apps.yaml` declares how each Brokered App runs **in the Brokered Composition**. That is not
+the same as declaring the infrastructure of that application. The development environment, the
+Dockerfile and the production deployment of the application all stay in its own repository. About an
+application, this repository declares only two things: how the Brokered Composition runs it, and the
+client by which the Broker knows it.
 
 The Keycloak version is **pinned**, and it does not change by itself. A security property of the
 design depends on how this version treats a verified email address (ADR-0004). The extension that

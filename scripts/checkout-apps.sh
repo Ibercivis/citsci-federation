@@ -27,7 +27,7 @@ BRANCH=federation
 # reason: a lost `--list` must fail, not clone.
 #
 # `--from FILE` reads the list from FILE, in the same form. The staging deploy
-# uses it for the applications outside the composition (ADR-0026).
+# uses it for the applications outside the composition (ADR-0009).
 usage() {
   echo "usage: checkout-apps.sh [--list] [--from FILE]" >&2
   exit 2

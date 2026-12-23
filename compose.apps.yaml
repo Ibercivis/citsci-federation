@@ -14,7 +14,7 @@
 # mirrored tag names the file that it mirrors.
 #
 # Nothing here publishes a port: every service is reached through the proxy
-# (ADR-0012). The databases stay unpublished too, because a laptop that runs
+# (ADR-0001). The databases stay unpublished too, because a laptop that runs
 # these applications' own stacks already uses 5432 and 5436.
 #
 # This is a development build (ADR-0009): every credential is a development

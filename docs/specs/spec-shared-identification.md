@@ -37,10 +37,11 @@ application.
 
 The Broker and the Brokered Apps that show the crossing run as **one Docker composition**, brought
 up with a single command (ADR-0009); every other Brokered App is tested in its own repository
-(ADR-0026, ADR-0030). The composition runs on a laptop and is published for the team (ADR-0023).
-Accounts that already exist in the applications keep their per-application sign-in until the
-Cutover: the date the Broker opens to the public, on which every application closes every way
-in of its own and existing accounts link to a Person on arrival (ADR-0027, `spec-cutover.md`). The first phase closes at the end of January.
+(ADR-0019). The composition runs on a laptop and is published for the team. Accounts that already
+exist in the applications keep their per-application sign-in until the Cutover: the date the Broker
+opens to the public, on which every application closes every way in of its own and existing accounts
+link to a Person on arrival (ADR-0027, `spec-cutover.md`). The first phase closes at the end of
+January.
 
 **This is built in phases, and every phase goes to production.** The code written now will change a
 great deal and does not yet satisfy specifications and standards that a later phase needs — EOSC-node
@@ -149,7 +150,7 @@ discarded.
 - The Broker is **Keycloak**, at a **pinned version**, run behind a **reverse proxy in every environment, including local**. The reason for the proxy is parity of form: cookie, TLS, redirect-URI and CORS failures that depend on deployment shape otherwise appear for the first time in production. The reason for pinning is ADR-0004: a security property of the design rests on how Keycloak treats a verified email, so the version is not allowed to move on its own.
 - The `issuer` differs per environment and is **read from configuration**. It is never persisted in any database and never reconstructed by concatenating parts (ADR-0001). `/realms/<name>` stays in the path; stripping it fights Keycloak's multi-realm design and, with ADR-0001 and ADR-0002 in place, protects nothing still at risk.
 - The Broker's own `compose` stack — Keycloak, the PostgreSQL it needs and an **SMTP endpoint** — is declared **in this repository**. Locally the SMTP endpoint is a mail catcher. Mail is not optional: ADR-0004 and ADR-0005 both depend on the Broker being able to confirm an address.
-- **This repository declares the Brokered Composition, not any application's production infrastructure.** Alongside the Broker's own services, it declares how the Brokered Apps in it are run **in the composition** — built from each application's `federation` branch (ADR-0009, ADR-0026).
+- **This repository declares the Brokered Composition, not any application's production infrastructure.** Alongside the Broker's own services, it declares how the Brokered Apps in it are run **in the composition** — built from each application's `federation` branch (ADR-0009).
 
 ### Identity
 
@@ -200,16 +201,16 @@ discarded.
 ### Integration with the Brokered Apps
 
 - Integration is **additive first and subtractive at the Cutover**: each Brokered App gains delegated sign-in, and at the Cutover it **closes every way in of its own**, its registration among them, behind one switch (ADR-0007, ADR-0027). An application integrated after the Cutover takes both steps in one release.
-- What an integration asks of a Brokered App's repository is **the authentication hook, the registration link and a container recipe**, each asked for rather than assumed. The recipe runs the application in the composition or, outside it, in its local environment and on staging (ADR-0026). All of it lands on the `federation` branch, which reaches `main` by reviewed pull requests, the first at the integration release, weeks before the Cutover and with the switch open. The way those applications are deployed today does not change (ADR-0033). A front end that builds to static files asks for no recipe: staging builds it with the shared one in `deploy/`, which names no application (ADR-0026).
+- What an integration asks of a Brokered App's repository is **the authentication hook, the registration link and a container recipe**, each asked for rather than assumed. The recipe runs the application in the composition or, outside it, in its local environment and on staging (ADR-0009). All of it lands on the `federation` branch, which reaches `main` by reviewed pull requests, the first at the integration release, weeks before the Cutover and with the switch open. The way those applications are deployed today does not change (ADR-0033). A front end that builds to static files asks for no recipe: staging builds it with the shared one in `deploy/`, which names no application.
 - **Registration stays open until the Cutover.** The integration reaches production weeks before it (ADR-0033), and the Broker there serves only the team (ADR-0027), so a registration closed earlier would leave a newcomer no way in (ADR-0007).
 - **The mobile apps are part of this phase, not a later one.** Geonity's and OpenRed's Flutter apps sign in through the Broker in the split flow. Each costs one redirect URI on the application's existing client (ADR-0022). Each app publishes a release in the stores before the Cutover. What the builds people already have installed show at the Cutover is in that application's migration record (`spec-cutover.md`, issue #448).
 
 ### Deployment
 
-- **The Broker and its applications are one Docker composition, and it runs wherever Docker runs** (ADR-0009): the Broker, its PostgreSQL, the mail catcher, the reverse proxy and the Brokered Apps ADR-0026 names, each built from its own `federation` branch, all up with one command. It starts on a laptop, so nothing in it waits on a machine being provisioned.
+- **The Broker and its applications are one Docker composition, and it runs wherever Docker runs** (ADR-0009): the Broker, its PostgreSQL, the mail catcher, the reverse proxy and the two Brokered Apps that ADR-0009 names, each built from its own `federation` branch, all up with one command. It starts on a laptop, so nothing in it waits on a machine being provisioned.
 - **Every service is reached through the proxy by hostname, never by a port on localhost.** This is the parity-of-form argument the Broker already makes, extended to the applications: redirect URIs, cookies and CORS take the shape they will have in production rather than a shape only localhost allows.
-- **The composition is published as a demo for the team** on a shared host, and ADR-0023 says what that accepts and when it is revisited. The current OVH infrastructure is not needed to make progress and nothing is built on it.
-- **Everything in the composition is fixtures.** The stories about accounts that existed before the Broker need an account that already exists, and the composition creates it. No production data and no personal data goes into it, and ADR-0023 is revisited the day either does.
+- **The composition is published as a demo for the team** on a shared host, and ADR-0009 says what that accepts and when it is revisited. The current OVH infrastructure is not needed to make progress and nothing is built on it.
+- **Everything in the composition is fixtures.** The stories about accounts that existed before the Broker need an account that already exists, and the composition creates it. No production data and no personal data goes into it, and we revisit the demo the day either does (ADR-0009).
 - Production, afterwards, is OVH virtual or physical machines. The existing applications run there **directly on the host** — a process manager, a reverse proxy and a PostgreSQL local to each machine — and **none of them is containerised today**. A containerised Broker is therefore a new shape on those machines rather than a continuation of one.
 - **Backups are inherited, not designed.** Daily PostgreSQL dumps and folder copies already exist and will be followed; this repository declares none. What inheriting them means in practice is **confirming that the policy reaches the Broker's own PostgreSQL**, which is a new database no existing policy knows about. That confirmation is a task before production, not an assumption.
 - Deferring production's hostname is free because of ADR-0001: the hostname is configuration, so choosing it later costs a coordinated configuration change and one forced re-login, not a data migration.
@@ -317,7 +318,7 @@ the part on which the project's claim to reduce exposure rests.
 
 ## Out of Scope
 
-- **Inviting anybody outside the team to the demo.** ADR-0023 names it as a reason to revisit that record.
+- **Inviting anybody outside the team to the demo.** ADR-0009 names it as a reason to revisit the demo.
 - **Moving an existing account to a Person under another address.** The Cutover links an account only to a Person arriving at its own address (ADR-0027); the procedure is `spec-cutover.md`.
 - **A merge flow for two Persons.** Two different Verified Emails stay two Persons (ADR-0004).
 - **Deployment to OVH**, containerising the existing applications **in production**, and any backup work. The containers written for the composition run the applications there and nothing else, and they live on the `federation` branch (ADR-0009). The existing policies are inherited and will be followed when that work arrives; none of it is designed or declared here.

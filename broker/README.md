@@ -222,7 +222,7 @@ a template that assumed any would be wrong about an application already
 registered.
 
 **Not one per application `compose.apps.yaml` brings up.** Two of the five are
-in the Brokered Composition, and it takes no more (ADR-0026, ADR-0030). OpenRed,
+in the Brokered Composition, and it takes no more (ADR-0009). OpenRed,
 CitSciSort and the Observatorio are registered here, absent from that file and
 from the proxy, and tested in their own repositories against their own local
 environments (ADR-0019). So the clients here are the longer list, and that is the one

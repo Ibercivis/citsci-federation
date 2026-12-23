@@ -1,4 +1,4 @@
-# The Brokered Composition on a shared host, as a demo for the team (ADR-0023).
+# The Brokered Composition on a shared host, as a demo for the team (ADR-0009).
 # deploy.sh runs it on top of compose.yaml and compose.apps.yaml.
 #
 # Compose adds a list here to the same list in the other files. `!override`
@@ -24,7 +24,7 @@ services:
     environment:
       MAILPIT_USER: ${MAILPIT_USER:?fill it in .env.staging}
       MAILPIT_PASSWORD_HASH: ${MAILPIT_PASSWORD_HASH:?fill it in .env.staging}
-      # Served from their own compose files (ADR-0026, ADR-0030).
+      # Served from their own compose files (ADR-0009).
       OPENRED_API_BASE_URL: ${OPENRED_API_BASE_URL:?fill it in .env.staging}
       OPENRED_WEB_BASE_URL: ${OPENRED_WEB_BASE_URL:?fill it in .env.staging}
       CITSCISORT_WEB_BASE_URL: ${CITSCISORT_WEB_BASE_URL:?fill it in .env.staging}

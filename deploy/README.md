@@ -1,12 +1,12 @@
 # Publishing the composition on a shared host
 
-This puts the Broker and the Brokered Apps on one Linux host, as a demo for the team (ADR-0023). The
+This puts the Broker and the Brokered Apps on one Linux host, as a demo for the team (ADR-0009). The
 accounts are invented and no mail leaves the host.
 
-OpenRed, CitSciSort and the Observatorio are outside the composition (ADR-0026, ADR-0030). Each runs
-beside it from the compose file of its own `federation` branch, with an overlay from `deploy/` on
-top. The proxy reaches them on one Docker network, `citsci-staging-edge`, which `deploy.sh` makes.
-Their mail stays in an inbox of their own that nothing serves, so it is not in Mailpit.
+OpenRed, CitSciSort and the Observatorio are outside the composition (ADR-0009). Each runs beside it
+from the compose file of its own `federation` branch, with an overlay from `deploy/` on top. The
+proxy reaches them on one Docker network, `citsci-staging-edge`, which `deploy.sh` makes. Their mail
+stays in an inbox of their own that nothing serves, so it is not in Mailpit.
 
 Real hostnames and addresses go in `docs/private/`, never here.
 
@@ -135,14 +135,22 @@ Logs of this workflow are public. They show names, commits and pass or fail.
 - **Mailpit's password** is for the team only. Its holder can read every reset mail, and so take over
   any account, including one that signs in with Google or GitHub.
 - **The Keycloak admin login** is open to the internet. `KEYCLOAK_ADMIN_PASSWORD` is what protects it.
+  A Basic Auth password in front of it would break the console, because both use the `Authorization`
+  header. We also do not block the console or limit it by address: for a demo, the password is enough.
+- **`DEBUG` is on, and development servers answer most requests.** The seed commands refuse to run
+  without `DEBUG`. Caddy hides the error 500 pages, which show settings. Django's detailed 404 pages
+  stay visible.
+- **Django's HTTPS settings** are in `deploy/settings/`, one module for each application, so no
+  `federation` branch changes for staging. They break if an application renames its settings module.
 - **Each application's Django admin** answers at `/admin/` on its own address, so each one is
   another login page on the internet. `SEED_PASSWORD` is all that is in front of them, it is the same
   password for every seeded account, and the seeded superusers' handles are in those applications'
   repositories. The seeds of OpenRed, CitSciSort and the Observatorio set a password of their own, which the
   deploy replaces with `SEED_PASSWORD` as soon as they finish.
 - **The `main`-only rule** stops mistakes. It does not stop somebody with a shell and Docker.
-- **Each application's `federation` branch** is built from its latest commit on every deploy. Protect
-  those branches like `main`, because a push there runs under Docker on this host.
+- **Each application's `federation` branch** is built from its latest commit on every deploy.
+  Protect those branches like `main`, because a push there runs under Docker on this host. We pin no
+  commit until we harden this deploy.
 - **The addresses** are public. The team is simply who knows them.
 
 ## If a deploy stops

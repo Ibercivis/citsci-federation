@@ -1,10 +1,22 @@
-# The reverse proxy in front of the Brokered Composition (ADR-0001, ADR-0012).
+# The reverse proxy in front of the Brokered Composition (ADR-0001).
+#
+# Caddy, although production runs nginx: ADR-0001 asks for the same shape as
+# production (hostnames, X-Forwarded-* headers, where TLS ends), not for the
+# same software. In nginx, each of those headers is written by hand, and one
+# wrong header makes the Broker publish an issuer that nobody can use.
+# Reconsider Caddy if a proxy here gets a rate limit, or a second access rule
+# after Mailpit's password on staging: production would not run them.
 #
 # Each `{$NAME}` is an address that `.env` declares. compose.yaml passes it in,
 # and says why the Brokered Apps' blocks are here in the Broker-only stack too.
 
 {
-	# The Broker over HTTPS, every other address over HTTP: ADR-0012 says why.
+	# Only the Broker is over HTTPS, and at a name outside `.localhost`
+	# (issue #239). Google refuses a redirect URI under `.localhost`, and one
+	# over HTTP for any host but bare `localhost`. Browsers also withhold Web
+	# Crypto from a page over HTTP, and Keycloak's account and admin consoles
+	# need it. Every other address here is under `.localhost`, which a
+	# browser treats as secure over HTTP too.
 	http_port 8080
 	https_port 8443
 	# Caddy would otherwise also answer the Broker's name on 8080, with a

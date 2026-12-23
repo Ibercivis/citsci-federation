@@ -134,7 +134,7 @@
     {
       "prefix": "OPENRED",
       "name": "OpenRed",
-      "description": "A Brokered App outside the Brokered Composition (ADR-0030): Ibercivis/OpenRed, on its federation branch, tested in its own repository and absent from compose.apps.yaml and the proxy. The consent screen names it.",
+      "description": "A Brokered App outside the Brokered Composition (ADR-0009): Ibercivis/OpenRed, on its federation branch, tested in its own repository and absent from compose.apps.yaml and the proxy. The consent screen names it.",
       "baseUrl": "${OPENRED_WEB_BASE_URL}",
       "redirectUris": [
         "${OPENRED_WEB_BASE_URL}/auth/ibercivis/callback",
@@ -144,14 +144,14 @@
     {
       "prefix": "CITSCISORT",
       "name": "CitSciSort",
-      "description": "A Brokered App outside the Brokered Composition (ADR-0019): Ibercivis/citscisort, on its federation branch, tested in its own repository and absent from compose.apps.yaml and the proxy. The consent screen names it.",
+      "description": "A Brokered App outside the Brokered Composition (ADR-0009): Ibercivis/citscisort, on its federation branch, tested in its own repository and absent from compose.apps.yaml and the proxy. The consent screen names it.",
       "baseUrl": "${CITSCISORT_WEB_BASE_URL}",
       "redirectUris": ["${CITSCISORT_WEB_BASE_URL}/auth/ibercivis/callback"]
     },
     {
       "prefix": "OBSERVATORIO",
       "name": "Observatorio de la Ciencia Ciudadana",
-      "description": "A Brokered App outside the Brokered Composition (ADR-0026): Ibercivis/refactored_platform, on its federation branch, tested in its own repository and absent from compose.apps.yaml and the proxy. The consent screen names it.",
+      "description": "A Brokered App outside the Brokered Composition (ADR-0009): Ibercivis/refactored_platform, on its federation branch, tested in its own repository and absent from compose.apps.yaml and the proxy. The consent screen names it.",
       "baseUrl": "${OBSERVATORIO_BASE_URL}",
       "redirectUris": ["${OBSERVATORIO_BASE_URL}/oauth2/complete/ibercivis/"]
     }
