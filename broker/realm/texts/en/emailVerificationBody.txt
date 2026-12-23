@@ -1,0 +1,10 @@
+Confirm your email to create your ibercivis account. Then you can choose your password.
+
+Verify my email: {0}
+
+This link will expire within {3}.
+
+If you did not ask for this account, you can ignore this message.
+
+The ibercivis team
+info@ibercivis.es

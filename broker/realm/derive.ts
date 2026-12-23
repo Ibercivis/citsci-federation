@@ -10,9 +10,10 @@
  * `base.json` is the whole Broker anywhere it runs. `testing.json` only adds
  * to it, and only in `testing`: `production` and `demo` import the base alone,
  * and differ only in the services compose.yaml starts beside it.
- * `user-profile.json` becomes the realm's user profile. In `testing`, the Mock
- * Identity Source's issuer is written into the layer here, so the build fails
- * without it rather than importing endpoints with nothing in front of them.
+ * `user-profile.json` becomes the realm's user profile, and the files in
+ * `texts/` its `localizationTexts`. In `testing`, the Mock Identity Source's
+ * issuer is written into the layer here, so the build fails without it rather
+ * than importing endpoints with nothing in front of them.
  * Each Brokered App the base declares becomes a client here, from the values
  * that differ between them. What comes out is never written into this
  * repository, so there is nothing to edit by hand. `broker/README.md` says
@@ -26,6 +27,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkFlows } from "./flows.ts";
+import { type Texts, readTexts } from "./texts.ts";
 
 export type Realm = Record<string, unknown>;
 
@@ -33,6 +35,7 @@ export interface Declaration {
   base: Realm;
   testing: Realm;
   userProfile: object;
+  texts: Texts;
 }
 
 /** The three ways the Broker runs. Anything else is refused, so a typo cannot
@@ -52,6 +55,11 @@ export function derive(
   if ("components" in declaration.base) {
     throw new Error(
       'The base declares "components", which derive.ts builds from user-profile.json. Declare a component by changing derive.ts.',
+    );
+  }
+  if ("localizationTexts" in declaration.base) {
+    throw new Error(
+      'The base declares "localizationTexts", which derive.ts builds from the files in texts/. Declare a text by adding texts/<locale>/<key>.txt, or .html for HTML.',
     );
   }
   if (BROKERED_APPS in declaration.testing) {
@@ -78,6 +86,7 @@ export function derive(
   }
   checkFlows(realm);
   checkImitations(realm);
+  realm["localizationTexts"] = declaration.texts;
   realm["components"] = userProfileComponent(declaration.userProfile);
   return realm;
 }
@@ -436,6 +445,7 @@ export function readDeclaration(): Declaration {
     base: read("base.json"),
     testing: read("testing.json"),
     userProfile: read("user-profile.json"),
+    texts: readTexts(),
   };
 }
 

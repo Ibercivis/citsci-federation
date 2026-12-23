@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import base from "../broker/realm/base.json" with { type: "json" };
 import {
   ACCOUNT_CONSOLE,
   CLIENT_TYPES,
@@ -28,6 +27,7 @@ import {
 } from "./brokered-app.ts";
 import { ISSUER, PERSON_IDENTIFIER } from "./broker.ts";
 import { linkMailedTo, mailRead, mailsSince, mailsTo } from "./mailbox.ts";
+import { declaredText } from "./realm.ts";
 import {
   A_PASSWORD,
   askForRecovery,
@@ -216,15 +216,16 @@ describe("registering a Local Credential", () => {
       CONFIDENTIAL_CLIENT,
     );
 
-    const texts = base.localizationTexts.en;
-    expect(readableTextOf(choosing.html)).toContain(texts.updatePasswordTitle);
     expect(readableTextOf(choosing.html)).toContain(
-      texts.updatePasswordMessage,
+      declaredText("updatePasswordTitle"),
+    );
+    expect(readableTextOf(choosing.html)).toContain(
+      declaredText("updatePasswordMessage"),
     );
     // Recovery's message opens with the same words; this page has no
     // password to replace.
     expect(readableTextOf(choosing.html)).not.toContain(
-      texts.resetPasswordMessage,
+      declaredText("resetPasswordMessage"),
     );
   });
 });
@@ -405,20 +406,27 @@ describe("recovering a forgotten password", () => {
       CONFIDENTIAL_CLIENT,
     );
 
-    const texts = base.localizationTexts.en;
-    expect(readableTextOf(asking.html)).toContain(texts.emailInstruction);
-    expect(mail.Subject).toBe(texts.passwordResetSubject);
+    expect(readableTextOf(asking.html)).toContain(
+      declaredText("emailInstruction"),
+    );
+    expect(mail.Subject).toBe(declaredText("passwordResetSubject"));
     // Mail travels with CRLF line ends, and the catcher adds attributes to a
     // link, so each body is held to its words rather than its bytes.
     const text = mail.Text.replaceAll("\r\n", "\n");
-    for (const part of between(texts.passwordResetBody)) {
+    for (const part of between(declaredText("passwordResetBody"))) {
       expect(text).toContain(part);
     }
-    for (const part of between(readableTextOf(texts.passwordResetBodyHtml))) {
+    for (const part of between(
+      readableTextOf(declaredText("passwordResetBodyHtml")),
+    )) {
       expect(readableTextOf(mail.HTML)).toContain(part);
     }
-    expect(readableTextOf(choosing.html)).toContain(texts.updatePasswordTitle);
-    expect(readableTextOf(choosing.html)).toContain(texts.resetPasswordMessage);
+    expect(readableTextOf(choosing.html)).toContain(
+      declaredText("updatePasswordTitle"),
+    );
+    expect(readableTextOf(choosing.html)).toContain(
+      declaredText("resetPasswordMessage"),
+    );
   });
 });
 

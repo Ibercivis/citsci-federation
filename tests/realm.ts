@@ -86,6 +86,18 @@ export function declaredCredentials(alias: string): {
   return { clientId, clientSecret };
 }
 
+/** The text the realm gives a page or a mail, in the locale the cases read. */
+export function declaredText(key: string): string {
+  const text = declaration.texts["en"]?.[key];
+  if (!text) {
+    throw new Error(
+      `The realm has no English text under ${key}: its file in ` +
+        "broker/realm/texts/en/ was renamed, removed or emptied.",
+    );
+  }
+  return text;
+}
+
 export interface DeclaredClient {
   clientId: string;
   name: string;

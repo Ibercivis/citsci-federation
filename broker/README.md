@@ -50,7 +50,7 @@ Keycloak imports one complete realm per file and cannot layer two, so
 `realm/derive.ts` does it inside the image build and writes the one file
 Keycloak imports. That file exists only in the image, so nobody can edit it by
 hand. The same step turns `realm/user-profile.json` into the realm's user
-profile.
+profile, and the files in `realm/texts/` into its `localizationTexts`.
 
 **A layer only adds.** The testing layer may append entries to the base's lists.
 It may not set a value of the base, nor declare an entry under a key the base
@@ -397,11 +397,11 @@ never asks again. So the action is ours, `citsci-sign-in-terms` in
 the realm declares, which is every Person on their first sign-in, whichever way
 they were created.
 
-- **The wording and the version are both in `realm/base.json`**: the version is
-  the action's `config.version`, the wording the `signInTerms*` entries of
-  `localizationTexts`. **Changing the wording means changing the version**, or
-  Persons who accepted the old wording are recorded as accepting the new one.
-  Changing the version asks every Person again at their next sign-in.
+- **The version is in `realm/base.json`**, as the action's `config.version`,
+  **and the wording is in the `signInTerms*` files of `realm/texts/`**.
+  **Changing the wording means changing the version**, or Persons who accepted
+  the old wording are recorded as accepting the new one. Changing the version
+  asks every Person again at their next sign-in.
 - **Accepting records** `signInTermsVersion` and `signInTermsAcceptedAt` on the
   Person. The user profile declares both readable by an administrator and
   editable by nobody, so the Person never sees them and no form can change
@@ -482,6 +482,20 @@ can review. So the profile is kept readable in a file of its own, and
 `realm/derive.ts` makes the `components` entry from it. If the profile ever
 stops being applied, the cases in `tests/mock-identity-source.test.ts` notice:
 they stop on "Update Account Information".
+
+### The texts of the pages and the mails
+
+Each text the realm gives Keycloak is a file of its own,
+`realm/texts/<locale>/<key>.html` for HTML and `<key>.txt` for the rest. The
+key is the name of the Keycloak message that the text replaces, or of a message
+that our theme or our extension shows. `realm/derive.ts` refuses a
+`localizationTexts` in `base.json`: there, a mail would be one JSON string with
+every quote escaped, and nobody can review a mail that way.
+
+- **A newline in a file is part of the text**, except the last one. The text
+  part of a mail shows each newline.
+- **The texts are not in the theme's `messages_en.properties`.** The texts of
+  the mails and of the sign-in pages would then be in two places.
 
 ### The Local Credential
 
