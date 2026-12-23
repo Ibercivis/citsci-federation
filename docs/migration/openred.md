@@ -47,7 +47,7 @@ measurements still to take.
 - A Person's work hangs off Django's own user: devices, tracks, measurements, missions, campaigns
   and stations. Nothing is keyed on an email address, which is what makes a move possible at all.
 - Anonymous reading already exists and produces no account: `IsAuthenticatedOrReadOnly` serves the
-  map, the aggregations and the reports to anybody. **Nothing about it needs migrating** (ADR-0006).
+  map, the aggregations and the reports to anybody. **Nothing about it needs migrating.**
 
 ### Inventory for the Cutover
 

@@ -68,8 +68,8 @@ measurements still to take.
 - A person's work hangs off the user row: projects they created or edit, organisations, platforms,
   resources, reviews, community posts and messages, events, blog posts, follows, bookmarks and the
   digest subscriptions. None of it is keyed on an address.
-- **Anonymous use produces no account**, and the integration did not change that (ADR-0006). The
-  catalogue, the map, the chat assistant and the community feed are all readable without signing
+- **Anonymous use produces no account**, and the integration did not change that. The catalogue,
+  the map, the chat assistant and the community feed are all readable without signing
   in; there are anonymous rate limits and an anonymous visit counter to prove the public paths are
   meant to be public. There is no Anonymous Contribution here to migrate.
 

@@ -65,7 +65,7 @@ It is stated as the requirement it is, and the finding is not described here
   read-only: `GET /api/stats/overview/`, `GET /api/stats/abstracts/` and
   `/.well-known/stats.json`. Classifying requires an account. `Classification.user` is nullable,
   but for account deletion rather than for anonymous work — so there is **no Anonymous Contribution
-  here to migrate** (ADR-0006), and the glossary's term describes nothing in this application.
+  here to migrate**, and the glossary's term describes nothing in this application.
 
 ### Inventory for the Cutover
 

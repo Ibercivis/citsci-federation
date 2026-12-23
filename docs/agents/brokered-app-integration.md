@@ -57,7 +57,7 @@ the module for the next application.
   password, as it did before the integration. The application also still offers its own
   registration (ADR-0027). The existing-accounts part of the suite shows this until the Cutover.
   Anonymous use still allows what it allowed before. Measure all of this, and do not assume it
-  (ADR-0006).
+  (`docs/specs/spec-shared-identification.md`, "Anonymity and visibility").
 - **Which Conformance Suite release its CI passes**, and each part that its descriptor declares
   absent, with the reason for each one. Until its CI runs the suite, a person checks its closed
   registration by hand, and the pull request names that person.

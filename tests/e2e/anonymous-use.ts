@@ -1,4 +1,5 @@
-/** Anonymous use never reaches the Broker (ADR-0006). */
+/** Anonymous use never reaches the Broker:
+ *  `docs/specs/spec-shared-identification.md`, "Anonymity and visibility". */
 
 import { expect, it } from "vitest";
 import type { Browser, Page } from "playwright";
@@ -21,11 +22,11 @@ export function anonymousUse(
   it(`lets a visitor into ${name} without touching the Broker`, async () => {
     const { page, requested, close } = await visit(browser());
     try {
-      await claim(`ADR-0006: ${name} can be used without an account`, () =>
+      await claim(`${name} can be used without an account`, () =>
         anonymous.use(page),
       );
       await claim(
-        `ADR-0006: anonymous use of ${name} never reaches the Broker`,
+        `anonymous use of ${name} never reaches the Broker`,
         async () => {
           expect([...requested], "hosts requested").not.toContain(BROKER_HOST);
         },

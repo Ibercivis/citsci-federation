@@ -166,9 +166,11 @@ discarded.
 
 ### Anonymity and visibility
 
-- **Anonymous use never reaches the Broker and produces no Person** (ADR-0006). A contribution carries a Person Identifier or carries none, and that absence is the only mark of anonymity needed.
-- **No shared sentinel Person** stands in for anonymous contributors. An identifier that looks like a subject must never be issued for something nobody authenticated.
-- An application that needs to tell anonymous contributors apart mints a **handle of its own** that never leaves it, shaped unlike a Person Identifier.
+- **Anonymous use never reaches the Broker and produces no Person.** An application that lets people contribute without an account continues to do so. A contribution has a Person Identifier or has none, and nothing else marks it as anonymous.
+- **Anonymous contributors never share one Person.** A Person Identifier means "we know that this is one human". If nobody authenticated the contributor, that is false, and sooner or later an application would give that Person a role, a reputation or a mailbox.
+- **An anonymous session does not get a Person of its own.** Nobody could name that Person, reach them or join them to an Identity, and every later migration would have to include all of them.
+- **We can count anonymous contributions, but not anonymous contributors.** The missing Person Identifier shows how many contributions are anonymous, what part of the data they are, and how that changes. It does not show whether ninety contributions came from ninety people or from one. If an application needs to know that, it is a question of traffic and rate limits in that application, not of identity.
+- An application that needs to tell anonymous contributors apart creates a **handle of its own**. The handle never leaves the application, and it does not look like a Person Identifier.
 - **Hidden** is visibility, not authentication. It is decided and enforced where the Profile lives, and the Broker emits nothing about it.
 
 ### Authorisation
@@ -286,7 +288,7 @@ absent fails, so nothing is skipped in silence:
   provider buttons. A newcomer is sent to the Broker, and an account that existed before the Broker
   is reached through the Broker as the same Person (ADR-0027). The Broker cannot see the
   application's own refusals; a browser can. Added in `conformance-v0.2.0` (issue #530).
-- **Anonymous use.** It still works without touching the Broker (ADR-0006).
+- **Anonymous use.** It still works without touching the Broker ("Anonymity and visibility").
 - **The mobile split flow.** A code obtained in the system browser comes back at the app's custom
   scheme and is redeemed by the application's API, which hands the app none of the Broker's tokens
   (ADR-0022).
@@ -327,7 +329,7 @@ the part on which the project's claim to reduce exposure rests.
 - **A custom Broker theme** beyond the foundation's name and logo.
 - **The central Profile service.** Out of scope and deliberately not foreclosed — which is why tokens must not become the transport for Profile data.
 - **An Organization entity.**
-- **Claiming an anonymous contribution** for a Person afterwards. That anonymous use produces no Person is now decided (ADR-0006); whether a past anonymous contribution can ever be attributed is recorded as undecided, and making it possible would be work in the application, not in the Broker.
+- **Claiming an anonymous contribution** for a Person afterwards. It is impossible today, because anonymous use produces no Person ("Anonymity and visibility"). Whether to make it possible is undecided. The application would then have to keep something of its own about the contribution, and the Broker would still issue no identifier for it.
 - **Roles, entitlements or group membership issued by the Broker.** We also refuse a policy engine, a permission ontology, a group hierarchy that copies the domain of the applications, and an entitlements API. If the Broker ever emits membership (ADR-0003), it stays one small claim that each application maps to its own roles.
 - **Outbound federation** — other organisations consuming identities we issue — and any test of it.
 - **Any implementation of OpenID Federation.**

@@ -44,7 +44,7 @@ export interface BrokeredApp {
   /** An account that signs in at the application's own form, with an address
    *  and a password, until the Cutover (ADR-0027). */
   existingAccounts: Part<ExistingAccount>;
-  /** Using the application without an account (ADR-0006). */
+  /** Using the application without an account. */
   anonymousUse: Part<AnonymousUse>;
   /** Its mobile app, signing in in the split flow (ADR-0022). */
   mobile: Part<MobileSplitFlow>;

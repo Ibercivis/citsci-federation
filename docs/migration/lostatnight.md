@@ -20,7 +20,8 @@ measurements still to take.
 - A Person's work hangs off Django's own user: `GeoAttempt.assignedUser`, `Batch.user`,
   `UserProfile` (one-to-one). Nothing is keyed on an email address, which is what makes a move
   possible at all.
-- Anonymous participation already exists and already behaves as ADR-0006 requires: the attempt's
+- Anonymous participation already exists and already behaves as the spec requires
+  (`docs/specs/spec-shared-identification.md`, "Anonymity and visibility"): the attempt's
   user is left null when nobody is authenticated. **Nothing about it needs migrating.**
 - **The Account Link is built and switched off** (`issue #462`). With `IBERCIVIS_ACCOUNT_ONLY`
   on, an arrival that the local guard (R1) accepts is asked first, at `/accounts/ibercivis/connect/`,
