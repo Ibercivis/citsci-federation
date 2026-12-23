@@ -14,31 +14,17 @@ import { type Client, EXPIRING_CLIENT } from "./clients.ts";
 import { brokeredAppsAsClients } from "./realm.ts";
 
 /**
- * Signing out of a Brokered App ends the Person's Broker session too
- * (ADR-0025, half 1). The application sends the Person to the Broker's
- * `end_session_endpoint` with the ID token it kept as `id_token_hint`, and the
- * Broker sends them back to the application's base URL without asking
- * "Do you want to log out?".
- *
- * Every Brokered App the base declares is walked, so an application added to
- * the realm is covered without touching this file.
- *
- * Two cases below are measurements the application tickets depend on, held
- * here so an upgrade of Keycloak that changes either answer fails a case:
- * whether an expired hint still skips the question, and what a hint from
- * another of the Person's Broker sessions does.
+ * What a sign-out sends and gets back: ADR-0025, "Half 1, the same at every
+ * application". The last two `describe` blocks hold Keycloak answers that the
+ * applications build on, so an upgrade that changes either one fails a case.
  */
 
-/** Each Brokered App's client, as the application driving its sign-in, and
- *  the base URL its sign-out returns to. */
 const EVERY_BROKERED_APP: ReadonlyArray<[string, Client, string]> =
   brokeredAppsAsClients().map(({ name, client, home }) => [name, client, home]);
 
-/** An address no Brokered App is served at. */
 const ELSEWHERE = "https://elsewhere.example/";
 
-/** Sends this browser to the end-session endpoint, as a Brokered App's
- *  sign-out does, and returns the Broker's first answer unfollowed. */
+/** The Broker's first answer to a sign-out, unfollowed. */
 async function signOut(
   browser: Browser,
   params: Record<string, string>,
@@ -49,18 +35,14 @@ async function signOut(
   );
 }
 
-/** Where a sign-out sent the Person, or what the Broker said instead. */
 async function readAnswer(response: Response): Promise<string> {
   const location = response.headers.get("location");
   if (location) return `${response.status} to ${location}`;
   return `${response.status}: ${readableTextOf(await response.text())}`;
 }
 
-/**
- * Whether this browser still holds a Broker session, asked the way an
- * application would ask without showing the Person anything: an authorization
- * request with `prompt=none`, which answers with a code only when it does.
- */
+/** `prompt=none` shows the Person nothing, and answers with a code only when
+ *  the browser holds a Broker session. */
 async function holdsBrokerSession(
   browser: Browser,
   client: Client,
@@ -93,11 +75,8 @@ function questionOn(page: Page) {
   return formsOn(page).filter((form) => Object.keys(form.controls).length > 0);
 }
 
-/** Where the expiring client's sign-out returns to. */
 const EXPIRING_HOME = new URL(EXPIRING_CLIENT.redirectUri).origin;
 
-/** Signs the demo Identity in through this client in this browser, and
- *  returns the ID token the application keeps for its sign-out. */
 async function signIn(browser: Browser, client: Client): Promise<string> {
   return (await authenticate(client, { browser })).idToken;
 }
@@ -136,11 +115,9 @@ describe.each(EVERY_BROKERED_APP)(
 );
 
 /**
- * Measurement 1 of issue #354. A Person signs out long after their ID token's
- * lifespan has passed, so an expired hint is the ordinary case. Keycloak
- * verifies the hint's signature and type and never its expiry
- * (`LogoutEndpoint.logout`, `TokenManager.verifyIDTokenSignature`). Had it
- * asked here, ADR-0025's half 1 would not hold.
+ * Issue #354, measurement 1. A Person signs out long after the ID token
+ * expired. Keycloak checks the hint's signature and type, never its expiry
+ * (`LogoutEndpoint.logout`, `TokenManager.verifyIDTokenSignature`).
  */
 describe("signing out with an ID token that has expired", () => {
   it("still ends the Broker session without asking", async () => {
@@ -165,22 +142,17 @@ describe("signing out with an ID token that has expired", () => {
 });
 
 /**
- * Measurement 2 of issue #354. Geonity, OpenRed and CitSciSort hold one
- * credential per Person, so the ID token they keep is the latest sign-in's,
- * possibly the phone's rather than this browser's. Keycloak compares the
- * hint's `sid` with the session this browser's cookie names
- * (`LogoutEndpoint.logout`) and asks when they differ. Either way the session
- * it ends is the hint's, and this browser's cookie goes with it
- * (`LogoutEndpoint.doBrowserLogout`): signing out here with the phone's ID
- * token signs the phone's browser out of the Broker too.
+ * Issue #354, measurement 2. Which application sends another session's hint:
+ * ADR-0025, "A web sign-out leaves the Person's phone signed in". Keycloak asks
+ * when the hint's `sid` is not the session of this browser's cookie
+ * (`LogoutEndpoint.logout`). Either way it ends the hint's session, and this
+ * browser's cookie goes with it (`LogoutEndpoint.doBrowserLogout`).
  */
 describe("signing out with an ID token from another of the Person's Broker sessions", () => {
   const first = EVERY_BROKERED_APP[0];
   if (!first) throw new Error("The base declares no Brokered App.");
   const [, client, home] = first;
 
-  /** Two browsers signed in as one Person, each holding its own Broker
-   *  session, and the ID token each sign-in returned. */
   async function twoSessions() {
     const here = new Browser();
     const there = new Browser();
