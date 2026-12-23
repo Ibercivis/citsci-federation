@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CONFIDENTIAL_CLIENT,
   type Client,
-  EVERY_REGISTERED_CLIENT,
+  CLIENTS_SENDING_UNSAFE_REQUESTS,
   MISCONFIGURED_CLIENT,
   PUBLIC_CLIENT,
 } from "./clients.ts";
@@ -20,7 +20,7 @@ import { asImported, declaredClients } from "./realm.ts";
  * configuration: a case that read the configuration would pass against a
  * provider that refuses nothing.
  */
-describe.each(EVERY_REGISTERED_CLIENT)(
+describe.each(CLIENTS_SENDING_UNSAFE_REQUESTS)(
   "the Broker refuses an unsafe request from the %s client",
   (_shape, client) => {
     it("refuses an authorization request that offers no PKCE", async () => {
@@ -221,9 +221,8 @@ describe("the Broker takes a confidential Brokered App as the libraries write it
 
 describe("the Broker takes a confidential Brokered App as python-social-auth writes it", () => {
   // The Observatorio (`issue #326`) signs in through python-social-auth, which
-  // sends a nonce and refuses the sign-in when the `nonce` claim is missing or
-  // differs. Every other case sends none, so only this one fails if the Broker
-  // stops echoing it.
+  // refuses the sign-in when the `nonce` claim is missing or differs. `attempt`
+  // checks this too, in every flow that sends one.
   it("authenticates a code flow that carries a nonce, and echoes it back", async () => {
     const nonce = "a-nonce-the-application-will-compare";
     const result = await attempt(CONFIDENTIAL_CLIENT, {

@@ -1,12 +1,7 @@
-// What the staging configuration of each application outside the composition
-// has to be (ADR-0009). Run by check-deploy.sh, which passes one file per
-// application, `docker compose config --format json` of deploy/'s overlay on
-// top of a stand-in for the application's own compose file, in the order of
-// `apps` below.
-//
-// The stand-in has what that file has which the overlay must undo: published
-// ports, the laptop's Broker name, a socket health check. It names a variable
-// when something is wrong, and never prints a value.
+// Rules for the staging configuration of each application outside the
+// composition (ADR-0009). check-deploy.sh passes one rendered file per
+// application, in the order of `apps`. A message names a variable and never
+// prints its value.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -14,10 +9,8 @@ const configs = process.argv
   .slice(2)
   .map((path) => JSON.parse(readFileSync(path, "utf8")));
 const caddyfile = readFileSync("deploy/Caddyfile.staging", "utf8");
-// The one recipe every static front end on staging is built from.
 const recipe = "deploy/static-front-end.Dockerfile";
 const problems = [];
-// What the overlays give the recipe, which the recipe must not name itself.
 const buildDirs = new Set();
 const buildVariables = new Set();
 
@@ -26,9 +19,7 @@ const apps = [
     name: "citscisort",
     django: ["api", "worker", "scheduler"],
     settings: "staging_citscisort",
-    // The service the proxy reaches, and the alias it reaches it by.
     front: { api: "citscisort-api:8000", react: "citscisort-react:80" },
-    // The front built from the recipe, and what its bundle has to carry.
     staticFront: {
       react: {
         VITE_IBERCIVIS_ACCOUNT_ISSUER: "BROKER_ISSUER",
@@ -115,8 +106,7 @@ apps.forEach((app, index) => {
     for (const word of ["broker.localtest.me", "broker.localhost"]) {
       if (text.includes(word)) say(`${name} still mentions ${word}`);
     }
-    // A recipe written here knows the application's layout, and breaks
-    // unseen when the application moves a folder.
+    // A recipe written here breaks unseen when the application moves a folder.
     if (service.build?.dockerfile_inline !== undefined) {
       say(`${name} is built from a Dockerfile written in its overlay`);
     }
@@ -126,7 +116,7 @@ apps.forEach((app, index) => {
     }
   }
 
-  // What a variable's value has to be. A bare key is every Django service's.
+  // A bare key is checked on every Django service.
   const value = (service, key) =>
     (config.services[service]?.environment?.[key] ?? "").replaceAll("$$", "$");
   for (const [where, variable] of Object.entries(app.expected)) {
@@ -193,8 +183,6 @@ apps.forEach((app, index) => {
     }
   }
 
-  // The proxy reaches each front by an alias on the shared network, and
-  // deploy/Caddyfile.staging has to name the same one.
   const edge = Object.entries(config.networks ?? {}).find(
     ([, network]) => network.name === "citsci-staging-edge",
   );
@@ -218,9 +206,8 @@ apps.forEach((app, index) => {
   }
 });
 
-// The recipe knows no application: not its name, nor a variable it reads, nor
-// the folder it builds to. Those are the overlay's to give. `npm run build` is
-// the contract every one of them keeps, and comments may name a build tool.
+// The recipe may say `npm run build`, although one build folder is `build`, and
+// its comments may name a build tool.
 const recipeText = readFileSync(recipe, "utf8");
 const recipeCode = recipeText
   .split("\n")
