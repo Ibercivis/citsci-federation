@@ -1,9 +1,5 @@
-/**
- * LostAtNight's descriptor, written as any Candidate's is: against
- * `#conformance-suite` alone, so the same file is the composition's
- * candidate and the one the published release is proved with. It reads the
- * labels a Person reads, in English.
- */
+/** Imports `#conformance-suite` alone, because `conformance-release.yaml` also
+ *  gives this file to the published runner, as an outside application does. */
 
 import {
   type BrokeredApp,
@@ -13,14 +9,12 @@ import {
   setting,
 } from "#conformance-suite";
 
-/** LostAtNight: Django and django-allauth, rendered on the server. */
 export const LOSTATNIGHT: BrokeredApp = {
   name: "LostAtNight",
   base: configured("LOSTATNIGHT_BASE_URL"),
 
   signInPath: "/accounts/login/",
-  // "Ibercivis" on the sign-in page, "Sign in with your Ibercivis account"
-  // on the page that replaced the sign-up form. Neither page has another.
+  // The label is longer on the page that replaced the sign-up form.
   ibercivisOffer: (page) => page.getByRole("link", { name: /Ibercivis/ }),
   profilePath: "/user-profile/",
   existingAccounts: {
@@ -44,12 +38,8 @@ export const LOSTATNIGHT: BrokeredApp = {
 
   anonymousUse: {
     async use(page) {
-      // The task page asks for a photo to georeference once it loads. While one
-      // is left, it opens the photo's details. When none is, it says so. A used
-      // composition runs out, so either answer counts. The notice
-      // that the visitor takes part anonymously is in the details whether or
-      // not they open: the server renders it only for a visitor without an
-      // account.
+      // The server renders this notice only for a visitor without an account,
+      // in a dialog that stays hidden when no photo is left.
       const anonymousNotice = page.getByText(
         "You're participating anonymously",
       );
@@ -65,8 +55,8 @@ export const LOSTATNIGHT: BrokeredApp = {
   mobile: absent("LostAtNight has no mobile app"),
 
   async arrive(page) {
-    // Nothing of its own to ask: the callback signs the Person in and
-    // redirects to the home page.
+    // Enough only while the switch is open. Closed, LostAtNight can ask whether
+    // to connect an existing account, at an address without `/oidc/`.
     await page.waitForURL((url) => !url.pathname.includes("/oidc/"));
   },
 
@@ -76,7 +66,6 @@ export const LOSTATNIGHT: BrokeredApp = {
   },
 
   async pressSignOut(page) {
-    // The profile offers "Log out", which leads to a page that asks once more.
     await page.goto(`${this.base}${this.profilePath}`);
     await navigating(page, () =>
       page.getByRole("link", { name: "Log out" }).click(),

@@ -1,7 +1,3 @@
-/**
- * Geonity's descriptor, written as LostAtNight's is.
- */
-
 import {
   type BrokeredApp,
   type ExistingAccount,
@@ -11,26 +7,21 @@ import {
   setting,
 } from "#conformance-suite";
 
-/** An account that Geonity's seed command makes. The profile shows a name
- *  and not the address, so the name is what tells this account from
- *  another. */
+/** `shownAs` is the name, because the profile shows the address only with the
+ *  switch closed. */
 const ADA: ExistingAccount = {
   email: setting("GEONITY_EXISTING_EMAIL", "ada@geonity.invalid"),
   password: setting("GEONITY_EXISTING_PASSWORD", "devpass12345"),
   shownAs: setting("GEONITY_EXISTING_SHOWN_AS", "Ada Monegros"),
 };
 
-/** How Geonity's switch refuses most routes: a 403 with its own code. */
 const CODE = /"code":\s*"ibercivis_account_only"/;
 
-/** How Geonity's switch refuses registration and password reset: a 400
- *  whose notice sends the user to the Ibercivis account, in any language.
- *  Its mobile app shows that notice, and the app can show no code. A
- *  validation error names no Ibercivis account. */
+/** The refusal of registration and of password reset has no code
+ *  (`users/ibercivis_account_only.py` in `citsci-api` says why). A validation
+ *  error does not name the Ibercivis account. */
 const NOTICE = /"detail":\s*"[^"]*Ibercivis/;
 
-/** A request to Geonity's API, as its web app and its mobile app send one:
- *  JSON, and no session or token. */
 function toTheApi(
   path: string,
   refusal: RegExp,
@@ -48,11 +39,8 @@ function toTheApi(
   };
 }
 
-/** Geonity's home page, where its callback page ends a sign-in. */
 const atHome = (url: URL): boolean => url.pathname === "/";
 
-/** Geonity: a React single-page app over a Django API. Its sign-in and its
- *  registration page exist only once JavaScript has run. */
 export const GEONITY: BrokeredApp = {
   name: "Geonity",
   base: configured("GEONITY_WEB_BASE_URL"),
@@ -61,8 +49,7 @@ export const GEONITY: BrokeredApp = {
   ibercivisOffer: (page) =>
     page.getByRole("button", { name: "Sign in with your Ibercivis account" }),
   profilePath: "/profile",
-  // Skipped: the composition runs Geonity closed. An open run would fail the
-  // crossing, because Geonity hides its Ibercivis button while it is open.
+  // Skipped: the composition runs Geonity closed (`compose.apps.yaml` says why).
   existingAccounts: { ...ADA, registration: { signUpPath: "/register" } },
   closedState: {
     account: ADA,
@@ -84,8 +71,6 @@ export const GEONITY: BrokeredApp = {
       NOTICE,
       ({ account }) => ({ email: account.email }),
     ),
-    // No Google token can be made here, so Geonity refuses this request with
-    // its switch open too. With it closed, the switch refuses it first.
     ownProviders: {
       Google: toTheApi("/api/users/auth/google/", CODE, () => ({
         access_token: "not-a-google-token",
@@ -95,9 +80,6 @@ export const GEONITY: BrokeredApp = {
 
   anonymousUse: {
     async use(page) {
-      // A project's public map, which its stewards share as a link. Which
-      // projects have one is read from the public project list, the same
-      // anonymous request any visitor's browser could make.
       const url = `${configured("GEONITY_API_BASE_URL")}/api/project/`;
       const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });
       if (!response.ok) {
@@ -126,9 +108,6 @@ export const GEONITY: BrokeredApp = {
     },
   },
 
-  // The Flutter app at its own scheme. Its API answers a sign-in with the
-  // token the app sends as `Authorization: Token ...`, as for a password
-  // sign-in, and nothing else.
   mobile: {
     client: {
       id: configured("GEONITY_CLIENT_ID"),
@@ -174,11 +153,9 @@ export const GEONITY: BrokeredApp = {
   },
 
   async arrive(page) {
-    // The callback page redeems the code through the API, then goes home.
-    // Before that it may ask two things, in this order, which are Geonity's
-    // and not a sign-in. At the address of an account from before the Broker,
-    // with the switch closed, it offers to link that account (ADR-0027). An
-    // account with no accepted terms accepts them.
+    // The callback page can ask two things before it goes home, in this order:
+    // to link an account from before the Broker (ADR-0027), and to accept the
+    // terms of Geonity.
     const terms = page.getByRole("button", { name: "Accept and continue" });
     const link = page.getByRole("button", { name: "Link my account" });
     await Promise.race([
@@ -206,11 +183,9 @@ export const GEONITY: BrokeredApp = {
   },
 
   async pressSignOut(page) {
-    // "Logout" is in the menu behind the Person's initials. Initials are the
-    // button's only name, and they are whatever the account holds, so it is
-    // found by its place: the header's second menu, after the language one.
-    // It renders only once the app knows the Person is signed in, so the
-    // click waits for it rather than opening the language menu meanwhile.
+    // The only name of the user menu is the Person's initials, so it is found by
+    // its place, after the language menu. It appears once the app knows who is
+    // signed in, and `nth(1)` waits for it.
     await page.goto(`${this.base}/`);
     await page
       .getByRole("banner")

@@ -1,24 +1,3 @@
-/**
- * The Conformance Suite: what every Brokered App owes the Broker, checked
- * against one candidate. The crossing is defined here, and each other part
- * in a module of its own that `parts.ts` registers.
- *
- * The crossing is what a candidate must hold for a Person to cross between it
- * and any other client of the Broker (ADR-0029).
- *
- * The other party is the suite's own client (`suite-client.ts`), signed in
- * through in the candidate's browser. No second application is involved, so
- * a failure here is the candidate's or the Broker's. That one Person gets the
- * same `sub` at every client is the Broker's property, and the realm's tests
- * hold it: two candidates that each match the suite's client match each
- * other.
- *
- * Parameterised by the candidate's descriptor and nothing else, so the same
- * checks run for every candidate. The rules of `composition.ts` hold. A
- * consent screen is accepted whenever one appears, and "not asked to sign in
- * again" means no password field.
- */
-
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Browser } from "playwright";
 import { PERSON_IDENTIFIER } from "../broker.ts";
@@ -51,23 +30,16 @@ import {
 } from "./suite-client.ts";
 import type { SwitchState } from "./switch.ts";
 
-/** One run of the suite: a candidate, and the state its switch is in. */
 export interface CandidateRun {
   candidate: BrokeredApp;
   run: SwitchState;
 }
 
-/** Registers the Conformance Suite for one candidate, whose switch is in
- *  the state given: the crossing, which every candidate has, then each part
- *  its descriptor gives or declares absent. Of the existing-accounts part and
- *  the closed-state part, only the one for that state runs. */
 export function conformanceSuite(
   candidate: BrokeredApp,
   run: SwitchState,
 ): void {
   describe(`${candidate.name}, with the switch ${run}, checked by the Conformance Suite`, () => {
-    // One browser for every part: each case opens a context of its own in it
-    // (`visit`), so no session crosses from one case to the next.
     let launched: Browser | undefined;
     const browser = (): Browser => {
       if (!launched) {
@@ -110,8 +82,7 @@ export function conformanceSuite(
   });
 }
 
-/** Registers the crossing: ADR-0029's four checks against the suite's own
- *  client. */
+/** The four checks of ADR-0029, "The suite crosses to a client of its own". */
 function theCrossing(candidate: BrokeredApp, browser: () => Browser): void {
   const { name } = candidate;
 
@@ -122,8 +93,8 @@ function theCrossing(candidate: BrokeredApp, browser: () => Browser): void {
       closeTheSuitesClient = await openTheSuitesClient();
     });
 
-    // Freed with the crossing rather than with the candidate: the next
-    // candidate in the file opens the same port.
+    // Closed with the crossing, because the closed-state part of the same
+    // candidate opens the same port.
     afterAll(async () => {
       await closeTheSuitesClient?.();
     });
@@ -141,7 +112,6 @@ function theCrossing(candidate: BrokeredApp, browser: () => Browser): void {
           },
         );
 
-        // No Person given: a sign-in form on the way fails right there.
         const suite = await claim(
           `the Person leaves ${name} for the suite's client without signing in again`,
           () => signInThroughTheSuite(page),
@@ -216,9 +186,8 @@ function theCrossing(candidate: BrokeredApp, browser: () => Browser): void {
           },
         );
 
-        // The candidate's own session, which no request to the Broker can
-        // see: one the sign-out left standing hides the Ibercivis offer, and
-        // this fails there.
+        // This also fails if the candidate kept its own session, but only where
+        // the sign-in page sends a signed-in Person elsewhere. Geonity's does not.
         await claim(
           `ADR-0025: after signing out at ${name}, the next sign-in there asks for credentials`,
           async () => {
@@ -237,9 +206,9 @@ function theCrossing(candidate: BrokeredApp, browser: () => Browser): void {
     it(`asks for credentials at ${name} once the Person has signed out through the suite's client`, async () => {
       const { page, close } = await visit(browser());
       try {
-        // The Person never enters the candidate in this case: an application
-        // keeps its own session after a sign-out elsewhere (ADR-0025, half 2
-        // not built), and its sign-in page may then send them on unasked.
+        // The Person never enters the candidate in this case. It would keep its
+        // own session after a sign-out elsewhere (ADR-0025, half 2), and its
+        // sign-in page could then let them in unasked.
         const { idToken } = await claim(
           "a Person signs in through the suite's client",
           async () => {
