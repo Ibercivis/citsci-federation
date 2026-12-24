@@ -51,7 +51,7 @@ measurements still to take.
   address the site already holds is refused rather than joined, so today no existing account is
   reached through the Broker before the Cutover. Two things hold that and not one — the pipeline it runs, and
   the named-backends tuple above, which still refuses if that pipeline setting is ever changed.
-  The sign-in page says it before the button, which is what ADR-0027 asks of the point of choice
+  The sign-in page says it before the button, as the spec asks in "Before the day"
   (`issue #327`). An account it makes is a
   `UserSocialAuth(provider='ibercivis', uid=<Person Identifier>)` on a new user row with **no
   usable password**, and with `extra_data` empty.
@@ -163,21 +163,21 @@ Described by what each kind of account **has**, because that is what decides its
   ADR-0027, and nobody may use it as one. The Broker's backend runs a pipeline that leaves it out.
   The link is a step of that pipeline, `accounts.existing_account.offer_to_connect` (`issue #461`),
   and never calls this function.
-- **R2 — what an Account Link needs from this site.** Two halves (ADR-0027). The arriving half is
-  the `email_verified` claim from the ID token, whose signature was checked, and not from the
-  userinfo body merged over it. This site's half is `Profile.email_verified` on the account, at the
-  address it was confirmed at. `email_verified` survives a change of address in the profile form,
-  so `accounts.ConfirmedEmail` stores the confirmed address. The migration that adds it fills it
-  from every account already verified. The guard also asks that the account is active and has no
-  Broker identity already.
+- **R2 — what an Account Link needs from this site.** Two halves (spec, "The Account Link").
+  The arriving half is the `email_verified` claim from the ID token, whose signature was checked,
+  and not from the userinfo body merged over it. This site's half is `Profile.email_verified` on
+  the account, at the address it was confirmed at. `email_verified` survives a change of address
+  in the profile form, so `accounts.ConfirmedEmail` stores the confirmed address. The migration
+  that adds it fills it from every account already verified. The guard also asks that the account
+  is active and has no Broker identity already.
   After the Cutover, an account this site never confirmed links too, unless the production
-  measurement keeps it out (ADR-0027). The unconfirmed active population is where that measurement
-  matters most. Until then, the guard refuses such an account whether the link is on or off. If the
-  measurement lets these accounts link, that change lands before the date, because the link opens
-  on that date (section 4). If the measurement keeps them out, the spec's protocol for a refused
-  Account Link handles them. For an active account, two conditions in `account_to_connect` refuse
-  it: `email_verified`, and the `ConfirmedEmail` row. For an inactive account, `is_active` refuses
-  it as well.
+  measurement keeps it out (spec, "The Account Link"). The unconfirmed active population is where
+  that measurement matters most. Until then, the guard refuses such an account whether the link is
+  on or off. If the measurement lets these accounts link, that change lands before the date,
+  because the link opens on that date (section 4). If the measurement keeps them out, the spec's
+  protocol for a refused Account Link handles them. For an active account, two conditions in
+  `account_to_connect` refuse it: `email_verified`, and the `ConfirmedEmail` row. For an inactive
+  account, `is_active` refuses it as well.
 - **R3 — the address comparison is case-insensitive or it is wrong.** `authtools`'s manager
   normalises only the domain part of an address (`BaseUserManager.normalize_email`), so
   `A@example.org` and `a@example.org` are two rows the database will accept. Any lookup that

@@ -92,9 +92,9 @@ Described by what each kind of account **has**, because that is what decides its
 
 Beyond what the spec requires of every application.
 
-- **R1** — The local guard (ADR-0027) reads `EmailAddress.verified`. Sign-in here is allauth's own
-  browser flow, so the per-application step is a page in this site's own templates. The guard offers
-  an account only when all of these hold:
+- **R1** — The local guard (spec, "The Account Link") reads `EmailAddress.verified`. Sign-in here is
+  allauth's own browser flow, so the per-application step is a page in this site's own templates. The
+  guard offers an account only when all of these hold:
   - the `email_verified` claim on the ID token is true;
   - `auth_user` and `EmailAddress` each have exactly one row whose address differs from the
     `email` claim at most in letter case, and both rows belong to the same user;

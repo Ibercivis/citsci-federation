@@ -24,7 +24,7 @@ import {
 } from "./registering.ts";
 
 /** The rules these cases hold: `broker/README.md`, "The sign-in service's terms,
- *  once per version" (ADR-0027). */
+ *  once per version". */
 
 const VERSION = (() => {
   const action = base.requiredActions.find(

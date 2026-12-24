@@ -140,9 +140,9 @@ Beyond what the spec requires of every application. One line each, each one test
   `EmailAddress` table, not on `auth_user.email`, so rows created outside allauth can collide — and
   this application's `CustomRegisterSerializer` checks `User.objects.filter(email=...)` rather than
   `EmailAddress`, so the two tables can disagree.
-- **R4** — The local guard (ADR-0027) reads a verified `account_emailaddress` row, and both tables
-  must name the same single account. `dj-rest-auth` refuses the link outright, so the guard runs on
-  the `ibercivis` path before allauth acts.
+- **R4** — The local guard (spec, "The Account Link") reads a verified `account_emailaddress` row,
+  and both tables must name the same single account. `dj-rest-auth` refuses the link outright, so the
+  guard runs on the `ibercivis` path before allauth acts.
 - **R5** — Staff reach `/admin/` with the switch closed, without a username: through a single-use
   link minted from a shell on the host, by email address or username, for an active staff account.
   The link route answers only while the switch is closed. Opening the link asks, and only its button

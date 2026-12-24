@@ -115,9 +115,9 @@ Described by what each kind of account **has**:
 
 Beyond what the spec requires of every application.
 
-- **R1** — The local guard (ADR-0027) reads a verified `EmailAddress` row, and `auth_user` and
-  `EmailAddress` must name the same single account. `dj-rest-auth` refuses the link outright, so the
-  guard runs on the `ibercivis` path in the API before allauth acts.
+- **R1** — The local guard (spec, "The Account Link") reads a verified `EmailAddress` row, and
+  `auth_user` and `EmailAddress` must name the same single account. `dj-rest-auth` refuses the link
+  outright, so the guard runs on the `ibercivis` path in the API before allauth acts.
 - **R3** — No two `auth_user` rows share an address. allauth enforces uniqueness on its own
   `EmailAddress` table, not on `auth_user.email`, so rows created outside allauth can collide.
 - **R4** — A linked account keeps its projects, observations, memberships and profile. The Person
@@ -166,7 +166,7 @@ The order of the day is the spec's. What is particular here:
   older build still shows its password form and its Google button, and each one answers 403. A
   build without those two values shows no Broker sign-in, so with the switch on it has no way in.
   Each one shows the Broker sign-in only once `sign-in-options` says the switch is on, so the public
-  sees no Broker button before the date (ADR-0027).
+  sees no Broker button before the date (spec, "Before the day").
   The API needs `IBERCIVIS_ACCOUNT_ADMIN_PANEL_REDIRECT_URI`, and Geonity's client at the Broker
   needs the same page. Without either one, the admin panel's sign-in is refused.
 - **The header in R9 is in the R7 release before the date.** Without it the server cannot tell an

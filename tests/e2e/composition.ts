@@ -278,7 +278,8 @@ export async function brokerAsksForCredentials(page: Page): Promise<boolean> {
 /**
  * Goes through the Broker until the browser is back on an application's host.
  * With no `person`, a sign-in form is a failure. The terms and a consent
- * screen are accepted either way (ADR-0027).
+ * screen are accepted either way (`docs/specs/spec-cutover.md`, "What a
+ * Person sees").
  */
 export async function throughTheBroker(
   page: Page,
