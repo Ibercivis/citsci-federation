@@ -1,30 +1,24 @@
-# The Conformance Suite as a release publishes it: the Broker, the frontier in
-# front of it, and the runner that checks one Candidate against it. This file
-# is the contract a Brokered App's CI runs (ADR-0029); the Action beside it is
-# one way to run it.
-#
-# It is a template. `render.ts` writes every variable in from `.env` and the
-# two images by tag and digest, and the release publishes the result. A
-# `${CONFORMANCE_*}` is left for the application to set when it runs:
-#
-#   CONFORMANCE_DESCRIPTOR  its descriptor (`./descriptor.ts` unless set)
-#   CONFORMANCE_CA          where the proxy's certificate authority is written,
-#                           for the application's API to trust the Broker by
-#   CONFORMANCE_RESULTS     where a failing case leaves its trace
-#   CONFORMANCE_ENV_FILE    what its descriptor reads with `setting()`
+# The Conformance Suite, as a Brokered App's CI runs it (ADR-0029), through the
+# Action or by hand:
 #
 #   docker compose up --detach --wait
 #   docker compose run --rm runner
 #
-# The Broker is the testing one: the base realm and the testing layer, whose
-# `demo` Identity the suite signs in as. Every credential here is a
-# development constant, as in the composition.
+# `render.ts` writes in every variable for a release, except the ones that the
+# application sets:
+#
+#   CONFORMANCE_DESCRIPTOR  its descriptor
+#   CONFORMANCE_SWITCH      the state of its switch, `open` or `closed`
+#   CONFORMANCE_CA          the folder for the proxy's certificate authority,
+#                           which the application's API trusts
+#   CONFORMANCE_RESULTS     the folder for the trace of a failing case
+#   CONFORMANCE_ENV_FILE    what its descriptor reads with `setting()`
+#
+# Every credential here is a development constant.
 
 name: conformance-suite
 
 services:
-  # The issuer's frontier, as in the composition's compose.yaml, serving the
-  # Broker alone. Its 8080 is the readiness check, never published.
   proxy:
     image: caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     ports:
@@ -42,8 +36,7 @@ services:
     networks:
       default:
         aliases:
-          # The issuer's host, so that it names this proxy on this network as
-          # it names the host's loopback through public DNS.
+          # The host of BROKER_ISSUER: the composition's compose.yaml says why.
           - broker.localtest.me
     depends_on:
       keycloak:
@@ -54,10 +47,7 @@ services:
       timeout: 5s
       retries: 20
 
-  # The proxy's certificate authority, its public half only, copied where the
-  # runner and the application's API read it: alone as `root.crt`, and after
-  # the public authorities as `bundle.crt`, for an API that also calls out to
-  # the internet. As in the composition's compose.yaml.
+  # As in the composition's compose.yaml, which says what the two files are.
   proxy-ca:
     image: caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     init: true
@@ -89,8 +79,8 @@ services:
     image: ${BROKER_IMAGE}
     environment:
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
-      # Every Brokered App's client is in the base layer, so the import needs
-      # each one's values. An application checks itself through its own.
+      # The realm import needs the values of every Brokered App's client, not
+      # only of the one under test.
       LOSTATNIGHT_BASE_URL: ${LOSTATNIGHT_BASE_URL:?declare it in .env}
       LOSTATNIGHT_CLIENT_ID: ${LOSTATNIGHT_CLIENT_ID:?declare it in .env}
       LOSTATNIGHT_CLIENT_SECRET: ${LOSTATNIGHT_CLIENT_SECRET:?declare it in .env}
@@ -114,7 +104,6 @@ services:
       KC_DB_PASSWORD: keycloak
       SMTP_HOST: ${SMTP_HOST:?declare it in .env}
       SMTP_PORT: ${SMTP_PORT:?declare it in .env}
-      # The suite reads the realm as this administrator for some parts.
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
     entrypoint: ["/bin/sh", "-c"]
@@ -126,8 +115,7 @@ services:
       mailpit:
         condition: service_started
     healthcheck:
-      # The status line of the readiness endpoint, never its body: the
-      # composition's compose.yaml says why.
+      # The status line, never the body: the composition's compose.yaml says why.
       test:
         [
           "CMD-SHELL",
@@ -151,10 +139,8 @@ services:
       retries: 20
       start_period: 60s
 
-  # Where the Broker's mail goes, so that none is sent. Its inbox is where the
-  # mobile part reads the confirmation of the Person it registers, so it is
-  # published to the runner on the host's loopback. 8035, because the
-  # applications' own local inboxes hold 8025 to 8029
+  # The suite registers Persons, and the runner reads their confirmation mail
+  # here. 8035, because the applications' own local inboxes use 8025 to 8029
   # (`docs/local-development.md`).
   mailpit:
     image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
@@ -166,17 +152,14 @@ services:
     networks:
       default:
         aliases:
-          # The testing layer's Mock Identity Sources are configured at this
-          # name, and Keycloak refuses to import a plain-HTTP source whose
-          # name resolves to no private address. None runs here and the suite
-          # signs in through none, so the name only has to resolve while
-          # Keycloak imports. Here, because Keycloak waits for this service
-          # and not for the proxy. Written out, as in the composition's
-          # compose.yaml.
+          # The realm has Mock Identity Sources at this name, over plain HTTP.
+          # Keycloak refuses to import them unless the name resolves to a
+          # private address. None runs here, so the name is on a service that
+          # starts before Keycloak.
           - mock-identity-source.localhost
 
-  # The suite, started by `run` and by nothing else. On the host's network,
-  # so its browser opens the addresses the application's own tests would.
+  # Why it is on the host's network:
+  # `docs/notes/2026-12-11-a-browser-in-a-container-signs-in.md`.
   runner:
     image: ${RUNNER_IMAGE}
     profiles: [run]
@@ -190,9 +173,8 @@ services:
         required: false
     volumes:
       - ${CONFORMANCE_CA:-./ca}:/suite/proxy/data/ca:ro
-      # Long form, so that a path with no file there is refused, naming it,
-      # rather than created as an empty directory. Not `:?`: compose reads
-      # this service on every command, `up` included.
+      # The short form would create a missing descriptor as an empty directory.
+      # Not `:?`: compose reads this service on every command, `up` included.
       - type: bind
         source: ${CONFORMANCE_DESCRIPTOR:-./descriptor.ts}
         target: /suite/candidate/descriptor.ts
