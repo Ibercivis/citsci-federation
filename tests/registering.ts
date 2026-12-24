@@ -279,8 +279,14 @@ export async function aPersonWithACredential(
   password = A_PASSWORD,
   address = freshAddress(),
 ): Promise<{ address: string; password: string }> {
+  const mailsAlreadyThere = await mailsTo(address);
   const { browser } = await register(client, address);
-  const form = await openConfirmation(browser, client, address);
+  const form = await openConfirmation(
+    browser,
+    client,
+    address,
+    mailsAlreadyThere,
+  );
   await follow(browser, await choosePassword(browser, form, password), client);
   return { address, password };
 }
