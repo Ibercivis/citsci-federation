@@ -113,8 +113,6 @@ function adrFiles(files: ReadonlyMap<string, string>): Map<string, string> {
   return adrs;
 }
 
-// What an ADR says once it is retired: the line after its title, if that
-// line is a `Superseded by` or `Withdrawn:` line.
 export function retirement(text: string): string | undefined {
   const body = text
     .split("\n")

@@ -1,6 +1,4 @@
-# Laid over the Brokered Composition to run it with a released Broker in
-# place of the one it builds: how a release is proved against the
-# composition before anybody else uses it.
+# The Brokered Composition with a released Broker, not the one it builds:
 #
 #   CONFORMANCE_BROKER_IMAGE=ghcr.io/…@sha256:… \
 #     APPS_EXTRA_COMPOSE_FILE=conformance/composition.yaml pnpm apps:up

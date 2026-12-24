@@ -48,6 +48,11 @@ separate pass. It is the reference implementation, so it shows where
 | CI | `pnpm check`, `actionlint` and `shellcheck`; the test suite, against a Broker that CI starts itself; and `e2e-tests`, against the whole Brokered Composition | the developer cannot skip it |
 | the merge button | the ruleset on `main` requires a pull request, one approving review, every review thread resolved, and green `check`, `tests`, `base` and `pr` | three named people can bypass it, and only on a pull request |
 
+**The editor gets a recommendation and no settings.** The extension runs the oxlint in
+`node_modules`, so the editor and `pre-commit` use the same version and the same rules. Do not add a
+`.vscode/settings.json` with `editor.formatOnSave` or a default formatter. The repository decides
+which tool we use, and each person decides when it runs on their text.
+
 A developer can skip a hook, but nobody can skip CI in that way. Since 13 November 2026, **a red CI
 stops the merge**. A ruleset on `main` requires a pull request, one approving review, every review
 thread resolved, and four contexts green. A context is the name of a status check. The ruleset lists

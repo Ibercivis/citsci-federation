@@ -6,20 +6,11 @@
 #     a2ensite <this file> && systemctl reload apache2
 #     certbot --apache --redirect
 #
-# Certbot copies everything below into a new HTTPS virtual host and adds a
-# redirect to this one. What it does not do is take the proxy out of this one,
-# so finish that by hand: keep ServerName, the aliases and certbot's rewrite
-# lines here, and delete every Proxy and RequestHeader line. Left in place they
-# proxy the composition over plain HTTP while X-Forwarded-Proto tells every
-# application the request arrived over HTTPS, so secure cookies are set and
-# sent in clear to anyone who asks for http://.
-#
-# Then check the HTTPS virtual host has all of them, the acme-challenge
-# exception included: a renewal challenge follows the redirect and arrives
-# there, and the proxy would answer it instead of Apache.
-#
-# `--redirect` is written out because certbot's default has not been the same
-# in every version.
+# Certbot copies the lines below into a new HTTPS virtual host, and adds a
+# redirect to this one. Check that the HTTPS one has all of them. Then delete
+# every Proxy and RequestHeader line of this one. If they stay, a name that is
+# missing from certbot's RewriteCond lines is served over plain HTTP, while
+# X-Forwarded-Proto says HTTPS. Its secure cookies are then sent in clear.
 
 <VirtualHost *:80>
     ServerName broker.staging.example.org
@@ -38,13 +29,14 @@
     RequestHeader set X-Forwarded-Proto "https"
     RequestHeader set X-Forwarded-Port "443"
 
-    # Apache appends to X-Forwarded-For and X-Forwarded-Host, and Caddy trusts
-    # forwarded headers from Apache, so drop whatever the visitor sent first.
+    # Apache appends to these headers, and Caddy trusts what Apache sends. So
+    # drop what the visitor sent.
     RequestHeader unset X-Forwarded-For early
     RequestHeader unset X-Forwarded-Host early
     RequestHeader unset Forwarded early
 
-    # Keep Let's Encrypt HTTP-01 challenges out of the reverse proxy.
+    # A renewal challenge follows the redirect to the HTTPS virtual host, and
+    # Apache must answer it there.
     ProxyPass        /.well-known/acme-challenge !
     ProxyPass        / http://127.0.0.1:8088/ upgrade=websocket timeout=120
     ProxyPassReverse / http://127.0.0.1:8088/

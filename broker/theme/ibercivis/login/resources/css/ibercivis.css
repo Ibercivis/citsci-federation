@@ -1,7 +1,4 @@
-/*
- * The Cuenta ibercivis design (issue #551), over keycloak.v2. What this file
- * may change: `broker/README.md`, "The login theme".
- */
+/* What this file may change: `broker/README.md`, "The login theme". */
 
 @font-face {
   font-family: "Raleway";
@@ -82,8 +79,6 @@
   --pf-v5-global--success-color--100: var(--ib-success);
 }
 
-/* Page */
-
 .login-pf body {
   background: var(--ib-background);
   border-top: 6px solid var(--ib-navy);
@@ -107,10 +102,7 @@
   padding: 0;
 }
 
-/*
- * The realm's name stays in the markup for screen readers, and the logo
- * replaces it on screen.
- */
+/* The logo hides the realm's name, which screen readers still read. */
 #kc-header {
   position: absolute;
   top: 48px;
@@ -130,8 +122,6 @@
   text-indent: 100%;
   white-space: nowrap;
 }
-
-/* Card */
 
 .pf-v5-c-login__main {
   margin: 0;
@@ -166,8 +156,6 @@
   --pf-v5-c-form--GridGap: var(--ib-space-l);
 }
 
-/* Labels and help */
-
 .pf-v5-c-form__group-label {
   padding-bottom: var(--ib-space-s) !important;
 }
@@ -200,13 +188,7 @@
   color: var(--ib-error);
 }
 
-/* Fields */
-
-/*
- * PatternFly draws a field's border with ::before and ::after, and a line
- * under it on focus. The design draws one rounded border, so the pseudo
- * elements are hidden and the wrapper has the border.
- */
+/* PatternFly draws the border of a field with ::before and ::after. */
 .pf-v5-c-form-control {
   min-height: var(--ib-control-height);
   border: 1px solid var(--ib-border);
@@ -273,10 +255,7 @@
   color: var(--ib-control);
 }
 
-/*
- * In the user-profile forms the input has the class of its wrapper too. Only
- * the wrapper has the border.
- */
+/* In the user-profile forms, the input has the class of its wrapper too. */
 .pf-v5-c-form-control > .pf-v5-c-form-control:is(*, :hover, :focus-within) {
   min-height: calc(var(--ib-control-height) - 2px);
   border: 0;
@@ -284,10 +263,7 @@
   background: transparent;
 }
 
-/*
- * The password field and the button that shows the password are one control
- * in the design. The group has the border, and its two parts have none.
- */
+/* The password field and the button that shows the password. */
 .pf-v5-c-input-group {
   min-height: var(--ib-control-height);
   border: 1px solid var(--ib-border);
@@ -339,12 +315,10 @@
   padding-inline-end: var(--ib-space-m);
 }
 
-/* The link to recover a password is at the end of the line, under the field. */
+/* The link to recover a password. */
 #kc-form-login .pf-v5-c-form__helper-text .pf-v5-c-helper-text:has(a) {
   justify-content: flex-end !important;
 }
-
-/* Checkboxes */
 
 .pf-v5-c-check {
   align-items: center;
@@ -367,8 +341,6 @@
   font-size: 15px;
   line-height: 20px;
 }
-
-/* Buttons */
 
 .pf-v5-c-button {
   --pf-v5-c-button--BorderRadius: var(--ib-radius-control);
@@ -411,11 +383,7 @@
   color: var(--ib-control);
 }
 
-/*
- * The sign-in and new-password forms disable their `login` button as they
- * send, so a disabled `login` button means "sending". The design makes it
- * coral at the same width.
- */
+/* These two forms disable their `login` button while they send. */
 :is(#kc-form-login, #kc-passwd-update-form) button[name="login"]:disabled {
   background-color: var(--ib-coral);
   color: var(--ib-text);
@@ -438,8 +406,6 @@
 .pf-v5-c-form__actions {
   margin-top: var(--ib-space-s);
 }
-
-/* Links */
 
 .pf-v5-c-login a:not(.pf-v5-c-button) {
   border-radius: 4px;
@@ -472,8 +438,6 @@
 #kc-info a {
   margin-left: var(--ib-space-s);
 }
-
-/* Messages */
 
 .pf-v5-c-alert {
   --pf-v5-c-alert--BoxShadow: none;
@@ -511,12 +475,7 @@
   line-height: 20px;
 }
 
-/* Identity Sources */
-
-/*
- * One button per line, as wide as the form, so a long name stays inside its
- * button.
- */
+/* One button per line, so that a long name stays inside its button. */
 #kc-social-providers ul {
   grid-template-columns: 100%;
   row-gap: var(--ib-space-s);
@@ -552,8 +511,6 @@ hr {
   border-color: var(--ib-border);
 }
 
-/* The application the Person signs in to: its logo, then its name. */
-
 .ib-client {
   display: flex;
   align-items: center;
@@ -571,14 +528,11 @@ hr {
   margin: 0 0 var(--ib-space-l);
 }
 
-/* The panel's headline shows only on the two-column access card. */
 .ib-panel {
   display: none;
 }
 
-/* The sign-in page on a wide screen: the design's two-column access card. */
-
-/* The width of the access card, plus 24px on each side. */
+/* `--ib-access-card-width` plus 24px on each side: a media query reads no variable. */
 @media (min-width: 1236px) {
   [data-page-id="login-login"] .pf-v5-c-login__container {
     grid-template-columns: var(--ib-access-card-width);
@@ -594,7 +548,6 @@ hr {
     border-radius: var(--ib-radius-access-card);
   }
 
-  /* The panel is decoration only, so it is drawn and never read aloud. */
   [data-page-id="login-login"] .pf-v5-c-login__main::before {
     content: "";
     grid-column: 1;
@@ -640,8 +593,6 @@ hr {
     line-height: 50px;
   }
 }
-
-/* A phone: the design's navy page with the white logo and a card on it. */
 
 @media (max-width: 640px) {
   .login-pf body {

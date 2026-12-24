@@ -1,8 +1,3 @@
-/**
- * The state of the switch that a run of the Conformance Suite checks, read
- * from `CONFORMANCE_SWITCH`. Needs neither the Broker nor a browser.
- */
-
 import { expect, it } from "vitest";
 import { switchOfTheRun } from "./e2e/switch.ts";
 

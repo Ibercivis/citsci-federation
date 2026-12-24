@@ -1,5 +1,5 @@
-# Everything but what the runner copies. `.env` above all: the runner carries
-# no constant of the composition: the published compose file passes them in.
+# This keeps `.env` out above all: the published compose file gives the runner
+# its values.
 *
 !package.json
 !pnpm-lock.yaml

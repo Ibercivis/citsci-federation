@@ -12,8 +12,7 @@ import {
 } from "./registering.ts";
 import { declaredText } from "./realm.ts";
 
-/** Issue #551: the Broker's mails have the look of the Cuenta ibercivis
- *  design, and load nothing from a third party. */
+/** `broker/README.md`, "The email theme". */
 
 const MAILS = [
   {

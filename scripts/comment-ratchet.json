@@ -8,7 +8,7 @@
     "(all)": 15,
     "(root)": 35,
     "broker": 45,
-    "broker/password-notice": 12,
+    "broker/password-notice": 3,
     "broker/person-identifier": 10,
     "broker/realm": 8,
     "broker/sign-in-terms": 8,
@@ -19,7 +19,7 @@
     "mock-identity-source": 10,
     "proxy": 52,
     "scripts": 16,
-    "scripts/hooks": 18,
+    "scripts/hooks": 17,
     "tests": 11,
     "tests/e2e": 13,
     "tests/fixtures": 6

@@ -1,6 +1,3 @@
-# Only the Keycloak extensions, the Maven settings they build with, the
-# realm's declaration and the themes are built from this directory; the rest
-# is not the image's.
 *
 !maven-settings.xml
 !person-identifier/pom.xml
@@ -13,8 +10,7 @@
 !password-notice/src/
 !realm/
 !theme/
-# The jars CI compiled once and handed to this build. The Dockerfile reads
-# them only when EXTENSIONS_FROM is `context`.
+# The jars that CI compiles: EXTENSIONS_FROM in the Dockerfile.
 !extensions/person-identifier.jar
 !extensions/verified-email.jar
 !extensions/sign-in-terms.jar

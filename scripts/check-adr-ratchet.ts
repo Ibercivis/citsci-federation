@@ -1,8 +1,6 @@
-// An ADR is short, and a new one is a deliberate act (docs/agents/domain.md,
-// "When a decision needs an ADR"). Fails when an ADR passes the limits which
-// that section gives, or when `docs/adr/` has more ADRs than recorded. An ADR
-// that is already past a limit has its figure in `adr-ratchet.json`, and that
-// figure may only fall.
+// The limits of docs/agents/domain.md, "When a decision needs an ADR". An ADR
+// already past a limit has its figure in `adr-ratchet.json`, which may only
+// fall.
 //
 //   node scripts/check-adr-ratchet.ts            # the gate
 //   node scripts/check-adr-ratchet.ts --update   # record lower figures, and the number of ADRs
@@ -26,7 +24,6 @@ const BASELINE = "scripts/adr-ratchet.json";
 const RULE = "docs/agents/domain.md";
 const KEYS = ["words", "options", "otherSections"] as const;
 
-// The limits are read from the rule, so that its numbers are the only copy.
 function limits(): Shape {
   const rule = readFileSync(RULE, "utf8").replace(/\s+/g, " ");
   const read = (pattern: RegExp) => {

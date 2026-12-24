@@ -1,53 +1,37 @@
-# Internal operational notes. Never committed: this repo is public.
-# See AGENTS.md > Internal notes.
+# Never commit it: this repository is public. AGENTS.md, "Internal notes".
 docs/private/
 
 node_modules/
 
-# macOS Finder's per-directory metadata. It appears in any folder somebody
-# opens and says nothing about this project.
 .DS_Store
 
-# The tracked .env holds the development stack's constants, which are not
-# worth protecting. A local override carrying anything that is stays out of
-# a public repository.
+# The client secrets of Google and GitHub: .env.example.
 .env.local
 
 # The staging host's own values and the deploy's logs (deploy/README.md).
 .env.staging
 deploy/logs/
 
-# Browser-automation leftovers: screenshots and traces of running applications,
-# which may hold personal data and must not reach a public repository.
+# Screenshots and traces of running applications can contain personal data.
 .playwright-mcp/
 test-results/
 playwright-report/
 
-# The Keycloak extensions' build output, if any is ever built outside the
-# image.
 broker/person-identifier/target/
 broker/verified-email/target/
 broker/sign-in-terms/target/
 broker/password-notice/target/
 
-# The jars as CI hands them to the image build (broker/Dockerfile).
+# The jars that CI compiles: EXTENSIONS_FROM in broker/Dockerfile.
 broker/extensions/
 
-# The Brokered Apps' own repositories, checked out at their `federation`
-# branch by scripts/checkout-apps.sh so that the Brokered Composition can
-# build them. No application's code is vendored here: this folder is a working
-# copy and is rebuilt from the remotes by that script (ADR-0009).
+# The applications' own repositories: scripts/checkout-apps.sh.
 apps/
 
-# An agent's worktrees, one per task given an isolated checkout. Each holds a
-# second copy of this repository with its dependencies installed, and every
-# tool that walks the tree reads them: `pnpm lint` stops on the lint config
-# inside one, `pnpm reuse:lint` on a dependency's licence, and `pnpm check`
-# fails for a reason that has nothing to do with the branch being pushed.
-# A worktree commits on its own branch, never through this checkout.
+# Each agent worktree is a copy of this repository. Without this line,
+# `pnpm lint` stops on the lint config of the copy.
 .claude/worktrees/
 
-# The proxy's own state, its local certificate authority among it. Each machine
-# makes its own and trusts it once; the private key in here must never be
-# shared, so it never leaves the machine that made it.
+# The private key of this machine's certificate authority: README.md, "No two
+# machines share a certificate authority".
 proxy/data/
