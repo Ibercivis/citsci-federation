@@ -1,9 +1,3 @@
-/**
- * What the closed state counts as a refusal at an application's API: a 4xx
- * answer whose body holds the switch's refusal. Needs neither the Broker nor
- * a browser.
- */
-
 import { expect, it } from "vitest";
 import { type WayIn, expectRefused } from "./e2e/closed-state.ts";
 

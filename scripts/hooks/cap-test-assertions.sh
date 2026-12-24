@@ -1,9 +1,6 @@
 #!/bin/sh
 # Runs check-test-assertions.py on each edited Python file
 # (docs/agents/external-repos.md, "One behaviour per test").
-#
-# PostToolUse: the edit has already happened, so "block" only hands the reason
-# back (scripts/hooks/README.md).
 
 set -u
 

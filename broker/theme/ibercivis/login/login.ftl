@@ -6,9 +6,8 @@
 <@layout.registrationLayout displayMessage=!messagesPerField.existsError('username','password') displayInfo=realm.password && realm.registrationAllowed && !registrationDisabled??; section>
 <!-- template: login.ftl -->
 <#--
-  Keycloak 26.8.1's keycloak.v2 login.ftl, with two changes: the header names
-  the application and shows its logo, and the form section adds the line under
-  it and the panel's headline. Compare it with Keycloak's at every upgrade.
+  A changed copy of the keycloak.v2 login.ftl of Keycloak 26.8.1. The changes:
+  `broker/README.md`, "The login theme".
 -->
 
     <#if section = "header">

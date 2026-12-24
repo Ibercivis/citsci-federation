@@ -1,15 +1,9 @@
-# Read by BuildKit for static-front-end.Dockerfile, whatever the context: a
-# Dockerfile's own ignore file, beside it, so nothing is added to the
-# application.
-# History, which no build reads.
+# BuildKit reads this file because it has the name of the Dockerfile, although
+# the context is the checkout of an application.
 .git
-# What a laptop's checkout has and a fresh clone does not.
 node_modules
-# The two folders a build writes, by convention: Create React App's and Vite's.
-# An ignore file cannot read BUILD_DIR. Another folder would only travel in the
-# context, and the build writes over it.
+# The values of BUILD_DIR, which an ignore file cannot read.
 build
 dist
-# Each machine's own values, which git ignores and a fresh clone lacks. The
-# build reads BUILD_ENV and nothing else, on a laptop as on staging.
+# The build must read BUILD_ENV and nothing else.
 .env*

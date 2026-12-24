@@ -1,8 +1,6 @@
 // Every pointer leads to the text it names (CODING_STANDARDS.md, "Comments").
-// Reads comments and Markdown, and fails when `ADR-NNNN` names no ADR or a
-// retired one, when a quoted phrase is not in the file it is quoted from, or
-// when a comment names a Markdown path that does not exist. In a line of code
-// or JSON, where a string can cite an ADR, it checks only the ADR number.
+// In a line of code or JSON, where a string can cite an ADR, it checks only the
+// ADR number.
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
 import { brokenPointers } from "./doc-pointers.ts";
