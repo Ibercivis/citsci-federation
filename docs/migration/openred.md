@@ -54,7 +54,8 @@ measurements still to take.
 Read on `federation` at `042aa22` in OpenRed, `e267787` in openred-react and `df69529` in
 openred-flutter, with the change `issue #466` builds on the first two. The row for the admin's two
 forms that set a password describes the code of PR Ibercivis/OpenRed#18 (`issue #594`), which is on
-`federation` at `917b251`.
+`federation` at `917b251`. The rows for API tokens and device ingest tokens describe `federation` at
+`0b0a079`.
 
 **The switch is `IBERCIVIS_ACCOUNT_ONLY`**, one setting in the API, refused without the Broker's
 issuer. The web app asks the API for it and hides what it closes. The Flutter client is unchanged:
@@ -74,10 +75,10 @@ and fails when one is neither closed nor named as harmless, so a new way in cann
 | allauth's own pages under `/accounts/`: sign-in, sign-up, reset, its Google and OpenID Connect flows | none | The switch closes every route under the prefix. |
 | Django's admin password form, `/admin/login/`; the RQ dashboard at `/django-rq/` rides on its session | staff | The switch. Staff arrive another way: R5. |
 | Django admin's two forms that set a password without the old one: the form that creates an account, and the form that sets another account's password | staff | The switch: both answer 403. A new member of staff signs in once through the Broker, and then an admin marks that account as staff. |
-| DRF tokens, one per account, shared by the web and Flutter, with no expiry | web, Flutter | Revocation: `manage.py end_every_sign_in` deletes every `authtoken_token` row. |
+| API tokens (`SignInToken`), one per sign-in. A browser's token ends 10 hours after the sign-in. A phone's token ends after 30 days without use | web, Flutter | Revocation: `manage.py end_every_sign_in` deletes every `users_signintoken` row. |
 | Sessions, the admin's only: `REST_AUTH['SESSION_LOGIN']` is `False` | staff | Revocation: the same command deletes every `django_session` row. |
 | Address confirmation links, stored (`ACCOUNT_EMAIL_CONFIRMATION_HMAC = False`) | mail | Revocation: the same command deletes every `account_emailconfirmation` row. |
-| Device ingest tokens, one per `Device` (`ingest_token_hash`), authenticating an upload with no session | devices | Revocation: `manage.py end_every_sign_in` clears `ingest_token_hash` and `ingest_token_created_at` (R7, pending in issue #659). |
+| Device ingest tokens, one per `Device` (`ingest_token_hash`), authenticating an upload with no session | devices | Revocation: `manage.py end_every_sign_in` clears `ingest_token_hash` and `ingest_token_created_at` (R7). |
 
 **Mailed reset links are not revoked.** Nothing stores them, so nothing can delete them. The switch
 refuses every route that takes one. Reopening the switch within an hour (`PASSWORD_RESET_TIMEOUT`)
@@ -159,8 +160,7 @@ Beyond what the spec requires of every application. One line each, each one test
   owners can create a new token the same way they created the first one. After signing in through
   the Broker, the device owner opens `/devices` and generates a new token
   (`POST /api/devices/{id}/regenerate_token/`). The page shows the new token once, and the owner
-  puts it on the device in the field. Extending `end_every_sign_in` to clear these fields is tracked
-  in issue #659.
+  puts it on the device in the field.
 - **R8** — A build older than R6 that calls a closed way in, or syncs a track under a revoked token,
   tells its user to update, on a screen that build already renders. Section 5 says how.
 - **R9** — The R6 release names itself and its version in `X-Citsci-App` on every request, and stops at
@@ -274,14 +274,22 @@ The team performs every step. These touch the production database:
 |---|---|
 | The counts in section 7 | read |
 | Resolving a shared address (R3) | write, authorised when taken |
-| Revocation on the day: `end_every_sign_in`, deleting every `authtoken_token`, `django_session` and `account_emailconfirmation` row, and clearing every `Device` ingest token (R7, issue #659) | write, authorised when taken |
+| Revocation on the day: `end_every_sign_in`, deleting every `users_signintoken`, `django_session` and `account_emailconfirmation` row, and clearing every `Device` ingest token (R7) | write, authorised when taken |
 
 **Last sign of use**, when it is measured: the latest of
-`authtoken_token.created`, the `SocialAccount`'s `last_login`, measurements, tracks and spectra
+the date of the API token, the `SocialAccount`'s `last_login`, measurements, tracks and spectra
 uploaded, devices registered and their ingest tokens issued, stations created and their last
 reading, missions, campaigns and projects created, and the admin log. `REST_AUTH['SESSION_LOGIN']`
-is `False`, so `last_login` moves only on Google and admin sign-ins, and a password sign-in leaves a
-token only when none exists. Not the `updated_at` columns, which commands and the admin move.
+is `False`, so `last_login` moves only on Google and admin sign-ins. Not the `updated_at` columns,
+which commands and the admin move.
+
+Which column dates the API token depends on whether `federation` is deployed:
+
+- **Before the deploy**, `authtoken_token.created`. A password sign-in leaves a token only when none
+  exists.
+- **After the deploy**, `created` and `last_used` in `users_signintoken`. The migration empties
+  `authtoken_token`, and it sets `last_used` on every token it copies to the moment it runs. That
+  moment is not a sign of use.
 
 ## 7. Open questions
 
@@ -340,9 +348,8 @@ The spec's per-application checklist:
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
-- [ ] **Revocation is ready.** `end_every_sign_in` deletes API tokens, sessions and confirmation
-      links, but does not yet clear device ingest tokens (issue #659). Mailed reset links are the
-      exception in section 1.
+- [x] **Revocation is ready.** `manage.py end_every_sign_in`, on `federation` at `0b0a079`
+      (PR Ibercivis/OpenRed#21). Mailed reset links are the exception in section 1.
 - [ ] **Staff reviewed** (R5). The link route is built and recorded in `docs/private/`. Which
       account is the emergency one waits on the staff count in section 7.
 - [ ] **Mobile** (R6, R8–R13). The Broker sign-in exists (`issue #245`); the R6 release does not,
@@ -350,9 +357,10 @@ The spec's per-application checklist:
 - [x] **Machine credentials** (R7). Inventoried and agreed (issue #451): revoked at the Cutover;
       owners generate a new token on `/devices` after signing in through the Broker.
 - [x] **Third-party clients.** Not an identity provider, as far as known.
-- [ ] **Verified.** Waits on the Flutter client run with the switch closed, on the same Person
-      reaching their account in a second application, and on verifying device ingest after
-      revocation (old token refused, new token issued on `/devices`, upload accepted; issue #659).
+- [ ] **Verified.** Waits on the Flutter client run with the switch closed, and on the same Person
+      reaching their account in a second application. It also waits on a device owner generating a
+      new token on the web app's `/devices` page after revocation. OpenRed's tests cover the API's
+      part: it refuses the old token, issues a new one, and accepts an upload with it.
       On 2026-12-15, against the local environment and the Broker, the API refused every way in
       that section 1 named then, and the web app offered only the Broker's button. An arrival at a
       confirmed address reached the account here through the switch. Revocation signed the web app
