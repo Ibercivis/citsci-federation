@@ -522,11 +522,10 @@ not exist. Without `VERIFY_EMAIL`, an unconfirmed registration signed straight
 in — measured.
 
 **The password is chosen after the address is confirmed.** With `verifyEmail`
-on, this version's registration form asks for no password. It asks for the
-address, and for a first and a last name that the person can leave empty. The
-link in the mail leads to `UPDATE_PASSWORD`. So until the mailbox answers, there
-is no credential at all. `VERIFY_EMAIL` has the lower priority so that it comes
-first. The registration step's `always_set_password_on_register_form` would
+on, this version's registration form asks for the address and an optional name,
+and the link in the mail leads to `UPDATE_PASSWORD`. So until the mailbox
+answers, there is no credential at all. `VERIFY_EMAIL` has the lower priority so
+that it comes first. The registration step's `always_set_password_on_register_form` would
 put the password back on the form; leave it off, or an unconfirmed
 registration holds a password.
 
