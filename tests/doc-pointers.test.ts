@@ -96,6 +96,45 @@ describe("a pointer that leads to no text", () => {
   });
 });
 
+describe("an ADR number in a string", () => {
+  const retired = {
+    [ADR_9]: "# The composition\n\nSuperseded by ADR-0004.\n",
+  };
+
+  it("passes when the ADR is there, with no look at the words after it", () => {
+    expect(
+      check({ "a.test.ts": `it('ADR-0004, "No such words"', () => {});\n` }),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["a.test.ts", 'const a = 1;\nexpect(a, "one (ADR-0009)").toBe(1);\n'],
+    [
+      "a.test.ts",
+      "// The title.\nit(`ADR-0009: ${name} signs in`, () => {});\n",
+    ],
+    ["broker/A.java", 'x();\n    + " the bare UUID ADR-0009 rejects.");\n'],
+    [
+      "broker/realm/base.json",
+      '{\n  "description": "Outside (ADR-0009)."\n}\n',
+    ],
+    ["a.sh", 'set -e\necho "ADR-0009 says why"\n'],
+  ])("fails in %s when the ADR is retired", (path, text) => {
+    expect(check({ ...retired, [path]: text })).toEqual([
+      `${path}:2: ADR-0009 is retired: "Superseded by ADR-0004."`,
+    ]);
+  });
+
+  it("fails when the ADR number has no file, except the one these cases invent", () => {
+    const text = 'const a = "ADR-0099";\n';
+
+    expect(check({ "tests/a.test.ts": text })).toEqual([
+      "tests/a.test.ts:1: ADR-0099 is not in docs/adr/",
+    ]);
+    expect(check({ "tests/doc-pointers.test.ts": text })).toEqual([]);
+  });
+});
+
 describe("text that is not a pointer", () => {
   it("leaves a retired ADR's own line, and the notes, alone", () => {
     expect(
@@ -107,11 +146,11 @@ describe("text that is not a pointer", () => {
     ).toEqual([]);
   });
 
-  it("reads comments only in code, and skips a path inside a command", () => {
+  it("skips a path in a string, and a path inside a command", () => {
     expect(
       check({
         "a.sh": [
-          'body="see docs/notes/x.md and ADR-0099"',
+          'body="see docs/notes/x.md"',
           "# in `cat > docs/notes/x.md` a redirection stands first",
         ].join("\n"),
       }),
