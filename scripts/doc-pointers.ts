@@ -26,7 +26,11 @@ const RETIRED = /^(Superseded by ADR-\d{4}|Withdrawn:)/;
 const MARKER: Record<Syntax, RegExp> = {
   slash: /^(\/\*\*?|\*\/|\*|\/\/+)\s?/,
   hash: /^#+\s?/,
+  env: /^#+\s?/,
+  xml: /^(<!--|-->)\s?/,
+  ftl: /^(<#--|-->)\s?/,
 };
+const BLOCK_END = /(\*\/|-->)$/;
 
 function collapse(text: string): string {
   return text.replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
@@ -64,7 +68,7 @@ function blocks(path: string, text: string): Passage[] {
         return;
       }
       if (run.length === 0) start = index + 1;
-      run.push(line.text.replace(MARKER[syntax], "").replace(/\*\/$/, ""));
+      run.push(line.text.replace(MARKER[syntax], "").replace(BLOCK_END, ""));
     });
     close();
     return passages;
