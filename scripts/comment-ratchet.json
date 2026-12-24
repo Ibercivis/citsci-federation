@@ -1,11 +1,11 @@
 {
   "longBlockLines": 15,
-  "longBlocks": 8,
+  "longBlocks": 7,
   "areas": {
     ".claude/workflows": 2,
     ".github": 44,
     ".github/workflows": 19,
-    "(all)": 16,
+    "(all)": 15,
     "(root)": 35,
     "broker": 52,
     "broker/password-notice": 12,
@@ -21,7 +21,7 @@
     "scripts": 16,
     "scripts/hooks": 18,
     "tests": 11,
-    "tests/e2e": 20,
+    "tests/e2e": 16,
     "tests/fixtures": 6
   }
 }
