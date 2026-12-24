@@ -75,7 +75,7 @@ and fails when one is neither closed nor named as harmless, so a new way in cann
 | allauth's own pages under `/accounts/`: sign-in, sign-up, reset, its Google and OpenID Connect flows | none | The switch closes every route under the prefix. |
 | Django's admin password form, `/admin/login/`; the RQ dashboard at `/django-rq/` rides on its session | staff | The switch. Staff arrive another way: R5. |
 | Django admin's two forms that set a password without the old one: the form that creates an account, and the form that sets another account's password | staff | The switch: both answer 403. A new member of staff signs in once through the Broker, and then an admin marks that account as staff. |
-| API tokens (`SignInToken`), one per sign-in. A browser's token ends 10 hours after the sign-in, and a phone's after 30 days without use | web, Flutter | Revocation: `manage.py end_every_sign_in` deletes every `users_signintoken` row. |
+| API tokens (`SignInToken`), one per sign-in. A browser's token ends 10 hours after the sign-in. A phone's token ends after 30 days without use | web, Flutter | Revocation: `manage.py end_every_sign_in` deletes every `users_signintoken` row. |
 | Sessions, the admin's only: `REST_AUTH['SESSION_LOGIN']` is `False` | staff | Revocation: the same command deletes every `django_session` row. |
 | Address confirmation links, stored (`ACCOUNT_EMAIL_CONFIRMATION_HMAC = False`) | mail | Revocation: the same command deletes every `account_emailconfirmation` row. |
 | Device ingest tokens, one per `Device` (`ingest_token_hash`), authenticating an upload with no session | devices | Revocation: `manage.py end_every_sign_in` clears `ingest_token_hash` and `ingest_token_created_at` (R7). |
@@ -277,11 +277,19 @@ The team performs every step. These touch the production database:
 | Revocation on the day: `end_every_sign_in`, deleting every `users_signintoken`, `django_session` and `account_emailconfirmation` row, and clearing every `Device` ingest token (R7) | write, authorised when taken |
 
 **Last sign of use**, when it is measured: the latest of
-`authtoken_token.created`, the `SocialAccount`'s `last_login`, measurements, tracks and spectra
+the date of the API token, the `SocialAccount`'s `last_login`, measurements, tracks and spectra
 uploaded, devices registered and their ingest tokens issued, stations created and their last
 reading, missions, campaigns and projects created, and the admin log. `REST_AUTH['SESSION_LOGIN']`
-is `False`, so `last_login` moves only on Google and admin sign-ins, and a password sign-in leaves a
-token only when none exists. Not the `updated_at` columns, which commands and the admin move.
+is `False`, so `last_login` moves only on Google and admin sign-ins. Not the `updated_at` columns,
+which commands and the admin move.
+
+Which column dates the API token depends on whether `federation` is deployed:
+
+- **Before the deploy**, `authtoken_token.created`. A password sign-in leaves a token only when none
+  exists.
+- **After the deploy**, `created` and `last_used` in `users_signintoken`. The migration empties
+  `authtoken_token`, and it sets `last_used` on every token it copies to the moment it runs. That
+  moment is not a sign of use.
 
 ## 7. Open questions
 
@@ -349,10 +357,10 @@ The spec's per-application checklist:
 - [x] **Machine credentials** (R7). Inventoried and agreed (issue #451): revoked at the Cutover;
       owners generate a new token on `/devices` after signing in through the Broker.
 - [x] **Third-party clients.** Not an identity provider, as far as known.
-- [ ] **Verified.** Waits on the Flutter client run with the switch closed, on the same Person
-      reaching their account in a second application, and on a device owner generating a new token
-      on the web app's `/devices` page after revocation. OpenRed's tests cover the API's part: it
-      refuses the old token, issues a new one, and accepts an upload with it.
+- [ ] **Verified.** Waits on the Flutter client run with the switch closed, and on the same Person
+      reaching their account in a second application. It also waits on a device owner generating a
+      new token on the web app's `/devices` page after revocation. OpenRed's tests cover the API's
+      part: it refuses the old token, issues a new one, and accepts an upload with it.
       On 2026-12-15, against the local environment and the Broker, the API refused every way in
       that section 1 named then, and the web app offered only the Broker's button. An arrival at a
       confirmed address reached the account here through the switch. Revocation signed the web app
