@@ -1,14 +1,5 @@
-/**
- * The Conformance Suite's closed-state part, run with the switch closed: the
- * state after the Cutover (ADR-0027). Every way in of the application's own
- * is refused or absent, on its pages and at its API. A newcomer is sent to
- * the Broker, which creates the account. An account from before the Broker is
- * reached through the Broker, as the same Person.
- *
- * The Broker cannot see the refusals: they are on the application's own
- * pages and routes. On Geonity those pages exist only once JavaScript has
- * run.
- */
+/** What this part checks: `docs/specs/spec-shared-identification.md`,
+ *  "The closed state". */
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Browser, Page } from "playwright";
@@ -33,50 +24,44 @@ import { openTheSuitesClient, signInThroughTheSuite } from "./suite-client.ts";
 import type { SwitchState } from "./switch.ts";
 
 export interface Trying {
-  /** The account from before the Broker, for a sign-in or a reset. */
   account: ExistingAccount;
-  /** An address that no account has, for a registration. A registration at
-   *  the account's address would be refused with the switch open too. */
+  /** No account has this address. A registration sends it, because with the
+   *  switch open too, an application can refuse an address that has an account. */
   newAddress: string;
 }
 
-/** One way in at the application's API, or at a route a form posts to. */
+/** One way in at the application's API, or at a route that a form posts to. */
 export interface WayIn {
-  /** Sends the request that the application's own client sends for this way
-   *  in, and returns the answer. With the switch open, the application would
-   *  accept it, except where only a third party can make the request valid,
-   *  as with a Google token. A malformed request is refused in both states,
-   *  so its refusal shows nothing. */
+  /** Sends the request that the application's own client sends. It is valid,
+   *  except for what only a third party can give, such as a Google token. An
+   *  application can check the request before its switch, and then the answer
+   *  to an invalid one is not `refusal`. */
   attempt(trying: Trying): Promise<Response>;
-  /** What the body of the switch's refusal holds, such as its code. A 4xx
-   *  answer without it is some other error: a request the application
-   *  refuses whatever the state of its switch. */
+  /** Matches the body of the switch's refusal, for example its code, and the
+   *  body of no other error. */
   refusal: RegExp;
 }
 
-/** The application's own registration: the page that offered it, and the
- *  request its form sends. */
 export interface ClosedRegistration extends Registration, WayIn {}
 
 export interface ClosedState {
-  /** An account from before the Broker, the same one the existing-accounts
-   *  part signs in. The suite registers a Person at the Broker with this
-   *  address, so the address is one that no other test registers. */
+  /** An account from before the Broker. The suite registers a Person at the
+   *  Broker with its address, so no other test may register that address with
+   *  another password. */
   account: ExistingAccount;
-  /** An application that never had its own registration declares it
-   *  absent. */
+  /** Absent only if the application never had its own registration. */
   registration: Part<ClosedRegistration>;
   passwordSignIn: WayIn;
-  /** Asking for a password reset for the account's address: a sign-in by
-   *  another name. */
+  /** The request for the reset mail, for the account's address. */
   passwordReset: WayIn;
-  /** The application's own sign-in providers, such as Google or JOGL, which
-   *  do not pass through the Broker. Each is keyed by the name that its
-   *  button shows. An application without one declares the part absent. */
+  /** The sign-in providers that the application uses without the Broker. Each
+   *  key is the name that the provider's button shows, such as "Google". */
   ownProviders: Part<Record<string, WayIn>>;
-  /** The names of the sign-in page's links to registration and to the
-   *  password reset, for a site that does not show English. */
+  /** The name of the link or button to registration on the sign-in page, for a
+   *  site that does not show English to the suite's browser. A string matches
+   *  any name that contains it, in any letter case. */
   registrationOffer?: string | RegExp;
+  /** The same for the password reset. */
   passwordResetOffer?: string | RegExp;
 }
 
@@ -84,8 +69,7 @@ const AN_OFFER_TO_REGISTER = /sign ?up|register|create (an |your )?account/i;
 
 const AN_OFFER_TO_RESET = /forgot|reset/i;
 
-/** What a Person would read as the application's own Google button. A link
- *  to the application's page on Google Play is no sign-in. */
+/** A link to the application on Google Play is not a way in. */
 const AN_OFFER_OF_GOOGLE = /google(?! play)/i;
 
 function namesOf(providers: Part<Record<string, WayIn>> | undefined): string[] {
@@ -95,8 +79,6 @@ function namesOf(providers: Part<Record<string, WayIn>> | undefined): string[] {
 
 const QUOTED = 300;
 
-/** Holds that the page has no link or button with a name that matches. A
- *  string matches any name that contains it, in any letter case. */
 async function expectNoOffer(
   page: Page,
   offer: RegExp | string,
@@ -109,10 +91,6 @@ async function expectNoOffer(
   }
 }
 
-/** Sends one way in and holds it refused by the switch: a 4xx answer whose
- *  body matches the refusal. A 2xx or 3xx answer let the request through. A
- *  5xx answer is a crash, which a Person reads as "try again later", not as a
- *  closed door. */
 export async function expectRefused(
   what: string,
   wayIn: WayIn,
@@ -145,14 +123,12 @@ export function closedState(
 ): void {
   const { name, base, signInPath } = candidate;
   const { account } = closed;
-  // The titles are written while the suite is collected. A descriptor
-  // written outside this repository is not held by the type, so one without
-  // an account fails its cases, not the collection of the whole file.
+  // No type checks an outside descriptor (`parts.ts`). One without an account
+  // must fail its cases, not the collection of the file.
   const email: string = account?.email ?? "the account from before the Broker";
   const trying = (): Trying => ({ account, newAddress: freshAddress() });
 
-  // A Google button fails the case even when the descriptor gives no
-  // Google: a forgotten Google is the likeliest provider to slip through.
+  // Google is always looked for, because a descriptor can forget to name it.
   const providerOffers: Array<[string, RegExp | string]> = [
     ["ADR-0027: the application's own Google", AN_OFFER_OF_GOOGLE],
     ...namesOf(closed.ownProviders)
@@ -168,16 +144,15 @@ export function closedState(
       const { page, close } = await visit(browser());
       try {
         await page.goto(`${base}${signInPath}`);
-        // The offer can show before the API has said which forms to show, so
-        // wait for the page's requests before looking for what is absent.
+        // A front end can show the offer before its API says which forms to show.
         await candidate.ibercivisOffer(page).waitFor();
         await page.waitForLoadState("networkidle");
 
         await claim(
           `ADR-0027: ${name}'s sign-in page shows no password field`,
           async () => {
-            // By the label, as the existing-accounts part finds the field, and
-            // by its type: either one alone misses a field the other finds.
+            // By label and by type, because each finds a field that the other
+            // can miss.
             const password = page
               .getByLabel(signInLabels(account).password)
               .or(page.locator("input[type=password]"))
@@ -287,9 +262,8 @@ export function closedState(
               await page.goto(`${base}${signUpPath}`);
               await candidate.ibercivisOffer(page).waitFor();
               await page.waitForLoadState("networkidle");
-              // Either it leads to the sign-in page, whose password field the
-              // case above checks, or what it serves has no field to choose a
-              // password in. Both are closed.
+              // The old address can lead to the sign-in page. Another case
+              // checks the password field there.
               const atSignIn = new URL(page.url()).pathname === signInPath;
               const passwordFields = atSignIn
                 ? []
@@ -313,9 +287,8 @@ export function closedState(
             async () => {
               await sendToTheBroker(page, candidate, signUpPath);
               expect(hostOf(page), "the Broker's own page").toBe(BROKER_HOST);
-              // A fresh browser holds no session, so the Broker shows its
-              // sign-in page, and the newcomer's way in is the registration
-              // it offers.
+              // The Broker shows its sign-in page first, with a link to its
+              // registration.
               await page.getByRole("link", { name: /register/i }).waitFor();
             },
           );
