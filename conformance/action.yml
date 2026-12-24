@@ -1,25 +1,16 @@
 # Runs the Conformance Suite against one Candidate, in that application's own
-# CI (ADR-0029): starts the Broker its release publishes, runs the suite, and
-# stops the Broker. Pinned at a release, which is the suite's version:
+# CI. An application runs it with its switch open and with it closed
+# (`docs/agents/brokered-app-integration.md`, "Every integration passes the
+# Conformance Suite in its own CI"):
 #
 #   - uses: Ibercivis/citsci-federation/conformance@conformance-vX.Y.Z
 #     with:
 #       descriptor: path/to/its/descriptor.ts
+#       start: path/to/its/start.sh
 #       switch: closed
 #
-# An application's CI runs it twice, once with its switch,
-# `IBERCIVIS_ACCOUNT_ONLY`, open and once with it closed (ADR-0029). `start`
-# reads the state as CONFORMANCE_SWITCH and starts the application in it.
-#
-# The application reaches the Broker through the host's 8443 at the issuer
-# `https://broker.localtest.me:8443/realms/citsci`. Its API trusts the Broker
-# by the certificate authority this action writes to `ca`, which exists only
-# once the Broker is up. So the action starts the application, with `start`,
-# between the Broker and the suite: an API reads the authority when it starts,
-# and a file mounted before it exists becomes a directory.
-#
-# What runs is the compose file published with that release, whose images
-# are pinned by digest. This file only fetches and runs it.
+# The application reaches the Broker at its issuer,
+# `https://broker.localtest.me:8443/realms/citsci`.
 
 name: Conformance Suite
 description: Checks a Brokered App against what the Broker asks of every Brokered App.
@@ -72,9 +63,8 @@ outputs:
 runs:
   using: composite
   steps:
-    # `github.action_ref` is the ref this action was pinned at. Where the
-    # runner leaves it empty, the same ref is the folder the action was
-    # fetched into, one above this file.
+    # When `github.action_ref` is empty, the release is the name of the folder
+    # that the runner fetched this repository into.
     - id: fetch
       name: Fetch the release's compose file
       shell: bash
@@ -105,8 +95,8 @@ runs:
         curl --fail --silent --show-error --location --output "$dir/compose.yaml" \
           "https://github.com/Ibercivis/citsci-federation/releases/download/$release/compose.yaml"
         echo "Conformance Suite $release"
-        # Absolute, because compose reads a relative bind mount from the
-        # compose file's folder, not from the workspace.
+        # Compose reads a relative bind mount from the compose file's folder,
+        # not from the workspace.
         case $CA in
           "") ca=$RUNNER_TEMP/conformance-ca ;;
           /*) ca=$CA ;;
@@ -148,14 +138,14 @@ runs:
         set -euo pipefail
         if [ -n "$ENV_FILE" ]; then
           export CONFORMANCE_ENV_FILE="$GITHUB_WORKSPACE/$ENV_FILE"
-          # The compose file reads it as optional, so a wrong path would leave
-          # each setting() at its default without a word.
+          # The compose file reads it as optional, so with a wrong path each
+          # setting() would silently return its default.
           [ -f "$CONFORMANCE_ENV_FILE" ] || { echo "No env-file at $CONFORMANCE_ENV_FILE." >&2; exit 1; }
         fi
         docker compose run --rm runner
 
-    # Both need the compose file, which a failed fetch leaves absent; that
-    # failure is then the only one reported.
+    # Without the compose file, these two steps would also fail, and hide the
+    # failed fetch.
     - name: The Broker's log, when the suite failed
       if: failure() && steps.fetch.outputs.dir != ''
       shell: bash
