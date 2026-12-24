@@ -42,7 +42,7 @@ import {
   visit,
 } from "./composition.ts";
 import { mobileSplitFlow } from "./mobile-split-flow.ts";
-import { part, partWhile } from "./parts.ts";
+import { part } from "./parts.ts";
 import {
   asksSilently,
   openTheSuitesClient,
@@ -90,13 +90,13 @@ export function conformanceSuite(
 
     theCrossing(candidate, browser);
     describe("existing accounts", () => {
-      partWhile("open", run, candidate.existingAccounts, (present) =>
-        existingAccounts(candidate, browser, present),
+      part(candidate.existingAccounts, (present) =>
+        existingAccounts(candidate, browser, run, present),
       );
     });
     describe("the closed state", () => {
-      partWhile("closed", run, candidate.closedState, (present) =>
-        closedState(candidate, browser, present),
+      part(candidate.closedState, (present) =>
+        closedState(candidate, browser, run, present),
       );
     });
     describe("anonymous use", () => {

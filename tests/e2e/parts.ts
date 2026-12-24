@@ -79,12 +79,22 @@ export function part<T extends object>(
   checks(declared);
 }
 
-/**
- * Registers a part that only one state of the switch can show. Its checks
- * are in a group named for that state, and in the other state every case in
- * that group is skipped. The declaration is judged in both states, so a part
- * neither given nor declared absent fails in each run.
- */
+/** Registers cases that only one state of the switch can show, in a group
+ *  named for that state. In the other state the whole group is skipped, so a
+ *  part registered inside it is not judged: register that part beside it. */
+export function casesWhile(
+  runsWhile: SwitchState,
+  run: SwitchState,
+  cases: () => void,
+): void {
+  describe.skipIf(run !== runsWhile)(`with the switch ${runsWhile}`, () => {
+    cases();
+  });
+}
+
+/** Registers a part that only one state of the switch can show. The
+ *  declaration is judged in both states, so a part neither given nor declared
+ *  absent fails in each run. */
 export function partWhile<T extends object>(
   runsWhile: SwitchState,
   run: SwitchState,
@@ -92,8 +102,6 @@ export function partWhile<T extends object>(
   checks: (present: T) => void,
 ): void {
   part(declared, (present) => {
-    describe.skipIf(run !== runsWhile)(`with the switch ${runsWhile}`, () => {
-      checks(present);
-    });
+    casesWhile(runsWhile, run, () => checks(present));
   });
 }

@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 import type { Browser, Page } from "playwright";
 import type { BrokeredApp } from "./descriptor.ts";
 import { BROKER_HOST, claim, navigating, visit } from "./composition.ts";
-import { type Part, part } from "./parts.ts";
+import { type Part, casesWhile, partWhile } from "./parts.ts";
+import type { SwitchState } from "./switch.ts";
 
 /** An account an application held before the Broker, from its own seed
  *  command: an invented person on a `.invalid` address. */
@@ -86,39 +87,44 @@ export async function expectTheProfileOf(
 export function existingAccounts(
   candidate: BrokeredApp,
   browser: () => Browser,
+  run: SwitchState,
   account: ExistingAccounts,
 ): void {
   const { name, base, signInPath } = candidate;
 
-  it(`signs an account from before the Broker in at ${name}'s own form, without the Broker`, async () => {
-    const { page, requested, close } = await visit(browser());
-    try {
-      await claim(
-        `ADR-0027: ${account.email} signs in at ${name} the old way`,
-        async () => {
-          const labels = signInLabels(account);
-          await page.goto(`${base}${signInPath}`);
-          await page.getByLabel(labels.email).fill(account.email);
-          const password = page.getByLabel(labels.password);
-          await password.fill(account.password);
-          await navigating(page, () => password.press("Enter"));
-          await expectTheProfileOf(page, candidate, account);
-        },
-      );
+  casesWhile("open", run, () => {
+    it(`signs an account from before the Broker in at ${name}'s own form, without the Broker`, async () => {
+      const { page, requested, close } = await visit(browser());
+      try {
+        await claim(
+          `ADR-0027: ${account.email} signs in at ${name} the old way`,
+          async () => {
+            const labels = signInLabels(account);
+            await page.goto(`${base}${signInPath}`);
+            await page.getByLabel(labels.email).fill(account.email);
+            const password = page.getByLabel(labels.password);
+            await password.fill(account.password);
+            await navigating(page, () => password.press("Enter"));
+            await expectTheProfileOf(page, candidate, account);
+          },
+        );
 
-      await claim(
-        `ADR-0027: ${name} signs an existing account in without the Broker`,
-        async () => {
-          expect([...requested], "hosts requested").not.toContain(BROKER_HOST);
-        },
-      );
-    } finally {
-      await close();
-    }
+        await claim(
+          `ADR-0027: ${name} signs an existing account in without the Broker`,
+          async () => {
+            expect([...requested], "hosts requested").not.toContain(
+              BROKER_HOST,
+            );
+          },
+        );
+      } finally {
+        await close();
+      }
+    });
   });
 
   describe("its own registration", () => {
-    part(account.registration, ({ signUpPath }) => {
+    partWhile("open", run, account.registration, ({ signUpPath }) => {
       it(`offers ${name}'s own registration at ${signUpPath}`, async () => {
         const { page, close } = await visit(browser());
         try {

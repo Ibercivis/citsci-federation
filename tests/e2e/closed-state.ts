@@ -28,8 +28,9 @@ import {
   expectTheProfileOf,
   signInLabels,
 } from "./existing-accounts.ts";
-import { type Part, part } from "./parts.ts";
+import { type Part, casesWhile, partWhile } from "./parts.ts";
 import { openTheSuitesClient, signInThroughTheSuite } from "./suite-client.ts";
+import type { SwitchState } from "./switch.ts";
 
 export interface Trying {
   /** The account from before the Broker, for a sign-in or a reset. */
@@ -139,6 +140,7 @@ export async function expectRefused(
 export function closedState(
   candidate: BrokeredApp,
   browser: () => Browser,
+  run: SwitchState,
   closed: ClosedState,
 ): void {
   const { name, base, signInPath } = candidate;
@@ -161,51 +163,119 @@ export function closedState(
       ]),
   ];
 
-  it(`offers only the Ibercivis account on ${name}'s sign-in page`, async () => {
-    const { page, close } = await visit(browser());
-    try {
-      await page.goto(`${base}${signInPath}`);
-      // The offer can show before the API has said which forms to show, so
-      // wait for the page's requests before looking for what is absent.
-      await candidate.ibercivisOffer(page).waitFor();
-      await page.waitForLoadState("networkidle");
+  casesWhile("closed", run, () => {
+    it(`offers only the Ibercivis account on ${name}'s sign-in page`, async () => {
+      const { page, close } = await visit(browser());
+      try {
+        await page.goto(`${base}${signInPath}`);
+        // The offer can show before the API has said which forms to show, so
+        // wait for the page's requests before looking for what is absent.
+        await candidate.ibercivisOffer(page).waitFor();
+        await page.waitForLoadState("networkidle");
 
-      await claim(
-        `ADR-0027: ${name}'s sign-in page shows no password field`,
-        async () => {
-          // By the label, as the existing-accounts part finds the field, and
-          // by its type: either one alone misses a field the other finds.
-          const password = page
-            .getByLabel(signInLabels(account).password)
-            .or(page.locator("input[type=password]"))
-            .filter({ visible: true });
-          await expect(password.all()).resolves.toHaveLength(0);
-        },
-      );
-
-      const offers: Array<[string, RegExp | string]> = [
-        [
-          "ADR-0027: registration",
-          closed.registrationOffer ?? AN_OFFER_TO_REGISTER,
-        ],
-        [
-          "ADR-0027: a password reset",
-          closed.passwordResetOffer ?? AN_OFFER_TO_RESET,
-        ],
-        ...providerOffers,
-      ];
-      for (const [what, offer] of offers) {
-        await claim(`${what} is not offered on ${name}'s sign-in page`, () =>
-          expectNoOffer(page, offer),
+        await claim(
+          `ADR-0027: ${name}'s sign-in page shows no password field`,
+          async () => {
+            // By the label, as the existing-accounts part finds the field, and
+            // by its type: either one alone misses a field the other finds.
+            const password = page
+              .getByLabel(signInLabels(account).password)
+              .or(page.locator("input[type=password]"))
+              .filter({ visible: true });
+            await expect(password.all()).resolves.toHaveLength(0);
+          },
         );
+
+        const offers: Array<[string, RegExp | string]> = [
+          [
+            "ADR-0027: registration",
+            closed.registrationOffer ?? AN_OFFER_TO_REGISTER,
+          ],
+          [
+            "ADR-0027: a password reset",
+            closed.passwordResetOffer ?? AN_OFFER_TO_RESET,
+          ],
+          ...providerOffers,
+        ];
+        for (const [what, offer] of offers) {
+          await claim(`${what} is not offered on ${name}'s sign-in page`, () =>
+            expectNoOffer(page, offer),
+          );
+        }
+      } finally {
+        await close();
       }
-    } finally {
-      await close();
-    }
+    });
+
+    it(`refuses ${email}'s password at ${name}'s API`, async () => {
+      await claim(`ADR-0027: ${name} refuses a password sign-in`, () =>
+        expectRefused("The password sign-in", closed.passwordSignIn, trying()),
+      );
+    });
+
+    it(`refuses a password reset for ${email} at ${name}'s API`, async () => {
+      await claim(`ADR-0027: ${name} refuses a password reset`, () =>
+        expectRefused("The password reset", closed.passwordReset, trying()),
+      );
+    });
+
+    describe("the account from before the Broker", () => {
+      let closeTheSuitesClient: (() => Promise<void>) | undefined;
+
+      beforeAll(async () => {
+        closeTheSuitesClient = await openTheSuitesClient();
+      });
+
+      afterAll(async () => {
+        await closeTheSuitesClient?.();
+      });
+
+      it(`brings ${email} into its account at ${name} through the Broker, as the same Person`, async () => {
+        const { page, close } = await visit(browser());
+        try {
+          const person = await claim(
+            `the Broker has a Person at ${account.email}`,
+            async () => {
+              const { address, password } = await thePersonAt(
+                CONFORMANCE_SUITE_CLIENT,
+                account.email,
+              );
+              return { username: address, password };
+            },
+          );
+
+          await claim(
+            `ADR-0027: ${account.email} arrives at ${name} through the Broker, into the account from before the Broker`,
+            async () => {
+              expectARealSignIn(
+                await signInAtTheCandidate(page, candidate, person),
+              );
+              await expectTheProfileOf(page, candidate, account);
+            },
+          );
+
+          const shown = await candidate.personIdentifier(page);
+          const suite = await claim(
+            `the Person leaves ${name} for the suite's client without signing in again`,
+            () => signInThroughTheSuite(page),
+          );
+
+          await claim(
+            `ADR-0002: the account from before the Broker shows the Person Identifier the Broker sends the suite's client`,
+            async () => {
+              expect(shown, `${name}'s`).toMatch(PERSON_IDENTIFIER);
+              expect(suite.sub, "the suite's client's sub").toBe(shown);
+            },
+          );
+        } finally {
+          await close();
+        }
+      });
+    });
   });
 
   describe("its own registration", () => {
-    part(closed.registration, (registration) => {
+    partWhile("closed", run, closed.registration, (registration) => {
       const { signUpPath } = registration;
 
       it(`answers ${name}'s old registration address with no form, and sends a newcomer to the Broker`, async () => {
@@ -263,20 +333,8 @@ export function closedState(
     });
   });
 
-  it(`refuses ${email}'s password at ${name}'s API`, async () => {
-    await claim(`ADR-0027: ${name} refuses a password sign-in`, () =>
-      expectRefused("The password sign-in", closed.passwordSignIn, trying()),
-    );
-  });
-
-  it(`refuses a password reset for ${email} at ${name}'s API`, async () => {
-    await claim(`ADR-0027: ${name} refuses a password reset`, () =>
-      expectRefused("The password reset", closed.passwordReset, trying()),
-    );
-  });
-
   describe("its own providers", () => {
-    part(closed.ownProviders, (providers) => {
+    partWhile("closed", run, closed.ownProviders, (providers) => {
       const named = Object.entries(providers);
       it("names at least one provider", () => {
         expect(
@@ -291,60 +349,6 @@ export function closedState(
             () => expectRefused(`The ${provider} sign-in`, wayIn, trying()),
           );
         });
-      }
-    });
-  });
-
-  describe("the account from before the Broker", () => {
-    let closeTheSuitesClient: (() => Promise<void>) | undefined;
-
-    beforeAll(async () => {
-      closeTheSuitesClient = await openTheSuitesClient();
-    });
-
-    afterAll(async () => {
-      await closeTheSuitesClient?.();
-    });
-
-    it(`brings ${email} into its account at ${name} through the Broker, as the same Person`, async () => {
-      const { page, close } = await visit(browser());
-      try {
-        const person = await claim(
-          `the Broker has a Person at ${account.email}`,
-          async () => {
-            const { address, password } = await thePersonAt(
-              CONFORMANCE_SUITE_CLIENT,
-              account.email,
-            );
-            return { username: address, password };
-          },
-        );
-
-        await claim(
-          `ADR-0027: ${account.email} arrives at ${name} through the Broker, into the account from before the Broker`,
-          async () => {
-            expectARealSignIn(
-              await signInAtTheCandidate(page, candidate, person),
-            );
-            await expectTheProfileOf(page, candidate, account);
-          },
-        );
-
-        const shown = await candidate.personIdentifier(page);
-        const suite = await claim(
-          `the Person leaves ${name} for the suite's client without signing in again`,
-          () => signInThroughTheSuite(page),
-        );
-
-        await claim(
-          `ADR-0002: the account from before the Broker shows the Person Identifier the Broker sends the suite's client`,
-          async () => {
-            expect(shown, `${name}'s`).toMatch(PERSON_IDENTIFIER);
-            expect(suite.sub, "the suite's client's sub").toBe(shown);
-          },
-        );
-      } finally {
-        await close();
       }
     });
   });

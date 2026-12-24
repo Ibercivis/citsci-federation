@@ -7,6 +7,9 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { closedState } from "../e2e/closed-state.ts";
+import type { BrokeredApp } from "../e2e/descriptor.ts";
+import { existingAccounts } from "../e2e/existing-accounts.ts";
 import { type Part, absent, part, partWhile } from "../e2e/parts.ts";
 
 interface Thing {
@@ -46,4 +49,21 @@ describe.each(Object.entries(WHILE_CLOSED))("%s", (_, declared) => {
 
 describe("given for this state", () => {
   partWhile("open", "open", { name: "a thing" }, checks);
+});
+
+// The two parts that have parts of their own, each in the state that skips
+// its cases, with those parts undeclared or absent for a blank reason.
+const CANDIDATE = { name: "an application" } as BrokeredApp;
+const noBrowser = (): never => {
+  throw new Error("A skipped case asked for a browser.");
+};
+
+describe("within existing accounts", () => {
+  existingAccounts(CANDIDATE, noBrowser, "closed", {} as never);
+});
+
+describe("within the closed state", () => {
+  closedState(CANDIDATE, noBrowser, "open", {
+    ownProviders: absent(" "),
+  } as never);
 });

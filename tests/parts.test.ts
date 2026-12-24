@@ -76,7 +76,10 @@ describe("a part of the Conformance Suite", () => {
   });
 
   it("registers one case per shape, and runs no checks for a part it does not have", () => {
-    expect(Object.keys(outcomes)).toHaveLength(11);
+    const shapes = Object.keys(outcomes).filter(
+      (name) => !name.startsWith("within "),
+    );
+    expect(shapes).toHaveLength(11);
   });
 });
 
@@ -99,6 +102,17 @@ describe("a part that one state of the switch alone can show", () => {
       "absent for the other state > is declared absent: the application has no switch":
         "passed",
       "undeclared for the other state > is neither run nor declared absent":
+        "failed",
+    });
+  });
+
+  it("judges the parts inside it in both states", () => {
+    expect(outcomes).toMatchObject({
+      "within existing accounts > its own registration > is neither run nor declared absent":
+        "failed",
+      "within the closed state > its own registration > is neither run nor declared absent":
+        "failed",
+      "within the closed state > its own providers > is declared absent:  ":
         "failed",
     });
   });
