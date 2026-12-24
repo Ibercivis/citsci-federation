@@ -193,10 +193,8 @@ describe("an unverified address joins no existing Person until its mail is answe
   });
 
   it("leaves both of them where they were when the mail goes unanswered", async () => {
-    // Two ways this could go wrong at once. A join that did not wait for the
-    // click would hand the account over; and a Person whose address somebody
-    // arrived badly at must still be able to sign in, or arriving badly often
-    // enough is a way to lock them out.
+    // `broker/README.md`, "an arrival that never answers the mail leaves no
+    // trace".
     const person = await personArrivingWithAVerifiedEmail("takeover-verified");
 
     await attempt(
@@ -207,8 +205,6 @@ describe("an unverified address joins no existing Person until its mail is answe
       CONFIDENTIAL_CLIENT,
       arriving(AFFIRMING_SOURCE_A, "takeover-verified"),
     );
-    // The arrival that was mailed, coming back without having clicked: asked
-    // again rather than let in, because it is still nobody.
     const unanswered = await attempt(
       CONFIDENTIAL_CLIENT,
       arriving(AFFIRMING_SOURCE_B, "takeover-unverified"),
@@ -520,9 +516,8 @@ describe("a Person is never created at an address nobody affirmed", () => {
     const squatter = await takeTheAddressFirst("squat-untrusted");
 
     expect(JSON.stringify(squatter)).not.toContain(genuine);
-    // And left where the rule leaves them: on a Person of their own, with the
-    // Broker asking for an address it will confirm itself. Without this, a
-    // retry that broke for any other reason would satisfy the line above.
+    // Without this, a retry that broke for any other reason would satisfy the
+    // line above.
     expect(whatThePersonWasTold(squatter)).toContain("Asks for field: email");
   });
 
@@ -578,9 +573,6 @@ describe("a Person is never created at an address nobody affirmed", () => {
       ...newcomer,
     });
 
-    // Asked, not taken. The dialogue stops on a page of the Broker's, so no
-    // Brokered App has heard of this Person, and the address is nobody's
-    // until the mailbox answers.
     expect(waiting.outcome).toBe("refused-in-the-browser");
     expect(await mailCountTo(address)).toBe(1);
 
@@ -590,8 +582,6 @@ describe("a Person is never created at an address nobody affirmed", () => {
       CONFIDENTIAL_CLIENT,
     );
 
-    // And now they are a Person like any other: the sign-in that could not
-    // finish a moment ago reaches a Brokered App.
     const { claims } = await authenticate(CONFIDENTIAL_CLIENT, {
       as: newcomer.as,
     });

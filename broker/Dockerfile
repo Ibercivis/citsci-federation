@@ -95,29 +95,13 @@ WORKDIR /realm
 COPY realm/ ./
 RUN node derive.ts "$BROKER_MODE" "$MOCK_IDENTITY_SOURCE_ISSUER" > realm-citsci.json
 
-# The version is pinned and does not move on its own. Two reasons:
+# Change this version only by hand (ADR-0004), together with `keycloak.version`
+# in every `*/pom.xml`. Then run `pnpm test`: `../README.md`, "Nothing reports an
+# error if an upgrade moves either field".
 #
-# 1. `verified-email/` reads the `email_verified` the identity provider sent,
-#    and the note saying a Person was just registered, out of Keycloak fields
-#    that no public API promises. A version that renamed or moved the first
-#    leaves our rules finding nothing — "nobody verified this address", so the
-#    Broker refuses sign-ins it ought to allow, which breaks safe and quietly.
-#    The second breaks the other way: finding nothing there means no address is
-#    taken off anybody. Its GitHub provider extends Keycloak's own and
-#    overrides two of its methods, so it compiles against that class.
-# 2. Whether an address counts as verified is decided by this version, and a
-#    security property of the design rests on that answer (ADR-0004).
-#
-# An upgrade is therefore: change this line, rebuild, run `pnpm test`, and read
-# what it says before trusting it. Every pom compiles against the same version,
-# so they move with it or not at all.
-#
-# Downwards there is a floor: 26.8.0. Below it, Keycloak reads a brokered
-# address and the verdict on it out of two different responses, so
-# `verified-email/` finds no verdict for whichever address arrived. Everyone
-# then counts as unaffirmed, and a Person their own source verified is asked
-# for an address again. Measured on 26.7.1 in
-# `docs/notes/2026-11-23-trust-email-and-userinfo.md`.
+# Never go below 26.8.0. An older Keycloak does not give `verified-email/` the
+# `email_verified` of an OpenID Connect source, so every address from that source
+# counts as unverified (`docs/notes/2026-11-23-trust-email-and-userinfo.md`).
 FROM quay.io/keycloak/keycloak:26.8.1
 # This label links the GHCR package to the repository, which lets the
 # release workflow's token push the next version (ADR-0029).
