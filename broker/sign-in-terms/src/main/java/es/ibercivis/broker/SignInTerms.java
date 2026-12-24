@@ -13,7 +13,7 @@ import org.keycloak.models.RequiredActionProviderModel;
 import org.keycloak.models.UserModel;
 
 /**
- * The sign-in service's terms, accepted once per version (ADR-0027):
+ * The sign-in service's terms, accepted once per version:
  * broker/README.md, "The sign-in service's terms, once per version".
  */
 public class SignInTerms implements RequiredActionProvider, RequiredActionFactory {

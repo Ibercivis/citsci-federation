@@ -401,8 +401,9 @@ client requires consent, rather than meaning the parameter was honoured.
 
 ### The sign-in service's terms, once per version
 
-ADR-0027 puts the terms of the sign-in service, and the information Art. 13
-GDPR requires, in front of a Person once, when they are created. Keycloak's own
+The Broker shows a Person the terms of the sign-in service, and the information
+Art. 13 GDPR requires, once, when it creates them
+(`docs/specs/spec-cutover.md`, "What a Person sees"). Keycloak's own
 `TERMS_AND_CONDITIONS` records when they were accepted but not which terms, and
 never asks again. So the action is ours, `citsci-sign-in-terms` in
 `sign-in-terms/`. It asks every Person who holds no acceptance of the version

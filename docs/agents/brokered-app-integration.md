@@ -42,9 +42,10 @@ in production. That part is small, and each application writes it in its own wor
 it, and do not write PKCE by hand.
 
 **If every application needs the same security check, write it once as a rule, and implement it in
-each application.** The local guard of ADR-0027 is the example. The risk is not that the code
-repeats. The risk is that the copies become different, because a copy with a mistake can give an
-account to the wrong person.
+each application.** The local guard is the example (`docs/specs/spec-cutover.md`, "The Account
+Link"). It is not protocol code, so the argument of ADR-0016 does not apply to it. The risk is not
+that the code repeats. The risk is that the copies become different, because a copy with a mistake
+can give an account to the wrong person.
 
 This table says where the module of each application is, so that a fix can reach all of them. Read
 those modules before you write the next one. Each path is on the `federation` branch, and the code
@@ -76,8 +77,8 @@ search of GitHub reads only the default branch, so it does not find them.
   Identity first arrived, or the Broker confirmed it (ADR-0004). So if an application checks the
   address again, or confirms it a second time, it is writing code for a case that no flow
   produces. In `django-allauth` the setting is `SOCIALACCOUNT_EMAIL_VERIFICATION`. It is global, so it
-  has the same value for the application's other providers. This does not replace the local guard of
-  ADR-0027, which reads the application's own accounts.
+  has the same value for the application's other providers. This does not replace the local guard
+  (`docs/specs/spec-cutover.md`, "The Account Link"), which reads the application's own accounts.
 - **What the integration closes, and what it leaves unchanged.** When the switch is closed, the
   application refuses every way in of its own (ADR-0027). The closed-state part of the Conformance
   Suite shows this. When the switch is open, an account from before the Broker signs in with its

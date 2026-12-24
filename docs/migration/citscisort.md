@@ -185,7 +185,7 @@ The order of the day is the spec's. What is particular here:
 
 - **Linking under a colliding address.** Undoing it means knowing which rows belonged to which
   account before, and nothing records that — the work hangs off one user row either way. There is
-  no detaching (ADR-0027).
+  no detaching (spec, "The Account Link").
 - **Deleting an account through `DELETE /api/auth/delete-account/`.** It takes a
   `delete_classifications` flag: false preserves the classifications with `user = NULL`, true
   deletes them. Either way the profile and the account go, and **the preserved rows can never be

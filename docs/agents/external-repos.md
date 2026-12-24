@@ -47,6 +47,10 @@ back.** Only two kinds of pull request target `main`. No other pull request does
   nothing that a visitor sees, and what the switch does on the day of the Cutover.
 - After this pull request, each later change gets into `main` in the same way: as a pull request
   from `federation`.
+- We do not propose to deploy production from `federation`. That changes how every application is
+  deployed, and `main` no longer describes production. We also do not make a release branch without
+  the container recipe, because it is one more branch to keep up to date. ADR-0027 says what would
+  change this.
 - A mobile release needs a few routes in production before the release is published. Those routes
   go to `main` before the integration release, in a small pull request of their own (ADR-0034).
 

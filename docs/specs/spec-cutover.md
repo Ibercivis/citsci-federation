@@ -14,7 +14,9 @@ next writes another.
 
 ## Solution
 
-One date for every integrated application, on which the Broker opens to the public.
+One date for every integrated application, on which the Broker opens to the public. If each
+application had its own date, the order of integration would decide where a Person is linked and where
+they still need the old password (ADR-0027).
 
 Weeks before it, both halves are in production:
 - each application runs its integration with its switch open, and looks as it does today
@@ -50,7 +52,8 @@ Two things survive:
 ## What a Person sees
 
 1. **At the Broker, once, when the Person is created:** the terms of the sign-in service and the
-   information Art. 13 GDPR requires. Shown as terms, never as consent (ADR-0027).
+   information Art. 13 GDPR requires. The Broker shows them as terms and never as consent, and so
+   does each application in step 2. If there is no alternative to accepting, the consent is not free.
    No application can show them instead, because a Person can be created at the Broker without
    passing through any application.
 2. **At each application, once, on first arrival:** one step. It shows the application's own terms
@@ -59,23 +62,39 @@ Two things survive:
    kept in this spec once agreed, and each application writes it in its own vocabulary.
 3. **Declining** writes nothing. The account stays blocked until it is erased under
    `docs/specs/spec-legal-basis.md`, and the page says how to ask for access, export or erasure
-   without signing in.
+   without signing in. The application does not create a second account at the same address. Where
+   the address is unique, the second account would have no address or an invented one, so password
+   reset and mail would break. Where it is not unique, the setting that allows two accounts is global
+   in `django-allauth`, so it also changes the application's own sign-up. A Person who wants a
+   separate account uses another address at the Broker, and that account starts empty.
 
 Before step 2, the Broker's grant screen names the application and what it will receive, once per
 application. Every client keeps it (`docs/specs/spec-shared-identification.md`, "Protocol").
 
 ## The Account Link
 
-ADR-0027 gives the rule.
+ADR-0027 gives the rule, and says why control of the mailbox is enough proof.
 
 - An Account Link happens when the Person arrives, in one application at a time. It never happens
-  in bulk, and an operator never makes one.
+  in bulk, and an operator never makes one. Only an arrival shows control of the mailbox, and an
+  operator can show it for nobody. For the same reason, nobody creates Persons in bulk before the
+  date.
+- The application always asks first. Somebody may want a separate Person at that application. If the
+  application linked without asking, they would not know that it decided for them.
+- If the Person accepts, the application stores the Person Identifier beside the account. The link
+  changes nothing else in the account.
+- **The local guard** is the set of checks that decide whether an account can link. It is code in
+  each application, because the Broker cannot see those accounts and stores nothing about an Account
+  Link.
 - The arriving half is the Broker's `email_verified` claim. The local half is the application's own
   confirmation of the address.
 - An address that the application never confirmed links too, unless the production measurement in
-  the checklist keeps those accounts out. The migration record of the application gives the result.
+  the checklist keeps those accounts out. One risk remains: the Person gets whatever somebody else
+  wrote in the account. If the measurement shows that this is worse than leaving those people without
+  their account, those accounts stay out. The migration record of the application gives the result.
 - A human resolves an address that more than one account has, before the Cutover.
-- There is no detaching. An Account Link ends when the account is deactivated or deleted.
+- Nobody can detach an account, because no other way in remains. An Account Link ends when the
+  account is deactivated or deleted.
 - When an application refuses an Account Link, the team follows "When the application refuses the
   Account Link" below.
 
@@ -152,7 +171,7 @@ routes.
 - **The app works with a server that does not have these routes yet.** Then it behaves as the app
   does today.
 - **A hidden gesture lets the team sign in before the day.** It makes the app ask the server for the
-  Broker sign-in. If somebody else finds the gesture, the Broker refuses them (ADR-0027).
+  Broker sign-in. If somebody else finds the gesture, the Broker refuses them ("Before the day").
 - **The review notes for each store name the gesture**, and say that the Broker sign-in waits for the
   server.
 - **After publication, the contract only grows.** The server can add to it, but it never removes or
@@ -216,6 +235,19 @@ for all of them.
 - [ ] **Third-party clients, if the application is an identity provider**, inventoried with its
       maintainer, or the role retired.
 - [ ] **Verified**, as below, against the application with its switch closed.
+
+## Before the day
+
+Weeks before the date, each application and the Broker are in production (ADR-0027).
+
+- **The public sees each application as it is today.** The maintainer merges its `federation` branch
+  into its `main` with the switch open. `docs/agents/external-repos.md`, "A pull request against
+  `main`", gives the rules of that merge.
+- **An arrival through the Broker at an address that an account already has is refused.** The
+  application refuses it, and its page says so before the button.
+- **The Broker itself refuses everybody outside the team.** A hidden button alone stops nobody.
+- **We leave no deploy and no merge for the day.** If we also deployed the code that day, a failure
+  would have two possible causes.
 
 ## The day
 
