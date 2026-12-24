@@ -34,10 +34,24 @@ not start the stack from a worktree. The proxy there makes a new certificate aut
 applications stop trusting the Broker. In a worktree, `pnpm test` runs against the stack of the main
 checkout and uses its certificate authority.
 
-Two cases of `tests/stack.test.ts` then fail, because the stack was started from another directory.
-The pre-push hook runs the suite, so the hook fails too. When those two cases are the only
-failures, push with `LEFTHOOK_EXCLUDE=tests git push`, and say so in the pull request. CI runs the
-whole suite.
+Two cases of `tests/stack.test.ts` then always fail, because the stack was started from another
+directory: "was started from this repository's compose files, and no others" and "runs each service
+as it is declared today". The pre-push hook runs the suite, so the hook fails too. When those two
+cases are the only failures, push with `LEFTHOOK_EXCLUDE=tests git push`, and say so in the pull
+request. CI runs the whole suite.
+
+A third case of that file fails in two situations:
+
+- **"is what the image carries, derived from broker/realm/ as it stands"** fails when `broker/realm/`
+  in the worktree is not the one that the running image was built from. If your branch changes
+  `broker/realm/`, this failure is expected, and you can push in the same way. If it does not,
+  the running image comes from another version of `main`. Rebase the branch and update the main
+  checkout, then run `pnpm broker:reset` there.
+- **"was imported by the Keycloak container running now"** fails when Docker made the Keycloak
+  container again and kept the database. For example, somebody runs `pnpm broker:up` after the image
+  changed. This case fails in the main checkout too. Run `pnpm broker:reset` there.
+
+`pnpm broker:reset` deletes the data of the Broker, including the test accounts of the applications.
 
 To try the Broker image of a branch, keep the main checkout as the project directory. Add a compose
 file, outside the repository, that changes only where Keycloak is built from:
@@ -55,9 +69,9 @@ docker compose --profile "*" down -v --remove-orphans
 docker compose -f compose.yaml -f /path/to/that/file.yaml up -d --wait --build
 ```
 
-This reset deletes the data of the Broker, including the test accounts of the applications. While
-the stack runs this way, `tests/stack.test.ts` also fails in the main checkout. `pnpm broker:reset`
-in the main checkout starts the stack that `compose.yaml` declares again.
+This also deletes the data of the Broker. While the stack runs this way, `tests/stack.test.ts` also
+fails in the main checkout. `pnpm broker:reset` in the main checkout starts the stack that
+`compose.yaml` declares again.
 
 ## Running the Brokered Composition
 
@@ -163,12 +177,23 @@ The Keycloak version is **pinned**, and it does not change by itself. A security
 design depends on how this version treats a verified email address (ADR-0004). The extension that
 enforces this property is [`broker/verified-email/`](broker/verified-email/). It does not join an
 Identity at an address that nobody verified until the Person follows the link in a mail from the
-Broker. It also takes the address off a Person whose source did not affirm it. The extension reads
-two Keycloak fields that no public API promises: the `email_verified` that the Identity Source
-sent, and the note that marks a Person as just registered. Nothing reports an error if an upgrade
-moves either field. If the first field moves, the Broker treats every address as unverified, and it
-refuses sign-ins that it ought to allow. If the second field moves, the Broker takes no address off
-anybody. So an upgrade must pass `pnpm test` first.
+Broker. It also takes the address off a Person whose source did not affirm it.
+
+The extension reads Keycloak fields that no public API promises. Nothing reports an error if an
+upgrade moves one of these three:
+
+- **The `email_verified` that the Identity Source sent.** The Broker then treats every address from
+  an OpenID Connect source as unverified. It asks for a confirmation by mail that nobody needs.
+- **The note that marks a Person as just registered.** A new Person then keeps an address that their
+  source did not affirm.
+- **The note that marks an address as changed on the review page.** Keycloak shows this page at the
+  first sign-in when the source sent no address, or one that Keycloak does not accept. The Broker
+  then treats the typed address as the one the source sent. For example, a source affirms an address
+  that Keycloak does not accept, and the person types the confirmed address of another Person. The
+  Broker signs them in as that other Person, and sends no mail. If the source sent no address, the
+  same sign-in fails, and the Broker sends no mail either.
+
+So an upgrade must pass `pnpm test` first.
 
 ## How this is tested
 
