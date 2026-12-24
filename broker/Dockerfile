@@ -97,7 +97,7 @@ RUN node derive.ts "$BROKER_MODE" "$MOCK_IDENTITY_SOURCE_ISSUER" > realm-citsci.
 
 # Change this version only by hand (ADR-0004), together with `keycloak.version`
 # in every `*/pom.xml`. Then run `pnpm test`: `../README.md`, "Nothing reports an
-# error if an upgrade moves either field".
+# error if an upgrade moves one of these three Keycloak fields".
 #
 # Never go below 26.8.0. An older Keycloak does not give `verified-email/` the
 # `email_verified` of an OpenID Connect source, so every address from that source

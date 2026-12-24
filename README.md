@@ -35,7 +35,11 @@ applications stop trusting the Broker. In a worktree, `pnpm test` runs against t
 checkout and uses its certificate authority.
 
 Two cases of `tests/stack.test.ts` then fail, because the stack was started from another directory.
-The pre-push hook runs the suite, so the hook fails too. When those two cases are the only
+A third fails if your branch changes `broker/realm/`. If a third fails and your branch does not
+change it, the running stack is out of date: run `pnpm broker:reset` in the main checkout, which
+deletes the data of the Broker.
+
+The pre-push hook runs the suite, so the hook fails too. When the expected cases are the only
 failures, push with `LEFTHOOK_EXCLUDE=tests git push`, and say so in the pull request. CI runs the
 whole suite.
 
@@ -163,12 +167,13 @@ The Keycloak version is **pinned**, and it does not change by itself. A security
 design depends on how this version treats a verified email address (ADR-0004). The extension that
 enforces this property is [`broker/verified-email/`](broker/verified-email/). It does not join an
 Identity at an address that nobody verified until the Person follows the link in a mail from the
-Broker. It also takes the address off a Person whose source did not affirm it. The extension reads
-two Keycloak fields that no public API promises: the `email_verified` that the Identity Source
-sent, and the note that marks a Person as just registered. Nothing reports an error if an upgrade
-moves either field. If the first field moves, the Broker treats every address as unverified, and it
-refuses sign-ins that it ought to allow. If the second field moves, the Broker takes no address off
-anybody. So an upgrade must pass `pnpm test` first.
+Broker. It also takes the address off a Person whose source did not affirm it. Nothing reports an
+error if an upgrade moves one of these three Keycloak fields, so run `pnpm test` first:
+
+- **The `email_verified` of the source:** the Broker asks for confirmations that nobody needs.
+- **The note for a Person just registered:** they keep an address that their source did not affirm.
+- **The note for an address changed on the review page:** somebody who types the address of another
+  Person can sign in as that Person, without a mail.
 
 ## How this is tested
 
