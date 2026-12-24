@@ -21,7 +21,7 @@
     "scripts": 16,
     "scripts/hooks": 18,
     "tests": 11,
-    "tests/e2e": 16,
+    "tests/e2e": 13,
     "tests/fixtures": 6
   }
 }
