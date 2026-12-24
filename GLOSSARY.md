@@ -45,25 +45,26 @@ salto entre aplicaciones
 **Conformance Suite**:
 The checks that show that a Brokered App does what the Broker asks of every Brokered App. There is
 one suite, and it runs for every Brokered App, whether that Brokered App is in the Brokered
-Composition or not. Each run checks one Candidate, against the Broker alone. The suite has five
-parts:
+Composition or not. Each run checks one Candidate, against the Broker alone, with the Candidate's
+switch open or closed. The suite has five parts:
 
 - **The crossing.** When a Person signs in at the Candidate, they get a Broker session. That session
   lets them into another client as the same Person, and nobody asks them to sign in. A Broker
   session that started at another client lets them into the Candidate in the same way. When the
   Person signs out at the Candidate or at the other client, the Broker session ends (ADR-0025).
-- **Closed registration.** The Candidate creates no accounts.
-- **Existing accounts.** Until the Cutover, the Candidate runs with its switch open: an account
-  from before the Broker signs in with its email and password, in the Candidate's own form. After
-  the Cutover, the switch is closed: none of the Candidate's own ways in is open, and the owner of
-  an account from before the Broker reaches that account through the Broker, as the same Person
-  (ADR-0027).
+- **Existing accounts.** It runs with the switch open, the state before the Cutover. An account
+  from before the Broker signs in with its email and password, in the Candidate's own form, and the
+  Candidate still offers its own registration (ADR-0027).
+- **The closed state.** It runs with the switch closed, the state after the Cutover. None of the
+  Candidate's own ways in is open, registration included, and a newcomer is sent to the Broker.
+  The owner of an account from before the Broker reaches that account through the Broker, as the
+  same Person (ADR-0027).
 - **Anonymous use.** Anonymous use never reaches the Broker.
 - **The mobile split flow.** A mobile app signs in through the split flow (ADR-0022).
 
 For each part except the crossing, the Candidate may declare the part absent, with the reason,
-when the Candidate does not have what that part checks. A part that is neither checked nor declared
-absent fails.
+when the Candidate does not have what that part checks. A part that the Candidate neither gives nor
+declares absent fails.
 _Avoid_: kit, harness, e2e suite, integration suite (integration names joining the Broker),
 EOSC conformance (that is this project measured against EOSC, not an application against the Broker),
 Mock Brokered App (no second application takes part: the suite crosses to a client of its own,

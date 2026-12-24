@@ -225,10 +225,12 @@ The composition runs Geonity with its switch, `IBERCIVIS_ACCOUNT_ONLY`, closed (
 Geonity shows the state after the Cutover, and LostAtNight does not. The sign-in page offers only
 the Ibercivis button, and `/register` redirects to `/login`. The API refuses every other way in,
 the registration endpoint included. If you arrive with an email address that a Geonity account
-already uses, Geonity offers to link the two accounts (ADR-0027). With the switch open, as on
-staging, Geonity shows its own sign-in and registration, and no Ibercivis button.
+already uses, Geonity offers to link the two accounts (ADR-0027). With the switch open, Geonity
+shows its own sign-in and registration, and no Ibercivis button.
 
-`pnpm test:e2e` checks **the closed registration** of LostAtNight and Geonity.
+`pnpm test:e2e` checks **the closed state** of Geonity, and the open state of LostAtNight. To reach
+`ada@geonity.invalid` through the Broker, the suite registers that address at the Broker with the
+password `correct horse battery`, once for each composition.
 
 OpenRed is outside the composition (ADR-0009). The Conformance Suite checks its closed registration
 in OpenRed's own CI, with its switch closed.
@@ -261,7 +263,8 @@ The form signs you in by **email address**, because LostAtNight sets
 
 Geonity's switch is closed here (step 5), so its API refuses these passwords. Its seeded accounts
 are `ada@geonity.invalid`, `rosa@` and `admin@`. To reach one, sign in through the Broker with the
-same email address, and accept the link that Geonity offers.
+same email address, and accept the link that Geonity offers. For `ada@`, choose the password
+`correct horse battery`, because `pnpm test:e2e` signs in as that Person with it.
 
 This is the state before the Cutover. At the Cutover, the form starts to refuse these accounts. Then
 the person who has each account signs in to it through the Broker, with the email address of that

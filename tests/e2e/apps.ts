@@ -5,9 +5,17 @@
  * composition's addresses to read.
  */
 
+import { expect } from "vitest";
 import type { Frame, Page } from "playwright";
-import { BROKER_HOST, navigating } from "./composition.ts";
+import {
+  BROKER_HOST,
+  type BrokerVisit,
+  type Person,
+  navigating,
+  throughTheBroker,
+} from "./composition.ts";
 import type { BrokeredApp } from "./descriptor.ts";
+import { SUITE_CLIENT_ID, clientsAskedFor } from "./suite-client.ts";
 
 /**
  * Opens one of an application's pages, its sign-in page unless told
@@ -77,4 +85,49 @@ export async function signOutAt(page: Page, app: BrokeredApp): Promise<void> {
       { cause },
     );
   }
+}
+
+/**
+ * Runs a step that sends the browser from the candidate to the Broker, and
+ * returns what it returned. Fails if the candidate asked for no client, or
+ * for the suite's own: a candidate signing in through the suite's client
+ * would cross nothing.
+ */
+export async function asTheCandidate<T>(
+  page: Page,
+  candidate: BrokeredApp,
+  step: () => Promise<T>,
+): Promise<T> {
+  const { result, clients: asked } = await clientsAskedFor(page, step);
+  expect(
+    asked,
+    `${candidate.name} never sent an authorization request to the Broker`,
+  ).not.toHaveLength(0);
+  expect(
+    asked,
+    `${candidate.name} signed in through the Conformance Suite's own client`,
+  ).not.toContain(SUITE_CLIENT_ID);
+  return result;
+}
+
+/** Signs in at the candidate through the Broker, and returns once the Person
+ *  is in. Given no Person, a sign-in form on the way is a failure. */
+export async function signInAtTheCandidate(
+  page: Page,
+  candidate: BrokeredApp,
+  person?: Person,
+): Promise<BrokerVisit> {
+  return asTheCandidate(page, candidate, async () => {
+    await sendToTheBroker(page, candidate);
+    const broker = await throughTheBroker(page, person);
+    await candidate.arrive(page);
+    return broker;
+  });
+}
+
+/** The Person's first sign-in of a case. A fresh browser holds no Broker
+ *  session, so it is a real one, and without it no later arrival proves
+ *  anything. */
+export function expectARealSignIn(broker: BrokerVisit): void {
+  expect(broker.askedForPassword, "asked for a password").toBe(true);
 }

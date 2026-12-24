@@ -23,7 +23,6 @@ export const LOSTATNIGHT: BrokeredApp = {
   // on the page that replaced the sign-up form. Neither page has another.
   ibercivisOffer: (page) => page.getByRole("link", { name: /Ibercivis/ }),
   profilePath: "/user-profile/",
-  registration: { signUpPath: "/accounts/signup/" },
   existingAccounts: {
     email: setting(
       "LOSTATNIGHT_EXISTING_EMAIL",
@@ -34,7 +33,14 @@ export const LOSTATNIGHT: BrokeredApp = {
       "LOSTATNIGHT_EXISTING_SHOWN_AS",
       "volunteer1@lostatnight.invalid",
     ),
+    registration: absent(
+      "LostAtNight closes its own registration at all times, not with a " +
+        "switch (issue #468)",
+    ),
   },
+  closedState: absent(
+    "LostAtNight's switch closes none of its own ways in yet (issue #468)",
+  ),
 
   anonymousUse: {
     async use(page) {

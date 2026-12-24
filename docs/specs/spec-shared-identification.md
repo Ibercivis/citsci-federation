@@ -274,8 +274,9 @@ What is asserted at this seam:
   inferred from those two. Two real applications crossing is walked by hand (ADR-0009).
 
 The rest of the Conformance Suite is parts. An application's descriptor gives each part or
-declares it absent with a reason, and the output shows the absence. A part neither run nor declared
-absent fails, so nothing is skipped in silence:
+declares it absent with a reason, and the output shows the absence. A part that the descriptor
+neither gives nor declares absent fails. The cases that belong to the other state of the switch are
+reported as skipped:
 
 - **Existing accounts.** With the application's switch open, an account that existed before the
   Broker signs in with its email and password, in the application's own form, and the application
@@ -311,12 +312,12 @@ One thing, and it is the consequence of a decision rather than an oversight:
 - That each Brokered App actually attaches its roles to the Person (ADR-0003). The Broker emits no
   roles, so nothing outside the application can see whether it did.
 
-The Broker cannot verify closed registration (ADR-0027), but a browser can, and the
-Conformance Suite asserts it for every candidate it runs against: one descriptor each, in
+The Broker cannot verify closed registration (ADR-0027), but a browser can. The Conformance Suite
+asserts it for every candidate whose descriptor gives the closed-state part: one descriptor each, in
 `tests/e2e/candidates/` for the Brokered Composition's and in its own repository for any other
-application (ADR-0029). For every other
-integrated application it stays a check by hand until that application runs the suite, and it stays
-the part on which the project's claim to reduce exposure rests.
+application (ADR-0029). For every other integrated application it stays a check by hand until that
+application runs the suite, and it stays the part on which the project's claim to reduce exposure
+rests.
 
 ## Out of Scope
 

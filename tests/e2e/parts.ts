@@ -11,7 +11,8 @@
  */
 
 import { inspect } from "node:util";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import type { SwitchState } from "./switch.ts";
 
 /** A part the candidate does not have, and why. */
 export interface Absent {
@@ -76,4 +77,31 @@ export function part<T extends object>(
     return;
   }
   checks(declared);
+}
+
+/** Registers cases that only one state of the switch can show, in a group
+ *  named for that state. In the other state the whole group is skipped, so a
+ *  part registered inside it is not judged: register that part beside it. */
+export function casesWhile(
+  runsWhile: SwitchState,
+  run: SwitchState,
+  cases: () => void,
+): void {
+  describe.skipIf(run !== runsWhile)(`with the switch ${runsWhile}`, () => {
+    cases();
+  });
+}
+
+/** Registers a part that only one state of the switch can show. The
+ *  declaration is judged in both states, so a part neither given nor declared
+ *  absent fails in each run. */
+export function partWhile<T extends object>(
+  runsWhile: SwitchState,
+  run: SwitchState,
+  declared: Part<T> | undefined,
+  checks: (present: T) => void,
+): void {
+  part(declared, (present) => {
+    casesWhile(runsWhile, run, () => checks(present));
+  });
 }
