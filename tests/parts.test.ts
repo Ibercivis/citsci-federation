@@ -1,13 +1,5 @@
-/**
- * Issue #484's last criterion: a part declared absent appears in the output
- * as absent, and a part neither run nor declared absent fails.
- *
- * What is held is the output itself, so `tests/fixtures/parts-declared.ts` is
- * run in a Vitest of its own and its cases are read back: the name each was
- * registered under, and whether it passed. The end-to-end candidates cannot
- * show the failing shapes, because the type rejects them in `apps.ts`. Needs
- * neither the Broker nor a browser.
- */
+/** Runs `fixtures/parts-declared.ts` in a Vitest of its own, because some of its
+ *  cases must fail. */
 
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -15,7 +7,6 @@ import { createVitest } from "vitest/node";
 
 const FIXTURE = join(import.meta.dirname, "fixtures/parts-declared.ts");
 
-/** Each case the fixture registered, by its full name, and how it ended. */
 let outcomes: Record<string, string>;
 
 beforeAll(async () => {
@@ -40,9 +31,8 @@ beforeAll(async () => {
     }
   } finally {
     await vitest.close();
-    // The fixture fails on purpose, and a Vitest run sets the exit code of
-    // the process it runs in when anything fails. Put back, not zeroed, so a
-    // failure from before stays one.
+    // The failed cases of the fixture set the exit code of this process. Put
+    // back, and not set to zero, so that an earlier failure still counts.
     process.exitCode = exitCode;
   }
 });

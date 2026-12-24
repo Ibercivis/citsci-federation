@@ -1,6 +1,6 @@
 {
   "longBlockLines": 15,
-  "longBlocks": 10,
+  "longBlocks": 8,
   "areas": {
     ".claude/workflows": 2,
     ".github": 44,
@@ -18,10 +18,10 @@
     "deploy/settings": 31,
     "mock-identity-source": 10,
     "proxy": 52,
-    "scripts": 17,
+    "scripts": 16,
     "scripts/hooks": 18,
-    "tests": 12,
+    "tests": 11,
     "tests/e2e": 20,
-    "tests/fixtures": 24
+    "tests/fixtures": 6
   }
 }
