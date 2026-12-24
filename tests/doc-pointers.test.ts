@@ -96,6 +96,44 @@ describe("a pointer that leads to no text", () => {
   });
 });
 
+describe("the comments of each kind of file", () => {
+  const GONE = "docs/notes/2026-01-01-gone.md";
+
+  // The value under each comment names the same missing file. It is not a
+  // comment, so only the comment is reported.
+  it.each([
+    ["a.ts", `// See\n// ${GONE}.\nconst a = "${GONE}";\n`],
+    ["a.css", `/* See\n   ${GONE}. */\na { content: "${GONE}"; }\n`],
+    [
+      ".vscode/extensions.json",
+      `// See\n// ${GONE}.\n{ "recommendations": ["${GONE}"] }\n`,
+    ],
+    ["a.sh", `# See\n# ${GONE}.\na=${GONE}\n`],
+    [".gitignore", `# See\n# ${GONE}.\n${GONE}\n`],
+    ["broker/.dockerignore", `# See\n# ${GONE}.\n!${GONE}\n`],
+    ["a.Dockerfile.dockerignore", `# See\n# ${GONE}.\n!${GONE}\n`],
+    ["deploy/apache.conf.example", `# See\n# ${GONE}.\nInclude ${GONE}\n`],
+    [".env", `# See\n# ${GONE}.\nA=${GONE}\n`],
+    [".env.example", `# See\n# ${GONE}.\n# A=${GONE}\n`],
+    ["deploy/env.staging.example", `# See\n# ${GONE}.\n# A=${GONE}\n`],
+    ["broker/pom.xml", `<!--\n  See ${GONE}.\n-->\n<a>${GONE}</a>\n`],
+    ["a.ftl", `<#--\n  See ${GONE}.\n-->\n<p>${GONE}</p>\n`],
+  ])("fails in %s when the comment names a missing file", (path, text) => {
+    expect(check({ [path]: text })).toEqual([
+      expect.stringMatching(/^\S+:1: \S+gone\.md does not exist$/),
+    ]);
+  });
+
+  it.each([
+    ["broker/pom.xml", '<!-- ADR-0004, "No such words". -->\n<a/>\n'],
+    ["a.ftl", '<#-- ADR-0004, "No such words". -->\n<p></p>\n'],
+  ])("reads a block on one line in %s", (path, text) => {
+    expect(check({ [path]: text })).toEqual([
+      `${path}:1: ADR-0004 does not contain "No such words"`,
+    ]);
+  });
+});
+
 describe("an ADR number in a string", () => {
   const retired = {
     [ADR_9]: "# The composition\n\nSuperseded by ADR-0004.\n",
