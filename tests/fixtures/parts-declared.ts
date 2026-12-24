@@ -1,10 +1,5 @@
-/**
- * One `describe` per way a descriptor can declare a part, each registered
- * through `part`. Not a test of its own: `tests/parts.test.ts` runs it in a
- * Vitest of its own and reads what was registered and how it ended. The
- * undeclared shapes are cast past the type, as a descriptor written outside
- * this repository would be.
- */
+/** Not a test file: `tests/parts.test.ts` runs it. A cast is a shape that only a
+ *  descriptor written outside this repository can have (`tests/e2e/parts.ts`). */
 
 import { describe, expect, it } from "vitest";
 import { closedState } from "../e2e/closed-state.ts";
@@ -36,7 +31,6 @@ describe.each(Object.entries(DECLARATIONS))("%s", (_, declared) => {
   part(declared, checks);
 });
 
-// A run with the switch open, and parts that one state alone can show.
 const WHILE_CLOSED: Record<string, Part<Thing> | undefined> = {
   "given for the other state": { name: "a thing" },
   "absent for the other state": absent("the application has no switch"),
@@ -51,8 +45,8 @@ describe("given for this state", () => {
   partWhile("open", "open", { name: "a thing" }, checks);
 });
 
-// The two parts that have parts of their own, each in the state that skips
-// its cases, with those parts undeclared or absent for a blank reason.
+// Each of these two parts has parts of its own. The run is in the state that
+// skips its cases, and the parts inside it must be judged all the same.
 const CANDIDATE = { name: "an application" } as BrokeredApp;
 const noBrowser = (): never => {
   throw new Error("A skipped case asked for a browser.");
