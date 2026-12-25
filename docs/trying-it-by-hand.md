@@ -152,8 +152,9 @@ You see these pages, in this order:
    Sign in with `demo` / `demo-password`.
 2. **Terms of the Ibercivis sign-in service**, with the information that Art. 13 GDPR requires, and
    the version of the terms. Choose **Accept the terms**. The Broker asks each Person once for each
-   version of the terms, whatever the application (`broker/README.md`, "The sign-in service's terms,
-   once per version"). The text is a placeholder until it is published.
+   version of the terms, whatever the application
+   (`docs/broker/registration.md`, "The sign-in service's terms, once per version"). The text is
+   a placeholder until it is published.
 3. The **consent screen**, which names the application: **Grant Access to LostAtNight**. A client
    is the record of one application in the realm. The name on the screen comes from the client that
    the realm registers for LostAtNight. The Broker asks each Person once for each application.

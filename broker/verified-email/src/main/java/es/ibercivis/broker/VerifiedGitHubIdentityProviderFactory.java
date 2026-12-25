@@ -10,8 +10,8 @@ import org.keycloak.social.github.GitHubIdentityProviderFactory;
  * Registers {@link VerifiedGitHubIdentityProvider} under Keycloak's own id for
  * GitHub, in place of the stock provider.
  *
- * <p>Keycloak's own id, so the login theme shows GitHub's mark:
- * {@code broker/README.md}, issue #225.
+ * <p>Why Keycloak's own id: docs/broker/identity-sources.md, "The login
+ * theme draws GitHub's mark only for that id" (issue #225).
  *
  * <p>{@code tests/github-source.test.ts} is the only guard: one of its cases
  * fails on the stock provider.

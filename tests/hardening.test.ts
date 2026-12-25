@@ -15,8 +15,8 @@ import {
 import { asImported, declaredClients } from "./realm.ts";
 
 /**
- * Why a policy refuses these flows: `broker/README.md`, "Code flow only, for
- * every client". Every case reads what a Brokered App receives, never the
+ * Why a policy refuses these flows: `docs/broker/clients.md`, "Code flow only,
+ * for every client". Every case reads what a Brokered App receives, never the
  * configuration: a case that read the configuration would pass against a
  * provider that refuses nothing.
  */
@@ -136,9 +136,9 @@ async function answerFor(
 }
 
 /**
- * Why no redirect URI is a pattern: `broker/README.md`, "No redirect URI here
- * is a pattern". The registered address is asked for too, so that a refusal is
- * the address's and not another fault in the request.
+ * Why no redirect URI is a pattern: `docs/broker/clients.md`, "No redirect URI
+ * here is a pattern". The registered address is asked for too, so that a
+ * refusal is the address's and not another fault in the request.
  */
 describe.each(EVERY_BROKERED_APP_CALLBACK)(
   "the Broker sends a code for %s nowhere else",
@@ -238,7 +238,8 @@ describe("the Broker takes a confidential Brokered App as python-social-auth wri
     expect(result.claims).toHaveProperty("email");
   });
 
-  // Why the Observatorio narrows its scope: broker/README.md, "No `profile` client scope".
+  // Why the Observatorio narrows its scope: docs/broker/clients.md, "No
+  // `profile` client scope".
   it("refuses a request for a scope the client was not granted", async () => {
     const result = await attempt(CONFIDENTIAL_CLIENT, {
       pkce: createPkce("S256"),

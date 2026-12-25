@@ -19,7 +19,7 @@ import {
 } from "./clients.ts";
 import { declaredText } from "./realm.ts";
 
-/** `broker/README.md`, "The login theme". */
+/** `docs/broker/themes.md`, "The login theme". */
 
 async function signInPage(client: Client = PUBLIC_CLIENT): Promise<Page> {
   const browser = new Browser();

@@ -1,7 +1,8 @@
 /**
  * The Mock Identity Source. What it declares: `README.md`. How the Broker
- * registers it: `../broker/README.md`, "The Mock Identity Source". Every key
- * and secret here is a development constant, because it vouches for nobody.
+ * registers it: `../docs/broker/identity-sources.md`, "The Mock Identity
+ * Source". Every key and secret here is a development constant, because it
+ * vouches for nobody.
  */
 
 import { type webcrypto, createECDH, createHash } from "node:crypto";

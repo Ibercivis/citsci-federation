@@ -23,8 +23,8 @@ import {
   register,
 } from "./registering.ts";
 
-/** The rules these cases hold: `broker/README.md`, "The sign-in service's terms,
- *  once per version". */
+/** The rules these cases hold: `docs/broker/registration.md`, "The sign-in
+ *  service's terms, once per version". */
 
 const VERSION = (() => {
   const action = base.requiredActions.find(

@@ -417,7 +417,8 @@ function answer(
     return submit(browser, asking.form, { email: arrival.address ?? "" });
   }
   if (asking.asks === "review-the-profile") {
-    // The names can go back empty: `broker/README.md`, "Names are optional".
+    // The names can go back empty: `docs/broker/registration.md`, "Names are
+    // optional".
     return submit(browser, asking.form, {
       email: arrival.typesOnReview ?? "",
     });
@@ -433,8 +434,8 @@ function answer(
   return submit(browser, asking.form, {}, "accept");
 }
 
-/** The grant screen may not appear: `broker/README.md`, "A grant is remembered
- *  per application". */
+/** The grant screen may not appear: `docs/broker/clients.md`, "A grant is
+ *  remembered per application". */
 async function completeDialogue(
   browser: Browser,
   firstPage: Page,
@@ -557,8 +558,8 @@ export async function verifyIdToken(
   return payload;
 }
 
-/** Why the client is in the audience: `broker/README.md`, "An audience per
- *  client". */
+/** Why the client is in the audience: `docs/broker/clients.md`, "An audience
+ *  per client". */
 export async function verifyAccessToken(
   accessToken: string,
   client: Client,
@@ -705,7 +706,7 @@ export async function attempt(
   const claims = await verifyIdToken(tokens.body.id_token, client);
   if (nonce !== null && claims.nonce !== nonce) {
     // Not a refusal by the Broker: the client makes this comparison
-    // (`broker/README.md`, "Code flow only, for every client").
+    // (`docs/broker/clients.md`, "Code flow only, for every client").
     throw new Error(
       `The id_token carries nonce ${JSON.stringify(claims.nonce)}, not the ` +
         `${JSON.stringify(nonce)} this request sent.`,

@@ -15,7 +15,7 @@ import org.keycloak.representations.IDToken;
 
 /**
  * Emits the Person Identifier, {@code <uuid>@<scope>} (ADR-0002):
- * broker/README.md, "The Person Identifier: the user id, scoped".
+ * docs/broker/clients.md, "The Person Identifier: the user id, scoped".
  */
 public class PersonIdentifierMapper extends AbstractOIDCProtocolMapper
     implements OIDCAccessTokenMapper,

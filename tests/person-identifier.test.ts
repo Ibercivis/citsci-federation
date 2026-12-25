@@ -131,7 +131,7 @@ describe.each(CLIENT_TYPES)(
   },
 );
 
-// Why only its own: `broker/README.md`, "An audience per client".
+// Why only its own: `docs/broker/clients.md`, "An audience per client".
 describe("a confidential Brokered App introspects its own tokens", () => {
   it("is told the token is active, and whose it is", async () => {
     const { claims, accessToken } = await authenticate(CONFIDENTIAL_CLIENT);
@@ -154,11 +154,11 @@ describe("a confidential Brokered App introspects its own tokens", () => {
 });
 
 /**
- * Each client declares its own mapper (`broker/README.md`, "Mappers on each
- * client, not in a shared scope"), so this holds only while every client is
- * configured alike. The Conformance Suite compares each candidate with its own
- * client alone (ADR-0029), so its client is compared with every Brokered App's
- * registration.
+ * Each client declares its own mapper (`docs/broker/clients.md`, "Mappers on
+ * each client, not in a shared scope"), so this holds only while every client
+ * is configured alike. The Conformance Suite compares each candidate with its
+ * own client alone (ADR-0029), so its client is compared with every Brokered
+ * App's registration.
  */
 
 describe("one Person receives the same sub at every client", () => {

@@ -12,7 +12,7 @@ import {
 } from "./registering.ts";
 import { declaredText } from "./realm.ts";
 
-/** `broker/README.md`, "The email theme". */
+/** `docs/broker/themes.md`, "The email theme". */
 
 const MAILS = [
   {

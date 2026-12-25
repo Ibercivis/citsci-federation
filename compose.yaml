@@ -128,7 +128,8 @@ services:
       # (ADR-0002).
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
       # Each Brokered App's client, which the realm import registers.
-      # broker/README.md says why every one is required in every mode.
+      # Why every mode requires them: `docs/broker/clients.md`, "They are in the
+      # base layer".
       LOSTATNIGHT_BASE_URL: ${LOSTATNIGHT_BASE_URL:?declare it in .env}
       LOSTATNIGHT_CLIENT_ID: ${LOSTATNIGHT_CLIENT_ID:?declare it in .env}
       LOSTATNIGHT_CLIENT_SECRET: ${LOSTATNIGHT_CLIENT_SECRET:?declare it in .env}

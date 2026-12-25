@@ -19,7 +19,7 @@ a primary key — and the join is about their *second* Identity. Two affirming
 sources to stage the silent join, one affirming nothing to stage the arrival
 that has to answer the Broker's mail first, one that affirms and asks for
 `profile` as well, and one the Broker asks for no address at all
-(`broker/README.md` says why).
+(`docs/broker/identity-sources.md`, "The Mock Identity Source", says why).
 
 `sources` is the list of aliases and nothing more: `server.ts` registers one
 Broker callback per alias, and the realm repeats them because JSON imports

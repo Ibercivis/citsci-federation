@@ -19,8 +19,8 @@ import {
   register,
 } from "./registering.ts";
 
-/** `broker/README.md`, "A base address on every client, so a Person can get
- *  back". */
+/** `docs/broker/clients.md`, "A base address on every client, so a Person can
+ *  get back". */
 
 /** A trailing `*` is a pattern: Keycloak accepts any address that matches it. */
 const asClient = (declared: DeclaredClient): Client => ({

@@ -20,7 +20,7 @@ import org.keycloak.models.UserModel;
 import org.keycloak.models.credential.PasswordCredentialModel;
 import org.keycloak.models.utils.KeycloakModelUtils;
 
-/** {@code broker/README.md}, "The mail sent when a password is set". */
+/** docs/broker/themes.md, "The mail sent when a password is set". */
 public class PasswordNotice implements EventListenerProviderFactory {
 
   public static final String PROVIDER_ID = "citsci-password-notice";

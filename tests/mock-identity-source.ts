@@ -73,8 +73,8 @@ export const AFFIRMING_SOURCE_ASKING_FOR_NAMES = sourceAskingForNames(
   "mock-identity-source-affirming-named",
 );
 
-/** Throws unless the realm trusts `alias` and does not ask it for `email`.
- *  Why both: `../broker/README.md`, "The Mock Identity Source". */
+/** Throws unless the realm trusts `alias` and does not ask it for `email`. Why
+ *  both: `../docs/broker/identity-sources.md`, "The Mock Identity Source". */
 function sourceAskedForNoAddress(alias: string): string {
   const name = sourceNamed(alias, true);
   const { asksFor } = declaredSource(alias);
