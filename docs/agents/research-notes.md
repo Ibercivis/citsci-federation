@@ -169,7 +169,7 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
   Person back to the application, signed in, and writes nothing to the Person at all. Recovery for a
   Person who has a password does not change. So this setting does not close the path to a Local
   Credential. It changes that path into a sign-in by mail link without a password, and
-  `broker/README.md` rejects that.
+  `docs/broker/registration.md`, "`reset-password` on `CONDITIONAL`", rejects that.
 
   Open it for the declaration to copy, or before you reopen that choice.
 - **Two factories under one provider id** (`2026-11-25-two-provider-factories-under-one-id.md`) —

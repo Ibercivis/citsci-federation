@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { clientNames } from "./realm.ts";
 
 /**
- * The deploy's copies of the names in `broker/README.md`, "And one client per
- * Brokered App". `deploy/deploy.sh` refuses a development secret, which is
+ * The deploy's copies of the names in `docs/broker/clients.md`, "And one client
+ * per Brokered App". `deploy/deploy.sh` refuses a development secret, which is
  * public, only for the names in its lists.
  *
  * Containment, not equality: every list also has names no client is read under.
@@ -93,8 +93,8 @@ describe("the names a client of the realm is read under", () => {
   });
 
   it("are handed to the Broker by compose.yaml, which refuses to start without them", () => {
-    // What a missing line does: `broker/README.md`, "An unset name survives the
-    // import".
+    // What a missing line does: `docs/broker/clients.md`, "An unset name
+    // survives the import".
     const keycloak = composeService("keycloak");
 
     expect(

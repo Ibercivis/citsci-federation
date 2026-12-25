@@ -1,4 +1,4 @@
-<#-- What this file may change: `broker/README.md`, "The email theme". -->
+<#-- What this file may change: `docs/broker/themes.md`, "The email theme". -->
 <#macro emailLayout>
 <#assign preheaderKey = "preheader." + .main_template_name?keep_after_last("/")?keep_before_last(".")>
 <#-- `msg` returns the key itself when the realm has no such message. -->

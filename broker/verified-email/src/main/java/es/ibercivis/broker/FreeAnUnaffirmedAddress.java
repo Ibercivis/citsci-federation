@@ -36,8 +36,8 @@ public class FreeAnUnaffirmedAddress
       SerializedBrokeredIdentityContext serializedCtx,
       BrokeredIdentityContext brokerContext) {
     if (UnverifiedEmailCondition.nobodyAffirmedTheAddress(context)) {
-      // The mail subflow's arrival: freeing the address would withhold it
-      // again on the restart (broker/README.md).
+      // The mail subflow's arrival: docs/broker/verified-email.md, "The address
+      // does not move to these arrivals".
       context.success();
       return;
     }
@@ -55,7 +55,8 @@ public class FreeAnUnaffirmedAddress
     }
 
     WithholdUnverifiedEmail.takeTheAddressOff(holder);
-    // No session outlives the address it was issued under: broker/README.md, issue #255.
+    // docs/broker/verified-email.md, "no session outlives an affirmed address"
+    // (issue #255).
     EndSessionsOfAnUnaffirmedAddress.endEverySession(
         context.getSession(), context.getRealm(), holder);
 

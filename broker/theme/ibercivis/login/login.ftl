@@ -7,7 +7,7 @@
 <!-- template: login.ftl -->
 <#--
   A changed copy of the keycloak.v2 login.ftl of Keycloak 26.8.1. The changes:
-  `broker/README.md`, "The login theme".
+  `docs/broker/themes.md`, "The login theme".
 -->
 
     <#if section = "header">

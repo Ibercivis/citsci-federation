@@ -72,5 +72,5 @@ All of it lands on that application's `federation` branch, which reaches `main` 
 ## Read next
 
 - the spec, for anything load-bearing — this page is a map, not the territory
-- `broker/README.md` — why the realm is declared the way it is
+- `broker/README.md` — the realm, and the index of the files that say why it is declared the way it is
 - `docs/orientation/keycloak.md` — Keycloak's words against ours

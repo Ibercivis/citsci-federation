@@ -270,7 +270,7 @@ describe("recovering a forgotten password", () => {
     expect(withOld.outcome).toBe("refused-in-the-browser");
   });
 
-  // `broker/README.md`, "Recovery at an address nobody confirmed".
+  // `docs/broker/registration.md`, "Recovery at an address nobody confirmed".
   it("at an address nobody confirmed, verifies the address before it asks for a password", async () => {
     const address = freshAddress();
     await register(address);
@@ -305,7 +305,8 @@ describe("recovering a forgotten password", () => {
     expect(claims).toMatchObject({ email: address, email_verified: true });
   });
 
-  // `broker/README.md`, "A Person who arrived through an Identity Source adds a password".
+  // `docs/broker/registration.md`, "A Person who arrived through an Identity
+  // Source adds a password".
   it("gives a Person who arrived through a source a Local Credential, under the same Person Identifier", async () => {
     const newcomer = aNewcomerWhoseAddressIsAffirmed();
     const first = await authenticate(
@@ -328,7 +329,8 @@ describe("recovering a forgotten password", () => {
     expect(throughTheSource.claims.sub).toBe(first.claims.sub);
   });
 
-  // `broker/README.md`, "A Person who arrived through an Identity Source adds a password".
+  // `docs/broker/registration.md`, "A Person who arrived through an Identity
+  // Source adds a password".
   it("words both pages and the mail between them for a first password as well as a changed one", async () => {
     const newcomer = aNewcomerWhoseAddressIsAffirmed();
     await authenticate(
@@ -686,7 +688,7 @@ async function subjectsMailedSince(
   return Promise.all(mailed.map(async (id) => (await mailRead(id)).Subject));
 }
 
-// `broker/README.md`, "The mail sent when a password is set".
+// `docs/broker/themes.md`, "The mail sent when a password is set".
 describe("the mail sent when a password is set", () => {
   it("is not sent for the first password a registration chooses", async () => {
     const { address } = await personWithALocalCredential();

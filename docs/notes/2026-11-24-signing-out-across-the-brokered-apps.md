@@ -477,8 +477,9 @@ decided together with half 1. It is newer than the rest of this note in one poin
 for each Person.
 
 - **One application at a time, each after its own half 1.** The endpoint exists first. Then the
-  `brokeredApps` entry of the application declares its `backchannelLogoutUrl`. `broker/README.md`,
-  "Signing out: the Broker session, and no other application's", describes the settings of the client.
+  `brokeredApps` entry of the application declares its `backchannelLogoutUrl`.
+  `docs/broker/clients.md`, "Signing out: the Broker session, and no other application's", describes
+  the settings of the client.
 - **The `LogoutTokenMapper` of PR #279 is merged with half 2**, so that `sub` has the Person
   Identifier. No application has to know the bare Keycloak id.
 - **What the application ends depends on the credential it has:**

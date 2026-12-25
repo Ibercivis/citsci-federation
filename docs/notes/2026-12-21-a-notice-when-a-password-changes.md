@@ -24,8 +24,9 @@ The listener mails six event types by default: `LOGIN_ERROR`, `UPDATE_PASSWORD`,
   `UPDATE_CREDENTIAL` and a copy of it, `UPDATE_PASSWORD`, which Keycloak calls deprecated
   (`UpdatePassword.java:111-113`). `include-events=UPDATE_PASSWORD` leaves one mail.
 - **Every registration sends the mail.** In this realm, a new Person chooses the first password
-  after confirming the address, through the same required action (`broker/README.md`, "The password
-  is chosen after the address is confirmed"). For the listener, that first password is a change.
+  after confirming the address, through the same required action
+  (`docs/broker/registration.md`, "The password is chosen after the address is confirmed"). For the
+  listener, that first password is a change.
 - **No setting separates the two cases.** A first password, a recovery and a change in the Account
   Console record events with the same type and the same details.
 

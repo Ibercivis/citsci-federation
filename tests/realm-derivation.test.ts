@@ -648,7 +648,7 @@ describe("refusing a flow graph Keycloak would import anyway", () => {
 });
 
 describe("the first broker login flow, drawn", () => {
-  it("draws the tree broker/README.md carries", () => {
+  it("draws the tree in docs/broker/verified-email.md", () => {
     const { base } = readDeclaration();
     const root = base["firstBrokerLoginFlow"] as string;
 
@@ -664,7 +664,7 @@ describe("the first broker login flow, drawn", () => {
 
 function fencedTree(rootAlias: string): string {
   const readme = readFileSync(
-    join(import.meta.dirname, "../broker/README.md"),
+    join(import.meta.dirname, "../docs/broker/verified-email.md"),
     "utf8",
   );
   const [drawn, ...also] = [...readme.matchAll(/```text\n([\s\S]*?)```/g)]
@@ -672,7 +672,7 @@ function fencedTree(rootAlias: string): string {
     .filter((block) => block.startsWith(`${rootAlias}\n`));
   if (drawn === undefined || also.length > 0) {
     throw new Error(
-      `broker/README.md holds ${also.length + (drawn === undefined ? 0 : 1)} fenced blocks beginning "${rootAlias}", and the case below compares one.`,
+      `docs/broker/verified-email.md holds ${also.length + (drawn === undefined ? 0 : 1)} fenced blocks beginning "${rootAlias}", and the case below compares one.`,
     );
   }
   return drawn;

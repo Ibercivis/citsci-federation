@@ -14,7 +14,7 @@ import org.keycloak.models.UserModel;
 
 /**
  * The sign-in service's terms, accepted once per version:
- * broker/README.md, "The sign-in service's terms, once per version".
+ * docs/broker/registration.md, "The sign-in service's terms, once per version".
  */
 public class SignInTerms implements RequiredActionProvider, RequiredActionFactory {
 

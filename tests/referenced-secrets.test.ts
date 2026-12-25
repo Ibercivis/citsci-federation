@@ -23,8 +23,8 @@ const referenced = new Set(
 
 const constants = new Set(Object.keys(parseEnv(read(".env"))));
 
-/** Commented out there: `broker/README.md`, "The default applies only to a
- *  name that is unset". */
+/** Commented out there: `docs/broker/identity-sources.md`, "The default applies
+ *  only to a name that is unset". */
 const exampleText = read(".env.example");
 const example = Object.fromEntries(
   [...exampleText.matchAll(/^#[ \t]*([A-Z_][A-Z0-9_]*)=(.*)$/gm)].map(
@@ -85,7 +85,7 @@ describe("the secrets the realm references", () => {
   it("are defaulted to nothing but not-configured, in every tracked file", () => {
     // A default is a value in the file too: `${NAME:key}` in the realm,
     // `${NAME:-key}` in compose. Why `not-configured` is the exception:
-    // `broker/README.md`, "Their credentials are".
+    // `docs/broker/identity-sources.md`, "Their credentials are".
     const tracked = git("ls-files", "-z").split("\0").filter(Boolean);
     const defaulted = tracked.flatMap((path) => {
       let text: string;

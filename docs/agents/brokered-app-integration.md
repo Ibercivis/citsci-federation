@@ -259,7 +259,7 @@ application does it in this way:
 - **The browser never gets a Broker token.** If an API redeems the code, that API ends its own
   credential and answers the sign-out with the URL to visit. The web app then goes to that URL.
 - **The Person returns to the base URL of the application.** It is the only address that the Broker
-  accepts after a sign-out. `broker/README.md`, "Signing out: the Broker session, and no other
+  accepts after a sign-out. `docs/broker/clients.md`, "Signing out: the Broker session, and no other
   application's", gives the reason.
 
 The sign-out of a phone app deletes the token of that phone. We do not ask it to end the Broker

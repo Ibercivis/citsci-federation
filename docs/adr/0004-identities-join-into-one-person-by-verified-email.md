@@ -15,10 +15,10 @@ Identifier (ADR-0002).
 Keycloak does not enforce this decision. Its join, `idp-auto-link`, compares the address and never
 reads whether somebody verified it. With that alone, anybody could take the account of another person:
 they register that person's address at a source that verifies nothing. So the rule is our own code, in
-`broker/verified-email/`, and `broker/README.md` explains it. The Keycloak version is pinned, and
-`tests/verified-email-join.test.ts` holds the cases where no join may happen. We would reopen this if
-something writes to the Broker's database without going through Keycloak, because our code does not
-see that write.
+`broker/verified-email/`, and `docs/broker/verified-email.md` explains it. The Keycloak version is
+pinned, and `tests/verified-email-join.test.ts` holds the cases where no join may happen. We would
+reopen this if something writes to the Broker's database without going through Keycloak, because our
+code does not see that write.
 
 ## Considered Options
 

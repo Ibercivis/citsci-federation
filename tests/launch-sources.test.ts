@@ -15,8 +15,8 @@ import { declaredSource } from "./realm.ts";
 /**
  * The Broker's half of the launch sources: the button, and the request it
  * sends. What happens at Google or GitHub needs real accounts, so it is walked
- * by hand (`docs/trying-it-by-hand.md`). Why a credential nobody set imports
- * as `not-configured`: `broker/README.md`, "Their credentials are".
+ * by hand (`docs/trying-it-by-hand.md`). Why a credential nobody set imports as
+ * `not-configured`: `docs/broker/identity-sources.md`, "Their credentials are".
  */
 
 /**
@@ -30,8 +30,8 @@ const LAUNCH_SOURCES = [
     authorize: "https://accounts.google.com/o/oauth2/v2/auth",
     scope: "openid email",
     mark: "google",
-    /** `null` where the Broker sends no challenge: `broker/README.md`, "PKCE
-     *  on Google, not on GitHub". */
+    /** `null` where the Broker sends no challenge:
+     *  `docs/broker/identity-sources.md`, "PKCE on Google, not on GitHub". */
     pkceMethod: "S256",
   },
   {

@@ -15,10 +15,11 @@ import {
 } from "./mock-identity-source.ts";
 
 /**
- * Why GitHub runs through a provider of ours: `broker/README.md`, "GitHub
- * through a provider of ours". These cases arrive through the Mock Identity
- * Source's imitation, and `checkImitations` in `broker/realm/derive.ts` keeps
- * the launch source on the same provider.
+ * Why GitHub runs through a provider of ours:
+ * `docs/broker/identity-sources.md`, "GitHub through a provider of ours". These
+ * cases arrive through the Mock Identity Source's imitation, and
+ * `checkImitations` in `broker/realm/derive.ts` keeps the launch source on the
+ * same provider.
  *
  * The suite shares one Broker, and a Person outlives the case that created
  * them, so each case uses an address of its own. A case that waits for a mail

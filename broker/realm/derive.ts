@@ -73,15 +73,15 @@ export function derive(
 /** Not a field of Keycloak's realm format: `expandBrokeredApps` removes it. */
 const BROKERED_APPS = "brokeredApps";
 
-/** What differs between applications: `broker/README.md`, "And one client per
- *  Brokered App". */
+/** What differs between applications: `docs/broker/clients.md`, "And one client
+ *  per Brokered App". */
 interface BrokeredApp {
   prefix: string;
   name: string;
   description: string;
-  /** `broker/README.md`, "A base address on every client". */
+  /** `docs/broker/clients.md`, "A base address on every client". */
   baseUrl: string;
-  /** `broker/README.md`, "No redirect URI here is a pattern". */
+  /** `docs/broker/clients.md`, "No redirect URI here is a pattern". */
   redirectUris: ReadonlyArray<string>;
   /** Only once the application serves the endpoint (ADR-0025, half 2). */
   backchannelLogoutUrl?: string;
@@ -100,7 +100,7 @@ const LOGO_TYPES: Readonly<Record<string, string>> = {
 const logoUri = (logo: string): string =>
   `data:${LOGO_TYPES[logo.split(".").pop() ?? ""]};base64,${readFileSync(join(LOGOS, logo)).toString("base64")}`;
 
-/** `broker/README.md`, "Mappers on each client, not in a shared scope". */
+/** `docs/broker/clients.md`, "Mappers on each client". */
 const personIdentifier = (claim: string) => ({
   name: claim,
   protocol: "openid-connect",
@@ -115,7 +115,8 @@ const personIdentifier = (claim: string) => ({
   },
 });
 
-/** Its sign-out settings: `broker/README.md`, "Signing out: the Broker session". */
+/** Its sign-out settings: `docs/broker/clients.md`, "Signing out: the Broker
+ *  session". */
 function brokeredAppClient({
   prefix,
   name,
@@ -261,8 +262,8 @@ export function expandBrokeredApps(layer: Realm): Realm {
 const IMITATION_PREFIX = "mock-identity-source-";
 
 /** No test can sign in through the launch source itself, so nothing else
- *  notices when the two providers differ: `broker/README.md`, "The Mock Identity
- *  Source". */
+ *  notices when the two providers differ: `docs/broker/identity-sources.md`,
+ *  "The Mock Identity Source". */
 function checkImitations(realm: Realm): void {
   const providers = (realm["identityProviders"] ?? []) as ReadonlyArray<{
     alias: string;
@@ -354,7 +355,7 @@ function withIssuer(value: unknown, issuer: string): unknown {
 }
 
 /** The realm format takes a user profile only as one string:
- *  `broker/README.md`, "Names are optional". */
+ *  `docs/broker/registration.md`, "Names are optional". */
 function userProfileComponent(profile: object) {
   return {
     "org.keycloak.userprofile.UserProfileProvider": [

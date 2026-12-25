@@ -1,7 +1,8 @@
 # Orientation — Keycloak against our vocabulary
 
 For anyone meeting the Broker's implementation for the first time. **Why** the realm is declared the
-way it is lives in `broker/README.md`, next to the realm file; this page only orients and translates.
+way it is lives in `docs/broker/`, and `broker/README.md` has its index; this page only orients and
+translates.
 
 ## Keycloak is an OIDC server and an OIDC client at the same time
 
@@ -59,5 +60,6 @@ API under `/admin/realms/<realm>/`, which nothing in this repository configures 
 
 ## Read next
 
-- `broker/README.md` — the realm, the defaults that had to be broken, and why
+- `broker/README.md` — the realm, and the index of the files in `docs/broker/`, which say what
+  defaults had to be broken, and why
 - `docs/orientation/architecture.md` — the shape the realm serves

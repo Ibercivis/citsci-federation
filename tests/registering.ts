@@ -26,7 +26,7 @@ import { linkMailedTo, mailsTo } from "./mailbox.ts";
  *  Broker. */
 export const freshAddress = (): string => `${randomUUID()}@local.test`;
 
-/** Long enough for the policy: `broker/README.md`, "The policy is". */
+/** Long enough: `docs/broker/registration.md`, "The policy is". */
 export const A_PASSWORD = "correct horse battery";
 
 export function pageIn(landing: Landing): Page {
@@ -107,8 +107,8 @@ export const registrationForm = (client: Client) =>
   offeredOnSignIn(client, /register/i, "email", "registration");
 
 /**
- * The form asks for no password: `broker/README.md`, "The password is chosen
- * after the address is confirmed".
+ * The form asks for no password: `docs/broker/registration.md`, "The password
+ * is chosen after the address is confirmed".
  *
  * The redirect must be followed. Sending the form only creates the Person, and
  * the Broker sends the mail when the browser opens the next page.

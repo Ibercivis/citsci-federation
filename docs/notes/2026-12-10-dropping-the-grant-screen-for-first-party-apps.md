@@ -30,10 +30,10 @@ moving the Keycloak pin, opening client registration, or putting a mobile client
   (`brokeredAppClient` in `broker/realm/derive.ts`), confidential, PKCE S256, with the default
   scopes `acr`, `basic`, `email`, `web-origins` and no optional scope. So the screen
   lists one thing: the address.
-- A grant is remembered per Person per client (`broker/README.md:354-361`,
-  `tests/consent.test.ts:10-13`, spec line 186). Every flow after the first is auto-approved today.
+- A grant is remembered per Person per client (`docs/broker/clients.md`, "Consent required
+  on every client", `tests/consent.test.ts:10-13`, spec line 186). Every flow after the first is auto-approved today.
 - With consent off, Keycloak ignores `prompt=consent` and sends the Person straight back
-  (`broker/README.md:363-367`). An application cannot ask for the screen back per request.
+  (the same section). An application cannot ask for the screen back per request.
 - `prompt=none` returns an error when consent was never granted (OIDC Core §3.1.2.1: an error "if
   ... the Client does not have pre-configured consent"). With consent off, any client gets a code
   silently from anybody holding a Broker session.
