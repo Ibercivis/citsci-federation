@@ -1,301 +1,201 @@
 # The clients of the Broker
 
+A client is the record of one application in the realm. This file gives the reasons for what each
+client declares, and for the policies that apply to all of them. `realm/` and `person-identifier/`
+are in `broker/`.
+
 ## The Person Identifier: the user id, scoped
 
-Every Person is known to every Brokered App as `<uuid>@ibercivis.es`, in `sub`
-and in `voperson_id`, in the ID token, the access token, userinfo and
-introspection (ADR-0002).
+Every Brokered App receives the Person Identifier as `<uuid>@ibercivis.es`, in `sub` and in
+`voperson_id`. Both are in the ID token, the access token, userinfo and introspection (ADR-0002).
 
-The UUID is Keycloak's own user id. Keycloak mints it at random when a Person
-is created, whichever way they arrive, keeps it, and never hands it to anyone
-else, which is exactly what the identifier has to be. So nothing is minted and
-nothing is stored for it: the `oidc-person-identifier-mapper` in
-`person-identifier/` adds the scope to the user id, and that is all it does. A
-way of arriving added later — a new Identity Source, registration — gets an
-identifier without having to remember to make one.
+The UUID is Keycloak's own user id. Keycloak creates it at random with the Person, keeps it, and
+never gives it to another Person. So we create and store nothing: the
+`oidc-person-identifier-mapper`, in `person-identifier/`, only adds the scope to the user id. A new
+way to arrive, such as a new Identity Source, gets a Person Identifier with no extra work.
 
-The scope is configuration, `person.identifier.scope` on each mapper. A mapper
-declared without one refuses to issue the token, because a bare UUID is the
-shape ADR-0002 rejects and nothing downstream could tell it was wrong. The
-mapper runs after Keycloak's own subject mapper, so the `sub` it writes is the
-one that leaves.
+`person.identifier.scope` on each mapper is the scope. A mapper without it refuses to issue the
+token, because ADR-0002 rejects a bare UUID and no application could notice the mistake. The mapper
+runs after Keycloak's own subject mapper, so its `sub` is the one in the token.
 
-**Keycloak accepts a realm that names a mapper it does not have, and says
-nothing.** The tokens then go out with the bare user id. The cases in
-`tests/person-identifier.test.ts` are what notice, and they say so.
+**Keycloak accepts a realm that names a mapper it does not have, and reports nothing.** The tokens
+then contain the bare user id. Only the cases in `tests/person-identifier.test.ts` notice.
 
 ## Mappers on each client, not in a shared scope
 
-Each client declares its own two Person Identifier mappers. A client scope
-shared by every client would be tidier, but declaring any client scope in the
-realm file makes Keycloak skip creating its built-in ones (`basic`, `email`,
-`acr`, `web-origins`) — it logs a warning and carries on — so a shared scope
-would mean declaring all of those by hand as well. Registering a Brokered App
-is therefore three mappers in its client, beside its redirect URIs: the two
-Person Identifier mappers and the audience below.
+Each client declares its own two Person Identifier mappers. One client scope for all of them would
+be shorter. But if the realm file declares any client scope, Keycloak does not create its built-in
+ones (`basic`, `email`, `acr`, `web-origins`), and only logs a warning. We would then have to
+declare all of those by hand.
 
 ## An audience per client
 
-Each client puts its own id in the `aud` of its access tokens. Keycloak
-normally takes an access token's audience from the `roles` scope, which this
-realm removes, and this version refuses to introspect a token for a client
-that is not in its audience. Without the mapper, introspection answers
-`active: false` to every token.
+Each client puts its own id in the `aud` of its access tokens, with a third mapper. Keycloak
+normally takes the audience from the `roles` scope, which this realm assigns to no client. This
+version of Keycloak answers `active: false` when a client introspects a token and is not in its
+audience. So without the mapper, introspection refuses every token.
 
-Because the audience is per client, a client is the audience of its own tokens
-and of nobody else's: it can introspect what was issued to it, and learns
-nothing about what was issued to another application.
+A client is in the audience of its own tokens only. So it can introspect the tokens that the Broker
+issued to it, and learns nothing about the tokens of another application.
 
 ## Two clients, one for each shape a Brokered App comes in
 
-A public client for a single-page application, which cannot hold a secret, and
-a confidential one for a server-rendered backend, which can. Both are
-stand-ins, so both are in the testing layer: a `production` Broker registers
-the applications below and nothing else. The redirect URIs are development
-guesses, and the confidential one follows the callback shape django-allauth
-serves, because the integrated applications are Django. The other clients in
-the testing layer are not Brokered Apps: `misconfigured-client`,
-`expiring-client`, `nameless-client` and `conformance-suite`.
-`tests/clients.ts` says why each one exists.
+The testing layer has two stand-ins. `brokered-app-public` is a public client, for a single-page
+application, which cannot keep a secret. `brokered-app-confidential` is a confidential client, for
+an application with a server that can keep one. The callback that the tests use for it has the shape
+that `django-allauth` serves, because the integrated applications are Django. `tests/clients.ts`
+says why each of the other clients of the testing layer exists.
 
 ## And one client per Brokered App
 
-One per application that has been integrated; which those are is `.env`'s
-business, not this one's. Each one's id, secret and address are read from `.env`
-and substituted into the realm by the import, so the Broker and the application
-are told the same three values from one declaration. The application reads them
-as configuration (ADR-0002) and holds none of them in its code.
+Each integrated application has one client. The base declares it as an entry of `brokeredApps`, with
+only the values that differ between applications. `realm/derive.ts` writes the rest of the client,
+and refuses an entry that is not complete:
 
-**Declared once, as the five values that differ.** These clients are identical
-but for the env-var prefix the three values above are read under, the `name` and
-the `description` the consent screen shows, the `baseUrl` a Person is sent back
-to, and the `redirectUris`. So the base declares each application as an entry of
-`brokeredApps` carrying those five, and `realm/derive.ts` assembles the client:
-confidential, code flow with PKCE, consent required, the two Person Identifier
-mappers, an audience of its own, and the sign-out settings below. An entry may
-declare a sixth value, `backchannelLogoutUrl`, once its application serves that
-endpoint. Until it does, the Broker sends that application no sign-out. An
-entry may also declare a `logo`: the name of an SVG or PNG file in
-`realm/logos/`. `realm/derive.ts` writes the file into the `logoUri` attribute
-as a `data:` URI. A URL would not do. The theme serves its files under a path
-that changes with every Keycloak version, and a logo from the application's own
-origin would be an image from another origin. The sign-in page shows the logo
-beside the name of the application.
-Integrating an application is one entry here,
-three names in `.env`, and the same three names again in the Broker's
-`environment:` in `compose.yaml`, in the lists of `deploy/deploy.sh` and in
-`deploy/env.staging.example`. `tests/referenced-secrets.test.ts` checks `.env`,
-and `tests/deploy-names.test.ts` the other three, naming any line that is missing.
+- **`prefix`**: the start of the names in `.env` that give the client id and the secret. The realm
+  import puts those values in the realm, and the application reads the same ones as its own
+  configuration (ADR-0002).
+- **`name`** and **`description`**. The grant screen shows the name ("Consent required on every
+  client", below).
+- **`baseUrl`**: where a Person goes back to ("A base address on every client", below).
+- **`redirectUris`** ("The redirect URIs", below).
+- **`backchannelLogoutUrl`**, optional ("Signing out", below).
+- **`logo`**, optional: the name of an SVG or PNG file in `realm/logos/`. The sign-in page shows it
+  beside the name of the application. `derive.ts` writes the file into the client as a `data:` URI.
+  We rejected a URL. The path of a file in the theme changes with every Keycloak version, and a logo
+  from the application's own origin would be an image from another origin.
 
-The description, the base address and the redirect URIs are **verbatim**, never
-composed from the prefix. What is below is why none of them follows from it, and
-a template that assumed any would be wrong about an application already
-registered.
+`derive.ts` never builds the description, the base address or the redirect URIs from the prefix.
+They do not follow from it, as the table of redirect URIs shows.
 
-**Not one per application `compose.apps.yaml` brings up.** Two of the five are
-in the Brokered Composition, and it takes no more (ADR-0009). OpenRed,
-CitSciSort and the Observatorio are registered here, absent from that file and
-from the proxy, and tested in their own repositories against their own local
-environments (ADR-0029). So the clients here are the longer list, and that is the one
-asymmetry a reader of those two files meets.
+**Integrating an application is one entry here and three names in `.env`.** The three names are its
+address, its client id and its secret. Write the same names in the `environment:` of the Broker in
+`compose.yaml`, in the lists of `deploy/deploy.sh`, and in `deploy/env.staging.example`.
+`tests/referenced-secrets.test.ts` and `tests/deploy-names.test.ts` name each line that is missing.
 
-**They are in the base layer**, not in the testing one. A stand-in exists for
-the tests and stops existing in `production`; these are the applications
-themselves, and a Broker that did not know them would have nothing to broker
-for. What is development-only about them is the value of each `${NAME}`, which
-is `.env`'s business and not the realm's.
+**An unset name survives the import as the literal `${NAME}`.** So if the secret of a client is that
+string, a variable is missing, and the realm file is correct. `compose.yaml` does not start if
+`.env` does not declare one of these names.
 
-**Each redirect URI is the one its integration settled on**, and three have
-landed (`issue #30`, `issue #31`, `issue #94`), so none of those is a
-development guess like the stand-ins above. CitSciSort's (`issue #242`) is the
-fourth.
+**They are in the base layer**, because they are the applications themselves and not stand-ins for
+the tests. So every mode needs their values. Only the values are for development.
 
-LostAtNight's is the one page django-allauth serves its callback at,
-`<LOSTATNIGHT_BASE_URL>/accounts/oidc/ibercivis/login/callback/`, and the
-process that receives the code redeems it. `ibercivis` is the provider id
-LostAtNight's settings register; renaming it there breaks the sign-in until the
-realm is changed too. **No redirect URI here is a pattern.** RFC 9700 §2.1
-requires exact matching, and a wildcard lets a code land on any page under the
-prefix and leak from there through an open redirect or a `Referer`
-(`issue #454`). A case in `tests/hardening.test.ts` holds every Brokered App to
-it.
+**`compose.apps.yaml` does not start all of them.** OpenRed, CitSciSort and the Observatorio have a
+client here, but they are not in that file or behind the proxy (ADR-0009). Each one is tested in its
+own repository (ADR-0029).
 
-The Observatorio's (`issue #326`) is one page on its own address,
-`<OBSERVATORIO_BASE_URL>/oauth2/complete/ibercivis/`, and it is the only one
-here that no library of ours chose the shape of: it is the path
-`social_django.urls` serves, under the prefix that application's own URLconf
-includes it at. Server-rendered like LostAtNight, so the site that receives the
-code is the one that redeems it. As at LostAtNight, the **trailing slash is part
-of it**, because a redirect URI is matched as the string it is while Django
-would have redirected to the slashed form.
+### The redirect URIs
 
-Geonity's, OpenRed's and CitSciSort's are one page each, and on their **web
-app's** address rather than their API's:
-`<GEONITY_WEB_BASE_URL>/auth/ibercivis/callback`,
-`<OPENRED_WEB_BASE_URL>/auth/ibercivis/callback` and
-`<CITSCISORT_WEB_BASE_URL>/auth/ibercivis/callback`. The web app starts the code
-flow and receives the code, and the API redeems it with the secret. So the
-client is confidential, and the browser carries PKCE.
+**No redirect URI here is a pattern.** RFC 9700 §2.1 requires an exact match. With a wildcard, the
+Broker could send a code to any page under the prefix, and an open redirect or a `Referer` on that
+page could then leak it (`issue #454`). A case in `tests/hardening.test.ts` checks every Brokered
+App.
 
-OpenRed's and CitSciSort's addresses are **ports on the machine**, not hostnames
-under `.localhost` like every other one here. Nothing in this composition serves
-them, so there is no proxy block to put them behind; `.env` says what they are
-instead.
+| Application | Redirect URI | What decides the path |
+|---|---|---|
+| LostAtNight | `<LOSTATNIGHT_BASE_URL>/accounts/oidc/ibercivis/login/callback/` | `django-allauth`. `ibercivis` is the provider id in the settings of LostAtNight |
+| Observatorio | `<OBSERVATORIO_BASE_URL>/oauth2/complete/ibercivis/` | `social_django.urls`, under the prefix in the URLconf of that application |
+| Geonity, OpenRed and CitSciSort | `<…_WEB_BASE_URL>/auth/ibercivis/callback` | The web app of each one |
+| The admin panel of Geonity | `<GEONITY_ADMIN_BASE_URL>/auth/ibercivis/callback` | The admin panel, a second front end on its own address |
+| The mobile apps of Geonity and OpenRed | A custom scheme (`docs/mobile-sign-in.md`, "The custom scheme") | The mobile app |
 
-Geonity has a **second** one, `es.ibercivis.geonity:/oauth2redirect`, for its
-mobile app (`issue #244`). It is a literal rather than a `${NAME}`, because a
-custom scheme is the same string in every environment: what varies between
-deployments is an address, and this is not one. The scheme is the application's
-reversed domain and the flow is the web app's — the app receives the code, the
-API redeems it — so the client is the one above, unchanged. ADR-0022 is why a
-custom scheme rather than a verified HTTPS link.
-
-Geonity has a **third** one, `<GEONITY_ADMIN_BASE_URL>/auth/ibercivis/callback`,
-for its admin panel (`issue #464`). The admin panel is a second front end on its
-own address, and its flow is the web app's. So the client is the same one. When
-Geonity accepts only an Ibercivis account, this page is the only way a staff
-member signs in to the admin panel.
-
-**Three places name that page**: here, the compose file that passes the
-application its configuration, and the front end that serves it. Deriving it
-inside the API instead would move the copy rather than remove it — the path
-would then be declared twice within one application. Nothing asserts the three
-agree, and a disagreement arrives as `invalid_redirect_uri` on the walk
-through; a case that compared them is worth writing the day that costs somebody
-an hour. For OpenRed and CitSciSort there are two places, because no compose
-file of the composition starts them.
-
-An unset name survives the import as the literal `${NAME}`, so a client whose
-secret is that string is the signature of a missing variable rather than of a
-mistake in this file. `compose.yaml` passes every one of these values, and
-fails to start if `.env` does not declare one of them.
+- **The trailing slash of the first two is part of the address.** Keycloak compares strings,
+  although Django would redirect to the address with the slash.
+- **At Geonity, OpenRed and CitSciSort, the address is the web app's and not the API's.** The web
+  app starts the code flow and receives the code, and the API redeems it with the secret. So the
+  client is confidential, and the browser sends the PKCE challenge.
+- **When Geonity accepts only an Ibercivis account, a staff member can sign in to the admin panel
+  only through its own address** (`issue #464`).
+- **A custom scheme is a literal and not a `${NAME}`**, because it is the same string in every
+  environment.
+- **If somebody renames one of these pages in the application, the sign-in stops working** until the
+  realm changes too. For Geonity, three places name the page: the realm, the compose file and the
+  front end. For OpenRed and CitSciSort there are two, because no compose file here starts them.
+  Geonity's API could build the address itself, but then the path would still be in two places in
+  that application. No test compares the copies. A difference appears as `invalid_redirect_uri` when
+  somebody signs in by hand. Write that test if a difference ever costs somebody an hour.
 
 ## A base address on every client, so a Person can get back
 
-`baseUrl` is the only place Keycloak's pages find the way back to an
-application. `error.ftl` has no other source at all, and `info.ftl` falls
-through to it whenever the page is reached in a browser the dialogue was never
-in: the mailed token is bound to the authentication session by cookie, and
-without it there is no client session for `actionUri` to come from. A client
-without one strands whoever registers in one browser and confirms the address
-in another — complete at the Broker, unknown to the application that sent them
-(`issue #257`).
+The pages of Keycloak find the way back to an application only in `baseUrl`. `error.ftl` has no
+other source. `info.ftl` uses it when the Person opens the link of a mail in a browser where the
+sign-in did not start, because a cookie ties that link to the browser of the sign-in. Suppose that a
+Person registers in one browser and confirms the address in another. If the client has no `baseUrl`,
+that Person has finished at the Broker, but has no link back to the application (`issue #257`).
 
-So every client declares one, the stand-ins and `misconfigured-client`
-included. What that last one is careless about is the flows it enables, and the
-way back is owed to every client the Broker registers.
-`tests/way-back.test.ts` walks them all.
+So every client declares one, including the stand-ins and `misconfigured-client`.
+`tests/way-back.test.ts` checks them all.
 
 ## Signing out: the Broker session, and no other application's
 
-ADR-0025 splits sign-out in two halves, and builds only the first:
+ADR-0025 divides sign-out in two halves, and we build only half 1. `derive.ts` writes these settings
+on the client of every Brokered App:
 
-1. **Half 1, at every application.** Signing out of an application ends its own
-   session and the Broker session. Every other application the Person entered
-   stays signed in.
-2. **Half 2 is not built.** It would have the Broker POST a logout token to
-   every application the Person entered, and each end its own session. The
-   Broker POSTs only to an application whose entry declares a
-   `backchannelLogoutUrl`, and no entry declares one.
+- **Half 1: `post.logout.redirect.uris` is exactly the `baseUrl`.** By default, Keycloak accepts the
+  redirect URIs instead, and each of those is a callback that shows an error when it gets no `code`.
+  Keycloak compares strings. So the application sends the value that it was given, and adds no
+  trailing slash.
+- **Half 2: `backchannel.logout.url` is the `backchannelLogoutUrl` of the entry**, if the entry
+  declares one. The Broker sends a logout token only to an application that declares it. So an entry
+  declares it only when half 2 is built and the application serves the endpoint. The Broker's
+  container calls this address, not the browser. So it cannot be the `baseUrl`: that container
+  cannot reach the `localhost` addresses of the browser, and on staging an application started from
+  its own compose file is outside the network of the composition. Declare it as a `${NAME}` that
+  each environment fills.
+- **Half 2: `backchannel.logout.session.required` is `true`.** It sends nothing by itself. It makes
+  a logout token include `sid`, so that the application ends only that session.
 
-`derive.ts` writes these settings on every Brokered App's client:
+Front-channel logout stays off (ADR-0025).
 
-- **Half 1: `post.logout.redirect.uris` is the `baseUrl`, verbatim, and nothing
-  else.** Keycloak's default admits the redirect URIs instead, and every one of
-  them is a callback that shows an error without a `code`. Keycloak compares the
-  two as strings, so the application sends the `${NAME}` value it was given and
-  adds no trailing slash.
-- **Half 2: `backchannel.logout.url` is the entry's `backchannelLogoutUrl`**, and
-  is absent when the entry declares none. An application declares one only
-  once half 2 is built and its endpoint exists. It is the one address in an entry that
-  the Broker calls rather than the browser, so it is what the Broker's container
-  can reach, which is not the `baseUrl`. Locally the browser's `localhost`
-  addresses do not lead out of that container. On staging, an application
-  started from its own compose file sits outside the composition's network.
-  Declare it as a `${NAME}` each environment fills, as `baseUrl` is.
-- **Half 2: `backchannel.logout.session.required` is `true`** on every client.
-  It sends nothing by itself. It only decides that a logout token, once one is
-  sent, carries `sid`, so the application ends the one session it was sent for.
-
-Front-channel logout stays off: it needs third-party cookies.
-
-`tests/sign-out.test.ts` holds what the applications build on: an expired
-`id_token_hint` still skips the confirmation page, and a hint from another of
-the Person's Broker sessions ends that session, the phone's included.
+The applications depend on two more behaviours, and `tests/sign-out.test.ts` checks both. An expired
+`id_token_hint` still skips the confirmation page. A hint from another Broker session of the same
+Person ends that other session, for example the one on the phone.
 
 ## Code flow only, for every client
 
-One client policy holds every client in the realm to the code flow, whatever
-its own settings say: PKCE with S256 and nothing else, and no response type
-that hands a token to the browser in a URL. A setting has to be remembered on
-every client registered from now on; a policy does not.
+One client policy limits every client to the code flow with PKCE and S256, whatever the settings of
+the client say. No response type can put a token in a URL. We use a policy because somebody would
+have to remember a setting on every new client.
 
-A second policy requires a `nonce`, and applies to **public clients only** —
-its condition is `client-access-type`. A nonce binds an ID token to the sign-in
-that asked for it, which is worth having where a browser can see that token and
-is nothing a confidential client can use, since it fetches its own tokens over
-a channel no browser is on. ADR-0016 has the argument: no release of
-`django-allauth` sends a nonce for OpenID Connect, so requiring one of every
-client refuses every Django Brokered App. The condition reads the type of the
-client on each request. So if a confidential client becomes public, the Broker
-starts to refuse its requests that have no nonce. That is correct, and not a
-regression.
+A second policy requires a `nonce` from **public clients only** (ADR-0016 gives the reason). The
+policy reads the type of the client on each request. So if a confidential client becomes public, the
+Broker starts to refuse its requests that have no nonce. That is correct, and not a regression.
 
-The PKCE setting on each client stays anyway. The realm's discovery document
-advertises `plain` in `code_challenge_methods_supported` and that list cannot
-be trimmed, so discovery is not evidence of what this Broker allows; the cases
-in `tests/hardening.test.ts` that drive a flow and get turned away are.
+Each client also has its own PKCE setting. The discovery document announces `plain` in
+`code_challenge_methods_supported`, and nobody can remove it from that list. So discovery does not
+show what this Broker accepts. The refused requests in `tests/hardening.test.ts` do.
 
 ## Consent required on every client
 
-`consentRequired: true` is what puts a page in front of a Person naming the
-application that is asking. It is on the stand-ins, on the two applications
-of the composition and on the testing fixture alike: the spec requires it of
-every client, and a client registered without it is the one place that rule
-could be lost. A grant is remembered per application, so they see
-it once per application rather than once per session.
+`consentRequired: true` shows a Person the grant screen: a page that names the application that
+asks. The spec requires it of every client. A grant is remembered per application, so the Person
+sees the page once for each application, and not once for each session.
 
-Measured against this pinned version: a client that does **not** require
-consent ignores a `prompt=consent` request and sends the Person straight back
-to the application with no page at all. That is what makes `prompt=consent`
-usable as evidence in `tests/consent.test.ts` — the page appearing means this
-client requires consent, rather than meaning the parameter was honoured.
+In this version, a client that does **not** require consent ignores `prompt=consent`: the Person
+goes straight back to the application and sees no page. So in `tests/consent.test.ts`, the page is
+evidence that the client requires consent, and not only that Keycloak obeyed the parameter.
 
 ## No `profile` client scope, and no `roles`
 
-Keycloak assigns `profile` to every new client, and that scope's mappers put
-`name`, `given_name`, `family_name` and `preferred_username` in the ID token.
-Those are **Profile**, which is not the Broker's to hold or hand out. So no
-client is assigned the scope, as a default or as an option it could ask for.
-python-social-auth asks for `openid profile email` by default, so the
-Observatorio narrows the scope in its own backend, and the realm does not grant
-`profile` to suit that default.
+Keycloak assigns `profile` to every new client. Its mappers put `name`, `given_name`, `family_name`
+and `preferred_username` in the ID token. That is **Profile**, and the Broker does not give it out.
+So no client has the scope, as a default or as an option. `python-social-auth` asks for `openid
+profile email` by default. So the Observatorio asks for less in its own backend, and the realm does
+not grant `profile` for it.
 
-`roles` is gone for the same kind of reason: authorisation belongs to the
-Person on the applications' side of the frontier (ADR-0003), so the Broker has
-no roles to hand out and no token of its own carries one.
+No client has `roles` either, because the Broker emits no role (ADR-0003).
 
-That is about tokens, and not about Keycloak's own roles, which is why the
-`demo` Identity holds `default-roles-citsci` — the composite Keycloak gives
-every user of a realm so that they can read their own account. Every Person the
-Broker creates from an Identity Source is given it without being asked; only a
-user *declared* in a realm file is not, because the import takes the
-representation literally and adds nothing to it. Without it the account console
-at `/realms/citsci/account` refuses its own API, after a sign-in that worked,
-and says "Something went wrong" — which is a fixture that behaves unlike every
-Person the Broker makes. None of it crosses the frontier: no client is assigned
-the `roles` scope, which is what the paragraph above is about.
+`email` stays. The address belongs to the **Identity**, not to the Profile, and it decides whether a
+new Identity belongs to an existing Person (ADR-0004).
 
-The same literalness is why that Identity's `id` is declared rather than left
-to the import. Keycloak honours a declared one, so the Person Identifier the
-`demo` Identity carries is a value in the file instead of a fresh uuid every
-time the realm is applied — and an account at a Brokered App that stored it
-still resolves to the same Person after the realm is imported again. It
-generalises to nothing else: every Person the Broker creates from an Identity
-Source has its id minted, and the identifier of one of those survives only as
-long as the Broker's database does (`issue #332`).
+### What the realm declares for `demo`
 
-`email` stays. The email address belongs to the **Identity** — it is how a
-Person proves who they are, not something they declare about themselves — and
-it is the one key that decides whether a new Identity belongs to an existing
-Person (ADR-0004).
+The realm import adds nothing to a user that the realm file declares. So the realm file gives the
+Person `demo` two things that every other Person gets from the Broker:
+
+- **The role `default-roles-citsci`**, which lets a Person read their own data in the Account
+  Console. Without it, `/realms/citsci/account` shows "Something went wrong" after a correct
+  sign-in. The role never reaches an application, because no client has the `roles` scope.
+- **An `id`**, so that the Person Identifier of `demo` stays the same after a reset, and an account
+  at a Brokered App that stored it still finds the same Person. The Broker creates the id of every
+  other Person, and that id exists only as long as the Broker's database (`issue #332`).

@@ -80,8 +80,8 @@ public class ConfirmAddressByMail
   }
 
   /**
-   * When this rule is wrong: docs/broker/verified-email.md, "Why every pending
-   * action goes" (issue #316).
+   * When this rule is wrong: docs/broker/verified-email.md, "What would
+   * change this rule" (issue #316).
    *
    * <p>Only when nobody had affirmed the address: a Person who did owns what
    * is pending on them.
