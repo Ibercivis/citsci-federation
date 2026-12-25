@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 from config.settings import *  # noqa: F401,F403
 from config.settings import FRONTEND_URL
 
-# DEBUG stays on for seed_local (ADR-0009). Its settings turn the secure
+# DEBUG stays on for seed_local (deploy/README.md). Its settings turn the secure
 # cookies on only when DEBUG is off, so they are turned on here.
 
 # The API answers on the React app's address (deploy/Caddyfile.staging).
