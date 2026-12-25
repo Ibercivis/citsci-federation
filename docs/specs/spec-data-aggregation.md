@@ -47,8 +47,9 @@ no application is asked to adopt our vocabulary beyond the few fields the contra
 Being read is a **second, optional capability**. An application may be a **Brokered App** (it
 delegates authentication) without being a **Data Contributor** (it publishes Measures), and the
 reverse: an application we do not control, with no account at the Broker at all, can be a Data
-Contributor. ADR-0007's promise — the authentication hook and the registration link, and nothing
-else — is not enlarged by this spec.
+Contributor. We promise each Brokered App that an integration asks for the authentication hook, the
+registration link and a container recipe (`docs/specs/spec-shared-identification.md`, "Integration
+with the Brokered Apps"). This spec does not enlarge that promise.
 
 A Measure is never a bare integer. It carries its name, its value, the date it is as of, the
 **definition** the application used, which clock that definition was counted against, and whether
@@ -109,7 +110,7 @@ criterion the design was chosen against.
 
 15. As a Steward, I want to read the Measures of any Person across the applications, so that I can answer a support question without an account in each one.
 16. As a Steward, I want my reads recorded, so that holding this membership is auditable and not simply trusted.
-17. As a Steward, I want this membership to grant me nothing inside any Brokered App, so that acting for the foundation is not the same as moderating somebody's project (ADR-0011).
+17. As a Steward, I want this membership to grant me nothing inside any Brokered App, so that acting for the foundation is not the same as moderating somebody's project (ADR-0003).
 
 ### A researcher
 
@@ -140,7 +141,7 @@ criterion the design was chosen against.
 36. As a Data Contributor maintainer, I want to know the pull cadence and roughly what it costs me to answer, so that I can size the endpoint.
 37. As a Data Contributor maintainer, I want my deletions to propagate without my building a change feed, so that correctness does not depend on my emitting events I cannot emit correctly.
 38. As a Data Contributor maintainer, I want to publish Measures without delegating authentication, so that contributing data is not a reason to replace my sign-in.
-39. As a Brokered App maintainer who does not want to publish anything, I want delegating authentication to stay exactly as cheap as it is, so that the promise made to me is not enlarged after the fact (ADR-0007).
+39. As a Brokered App maintainer who does not want to publish anything, I want delegating authentication to stay exactly as cheap as it is, so that the promise made to me is not enlarged after the fact (`docs/specs/spec-shared-identification.md`, "Integration with the Brokered Apps").
 40. As a maintainer of an application nobody at Ibercivis controls, I want to join without any change to the Catalogue, so that being outside the organisation is not a special case.
 41. As a Data Contributor maintainer, I want a failed pull to leave the previous answer marked for what it is, so that my downtime does not present stale data as fresh.
 42. As a Data Contributor maintainer, I want the contract to stay coarse, so that every application added does not widen what I have to map.
@@ -191,17 +192,17 @@ criterion the design was chosen against.
 
 ### Shape and ownership
 
-- **The Catalogue is its own service, with its own database, outside the Broker.** It need not resemble a Brokered App internally. The Broker stays identity-only: this is the shared **domain** service ADR-0011 named as the answer if a scope ever spanned applications, not an authorisation one.
-- **Where its source lives is deferred to its own ticket** — a new repository or a directory here. Nothing in this spec depends on the answer, and the question is about release and ownership rather than design. What is decided: it is declared as a service of the **Brokered Composition** (ADR-0009) wherever its source sits, because the one assertion no repository can host alone needs a real Broker and a real Catalogue running together. What the answer weighs: who may merge to it under ADR-0014, that ADR-0013 declares three licences per path here and a new repository starts that from nothing, and that this repository is public while the Catalogue holds Person-keyed Measures — the code may be public, its configuration is not. **It is also the first question any breakdown of this spec into tickets needs**, because a slice has to know which repository it lands in, and the work crosses three: this one for the crossing assertion, the Catalogue's own, and each Data Contributor's `federation` branch.
-- **Two capabilities, independently grantable: Brokered App and Data Contributor.** An application may hold either without the other. This is what keeps ADR-0007's promise intact for an application that only wants sign-on, and what lets an application with no Broker client at all contribute data.
-- **An application is keyed by its own stable slug, never by the Broker `client_id`.** A `client_id` moves, and a Data Contributor that is not a Brokered App has none. Same reasoning as ADR-0001: a configuration value that becomes load-bearing data is a value you can no longer change.
+- **The Catalogue is its own service, with its own database, outside the Broker.** It need not resemble a Brokered App internally. The Broker stays identity-only: this is the shared **domain** service that ADR-0003 names as the answer if a scope covers several applications, not an authorisation one.
+- **Where its source lives is deferred to its own ticket** — a new repository or a directory here. Nothing in this spec depends on the answer, and the question is about release and ownership rather than design. What is decided: it is declared as a service of the **Brokered Composition** (ADR-0009) wherever its source sits, because the one assertion no repository can host alone needs a real Broker and a real Catalogue running together. What the answer weighs: who may merge to it (`docs/verification.md`, "The gate on `main`"), that ADR-0013 declares three licences per path here and a new repository starts that from nothing, and that this repository is public while the Catalogue holds Person-keyed Measures — the code may be public, its configuration is not. **It is also the first question any breakdown of this spec into tickets needs**, because a slice has to know which repository it lands in, and the work crosses three: this one for the crossing assertion, the Catalogue's own, and each Data Contributor's `federation` branch.
+- **Two capabilities, independently grantable: Brokered App and Data Contributor.** An application may hold either without the other. This is what keeps the promise to each Brokered App (`docs/specs/spec-shared-identification.md`, "Integration with the Brokered Apps") intact for an application that only wants sign-on, and what lets an application with no Broker client at all contribute data.
+- **An application is keyed by its own stable slug, never by the Broker `client_id`.** A `client_id` moves, and a Data Contributor that is not a Brokered App has none. Same reasoning as ADR-0002 gives for the `issuer`: a configuration value that becomes load-bearing data is a value you can no longer change.
 - **One service now. Two later is kept possible and is not this phase's decision.** The halves could want to separate: a dataset catalogue is public and meant to be harvested, a participation store is role-filtered and audited. Nothing yet says which way is better, so the split is kept cheap instead of chosen — three things do that, and each is wanted for its own reason anyway. Both halves key on the same application slug, so separating re-keys nothing. The read API groups its paths by half, so separating is a routing change and not new URLs for every consumer. And neither half's ingest is a precondition of the other's, so either can be served by its own process against its own tables.
 - **Adding an application requires no change to the Catalogue.** The scope it is sized for is the five Brokered Apps, the Ibercivis applications integrated after them, and applications we do not control. Anything that would need a code change per application is the wrong design here, and this is the test to apply to a proposal.
 
 ### Who adapts to whom
 
 - **The Catalogue publishes a schema; each application maps its internals onto it.** We do not read their databases. The friction this puts on an integrating application is accepted knowingly, in exchange for not modelling five internal schemas — and for not breaking when one of them changes.
-- **The contract stays coarse. This is the thing to protect when somebody proposes enriching it.** ADR-0011's argument transfers exactly: something coarse can be consumed by an application whose model we have never seen; something fine-grained requires them to adopt our vocabulary, which is the friction this programme exists to remove, and it gets worse with every application added. The flexibility is bought by asking for less, not by building more.
+- **The contract stays coarse. This is the thing to protect when somebody proposes enriching it.** The argument is the one for membership in ADR-0003, which each application maps to its own roles: something coarse can be consumed by an application whose model we have never seen; something fine-grained requires them to adopt our vocabulary, which is the friction this programme exists to remove, and it gets worse with every application added. The flexibility is bought by asking for less, not by building more.
 - **The contract is not `stats.json`.** Two of the applications serve `/.well-known/stats.json`, and the Observatorio reads it from any project that names one (`docs/notes/2026-12-09-statistics-and-administration-panels.md`). The Catalogue is meant to hold far more than that file can say, from applications not yet written, so taking the shape its one consumer reads today would make that file's fields ours. If the Observatorio is to read from the Catalogue, a mapper projects the Catalogue's public data onto the file it reads, as the DCAT-AP projection does for portals. An application keeps serving its own `stats.json` for as long as it likes; nothing in the contract depends on it.
 - **The schema is drafted first; the per-application study comes after.** The study's job is to find what each application can map onto the schema, never to tell us what the schema should contain. Designing from the five applications yields the union of what five particular applications happen to have, which is the vocabulary that grows with every integration.
 
@@ -212,7 +213,7 @@ criterion the design was chosen against.
 - **Each Data Contributor serves the document from one live endpoint.** Whether it computes on demand or serves a precomputed answer is the application's own choice, and the contract says nothing about it.
 - **The document is complete, never incremental.** Absence of a datum means **deleted**, not "unchanged". A full reload is therefore idempotent, which is what makes an erasure propagate by construction rather than by anyone remembering to emit it.
 - **`generated_at` is load-bearing**: it is when the data was computed, not when the response was sent. Without it a cached answer presents itself as fresh. A document that omits it is malformed.
-- **The document declares the language of its free text**, once at the top level, as a BCP 47 tag. `definition` is the application's own words and will usually be Spanish; ADR-0008 governs our documents, not a contributor's field. This is the only field in the contract added for a standard nobody has asked us for, and the reason is that it is the only one that cannot be recovered later: text ingested untagged cannot be tagged afterwards without asking every contributor again.
+- **The document declares the language of its free text**, once at the top level, as a BCP 47 tag. `definition` is the application's own words and will usually be Spanish; the rule in `AGENTS.md`, "Language", governs our documents, not a contributor's field. This is the only field in the contract added for a standard nobody has asked us for, and the reason is that it is the only one that cannot be recovered later: text ingested untagged cannot be tagged afterwards without asking every contributor again.
 - **A Measure carries six things**, and never fewer:
 
   | Field | Why it is mandatory |
@@ -244,12 +245,12 @@ criterion the design was chosen against.
 
 ### Permissions
 
-- **Roles live in the Broker, coarse and slow-changing.** Foreseen: administrator, researcher, public. **This supersedes ADR-0003's consequence** that nothing about roles crosses the Broker. It is ADR-0011's reserved option being activated, not overturned: each of those roles can be stated without naming an object inside a Brokered App, which is ADR-0011's own discriminator. Anything that names a team, a project or a dataset stays in the data layer. Carry what changes slowly, query what changes fast.
-- **What those roles are actually called is a research ticket, and it answers three things**: what the foundation calls the person who answers a support question across the applications — the **Steward** here; what it calls somebody reading figures for research, and whether that is a membership the foundation grants or a claim anybody may make; and whether `public` means an anonymous caller, a signed-in Person holding no membership, or both. Every candidate passes ADR-0011's discriminator or it stays in the data layer. The applications' own role names are evidence and not the answer — this spec exists because they differ.
-- **The role claim is emitted to the Catalogue's client only.** A Brokered App's tokens carry no role and no entitlement, exactly as now. This keeps ADR-0003's promise to the applications as written, keeps ADR-0007's integration cost unchanged, and keeps the existing assertion at seam 1 true for every Brokered App client. The Catalogue is the one audience that asked for a role, so it is the only one that gets one.
+- **Roles live in the Broker, coarse and slow-changing.** Foreseen: administrator, researcher, public. **This amends ADR-0003**, which says that today the Broker emits no role. The ADR leaves room for this change: the Broker could later emit a permission that we can state without naming an object inside a Brokered App, and we can state each of those roles that way. Its rule that the Broker never emits a Scoped Grant stays, so anything that names a team, a project or a dataset stays in the data layer. Carry what changes slowly, query what changes fast.
+- **What those roles are actually called is a research ticket, and it answers three things**: what the foundation calls the person who answers a support question across the applications — the **Steward** here; what it calls somebody reading figures for research, and whether that is a membership the foundation grants or a claim anybody may make; and whether `public` means an anonymous caller, a signed-in Person holding no membership, or both. Every candidate passes the question of ADR-0003, whether we can state it without naming an object inside a Brokered App, or it stays in the data layer. The applications' own role names are evidence and not the answer — this spec exists because they differ.
+- **The role claim is emitted to the Catalogue's client only.** A Brokered App's tokens carry no role and no entitlement, exactly as now. So for a Brokered App nothing in ADR-0003 changes. This also keeps the cost of an integration unchanged (`docs/specs/spec-shared-identification.md`, "Integration with the Brokered Apps"), and keeps the existing assertion at seam 1 true for every Brokered App client. The Catalogue is the one audience that asked for a role, so it is the only one that gets one.
 - **A Steward is a Person who may read the Measures of any other Person.** A membership, not a scoped grant: it says someone acts for the foundation, names nothing inside any Brokered App, and therefore grants nothing in one. **Every such read is recorded.** An access log is cheap now and impossible to reconstruct later.
 - **Every Measure carries a mandatory Sensitivity Label, applied at ingest.** Anything a Person could object to under the GDPR enters as personal. **An unlabelled Measure is rejected and never assumed public.**
-- **Role to readable labels is a small policy table, not an engine.** Adding a role, or a team-level distinction later, changes the table and not the data already ingested. A policy engine, a permission ontology and an entitlements API are refused by name, for the reason ADR-0011 gives.
+- **Role to readable labels is a small policy table, not an engine.** Adding a role, or a team-level distinction later, changes the table and not the data already ingested. A policy engine, a permission ontology and an entitlements API are refused by name, as in `docs/specs/spec-shared-identification.md`, "Out of Scope".
 - **One role-aware read API, filtered server-side.** The response never contains what the caller may not see, rather than returning it flagged for the client to hide. Frontends implement no permission logic: the moment two of them filter independently, one is wrong and the leak appears in no test.
 - **The `public` case is reachable without a credential.** An anonymous caller gets the public projection and nothing else. This is what the visitor stories already assume, and it is also what any later external harvester needs, because a crawler presents no token.
 - **No public exposure of a Person's Measures by default.** A control that publishes them is a later decision, and **its consent text is written before its code**. The reasoning rests on an entry in the private findings register; the rule it motivates is stated here without it.
@@ -301,7 +302,7 @@ What is asserted there:
 
 The Catalogue's own suite can stub the Broker, and should, for everything above. What it cannot host
 is the claim that spans both services, so **this repository asserts exactly that and nothing more**,
-in the style ADR-0010 established:
+as the Conformance Suite does for the Broker and the applications (ADR-0029):
 
 - A **real Broker-issued token** carrying a role reaches the **real Catalogue** in the composition, and the response is filtered to that role.
 - A **Brokered App's** token still carries **no role and no entitlement claim**, anywhere — the existing assertion, kept, now meaning that the Catalogue's role claim did not leak into the applications' tokens.
@@ -337,24 +338,24 @@ a red build we cannot fix teaches nothing.
 - **Push, and change events.** Rejected for now with the evidence recorded. Pull versus push is revisited once all five applications are integrated.
 - **Real-time anything.** A live dashboard contradicts the assumption the architecture rests on; it reopens the design rather than extending it.
 - **Migrating the applications' existing accounts.** Requirements are recorded per application as they turn up; recording is not committing.
-- **Team-level and project-level permissions.** Anything that names an object inside a Brokered App stays in the data layer (ADR-0011). The policy table is built so that adding a level later changes the table, not the model.
+- **Team-level and project-level permissions.** Anything that names an object inside a Brokered App stays in the data layer (ADR-0003). The policy table is built so that adding a level later changes the table, not the model.
 - **A frontend.** The read API is the deliverable; whatever consumes it for the demo is its own ticket. No frontend implements permission logic in any case.
 - **PPSR Core conformance**, and validation against its JSON Schema. The names are borrowed; nothing is claimed.
-- **Reading any application's database**, and adding an index or a column to one. Under ADR-0017 a schema change in somebody else's table is theirs. The right trigger for an index is their query crossing about a second, and it is their call.
+- **Reading any application's database**, and adding an index or a column to one. The applications are not ours (`docs/agents/external-repos.md`, "Reversibility is the line"), so a schema change in one of their tables is their decision. The right trigger for an index is their query crossing about a second, and it is their call.
 - **Activity Streams 2.0, ActivityPub and LDN.** Nothing in this design needs them, and they contribute nothing to the permission half of the original request.
 - **A DCAT-AP projection** of the public Catalogue (ETSI EN 304 199). Out of this phase rather than out of the plan: discovery is the destination, and unlike Activity Streams 2.0 there is somebody at the other end. What keeps it cheap is in Further Notes; it costs this phase one field.
-- **Deciding the Catalogue's final name.** `Catalogue` is provisional in its spelling, not in its meaning: a catalogue is what this becomes, so a name taken from the first increment — figures, counts, statistics, a tally — would have to be abandoned at the moment the service got interesting. It cannot be `Project`: three of the applications already have an unrelated entity by that name (ADR-0011). What EN 304 199 adds is precision rather than pressure. *Data catalogue* now means a DCAT-AP catalogue **of datasets**, while the subject here is **projects**, which is PPSR Core's subject and not DCAT-AP's; the two meet where a project publishes data. A name is wanted that survives both being true.
+- **Deciding the Catalogue's final name.** `Catalogue` is provisional in its spelling, not in its meaning: a catalogue is what this becomes, so a name taken from the first increment — figures, counts, statistics, a tally — would have to be abandoned at the moment the service got interesting. It cannot be `Project`: three of the applications already have an unrelated entity by that name (`docs/notes/2026-11-12-where-the-applications-keep-roles.md`). What EN 304 199 adds is precision rather than pressure. *Data catalogue* now means a DCAT-AP catalogue **of datasets**, while the subject here is **projects**, which is PPSR Core's subject and not DCAT-AP's; the two meet where a project publishes data. A name is wanted that survives both being true.
 
 ## Further Notes
 
 ### ADR disposition
 
-Five ADR changes fall out of this spec, and the work is not complete until they are written:
+Three ADR changes and one change to another spec fall out of this spec, and the work is not complete
+until they are written:
 
-- **ADR-0003 superseded.** "Roles stay local to each Brokered App; nothing about roles crosses the Broker" is incompatible with roles living in the Broker. Note what survives: no **Brokered App** receives a role claim, which is the half the applications were promised.
-- **ADR-0011 amended, not discarded.** Its prohibition on the Broker carrying a scoped grant stays. What changes is that its reserved option — a shared domain service, with the Broker still identity-only — is now being built. The roles foreseen all pass its own discriminator.
-- **ADR-0007 clarified** by the two-capability split: publishing Measures is a second optional capability, not a third item on the promise made to every application.
-- **New ADR: the Catalogue publishes the contract and each application maps onto it.** Hard to reverse, surprising given ADR-0007, and a real trade-off against the rejected alternative of reading their databases.
+- **ADR-0003 amended.** It says that today the Broker emits no role and no entitlement claim. With this spec, the Broker emits a coarse role to the Catalogue's client only. Three things in the ADR stay. No **Brokered App** receives a role claim, and each one keeps its own roles. The Broker never emits a Scoped Grant. A scope that covers several applications needs a shared domain service, not the Broker: the Catalogue is that service.
+- **The promise to each Brokered App clarified** (`docs/specs/spec-shared-identification.md`, "Integration with the Brokered Apps") by the two-capability split: publishing Measures is a second optional capability, not one more item on the promise made to every application.
+- **New ADR: the Catalogue publishes the contract and each application maps onto it.** Hard to reverse, surprising given the promise above, and a real trade-off against the rejected alternative of reading their databases.
 - **New ADR: these applications have no real-time requirement.** Small, and it carries the weight of the whole architecture.
 
 ### Glossary terms this adds
@@ -475,7 +476,7 @@ programme rather than a preference.
   would be a Data Contributor to it — so "the stats API" would name two things, one feeding the
   other, in a design whose whole purpose is that two figures stay distinguishable.
 - **The `Registry` / `Register` / `Directory` family collides with the identity half.** Registration
-  is what ADR-0007 is about, and a directory sits next to LDAP. In Spanish the collision is worse,
+  is one of the ways in that ADR-0027 closes, and a directory sits next to LDAP. In Spanish the collision is worse,
   `registro` being both.
 - **`Observatory` is one of the applications.** It is also the first name anybody proposes for a
   service that aggregates figures about projects.
@@ -507,7 +508,7 @@ path logging continuously, and one application has just opened one.
 
 | | Owner | Condition |
 |---|---|---|
-| Two levels in the schema — the Application, and the scientific unit PPSR Core would describe. That unit is the destination's central entity, and it has no name here: *project* is the one word ADR-0011 forbids | us | when the schema goes fine-grained; a new contract version, not a migration. `docs/notes/2026-12-10-what-else-the-applications-hold.md` drafts one generic reference-entity record for it, with a Sensitivity Label of its own and a tombstone the Catalogue keeps, because other records point at its id |
+| Two levels in the schema — the Application, and the scientific unit PPSR Core would describe. That unit is the destination's central entity, and it has no name here: *project* is the one word this spec rules out ("Deciding the Catalogue's final name") | us | when the schema goes fine-grained; a new contract version, not a migration. `docs/notes/2026-12-10-what-else-the-applications-hold.md` drafts one generic reference-entity record for it, with a Sensitivity Label of its own and a tombstone the Catalogue keeps, because other records point at its id |
 | Where the Catalogue's source lives, and how it is released | us | its own ticket, before the first line is written |
 | The legal basis for knowing one Person across applications, which a Person-keyed Measure needs before it is ingested | `docs/specs/spec-legal-basis.md` | that spec's decision on the purpose |
 | Pull versus push, in firm | us | after all five are integrated and the friction is known |
