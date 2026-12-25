@@ -280,11 +280,13 @@ under `.localhost` like every other one here. Nothing in this composition serves
 them, so there is no proxy block to put them behind; `.env` says what they are
 instead.
 
-Geonity and OpenRed each have a **second** one, for their mobile app:
-`es.ibercivis.geonity:/oauth2redirect` (`issue #244`) and
-`es.ibercivis.openred:/oauth2redirect`. Each is a literal and not a `${NAME}`,
-because a custom scheme is the same string in every environment. "The split flow
-of a mobile app", below, says how the app uses it.
+Geonity has a **second** one, `es.ibercivis.geonity:/oauth2redirect`, for its
+mobile app (`issue #244`). It is a literal rather than a `${NAME}`, because a
+custom scheme is the same string in every environment: what varies between
+deployments is an address, and this is not one. The scheme is the application's
+reversed domain and the flow is the web app's — the app receives the code, the
+API redeems it — so the client is the one above, unchanged. ADR-0022 is why a
+custom scheme rather than a verified HTTPS link.
 
 Geonity has a **third** one, `<GEONITY_ADMIN_BASE_URL>/auth/ibercivis/callback`,
 for its admin panel (`issue #464`). The admin panel is a second front end on its
@@ -305,37 +307,6 @@ An unset name survives the import as the literal `${NAME}`, so a client whose
 secret is that string is the signature of a missing variable rather than of a
 mistake in this file. `compose.yaml` passes every one of these values, and
 fails to start if `.env` does not declare one of them.
-
-### The split flow of a mobile app
-
-A mobile app starts the code flow in the system browser, with PKCE, and receives
-the code at its custom scheme. It sends the code and the PKCE verifier to the
-application's API. The API redeems the code with the client secret, and answers
-with a token of its own. So neither the secret nor the Broker's tokens reach the
-phone. Any app on the phone can claim the same custom scheme. ADR-0022 says why we
-use one, and not a verified HTTPS link, and which gap that leaves open.
-
-The mobile app uses the client of the web app, with one more redirect URI, and
-that client is confidential. The backend decides this, not the phone: if an
-application had no API to redeem the code, its app would need a public client
-with PKCE.
-
-The scheme is a domain that Ibercivis has, reversed. It is not the identifier of
-the app in the store, which for Geonity on iOS is `com.ibercivis.geonity`.
-
-### What a verified link would need
-
-Verified links (Android App Links, iOS Universal Links) are the planned
-replacement for the custom scheme (ADR-0022). Using the callback page of the web
-app as the redirect URI of the mobile app needs the same things:
-
-- Two files on each production domain, tied to the keys that sign the app. A
-  phone stores the link between the domain and the app. So if somebody signs the
-  app with another key, sign-in stops working on the phones that stored the old
-  link.
-- A domain with TLS to serve the files from. A local environment has none.
-- On iOS, a version whose `ASWebAuthenticationSession` accepts an `https`
-  callback. This is reported to arrive in iOS 17.4.
 
 ### A base address on every client, so a Person can get back
 

@@ -1,7 +1,7 @@
 # A mobile Brokered App comes back at a custom scheme, and we accept the impersonation gap
 
 A mobile Brokered App uses its web app's client, with one more redirect URI: a custom scheme, not a
-verified HTTPS link. The app signs in with the **split flow** (`broker/README.md`): it receives the
+verified HTTPS link. The app signs in with the **split flow** (`docs/mobile-sign-in.md`): it receives the
 code, and the application's API redeems it with the client secret. Neither the secret nor the
 Broker's tokens reach the phone. Any app can catch the code, but cannot use it: the PKCE verifier
 stays in the app that started the sign-in.
