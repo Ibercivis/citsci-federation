@@ -272,8 +272,8 @@ The spec's per-application checklist:
 - [x] **The per-application step.** On `federation` in the web app and the mobile app
       (`issue #459`), shown when the guard (R1) offers an account here. Its text comes
       from the API with the offer (R11), so the shared template changes the API alone. The admin
-      panel shows it too, with its Broker sign-in (`Geonity` `53acc03`, PR #43). The composition's
-      assertion (ADR-0029) waits until Geonity enables the link.
+      panel shows it too, with its Broker sign-in (`Geonity` `53acc03`, PR #43). In the composition,
+      the closed-state part of the Conformance Suite (ADR-0029) accepts the step in the web app.
 - [x] **The local guard** (R1). On `federation` (`issue #459`).
 - [x] **The address changes only at the Broker** (ADR-0005). The two routes, the claim copy
       and the profile page (section 1).
