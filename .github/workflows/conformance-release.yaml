@@ -96,9 +96,9 @@ jobs:
             --build-arg SUITE_VERSION="$TAG" --build-arg BROKER_COMMIT="$commit" \
             --tag "$RUNNER_REPOSITORY:$TAG" .
 
-      # No descriptor, so every Candidate of the composition. On the host's
-      # network, the runner's resolver answers `*.localhost` with the loopback,
-      # as Chromium does.
+      # No descriptor, so every Candidate of the composition. The runner image
+      # resolves `*.localhost` to the loopback, which on the host's network is
+      # where the composition listens.
       - name: Run the Conformance Suite from the runner image
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
