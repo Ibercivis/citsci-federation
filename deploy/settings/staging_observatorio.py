@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 from core_code.settings.local import *  # noqa: F401,F403
 from core_code.settings.local import HOST, REST_FRAMEWORK
 
-# DEBUG stays on: seed_local refuses to run without it (ADR-0009).
+# DEBUG stays on: seed_local refuses to run without it (deploy/README.md).
 
 # Its own compose file allows localhost only, and HOST is the public address.
 ALLOWED_HOSTS = [urlsplit(HOST).hostname]
