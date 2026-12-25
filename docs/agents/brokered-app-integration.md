@@ -131,6 +131,21 @@ The workflow runs the suite twice: once with the Action's `switch` input `open`,
 with the switch open, and the closed-state part runs only with it closed. Each run reports the cases
 of the other part as skipped.
 
+## When an outside application also runs here
+
+An application outside the Brokered Composition can also run in this repository before a merge. No
+application does this today. We add one only when both of these are true:
+
+- **It differs from LostAtNight and Geonity in something that the Broker sees**: the client type,
+  the OpenID Connect library, the flow, the sign-out mechanism, or where the application checks the
+  identity (the ID token in the browser, or `userinfo` over the back channel). The language, the
+  framework and the database do not count.
+- **A dated note records a breakage**: a change in the Broker made the CI of an outside application
+  fail on the pull request that raises its pin, and the tests here did not find the problem.
+
+We prefer a public example repository of ours, with the same kind of sign-in, to the real
+application. The pull request that adds such an application also corrects this section and ADR-0029.
+
 ## Releasing the Conformance Suite
 
 CI cuts a `conformance-vX.Y.Z` release whenever a merge into `main` changes `broker/`,
