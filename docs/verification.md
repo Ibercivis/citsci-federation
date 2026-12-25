@@ -144,8 +144,8 @@ built yet, and it has an issue.
 
 | Gap | Candidate | Real cost | Trigger |
 |---|---|---|---|
-| **Module boundaries**: features must not import each other ([issue #43](https://github.com/Ibercivis/citsci-federation/issues/43)) | dependency-cruiser 18.7.2, the only maintained option that does not need ESLint | A second pass, not written in Rust. It would run on `pre-push` and in CI only | A `src/` that contains more than one feature |
-| ↳ or, at no cost ([issue #45](https://github.com/Ibercivis/citsci-federation/issues/45) watches it) | oxlint `import/no-restricted-paths` | Five lines of `.oxlintrc.json` | [oxc#13789](https://github.com/oxc-project/oxc/issues/13789). Watch only that issue: this option waits for nothing else |
+| **Module boundaries**: features must not import each other | dependency-cruiser 18.7.2, the only maintained option that does not need ESLint | A second pass, not written in Rust. It would run on `pre-push` and in CI only | A `src/` that contains more than one feature |
+| ↳ or, at no cost | oxlint `import/no-restricted-paths` | Five lines of `.oxlintrc.json` | [oxc#13789](https://github.com/oxc-project/oxc/issues/13789). Watch only that issue: this option waits for nothing else |
 | **Dead code**: unused files and exports | knip 6.45 | A third pass, but dead code is what really accumulates in a `src/` organised by feature | When nobody would notice an unused file or export |
 | **Mutation testing** | StrykerJS 10.1.1 + `@stryker-mutator/vitest-runner` | The runner forces `threads: true` and one worker, and ignores `coverageAnalysis`. `incremental: true` controls the cost, **not** `--since`, which does not exist in StrykerJS | One module of pure logic that is important enough to trust fully. Never on `pre-commit`, never on every pull request |
 | **Faster hooks** | hk 2.12.0: it locks each file for reading or writing, so fixers can run at the same time. It includes `ox-lint` and `oxfmt` builtins | The config is in Pkl, and hk is not on npm. The only published benchmark is from the vendor: about 1.2× faster than lefthook on a small commit | When `pre-commit` no longer feels instant |
