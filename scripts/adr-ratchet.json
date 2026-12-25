@@ -1,8 +1,4 @@
 {
   "adrs": 12,
-  "pastTheLimit": {
-    "0022": {
-      "words": 622
-    }
-  }
+  "pastTheLimit": {}
 }
