@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  CANDIDATE_CLIENTS,
+  CANDIDATE_PUBLIC_CLIENT,
   CONFIDENTIAL_CLIENT,
   type Client,
   CLIENTS_SENDING_UNSAFE_REQUESTS,
@@ -109,15 +111,18 @@ describe.each(CLIENTS_SENDING_UNSAFE_REQUESTS)(
   },
 );
 
-const EVERY_BROKERED_APP_CALLBACK: ReadonlyArray<[string, Client]> =
-  declaredClients("base").flatMap((declared) =>
+/** With the generic candidate clients, whose redirect URI is exact too. */
+const EVERY_BROKERED_APP_CALLBACK: ReadonlyArray<[string, Client]> = [
+  ...declaredClients("base").flatMap((declared) =>
     declared.redirectUris
       .map(asImported)
       .map((redirectUri): [string, Client] => [
         `${declared.name} at ${redirectUri}`,
         { id: asImported(declared.clientId), name: declared.name, redirectUri },
       ]),
-  );
+  ),
+  ...CANDIDATE_CLIENTS,
+];
 
 const NOT_ITS_ADDRESS = "Invalid parameter: redirect_uri";
 
@@ -171,6 +176,7 @@ describe("the Broker holds a public Brokered App to a nonce", () => {
   it.each([
     ["public", PUBLIC_CLIENT],
     ["misconfigured", MISCONFIGURED_CLIENT],
+    ["generic public candidate", CANDIDATE_PUBLIC_CLIENT],
   ])(
     "refuses the %s client an authorization request with no nonce",
     async (_shape, client) => {

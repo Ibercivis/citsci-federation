@@ -82,6 +82,11 @@ export const CANDIDATE_PUBLIC_CLIENT: Client = {
   redirectUri: "http://localhost:3005/callback",
 };
 
+export const CANDIDATE_CLIENTS: ReadonlyArray<[string, Client]> = [
+  ["generic confidential candidate", CANDIDATE_CONFIDENTIAL_CLIENT],
+  ["generic public candidate", CANDIDATE_PUBLIC_CLIENT],
+];
+
 /** The other stand-ins have the same request settings as `PUBLIC_CLIENT`, so
  *  they would add no case. */
 export const CLIENTS_SENDING_UNSAFE_REQUESTS: ReadonlyArray<[string, Client]> =
