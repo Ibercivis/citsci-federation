@@ -1,5 +1,14 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { renderCompose, renderRelease } from "../conformance/render.ts";
+import {
+  SUPPLIED_AT_RUN,
+  renderCompose,
+  renderRelease,
+} from "../conformance/render.ts";
+import { referencedNames } from "./realm.ts";
+
+const ROOT = join(import.meta.dirname, "..");
 
 describe("the compose file a release publishes", () => {
   it("writes in every value the release declares, in each form compose reads", () => {
@@ -39,6 +48,31 @@ describe("the compose file a release publishes", () => {
   it("leaves compose's escaped dollar alone", () => {
     const template = 'command: echo "$${BROKER_ISSUER%/realms/*}"';
     expect(renderCompose(template, { BROKER_ISSUER: "x" })).toBe(template);
+  });
+
+  it("passes the Broker every name the realm leaves for the candidate to set", () => {
+    // Without one, Keycloak imports the realm's default, and a candidate's
+    // address never reaches its client.
+    const realm = [
+      readFileSync(join(ROOT, "broker/realm/base.json"), "utf8"),
+      readFileSync(join(ROOT, "broker/realm/testing.json"), "utf8"),
+    ]
+      .flatMap(referencedNames)
+      .filter((name) => name.startsWith(SUPPLIED_AT_RUN));
+    const template = readFileSync(
+      join(ROOT, "conformance/compose.yaml"),
+      "utf8",
+    );
+    const keycloak = /^ {2}keycloak:\n(?<body>(?: {4,}.*\n|\n)*)/m.exec(
+      template,
+    )?.groups?.body;
+
+    expect(realm.length).toBeGreaterThan(0);
+    expect(
+      realm.filter(
+        (name) => !new RegExp(`^ {6}${name}:`, "m").test(keycloak ?? ""),
+      ),
+    ).toEqual([]);
   });
 
   it("renders the real template from .env, every variable it names declared there", () => {
