@@ -115,6 +115,36 @@ App.
   that application. No test compares the copies. A difference appears as `invalid_redirect_uri` when
   somebody signs in by hand. Write that test if a difference ever costs somebody an hour.
 
+## Two clients for a Candidate not yet integrated
+
+An application that has no client in the base yet can still run the Conformance Suite in its own
+CI. It signs in through one of two generic candidate clients in the testing layer:
+`candidate-confidential` for an application with a server, and `candidate-public` for an
+application in the browser alone. A Broker for `production` or `demo` does not have them, and no
+real Person ever signs in through them. The secret of `candidate-confidential` is a development
+constant in the realm file for that reason.
+
+- **Each one has the settings of a Brokered App's client**, so the suite cannot pass an
+  application that the production Broker refuses. `tests/candidate-clients.test.ts` compares every
+  setting with every Brokered App's client. It accepts a difference only in what names one
+  application: its id, name, addresses, secret and logo. The public client may also differ in
+  being public, and in its web origins. A browser application redeems its code from its own
+  origin. So `candidate-public` has `webOrigins: ["+"]`, which Keycloak reads as the origin of its
+  redirect URI and of no other address.
+- **The candidate gives its addresses when it runs the suite**, in
+  `CONFORMANCE_CANDIDATE_BASE_URL` and `CONFORMANCE_CANDIDATE_REDIRECT_URI`. Both clients read the
+  same two names, because one run checks one candidate. Keycloak puts them in the realm on import.
+  Unset, each one has a default on the loopback, which nothing serves.
+- **The redirect URI is exact, like a Brokered App's** ("No redirect URI here is a pattern", above).
+  The runner refuses a value with a `*` before any case runs.
+- **They have no back-channel sign-out address.** Keycloak cannot leave out an attribute that a
+  placeholder sets. A candidate that needs that endpoint checked waits for its own client.
+- **They are not the suite's own client** (ADR-0029). A candidate signs in through one of them and
+  crosses to `conformance-suite`. If the two were one client, nothing would be crossed.
+
+When the application is integrated, it gets its own client in the base, and runs the suite through
+that client from then on.
+
 ## A base address on every client, so a Person can get back
 
 The pages of Keycloak find the way back to an application only in `baseUrl`. `error.ftl` has no

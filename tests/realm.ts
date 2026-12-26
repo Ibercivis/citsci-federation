@@ -207,12 +207,15 @@ export function brokeredAppsAsClients(): ReadonlyArray<DrivenBrokeredApp> {
  * Brokered App's id, address and secret (ADR-0002), and Keycloak substitutes
  * them on import: unsubstituted, a case looks for a client called
  * `${LOSTATNIGHT_CLIENT_ID}`. An unset name throws, because the Broker would
- * have imported the literal.
+ * have imported the literal. A name with a default, `${NAME:default}`, takes
+ * the default when it is unset, as Keycloak does. Only a candidate sets such a
+ * name, when it runs the suite, so `.env` never holds one.
  */
 export function asImported(text: string): string {
   return text.replaceAll(
-    /\$\{(?<name>[A-Z_][A-Z0-9_]*)\}/g,
-    (_match, name: string) => configured(name),
+    /\$\{(?<name>[A-Z_][A-Z0-9_]*)(?::(?<fallback>[^}]*))?\}/g,
+    (_match, name: string, fallback: string | undefined) =>
+      fallback === undefined ? configured(name) : process.env[name] || fallback,
   );
 }
 
