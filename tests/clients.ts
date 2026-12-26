@@ -62,6 +62,26 @@ export const CONFORMANCE_SUITE_CLIENT: Client = {
   redirectUri: "http://localhost:3003/callback",
 };
 
+/**
+ * The two generic candidate clients: an application that is not yet
+ * integrated signs in through one of them while it runs the suite in its own
+ * CI. Not stand-ins: their settings are a Brokered App's, which
+ * `candidate-clients.test.ts` checks. The candidate gives the addresses when
+ * it runs the suite, and these are the defaults, which nothing serves.
+ */
+export const CANDIDATE_CONFIDENTIAL_CLIENT: Client = {
+  id: "candidate-confidential",
+  name: "Candidate (confidential)",
+  secret: "candidate-confidential-development-secret",
+  redirectUri: "http://localhost:3005/callback",
+};
+
+export const CANDIDATE_PUBLIC_CLIENT: Client = {
+  id: "candidate-public",
+  name: "Candidate (public)",
+  redirectUri: "http://localhost:3005/callback",
+};
+
 /** The other stand-ins have the same request settings as `PUBLIC_CLIENT`, so
  *  they would add no case. */
 export const CLIENTS_SENDING_UNSAFE_REQUESTS: ReadonlyArray<[string, Client]> =
