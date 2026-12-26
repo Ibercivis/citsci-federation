@@ -13,6 +13,7 @@
 #                           which the application's API trusts
 #   CONFORMANCE_RESULTS     the folder for the trace of a failing case
 #   CONFORMANCE_ENV_FILE    what its descriptor reads with `setting()`
+#   CONFORMANCE_CANDIDATE_* its addresses, for a generic candidate client
 #
 # Every credential here is a development constant.
 
@@ -97,6 +98,9 @@ services:
       OBSERVATORIO_BASE_URL: ${OBSERVATORIO_BASE_URL:?declare it in .env}
       OBSERVATORIO_CLIENT_ID: ${OBSERVATORIO_CLIENT_ID:?declare it in .env}
       OBSERVATORIO_CLIENT_SECRET: ${OBSERVATORIO_CLIENT_SECRET:?declare it in .env}
+      # Passed only when set: `docs/broker/clients.md`, "Two clients for a Candidate not yet integrated".
+      CONFORMANCE_CANDIDATE_BASE_URL:
+      CONFORMANCE_CANDIDATE_REDIRECT_URI:
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
       KC_DB_URL: jdbc:postgresql://broker-db:5432/keycloak
@@ -168,6 +172,7 @@ services:
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
       MAIL_BASE_URL: http://localhost:8035
       CONFORMANCE_SWITCH: ${CONFORMANCE_SWITCH:-open}
+      CONFORMANCE_CANDIDATE_REDIRECT_URI:
     env_file:
       - path: ${CONFORMANCE_ENV_FILE:-./conformance.env}
         required: false

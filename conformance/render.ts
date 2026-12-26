@@ -11,7 +11,7 @@ import { parseEnv } from "node:util";
 /** A `$` before the reference is Compose's escape, so that one is left alone. */
 const REFERENCE = /(?<!\$)\$\{([A-Z0-9_]+)(?::[?-][^}]*)?\}/g;
 
-const SUPPLIED_AT_RUN = "CONFORMANCE_";
+export const SUPPLIED_AT_RUN = "CONFORMANCE_";
 
 export function renderCompose(
   template: string,

@@ -120,7 +120,10 @@ it absent, the suite reports the part as a failure.
 
 Give the descriptor and the workflow names in the words that the application uses
 (`external-repos.md`). The application signs in through its own client in the realm, never through
-a generic candidate client. The certificate authority of the Broker exists only after the Broker is
+a generic candidate client. A generic candidate client is only for an application that has no
+client in the base yet. That application gives the Action `candidate-base-url` and
+`candidate-redirect-uri` (`docs/broker/clients.md`, "Two clients for a Candidate not yet
+integrated"). The certificate authority of the Broker exists only after the Broker is
 running. So the application starts through the Action's `start` input. The Action runs it after the
 Broker is up and before the suite runs, and gives it the folder of the certificate authority as
 `CONFORMANCE_CA`.

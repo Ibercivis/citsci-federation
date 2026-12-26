@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseEnv } from "node:util";
 import { readTexts } from "../broker/realm/texts.ts";
+import { SUPPLIED_AT_RUN } from "../conformance/render.ts";
 import { declaredCredentials, referencedNames } from "./realm.ts";
 
 /** Seam 2: no credential worth protecting is committed. The rule:
@@ -32,7 +33,11 @@ const example = Object.fromEntries(
   ),
 );
 
-const secrets = [...referenced].filter((name) => !constants.has(name));
+/** A candidate sets these when it runs the suite, as `render.ts` says, and
+ *  only a testing Broker reads them. */
+const secrets = [...referenced].filter(
+  (name) => !constants.has(name) && !name.startsWith(SUPPLIED_AT_RUN),
+);
 
 describe("the secrets the realm references", () => {
   it("are each named in .env.example", () => {
