@@ -1,4 +1,56 @@
 {
   "adrs": 12,
-  "pastTheLimit": {}
+  "pastTheLimit": {
+    "0002": {
+      "words": 327,
+      "firstParagraph": 151,
+      "longestOption": 32
+    },
+    "0003": {
+      "words": 345,
+      "firstParagraph": 125,
+      "longestOption": 31
+    },
+    "0004": {
+      "words": 348,
+      "firstParagraph": 119,
+      "longestOption": 38
+    },
+    "0005": {
+      "words": 349,
+      "firstParagraph": 149
+    },
+    "0009": {
+      "words": 350
+    },
+    "0013": {
+      "words": 277,
+      "firstParagraph": 125,
+      "longestOption": 33
+    },
+    "0016": {
+      "words": 313,
+      "firstParagraph": 204,
+      "longestOption": 33
+    },
+    "0022": {
+      "words": 350
+    },
+    "0025": {
+      "words": 349,
+      "firstParagraph": 111
+    },
+    "0027": {
+      "words": 350,
+      "longestOption": 40
+    },
+    "0029": {
+      "words": 350,
+      "firstParagraph": 121
+    },
+    "0034": {
+      "words": 346,
+      "firstParagraph": 148
+    }
+  }
 }

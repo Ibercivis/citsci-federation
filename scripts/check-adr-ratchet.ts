@@ -11,7 +11,9 @@ import { retirement } from "./doc-pointers.ts";
 
 interface Shape {
   words: number;
+  firstParagraph: number;
   options: number;
+  longestOption: number;
   otherSections: number;
 }
 
@@ -22,7 +24,13 @@ interface Baseline {
 
 const BASELINE = "scripts/adr-ratchet.json";
 const RULE = "docs/agents/domain.md";
-const KEYS = ["words", "options", "otherSections"] as const;
+const KEYS = [
+  "words",
+  "firstParagraph",
+  "options",
+  "longestOption",
+  "otherSections",
+] as const;
 
 function limits(): Shape {
   const rule = readFileSync(RULE, "utf8").replace(/\s+/g, " ");
@@ -33,23 +41,31 @@ function limits(): Shape {
     return Number(found);
   };
   return {
-    words: read(/at most (\d+) words/),
+    words: read(/whole file has at most (\d+) words/),
+    firstParagraph: read(/first paragraph has at most (\d+) words/),
     options: read(/at most (\d+) rejected options/),
+    longestOption: read(/Each option has at most (\d+) words/),
     otherSections: 0,
   };
 }
 
+const wordsIn = (text: string) => text.split(/\s+/).filter(Boolean).length;
+const isOptions = (section: string) =>
+  /^## Considered Options\s*$/m.test(section);
+
 function shapeOf(text: string): Shape {
-  const shape: Shape = { words: 0, options: 0, otherSections: 0 };
-  shape.words = text.split(/\s+/).filter(Boolean).length;
-  let inOptions = false;
-  for (const line of text.split("\n")) {
-    if (/^#{2,} /.test(line)) {
-      inOptions = /^## Considered Options\s*$/.test(line);
-      if (!inOptions) shape.otherSections += 1;
-    } else if (inOptions && /^([-*+]|\d+\.) /.test(line)) shape.options += 1;
-  }
-  return shape;
+  const [head = "", ...rest] = text.split(/^(?=#{2,} )/m);
+  const options = rest
+    .filter(isOptions)
+    .flatMap((section) => section.split(/^(?:[-*+]|\d+\.) /m).slice(1));
+  const paragraphs = head.replace(/^# .*$/m, "").trim();
+  return {
+    words: wordsIn(text),
+    firstParagraph: wordsIn(paragraphs.split(/\n\s*\n/)[0] ?? ""),
+    options: options.length,
+    longestOption: Math.max(0, ...options.map(wordsIn)),
+    otherSections: rest.filter((section) => !isOptions(section)).length,
+  };
 }
 
 // Untracked files too: the author of a new ADR runs this before `git add`.
@@ -103,7 +119,9 @@ if (process.argv.includes("--update")) {
 
 const LABEL = {
   words: "words",
+  firstParagraph: "words in the first paragraph",
   options: "rejected options",
+  longestOption: "words in the longest rejected option",
   otherSections: "sections other than Considered Options",
 };
 const problems: string[] = [];

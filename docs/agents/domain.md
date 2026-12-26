@@ -103,12 +103,41 @@ The body of the pull request says which case of condition 1 is true for a new AD
 
 An ADR has a title that states the decision. After the title come one to three paragraphs: what we
 decided and why, what the decision excludes, and the condition that would change our decision. The
-whole file has at most 350 words. The only other section is `## Considered Options`. It has at most 3
-rejected options, one sentence each: the ones that somebody would otherwise propose again. Put the
-details of how something works, measurements and lists of tickets in the places that the table above
-gives.
+whole file has at most 270 words. The first paragraph has at most 90 words, and gives the decision
+and its reason. The only other section is `## Considered Options`. It has at most 3 rejected options:
+the ones that somebody would otherwise propose again. Each option has at most 30 words: its name, and
+one sentence that says why we rejected it.
 
-`pnpm adr-ratchet:check` reads the two limits from this file. An older ADR that is past a limit can
+**Test each sentence.** A sentence stays in an ADR only if it gives one of these four things:
+
+- **The decision.** A cost or a risk that we accept is part of the decision.
+- **The reason** for the decision.
+- **What the decision excludes.**
+- **What would reopen the decision.**
+
+Any other sentence goes where the table above says. Usually it explains how something works, or it
+is a measurement or a list of tickets. Before you cut it, check that the other file has the fact. If
+no file has it, move it there in the same change.
+
+For example, this passage of ADR-0029 has two sentences that fail the test:
+
+> The suite crosses to a client of its own, never to a second application. _It checks four things:
+> leaving the Candidate, arriving at it, signing out at it, and signing out at the suite's client._ A
+> second application would show only whether the browser has a Broker session, and which `sub` the
+> Broker sends. One authorization request from the suite's client shows both facts. A fault in that
+> application would fail the Candidate's CI. _The realm's tests check that the Broker sends one
+> Person the same `sub` at every client._
+
+The first one explains how the suite works, and `GLOSSARY.md` has that under "Conformance Suite". The
+second one describes a test, and the spec has that under "Seam 3". Without them, the passage has the
+decision and its two reasons:
+
+> The suite crosses to a client of its own, never to a second application. A second application would
+> show only whether the browser has a Broker session, and which `sub` the Broker sends. One
+> authorization request from the suite's client shows both facts. A fault in that application would
+> fail the Candidate's CI.
+
+`pnpm adr-ratchet:check` reads the four limits from this file. An older ADR that is past a limit can
 only get shorter. So when you add a sentence to it, first cut or move another one. When you combine
 ADRs, the limits stay the same: move the detail to the spec, or delete it.
 
