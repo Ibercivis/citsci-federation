@@ -174,8 +174,9 @@ pending tag job was cancelled when another merge arrived, the next merge scans e
 release commit since the latest tag and bumps `minor` when any of them carries `conformance:minor`.
 
 After the release is published and checked from outside, the `ibercivis-sign-in-checks` GitHub App
-opens or updates one rolling bump pull request into `federation` on each Brokered App listed in
-`scripts/conformance-apps.ts`. When a new Brokered App adopts the suite, add it to
+opens or updates one rolling bump pull request on each repository listed in
+`scripts/conformance-apps.ts`. The pull request targets `federation` on a Brokered App, and `main`
+on `Ibercivis/citsci-federation-example`. When a new Brokered App adopts the suite, add it to
 `scripts/conformance-apps.ts` and install that GitHub App on its repository. A person merges each
 bump pull request; no agent and no auto-merge does.
 

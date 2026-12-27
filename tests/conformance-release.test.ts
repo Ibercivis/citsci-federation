@@ -208,15 +208,18 @@ describe("version computation", () => {
   });
 });
 
+const EXAMPLE = "Ibercivis/citsci-federation-example";
+
 describe("Brokered App registry", () => {
-  it("declares unique repositories targeting federation and a workflow path", () => {
+  it("declares unique repositories, each with its target branch and a workflow path", () => {
     expect(CONFORMANCE_APPS.length).toBeGreaterThan(0);
     const seen = new Set<string>();
     for (const app of CONFORMANCE_APPS) {
       const slug = `${app.owner}/${app.repo}`;
       expect(seen.has(slug)).toBe(false);
       seen.add(slug);
-      expect(app.branch).toBe("federation");
+      // The example is ours, so its pull requests go to its `main`.
+      expect(app.branch).toBe(slug === EXAMPLE ? "main" : "federation");
       expect(app.workflow).toMatch(/^\.github\/workflows\/.+\.ya?ml$/);
     }
   });

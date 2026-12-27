@@ -1,7 +1,9 @@
 /**
  * The single list of Brokered Apps that run a published Conformance Suite
  * release in their own CI (`docs/agents/brokered-app-integration.md`) and
- * receive one rolling bump pull request per release.
+ * receive one rolling bump pull request per release. The example is not a
+ * Brokered App, and it is the one repository of ours here: its pull requests
+ * go to `main`, because the `federation` rule is for application repositories.
  */
 
 export interface ConformanceApp {
@@ -29,6 +31,12 @@ export const CONFORMANCE_APPS: readonly ConformanceApp[] = [
     repo: "OpenRed",
     branch: "federation",
     workflow: ".github/workflows/ibercivis-sign-in.yml",
+  },
+  {
+    owner: "Ibercivis",
+    repo: "citsci-federation-example",
+    branch: "main",
+    workflow: ".github/workflows/conformance-suite.yml",
   },
 ];
 
