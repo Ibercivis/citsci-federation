@@ -37,8 +37,10 @@ inputs:
     description: >-
       How the application starts, run once the Broker is up and `ca` holds its
       authority, which it reads as CONFORMANCE_CA. It reads `switch` as
-      CONFORMANCE_SWITCH. It returns once the application answers. Left empty,
-      the application is already running.
+      CONFORMANCE_SWITCH, and the two `candidate-` addresses, when given, as
+      CONFORMANCE_CANDIDATE_BASE_URL and CONFORMANCE_CANDIDATE_REDIRECT_URI.
+      It returns once the application answers. Left empty, the application is
+      already running.
     required: false
     default: ""
   env-file:
@@ -144,7 +146,14 @@ runs:
         CONFORMANCE_CA: ${{ steps.fetch.outputs.ca }}
         CONFORMANCE_SWITCH: ${{ inputs.switch }}
         START: ${{ inputs.start }}
-      run: eval "$START"
+        CANDIDATE_BASE_URL: ${{ inputs.candidate-base-url }}
+        CANDIDATE_REDIRECT_URI: ${{ inputs.candidate-redirect-uri }}
+      # The same addresses as the Broker's, so that the workflow gives them
+      # once.
+      run: |
+        [ -z "$CANDIDATE_BASE_URL" ] || export CONFORMANCE_CANDIDATE_BASE_URL=$CANDIDATE_BASE_URL
+        [ -z "$CANDIDATE_REDIRECT_URI" ] || export CONFORMANCE_CANDIDATE_REDIRECT_URI=$CANDIDATE_REDIRECT_URI
+        eval "$START"
 
     - name: Run the Conformance Suite
       shell: bash
