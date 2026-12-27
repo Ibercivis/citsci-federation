@@ -123,7 +123,8 @@ Give the descriptor and the workflow names in the words that the application use
 a generic candidate client. A generic candidate client is only for an application that has no
 client in the base yet. That application gives the Action `candidate-base-url` and
 `candidate-redirect-uri` (`docs/broker/clients.md`, "Two clients for a Candidate not yet
-integrated"). The certificate authority of the Broker exists only after the Broker is
+integrated"). `Ibercivis/citsci-federation-example` is a candidate of that kind, and the pattern
+to copy: its workflow, its descriptor and its start script. The certificate authority of the Broker exists only after the Broker is
 running. So the application starts through the Action's `start` input. The Action runs it after the
 Broker is up and before the suite runs, and gives it the folder of the certificate authority as
 `CONFORMANCE_CA`.
@@ -132,7 +133,8 @@ The workflow runs the suite twice: once with the Action's `switch` input `open`,
 `closed`. The Action gives that value to `start` and to the suite as `CONFORMANCE_SWITCH`, so
 `start` opens or closes the application's switch to match. The existing-accounts part runs only
 with the switch open, and the closed-state part runs only with it closed. Each run reports the cases
-of the other part as skipped.
+of the other part as skipped. An application with no switch runs the suite once, with `switch`
+`open`. A second run would check the same crossing again.
 
 ## When an outside application also runs here
 
