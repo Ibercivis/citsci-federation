@@ -259,6 +259,26 @@ describe("the Broker takes a confidential Brokered App as python-social-auth wri
   });
 });
 
+describe("the Broker takes a confidential Brokered App as go-oidc and x/oauth2 write it", () => {
+  // The example in `Ibercivis/citsci-federation-example` (issue #491) signs in
+  // through these two Go libraries. x/oauth2 sends the secret in the
+  // Authorization header, and then it leaves client_id out of the form. The
+  // application compares the nonce itself, as `attempt` does.
+  it("authenticates a redemption that names the client in the header alone", async () => {
+    const nonce = "a-nonce-go-oidc-leaves-to-the-application";
+    const result = await attempt(CONFIDENTIAL_CLIENT, {
+      pkce: createPkce("S256"),
+      nonce,
+      clientAuth: "in the header alone",
+      params: { scope: "openid email" },
+    });
+
+    expect(result).toMatchObject({ outcome: "authenticated" });
+    if (result.outcome !== "authenticated") return;
+    expect(result.claims).toMatchObject({ nonce });
+  });
+});
+
 describe("the Broker refuses to redeem a confidential Brokered App's code without its secret", () => {
   const { secret: _secret, ...unauthenticated } = CONFIDENTIAL_CLIENT;
 
