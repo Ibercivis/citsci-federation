@@ -515,3 +515,12 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
 
   Open it before you change `MAVEN_RETRY` in `broker/Dockerfile` or its Maven image, or when a
   build fails on a 429 from Central.
+- **A Go example adopts the Conformance Suite** (`2026-12-27-a-go-example-adopts-the-conformance-suite.md`)
+  — `Ibercivis/citsci-federation-example` is a Go server that signs in through go-oidc and x/oauth2.
+  It passes the suite through `candidate-confidential`. The suite needed one fix: the Action now
+  gives the `start` script the candidate's addresses. Four points are accepted: the `switch` input
+  of an application with no switch, a descriptor that no `tsc` outside the runner can check, the
+  host network on Docker Desktop, and no local recipe outside `action.yml`.
+
+  Open it before you change what the Action gives an application, or when a second outside
+  candidate meets one of the accepted points.
