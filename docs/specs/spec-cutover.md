@@ -182,8 +182,17 @@ routes.
 
 ## The checklist
 
-The Cutover date is set only when every item holds. A failed item in any application holds the date
-for all of them.
+The checklist, the date and the announcement go in this order:
+
+1. **Every item below holds**, the agreed text of the announcement included. A failed item in any
+   application holds the date for all of them.
+2. **Ibercivis sets the date**, far enough ahead to send the announcement and then wait the agreed
+   period. `docs/specs/spec-legal-basis.md` decides how long that period is.
+3. **The announcement goes to every existing account**, at least that period before the date. If it
+   goes out late, Ibercivis moves the date, so that the whole period still passes.
+
+Sending the announcement is a condition for performing the day, not for setting the date. It is not
+an item below, because the announcement cannot go out before the date is set.
 
 ### Shared, done once
 
@@ -191,7 +200,6 @@ for all of them.
       or a lawyer, new privacy notices for the Broker and every application.
 - [x] The Broker's terms screen exists and records acceptance.
 - [ ] The text of the per-application step and of the announcement is agreed, as a template.
-- [ ] The announcement has gone to every existing account, the period agreed ahead of the date.
 - [ ] The Broker serves production for the team only, and refuses anybody else. Its operator and
       its backups, with one restore tested, are named.
 
@@ -299,7 +307,7 @@ duplicates may need, is authorised explicitly when it is taken (CLAUDE.md).
 | Question | What decides it |
 |---|---|
 | What declining means beyond "nothing is written", and how the page puts it | The maintainers, with `spec-legal-basis.md` |
-| How, when and by what channel existing accounts are told | The maintainers, who know how each application talks to its people |
+| By what channel existing accounts are told | The maintainers, who know how each application talks to its people |
 | What the server shows mobile builds older than ADR-0034's release | Each application's record, with its maintainer |
 | The store accounts, who builds and publishes each release, which iOS builds exist, and the dates | The maintainer who holds the store accounts |
 | Who operates the Broker in production: hosting, backups, upgrades, secrets | The maintainers (`issue #536`) |
