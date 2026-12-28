@@ -242,7 +242,7 @@ signs in.
 | Registration | The first of `email`, `password1`, `username` and `non_field_errors`. Never `detail`. |
 | Password reset | Not in the app. |
 | Track sync, `POST /tracks/upload_json/` | **1.0.1+3 has no button for it.** 1.0.0+1 shows "Sync failed: " and `non_field_errors[0]`, else `detail`. A text holding "unauthorized" or "not authenticated" becomes a bare "Unauthorized". The track stays on the phone. |
-| The track list | 1.0.0+1 shows "Server down" for any refusal. In 1.0.1+3, a 401 whose text holds "invalid token" shows the sign-in prompt and hides the tracks on the phone. Any other text shows "Server down". |
+| The track list | 1.0.0+1 shows "Server down" for any refusal. In 1.0.1+3, a 401 whose text holds "invalid token" shows the sign-in prompt and hides the tracks on the phone. The Spanish text shows "Server down". |
 | Any 401 or 403 | Retried once with the other authorization scheme: `Bearer` first, which OpenRed ignores, then `Token`. The build shows the answer to the `Token` request. The token is never cleared. |
 | At launch | The main screen whenever a token is stored, valid or not. The profile then shows the sign-in form if the token is refused. |
 | Any answer that is not JSON | "Network error: …", on sign-in, Google and registration. |
