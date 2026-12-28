@@ -173,7 +173,7 @@ routes.
 - **A hidden gesture lets the team sign in before the day.** It makes the app ask the server for the
   Broker sign-in. If somebody else finds the gesture, the Broker refuses them ("Before the day").
 - **The review notes for each store name the gesture**, and say that the Broker sign-in waits for the
-  server.
+  server. They give the reviewers an account that the Broker lets in ("Before the day").
 - **After publication, the contract only grows.** The server can add to it, but it never removes or
   renames anything that the release reads, and never changes its meaning. Nobody can withdraw an
   installed build, so a server change that breaks the contract breaks phones that we cannot reach.
@@ -253,7 +253,9 @@ Weeks before the date, each application and the Broker are in production (ADR-00
   `main`", gives the rules of that merge.
 - **An arrival through the Broker at an address that an account already has is refused.** The
   application refuses it, and its page says so before the button.
-- **The Broker itself refuses everybody outside the team.** A hidden button alone stops nobody.
+- **The Broker itself refuses everybody outside the team.** A hidden button alone stops nobody. The
+  one exception is the account that the store reviewers use. The Broker lets it in from the submission
+  of a mobile release until both stores approve it.
 - **We leave no deploy and no merge for the day.** If we also deployed the code that day, a failure
   would have two possible causes.
 
