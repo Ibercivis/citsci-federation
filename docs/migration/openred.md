@@ -258,10 +258,11 @@ tombstone is needed:
    the switch withdraws the notice with the closure. It goes on the answer to the `Token` request,
    the one the build shows. The track stays on the phone for the R6 release (R12). The notice holds
    neither "unauthorized" nor "not authenticated", which would replace it.
-3. **The track list answers 401 with the English "Invalid token."**, for the same requests and only
-   while the switch is closed. In 1.0.1+3 it brings up the sign-in prompt, which leads to the
-   sign-in form and the notice of step 1. In 1.0.0+1 it changes nothing: the list says "Server
-   down". The API answers everybody else in Spanish, whatever `Accept-Language` says.
+3. **The track list answers 401 with the English "Invalid token."**, for the same requests, with the
+   switch open or closed. In 1.0.1+3 it brings up the sign-in prompt, which leads to the sign-in
+   form. With the switch open the person signs in there. With it closed they see the notice of
+   step 1. In 1.0.0+1 it changes nothing: the list says "Server down". The API answers everybody
+   else in Spanish, whatever `Accept-Language` says.
 4. **The R6 release does not repeat this**: R9. R13 says what it does with a revoked token instead.
 
 **The notice names both places R6 is published**, the store and the download page's address. The
@@ -270,11 +271,10 @@ languages the app ships, because the build sends no `Accept-Language`. **It is s
 build shows it for about four seconds. In each language, it starts with the update and the warning
 not to uninstall.
 
-**Before the Cutover, a refused token shows "Server down" in both versions.** A phone token ends
-after 30 days without use (issue #547), and the answers above need the switch closed. Nothing on
-the screen names the sign-in. **We accept this until the Cutover**: no track is lost, and the person
-can open the profile and sign in there. The English "Invalid token." with the switch open would help
-only 1.0.1+3.
+**In 1.0.0+1, a refused token shows "Server down", also before the Cutover.** A phone token ends
+after 30 days without use (issue #547), and nothing on the screen names the sign-in. **We accept
+this**, because no answer of the server changes it in that version. No track is lost, and until the
+Cutover the person can open the profile and sign in there.
 
 The mailed notice (issue #447) and the download page back these up. Before the date, the only text
 of the server's that an older build shows is a mission's or a campaign's name, in the dropdowns of

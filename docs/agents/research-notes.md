@@ -527,8 +527,9 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
 - **What an installed OpenRed build shows** (`2026-12-28-what-an-installed-openred-build-shows.md`)
   — versions 1.0.0+1 and 1.0.1+3 ran on an Android phone with a deleted token. With the switch
   closed, 1.0.1+3 asks the person to sign in, and 1.0.0+1 says "Server down". The update notice is
-  readable in both. With the switch open, both say "Server down". 1.0.1+3 and the code of the R6
-  release have no button to sync a track.
+  readable in both. With the switch open, both say "Server down", and `Ibercivis/OpenRed` PR #37
+  corrects this for 1.0.1+3 only. 1.0.1+3 and the code of the R6 release have no button to sync a
+  track.
 
   Open it before you change what the API answers to a build older than R6, or when somebody reports
   "Server down" in the OpenRed app.

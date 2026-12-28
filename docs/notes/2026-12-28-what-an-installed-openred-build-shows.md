@@ -7,7 +7,7 @@ user. With the switch closed, 1.0.1+3 asks the person to sign in, and the sign-i
 1.0.0+1 says "Server down" on the track list whatever the API answers, and it shows the notice only
 when the person syncs a track or signs in. **1.0.1+3 has no button to sync a track**, and neither
 has the code of the R6 release. With the switch open, both versions say "Server down" and neither
-one leads the person to the sign-in form.
+one leads the person to the sign-in form. `Ibercivis/OpenRed` PR #37 corrects this for 1.0.1+3 only.
 
 Read on only if you change what the API answers to a build older than R6, or if somebody reports
 "Server down" in the OpenRed app.
@@ -31,6 +31,13 @@ API's database, as its expiry after 30 days without use does.
   `APP_DOWNLOAD_URL` was empty, so a longer notice, with the address of the page, was not seen.
 - **With the switch open, signing in again repairs 1.0.0+1.** The person opens the profile and signs
   in, and the same track then syncs.
+- **With `Ibercivis/OpenRed` PR #37 and the switch open, 1.0.1+3 asks the person to sign in.** We
+  ran it the same day, at the commit of that pull request. We started the app with the deleted token.
+  The button opened the sign-in form, the password was accepted, and the list loaded again.
+- **The button opens the form only if the app started with the refused token.** The profile page
+  checks the token once, at launch. When we deleted the token while the app was open, the button
+  opened the profile as if the person were signed in. A token that ends after 30 days without use is
+  usually refused at a launch.
 - **The mission and campaign lists load without a valid token**, so the sync dialog opens as usual
   and the refusal comes only at the upload.
 
