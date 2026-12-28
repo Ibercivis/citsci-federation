@@ -22,7 +22,7 @@ const HOME = new URL(CLIENT.redirectUri).origin;
 
 export interface SuiteSignIn {
   sub: string;
-  /** For the sign-out's `id_token_hint` (ADR-0025). */
+  /** For the sign-out's `id_token_hint`. */
   idToken: string;
   broker: BrokerVisit;
 }
@@ -190,7 +190,7 @@ export async function asksSilently(
 }
 
 /** Fails when the browser stays on the Broker: `id_token_hint` is sent so that
- *  the Broker does not ask the Person to confirm (ADR-0025). */
+ *  the Broker does not ask the Person to confirm. */
 export async function signOutThroughTheSuite(
   page: Page,
   idToken: string,

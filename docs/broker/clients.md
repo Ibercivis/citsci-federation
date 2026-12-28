@@ -145,7 +145,8 @@ on the client of every Brokered App:
 - **Half 2: `backchannel.logout.session.required` is `true`.** It sends nothing by itself. It makes
   a logout token include `sid`, so that the application ends only that session.
 
-Front-channel logout stays off (ADR-0025).
+Front-channel logout stays off (ADR-0025). It would work under `.localhost` and fail in production,
+because browsers block the third-party cookies that it needs.
 
 The applications depend on two more behaviours, and `tests/sign-out.test.ts` checks both. An expired
 `id_token_hint` still skips the confirmation page. A hint from another Broker session of the same

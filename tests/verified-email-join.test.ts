@@ -807,7 +807,7 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
 });
 
 /**
- * ADR-0004, "every address on a token is verified", read where an application
+ * ADR-0004, "Every address on a token is verified", read where an application
  * reads it. No application checks the address itself (`issue #119`), so these cases are all that holds the promise. A refresh
  * enters no authentication flow: the next `describe` holds that half.
  */

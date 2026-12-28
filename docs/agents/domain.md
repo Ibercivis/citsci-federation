@@ -119,7 +119,7 @@ Any other sentence goes where the table above says. Usually it explains how some
 is a measurement or a list of tickets. Before you cut it, check that the other file has the fact. If
 no file has it, move it there in the same change.
 
-For example, this passage of ADR-0029 has two sentences that fail the test:
+For example, this longer version of a passage in ADR-0029 has two sentences that fail the test:
 
 > The suite crosses to a client of its own, never to a second application. _It checks four things:
 > leaving the Candidate, arriving at it, signing out at it, and signing out at the suite's client._ A
