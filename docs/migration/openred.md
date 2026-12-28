@@ -391,8 +391,8 @@ What is not known, and the measurement that would settle each.
   and whether any iOS build exists, is the store maintainer's to say. So is the key that signed each,
   which R11 needs, and whether Google Play re-signs the store's build: a build from one source
   updates from the other only under the same signature. Settled by the download page's history and
-  the stores' version distribution, and by running each build in use against the local environment
-  with the switch closed: the published binaries, not builds from source.
+  the stores' version distribution, and by running each build in use from source against the local
+  environment with the switch closed. A published binary cannot use a local API.
 - **Does a notice go in the sync dialog before the date?** A mission served only to older builds,
   named as the notice, would reach whoever opens the dropdown while it is still free to update.
   Only 1.0.0+1 opens that dialog. It also puts a choice in the upload form that the server has to
