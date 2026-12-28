@@ -163,9 +163,12 @@ Beyond what the spec requires of every application.
   counts only an answer that refuses the observation itself: a 401, a 403 or no network does not count.
 - **R13** — Before the R7 release is submitted, `app_sign_in` in production is not null. It needs
   `IBERCIVIS_ACCOUNT_ISSUER` and `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` in the API's environment, and
-  the code that reads them, which goes to `main` with the merge of `federation`. With null, the hidden
-  gesture says that the sign-in is not available, and a store reviewer cannot try it. If it is null
-  while the switch is closed, the app shows today's ways in, and the server refuses each one.
+  the code that reads them, which goes to `main` with the merge of `federation`. Set
+  `IBERCIVIS_ACCOUNT_CLIENT_ID`, `IBERCIVIS_ACCOUNT_CLIENT_SECRET` and `IBERCIVIS_ACCOUNT_REDIRECT_URI`
+  at the same time: if the issuer is set and one of these three is missing, the API does not start.
+  If `app_sign_in` is null, the hidden gesture says that the sign-in is not available, and a store
+  reviewer cannot try it. If it is null while the switch is closed, the app shows today's ways in, and
+  the server refuses each one.
 - **R14** — `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` and the Broker's client keep
   `es.ibercivis.geonity:/oauth2redirect` for as long as somebody has the R7 release installed, because
   that value is compiled into the app. The Broker's address is not compiled in.
