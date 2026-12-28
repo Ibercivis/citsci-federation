@@ -75,8 +75,16 @@ registration row and the row for the user admin's two password forms describe th
 One client, the web front end; the API is reachable by anyone who calls it.
 
 **The switch is `IBERCIVIS_ACCOUNT_ONLY`**, one setting in the API. The web app asks the API for
-it and hides what it closes. A test lists every route reachable without an account and fails when
-one is neither closed nor named as harmless, so a new way in cannot open unnoticed.
+it and hides what it closes.
+
+A test in the API, `TheInventory`, reads every route of the API (`federation` at `4abb913`). It
+fails on a route that is open without an account, unless the switch closes the route or the test
+lists it with the reason it stays open. The test does not read this record. It does not check:
+
+- the routes that need an account;
+- the pages of Django's admin, except its sign-in page, and the RQ dashboard;
+- the permissions that a view chooses in `get_permissions()`: the test reads only
+  `permission_classes`.
 
 | Way in | What closes it |
 |---|---|
@@ -244,7 +252,8 @@ admin's two password forms (`issue #593`) and the sign-up form while the switch 
 
 The spec's per-application checklist:
 
-- [x] **Inventory.** Section 1; a test fails on a way in it does not name.
+- [x] **Inventory.** Section 1. A test in the application fails on a new sign-in route that is
+      neither closed nor listed, within the limits that section 1 gives.
 - [x] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY`.
 - [x] **The per-application step** (R6, R7). Wording awaits the shared template.
 - [x] **The local guard** (R3, R4). Both tables must identify the same single account.
