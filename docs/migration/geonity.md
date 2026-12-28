@@ -34,7 +34,7 @@ measurements still to take.
 
 ### Inventory for the Cutover
 
-Read in `citsci-api/urls.py`, `users/api/urls.py` and `citsci-api/settings.py` at `5d006da` on
+Read in `citsci-api/urls.py`, `users/api/urls.py` and `citsci-api/settings.py` at `0331b0b` on
 `federation`, and in `flutter/` for `issue #244`. The closures are in `users/ibercivis_account_only.py`
 in `citsci-api` (`issue #464`). A closed route answers 403 with the code `ibercivis_account_only`,
 except where the table says otherwise. A test in that repository fails when a new route that needs
@@ -294,12 +294,13 @@ acceptance migration `users/0007` wrote in bulk, nor `Observation.timestamp`, wh
 
 `not started` — nothing has been agreed with the maintainer. Written 2026-11-19 against
 `Ibercivis/citsci-api` at `9bc11b3` and `Ibercivis/Geonity` at `8317e37`, both on `federation`.
-The inventory was read at `citsci-api` `5d006da`. The work of `issue #556` on the address is on
+The inventory was read at `citsci-api` `0331b0b`. The work of `issue #556` on the address is on
 `federation` at `citsci-api` `218b062` (PR #26) and `Geonity` `3a508d3` (PR #42).
 
 The spec's per-application checklist:
 
-- [ ] **Inventory.** Drafted in section 1.
+- [x] **Inventory.** Section 1. A test in `citsci-api` fails on a new route that needs no account and
+      is neither closed nor listed as open.
 - [x] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY` closes every way in of the inventory
       (section 1), on `federation` at `citsci-api` `5db3dbd` (PR #28). The web app and the admin
       panel hide what it closes, on `federation` at `Geonity` `53acc03` (PR #43).
@@ -329,7 +330,19 @@ The spec's per-application checklist:
       run on a device, an update over build 1.3.1+12 with unsent observations (R12), and both stores.
 - [x] **Machine credentials.** None known.
 - [x] **Third-party clients.** Not an identity provider.
-- [ ] **Verified.** Waits on the switch.
+- [x] **Verified** in the Brokered Composition on 2026-12-28, at `citsci-api` `0331b0b` and `Geonity`
+      `af00bca` on `federation`. With the switch on, the API refused the ways in of section 1, and also
+      a reset link and a confirmation link mailed before. The web app and the admin panel offered only
+      the Ibercivis button. A Person with the confirmed address of a volunteer's account declined the
+      link, and nothing changed. The same Person then accepted, and reached that account with its
+      observations and memberships. In the same browser, LostAtNight asked for no password and showed
+      the same Person Identifier. A staff account reached the admin panel through the Broker. The
+      single-use link opened Django's admin once. Revocation refused every token and admin session
+      tried, some issued with the switch off and some with it on. The volunteer then signed in again
+      through the Broker. The Conformance Suite passed. With the switch off, password sign-in worked in
+      the web app, the admin panel and Django's admin, and so did registration and password reset at
+      the API. Nobody tried a sign-in with Google, because the local environment does not have its
+      credentials. Nobody ran a mobile build: see **Mobile**.
 
 **What the Cutover does not remove.** Every password hash stays until the deletion step the spec
 schedules after the date.
