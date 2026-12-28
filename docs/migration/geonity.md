@@ -143,7 +143,7 @@ Beyond what the spec requires of every application.
 
   ```text
   GET /api/minimum-app-build/                            at launch
-    200 {minimum_build, download_url}   below `minimum_build` the app stops; `download_url` can be empty
+    200 {minimum_build}                 below `minimum_build` the app stops
   GET /api/users/authentication/sign-in-options/         at the sign-in screen
     200 {ibercivis_account_only, app_sign_in: {issuer, client_id} or null}
   POST /api/users/auth/ibercivis/       {code, code_verifier, redirect_uri}
@@ -322,11 +322,11 @@ The spec's per-application checklist:
       `manage.py admin_sign_in_link` prints, as CitSciSort's R5 does. Staff reach the admin panel
       through the Broker. The link is on `federation` (citsci-api PR #28). The admin panel's
       Broker sign-in is on `federation` too (Geonity PR #43). The maintainer has not reviewed them.
-- [ ] **Mobile** (R7–R15). The code of the R7 release and of the server's half (section 5) is written
-      (`issue #469`), on topic branches that are not merged. It also waits on the Broker sign-in in
-      production, on the reviewers' account at the Broker, and on a build number above the last one
-      in each store. After that come a run on a device, an update over build 1.3.1+12 with unsent
-      observations (R12), and both stores.
+- [ ] **Mobile** (R7–R15). The server's half (R11 and section 5) is on `federation` at `citsci-api`
+      `0331b0b` (PR #31 and PR #32). The code of the R7 release is written (`issue #469`), on a topic
+      branch that is not merged. It also waits on the Broker sign-in in production, on the reviewers'
+      account at the Broker, and on a build number above the last one in each store. After that come a
+      run on a device, an update over build 1.3.1+12 with unsent observations (R12), and both stores.
 - [x] **Machine credentials.** None known.
 - [x] **Third-party clients.** Not an identity provider.
 - [ ] **Verified.** Waits on the switch.
