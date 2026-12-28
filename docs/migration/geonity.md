@@ -134,7 +134,8 @@ Beyond what the spec requires of every application.
   build already renders. Section 5 says how.
 - **R9** — The R7 release names itself and its version in `X-Citsci-App` on every request, and stops at
   launch below a minimum version the server sets (`docs/specs/spec-cutover.md`, "The mobile
-  release").
+  release"). The API's setting `MINIMUM_APP_BUILD` is that minimum, one number for Android and iOS.
+  Raise it only to a build that both stores already have: the user cannot skip the message to update.
 - **R10** — The R7 release installs on every OS version the installed builds run on, or the notice
   in R8 names the web app as the way in. R7 keeps the minimums of build 1.3.1+12: Android API 24,
   which the Flutter 3.38 SDK sets, and iOS 14.0.
