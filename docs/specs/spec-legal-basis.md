@@ -33,6 +33,10 @@ Each item becomes a decision in this spec, with its source and who confirmed it.
 - **The DPIA**, done before production.
 - **The Art. 30 register**, with the Broker in it.
 - **Whether consumer law and the DSA apply**, and what notice period or export they add if they do.
+- **Whether the team may read a production database for the measurements of the Cutover**, and under
+  which conditions. The measurements are the accounts with an address that nobody confirmed, and the
+  addresses that more than one account has. The item "Measured in production" of each record in
+  `docs/migration/` waits for this answer.
 
 ## Acceptance
 
