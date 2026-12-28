@@ -158,12 +158,14 @@ Beyond what the spec requires of every application.
   wording and the closure therefore change the API alone. `users/test_mobile_app_contract.py` in
   `citsci-api` sends these requests.
 - **R12** — The R7 release sends the observations that an older build left on the phone. A build stops
-  sending an observation after five failures, and the older builds can use up those five while the
-  switch is closed. So the update sets the count back to 0.
+  sending an observation after five failures. An older build counts every failure, so it can use up
+  those five while the switch is closed. So the update sets the count back to 0. The R7 release
+  counts only an answer that refuses the observation itself: a 401, a 403 or no network does not count.
 - **R13** — Before the R7 release is submitted, `app_sign_in` in production is not null. It needs
   `IBERCIVIS_ACCOUNT_ISSUER` and `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` in the API's environment, and
   the code that reads them, which goes to `main` with the merge of `federation`. With null, the hidden
-  gesture says that the sign-in is not available, and a store reviewer cannot try it.
+  gesture says that the sign-in is not available, and a store reviewer cannot try it. If it is null
+  while the switch is closed, the app shows today's ways in, and the server refuses each one.
 - **R14** — `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` and the Broker's client keep
   `es.ibercivis.geonity:/oauth2redirect` for as long as somebody has the R7 release installed, because
   that value is compiled into the app. The Broker's address is not compiled in.
