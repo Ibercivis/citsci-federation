@@ -155,9 +155,11 @@ Beyond what the spec requires of every application.
     400                                   any answer without `key` is a refusal
   ```
 
-  The release shows no text of its own about linking or about a refused address. The shared
-  wording and the closure therefore change the API alone. `users/test_mobile_app_contract.py` in
-  `citsci-api` sends these requests.
+  The API sends the text of the offer to link and of a refused address. The shared wording and the
+  closure therefore change the API alone. The release has two messages of its own, only in Spanish: one
+  after the user declines to link, and one when the API refuses the link. No change on the server can
+  correct them in an installed build. `users/test_mobile_app_contract.py` in `citsci-api` sends these
+  requests.
 - **R12** — The R7 release sends the observations that an older build left on the phone. A build stops
   sending an observation after five failures. An older build counts every failure, so it can use up
   those five while the switch is closed. So the update sets the count back to 0. The R7 release
