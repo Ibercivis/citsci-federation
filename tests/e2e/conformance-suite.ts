@@ -82,7 +82,7 @@ export function conformanceSuite(
   });
 }
 
-/** The four checks of ADR-0029, "The suite crosses to a client of its own". */
+/** The four checks of `GLOSSARY.md`, "The crossing" (ADR-0029). */
 function theCrossing(candidate: BrokeredApp, browser: () => Browser): void {
   const { name } = candidate;
 
