@@ -136,7 +136,8 @@ constant in the realm file for that reason.
 - **The candidate gives its addresses when it runs the suite**, in
   `CONFORMANCE_CANDIDATE_BASE_URL` and `CONFORMANCE_CANDIDATE_REDIRECT_URI`. Both clients read the
   same two names, because one run checks one candidate. Keycloak puts them in the realm on import.
-  Unset, each one has a default on the loopback, which nothing serves.
+  Unset, each one has a default on the loopback, which nothing serves. The Action also gives both
+  names to the application's `start` script, so that the workflow writes each address once.
 - **Both addresses are exact, like a Brokered App's** ("No redirect URI here is a pattern", above).
   The base address is also the address that sign-out returns to, and there Keycloak reads `*`, `+`
   and `##` as more than one address. Before any case runs, the runner refuses a value that is not

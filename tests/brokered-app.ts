@@ -492,8 +492,18 @@ export async function postToken(
   };
 }
 
-/** The library of the Brokered App chooses which one it sends. */
-export type ClientAuth = "in the form" | "in the header";
+/** The library of the Brokered App chooses which one it sends. With "in the
+ *  header alone", the form does not name the client: x/oauth2 sends it so. */
+export type ClientAuth =
+  | "in the form"
+  | "in the header"
+  | "in the header alone";
+
+/** What a redemption adds to the form, and the credentials of its header. */
+interface Authenticating {
+  form: Record<string, string>;
+  header?: { id: string; secret: string };
+}
 
 export async function redeemCode(
   client: Client,
@@ -501,17 +511,22 @@ export async function redeemCode(
   clientAuth: ClientAuth = "in the form",
 ): Promise<TokenResponse> {
   const { id, redirectUri, secret } = client;
-  const authenticating =
+  const named = { client_id: id };
+  // A public client has no secret, so it names itself in the form alone.
+  const authenticating: Authenticating =
     secret === undefined
-      ? { form: {}, header: undefined }
-      : clientAuth === "in the header"
-        ? { form: {}, header: { id, secret } }
-        : { form: { client_secret: secret }, header: undefined };
+      ? { form: named }
+      : (
+          {
+            "in the form": { form: { ...named, client_secret: secret } },
+            "in the header": { form: named, header: { id, secret } },
+            "in the header alone": { form: {}, header: { id, secret } },
+          } satisfies Record<ClientAuth, Authenticating>
+        )[clientAuth];
 
   return postToken(
     {
       grant_type: "authorization_code",
-      client_id: id,
       redirect_uri: redirectUri,
       ...authenticating.form,
       ...form,
