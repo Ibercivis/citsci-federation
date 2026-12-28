@@ -206,9 +206,9 @@ The dev server proxies to the API that `setupProxy.js` names. By default, that i
 `setupProxy.js` shows a warning for a target that is not local. `master` keeps the proxy to
 production in `package.json`. Maps need a Mapbox token, and everything else works without one.
 
-The **Flutter client** has an Ibercivis sign-in (`issue #245`) that works as Geonity's does. It uses
-the same `--dart-define`s and the same SDK line. It needs the same three things before a phone can
-connect to the Broker. Its `LOCAL-DEV.md` lists what is different. Most important, `lib/config.dart`
+The **Flutter client** has an Ibercivis sign-in (`issue #245`) that works as Geonity's does, on the
+same SDK line. It needs no `--dart-define`: the OpenRed API names the Broker. It needs the same
+three things before a phone can connect to the Broker. Its `LOCAL-DEV.md` lists what is different. Most important, `lib/config.dart`
 is gitignored and has no tracked example, so a fresh clone does not build until somebody writes one.
 Also, an Android build needs JDK 21 for Gradle and exactly JDK 17 for the app. Somebody has run the
 sign-in on an Android 17 phone. Nobody has built the app for iOS. The app also talks to the
