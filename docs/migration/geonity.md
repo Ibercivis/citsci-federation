@@ -172,8 +172,8 @@ The order of the day is the spec's. What is particular here:
 - **The header in R9 is in the R7 release before the date.** Without it the server cannot tell an
   installed build from the new one, and shows the update notice to people who did update.
 - **The notice in the project list goes up weeks before the date**, while updating still costs the
-  user nothing. It runs in production, so it reaches `main` with the routes the R7 release reads,
-  ahead of the integration if that comes later (ADR-0034).
+  user nothing. It runs in production, so it goes to `main` with the merge of `federation`, weeks
+  before the Cutover (ADR-0027).
 
 ## 5. Irreversible steps
 
