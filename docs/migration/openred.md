@@ -59,15 +59,14 @@ forms that set a password describes the code of PR Ibercivis/OpenRed#18 (`issue 
 Ibercivis/openred-react#14 (`issue #607`).
 
 **The switch is `IBERCIVIS_ACCOUNT_ONLY`**, one setting in the API, refused without the Broker's
-issuer. The web app asks the API for it and hides what it closes. The Ibercivis button of the
-web app depends on the switch too: `/login` shows it only while the switch is closed. While the
-switch is open, the team signs in through the Broker at `/login?ibercivis`, in production too. No
-page links to that address. The production build of the web app needs
+issuer. The web app and the R6 release ask the API for it and hide what it closes. The Ibercivis
+button of the web app depends on the switch too: `/login` shows it only while the switch is closed.
+While the switch is open, the team signs in through the Broker at `/login?ibercivis`, in production
+too. No page links to that address. The production build of the web app needs
 `REACT_APP_IBERCIVIS_ACCOUNT_ISSUER` and `REACT_APP_IBERCIVIS_ACCOUNT_CLIENT_ID` before the day of
 the Cutover. Without them, the web app shows no Ibercivis button in either state of the switch.
 
-The Flutter client is unchanged: it shows the API's refusal on its password and Google sign-ins, and
-a generic failure on its sign-up screen; R6 is the release that drops them.
+Section 5 says what an older Flutter build shows.
 
 A test in the API, `TheInventory`, reads every route of the API (`federation` at `6e25a01`). It
 fails on a route that is open without an account, unless the switch closes the route or the test
@@ -192,7 +191,9 @@ Beyond what the spec requires of every application. One line each, each one test
   `download_page.html` offers an Android APK, and a build installed that way updates only when its
   user downloads another. Every R6 build keeps `es.ibercivis.openred` and the signing key of the
   build it replaces. Otherwise Android refuses the update, and uninstalling first deletes the tracks
-  R12 syncs.
+  R12 syncs. **R6 cannot update a build with the id `es.openred.openred`**, the Android id at
+  `f29dd08`. Android installs R6 next to that build, and R6 cannot read its tracks. Whoever has that
+  build must sync its tracks before the Cutover. Section 7 asks whether anybody has it.
 - **R12** — The R6 release syncs the tracks an older build left on the phone, once its user signs in.
 - **R13** — The R6 release, refused for its stored token, removes the token and the stored user id
   and opens its sign-in screen. Every sign-in stores the user id the server answers. Revocation on
@@ -234,7 +235,7 @@ Read in `Ibercivis/openred-flutter` at `c57c117` (`main`, 1.0.1+3), and checked 
 | Registration | The first of `email`, `password1`, `username` and `non_field_errors`. Never `detail`. |
 | Password reset | Not in the app. |
 | Track sync, `POST /tracks/upload_json/` | "Sync failed: " and `non_field_errors[0]`, else `detail`. A text holding "unauthorized" or "not authenticated" becomes a bare "Unauthorized". The track stays on the phone. |
-| The track list | A 401 whose text holds "invalid token" shows the sign-in prompt. |
+| The track list | A 401 whose text holds "invalid token" shows the sign-in prompt. Any other text shows "Server down". |
 | Any 401 or 403 | Retried once with the other authorization scheme: `Bearer` first, which OpenRed ignores, then `Token`. The build shows the answer to the `Token` request. The token is never cleared. |
 | At launch | The main screen whenever a token is stored, valid or not. |
 | Any answer that is not JSON | "Network error: …", on sign-in, Google and registration. |
@@ -249,18 +250,21 @@ is needed:
    header that identifies as `Dart/… (dart:io)` gets the update notice. The web app keeps today's
    text, which points at its own Ibercivis button.
 2. **A sync under a revoked token answers 401 with the notice as its `detail`**, for the same
-   requests and only while the switch is closed. DRF's own answer would show "Sync failed: Invalid
-   token.". Before the Cutover the same 401 means a token deleted for another reason, and reopening
+   requests and only while the switch is closed. The usual answer would show "Sync failed: Token no
+   válido.". Before the Cutover the same 401 means a token deleted for another reason, and reopening
    the switch withdraws the notice with the closure. It goes on the answer to the `Token` request,
    the one the build shows. The track stays on the phone for the R6 release (R12). The notice holds
    neither "unauthorized" nor "not authenticated", which would replace it.
-3. **The track list keeps DRF's own 401.** Its "Invalid token." brings up the sign-in prompt, which
-   leads to the sign-in form and the notice of step 1.
+3. **The track list answers 401 with the English "Invalid token."**, for the same requests and only
+   while the switch is closed. It brings up the sign-in prompt, which leads to the sign-in form and
+   the notice of step 1. The API answers everybody else in Spanish, whatever `Accept-Language` says.
 4. **The R6 release does not repeat this**: R9. R13 says what it does with a revoked token instead.
 
 **The notice names both places R6 is published**, the store and the download page's address. The
 server cannot tell an APK from a store install. It is written in Spanish and English, the two
-languages the app ships, because the build sends no `Accept-Language`.
+languages the app ships, because the build sends no `Accept-Language`. **It is short**, because the
+build shows it for about four seconds. In each language, it starts with the update and the warning
+not to uninstall.
 
 The mailed notice (issue #447) and the download page back these up. Before the date, the only text
 of the server's that an older build shows is a mission's or a campaign's name, in the dropdowns of
@@ -279,12 +283,17 @@ another meaning.
 | `GET /api/minimum-app-build/`, at launch | `minimum_build`, a build number: R6 stops below it. `download_url`, the page its message opens |
 | `GET /dj-rest-auth/sign-in-options/`, at the sign-in screen | `ibercivis_account_only`: true shows the Broker alone, false today's ways in. `app_sign_in`: the Broker's `issuer` and this application's `client_id` there, or null |
 | The same request, after the hidden gesture (ADR-0034) | The same `app_sign_in`, which the server also answers with the switch open |
-| `POST /dj-rest-auth/ibercivis/`, with the code the Broker returned | A token, as the password sign-in gives today. With the switch closed, 202 with `link_ticket` and `email` when an account here already holds the address. With it open, 400 under `email` |
+| `POST /dj-rest-auth/ibercivis/`, with the `code` the Broker returned, its `code_verifier`, and `redirect_uri`, always `es.ibercivis.openred:/oauth2redirect` | A token, as the password sign-in gives today. With the switch closed, 202 with `link_ticket` and `email` when an account here already holds the address. With it open, 400 under `email` |
 | `POST /dj-rest-auth/ibercivis/link/`, once the person accepts the Account Link. It sends `link_ticket`, and in `wording` the version of the text the app showed | A token |
 
 **The Broker's address is never compiled into the app.** `deploy.sh` builds the APK with no
 build-time values. A release that needed them would show no button on the day, and no release can
 follow it before the date. The Broker's address can also change after the app is published.
+
+**The callback, `redirect_uri`, is compiled into the app.** Android and iOS register its scheme when
+they install the app. So `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` in production, and the Broker's
+client, keep that value for as long as somebody has R6. The contract test has the value written out.
+It cannot check the setting in production.
 
 **The Account Link text must be final before the release is submitted.** The app has the text and its
 version compiled in, and the server refuses any version other than its own. If the server's version
@@ -296,12 +305,18 @@ waits for the merge of `federation` into `main`, with the switch open, and for
 hidden gesture says that the sign-in is not available, and a store reviewer cannot try it. If the
 switch closes in that state, R6 shows today's ways in and the server refuses each one.
 
+**The Broker must let in the account of the store reviewers**, from the submission until both stores
+approve the release (`docs/specs/spec-cutover.md`, "Before the day"). Otherwise it refuses them,
+because they are not in the team.
+
 **The hidden gesture is to press and hold the logo on the sign-in screen.** `STORE-REVIEW.md` in
 `Ibercivis/openred-flutter` has the review notes that name it.
 
 **Two settings of the API decide the minimum version.** `MINIMUM_APP_BUILD` is the oldest build
 number that starts. `APP_DOWNLOAD_URL` is the page that the notice for older builds names. R6 offers
-that page on Android only, because it has no iOS app.
+that page on Android only, because it has no iOS app. The setting is empty by default, and then both
+name only the store. On 2026-12-28 the address in `deploy.sh`, `https://lostatnight.org/openred-map/`,
+answered 404. So before the release, somebody publishes the page and sets its address in production.
 
 **When the server refuses the token during a recording, R6 waits.** Leaving the device page loses the
 points that are not in a file. So R6 keeps the token until the recording is saved or discarded, and
@@ -354,7 +369,9 @@ What is not known, and the measurement that would settle each.
 - **How many devices upload, and how often?** It shows how many device owners must replace a
   revoked token after the Cutover (R7).
 - **Which Flutter versions are installed, and from where?** The repository's history holds 1.0.0+1
-  and 1.0.1+3, and both read the fields section 5 relies on. Whether a build of either is in a store,
+  and 1.0.1+3, and both read the fields section 5 relies on. The number 1.0.0+1 has two Android ids:
+  `es.openred.openred` at `f29dd08`, and `es.ibercivis.openred` from `5915adf`. Only the second one
+  can update to R6 (R11). Whether anybody received the first, whether a build of either is in a store,
   and whether any iOS build exists, is the store maintainer's to say. So is the key that signed each,
   which R11 needs, and whether Google Play re-signs the store's build: a build from one source
   updates from the other only under the same signature. Settled by the download page's history and
@@ -401,9 +418,10 @@ The spec's per-application checklist:
 - [ ] **Staff reviewed** (R5). The link route is built and recorded in `docs/private/`. Which
       account is the emergency one waits on the staff count in section 7.
 - [ ] **Mobile** (R6, R8–R13). The code of the R6 release and of the server's half (section 5) is
-      written (`issue #470`), on topic branches that nobody has reviewed. It also waits on the
-      Account Link text, on the Broker sign-in in production, and on a build number above the last
-      one in each store. After that come a run on a device, an install over the published Android
+      written (`issue #470`), on topic branches that are not merged. It also waits on the
+      Account Link text, on the Broker sign-in in production, on the reviewers' account at the
+      Broker, on a download page that answers, and on a build number above the last one in each
+      store. After that come a run on a device, an install over the published Android
       build (R11), and both stores.
 - [x] **Machine credentials** (R7). Inventoried and agreed (issue #451): revoked at the Cutover;
       owners generate a new token on `/devices` after signing in through the Broker.
