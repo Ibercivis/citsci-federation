@@ -195,6 +195,8 @@ Beyond what the spec requires of every application. One line each, each one test
   `f29dd08`. Android installs R6 next to that build, and R6 cannot read its tracks. Whoever has that
   build must sync its tracks before the Cutover. Section 7 asks whether anybody has it.
 - **R12** — The R6 release syncs the tracks an older build left on the phone, once its user signs in.
+  **Its code cannot do this yet**: no screen has a button that syncs a track. The redesign in
+  1.0.1+3 (`c57c117`) removed the button, and the function `_syncLocalTrack` has no caller.
 - **R13** — The R6 release, refused for its stored token, removes the token and the stored user id
   and opens its sign-in screen. Every sign-in stores the user id the server answers. Revocation on
   the day reaches every R6 install signed in before it, and today's code keeps a refused token and
@@ -225,8 +227,12 @@ The order of the day is the spec's. What is particular here:
 
 ### What a build older than R6 shows
 
-Read in `Ibercivis/openred-flutter` at `c57c117` (`main`, 1.0.1+3), and checked against `f29dd08`
-(1.0.0+1), which reads the same fields:
+Read in `Ibercivis/openred-flutter` at `c57c117` (`main`, 1.0.1+3) and at `5915adf` (1.0.0+1). The
+track list, the track sync, the password sign-in and the launch were also run on an Android phone
+(`docs/notes/2026-12-28-what-an-installed-openred-build-shows.md`).
+
+Here, 1.0.0+1 means `5915adf`. The build at `f29dd08` has the same number. For a refused track list,
+it shows the text of the server and hides the tracks until the person signs in and reloads the list.
 
 | Route | What the build shows |
 |---|---|
@@ -234,15 +240,15 @@ Read in `Ibercivis/openred-flutter` at `c57c117` (`main`, 1.0.1+3), and checked 
 | The application's own Google | The same. |
 | Registration | The first of `email`, `password1`, `username` and `non_field_errors`. Never `detail`. |
 | Password reset | Not in the app. |
-| Track sync, `POST /tracks/upload_json/` | "Sync failed: " and `non_field_errors[0]`, else `detail`. A text holding "unauthorized" or "not authenticated" becomes a bare "Unauthorized". The track stays on the phone. |
-| The track list | A 401 whose text holds "invalid token" shows the sign-in prompt. Any other text shows "Server down". |
+| Track sync, `POST /tracks/upload_json/` | **1.0.1+3 has no button for it.** 1.0.0+1 shows "Sync failed: " and `non_field_errors[0]`, else `detail`. A text holding "unauthorized" or "not authenticated" becomes a bare "Unauthorized". The track stays on the phone. |
+| The track list | 1.0.0+1 shows "Server down" for any refusal. In 1.0.1+3, a 401 whose text holds "invalid token" shows the sign-in prompt and hides the tracks on the phone. The Spanish text shows "Server down". |
 | Any 401 or 403 | Retried once with the other authorization scheme: `Bearer` first, which OpenRed ignores, then `Token`. The build shows the answer to the `Token` request. The token is never cleared. |
-| At launch | The main screen whenever a token is stored, valid or not. |
+| At launch | The main screen whenever a token is stored, valid or not. The profile then shows the sign-in form if the token is refused. |
 | Any answer that is not JSON | "Network error: …", on sign-in, Google and registration. |
 
 Recording needs no server: it checks a stored user id. So after the Cutover an older build keeps
-recording, and fails only when it syncs. That makes the stored token the channel, and no tombstone
-is needed:
+recording. Its user sees the notice when they sign in or, in 1.0.0+1, when they sync a track. No
+tombstone is needed:
 
 1. **The closure's refusal carries the notice in `non_field_errors` as well as `detail`.** One body
    then reaches sign-in, Google and registration. `non_field_errors` is a list of one string: the
@@ -255,9 +261,13 @@ is needed:
    the switch withdraws the notice with the closure. It goes on the answer to the `Token` request,
    the one the build shows. The track stays on the phone for the R6 release (R12). The notice holds
    neither "unauthorized" nor "not authenticated", which would replace it.
-3. **The track list answers 401 with the English "Invalid token."**, for the same requests and only
-   while the switch is closed. It brings up the sign-in prompt, which leads to the sign-in form and
-   the notice of step 1. The API answers everybody else in Spanish, whatever `Accept-Language` says.
+3. **The track list answers 401 with the English "Invalid token."**, for the same requests, with the
+   switch open or closed. In 1.0.1+3 it brings up the sign-in prompt. If the app started with the
+   refused token, the button of the prompt opens the sign-in form. With the switch open the person
+   signs in there. With it closed they see the notice of step 1. **If the app was already open, the
+   button opens the profile as if the person were signed in.** The form then appears only after they
+   sign out or start the app again. In 1.0.0+1 the answer changes nothing: the list says "Server
+   down". The API answers everybody else in Spanish, whatever `Accept-Language` says.
 4. **The R6 release does not repeat this**: R9. R13 says what it does with a revoked token instead.
 
 **The notice names both places R6 is published**, the store and the download page's address. The
@@ -265,6 +275,11 @@ server cannot tell an APK from a store install. It is written in Spanish and Eng
 languages the app ships, because the build sends no `Accept-Language`. **It is short**, because the
 build shows it for about four seconds. In each language, it starts with the update and the warning
 not to uninstall.
+
+**In 1.0.0+1, a refused token shows "Server down", also before the Cutover.** A phone token ends
+after 30 days without use (issue #547), and nothing on the screen names the sign-in. **We accept
+this**, because no answer of the server changes it in that version. No track is lost, and until the
+Cutover the person can open the profile and sign in there.
 
 The mailed notice (issue #447) and the download page back these up. Before the date, the only text
 of the server's that an older build shows is a mission's or a campaign's name, in the dropdowns of
@@ -369,18 +384,19 @@ What is not known, and the measurement that would settle each.
 - **How many devices upload, and how often?** It shows how many device owners must replace a
   revoked token after the Cutover (R7).
 - **Which Flutter versions are installed, and from where?** The repository's history holds 1.0.0+1
-  and 1.0.1+3, and both read the fields section 5 relies on. The number 1.0.0+1 has two Android ids:
-  `es.openred.openred` at `f29dd08`, and `es.ibercivis.openred` from `5915adf`. Only the second one
-  can update to R6 (R11). Whether anybody received the first, whether a build of either is in a store,
-  and whether any iOS build exists, is the store maintainer's to say. So is the key that signed each,
-  which R11 needs, and whether Google Play re-signs the store's build: a build from one source
-  updates from the other only under the same signature. Settled by the download page's history and
-  the stores' version distribution, and by running each build in use against the local environment
-  with the switch closed: the published binaries, not builds from source.
+  and 1.0.1+3. The number 1.0.0+1 has two Android ids: `es.openred.openred` at `f29dd08`, and
+  `es.ibercivis.openred` from `5915adf`. Only the second one can update to R6 (R11). Whether anybody
+  received the first, whether a build of either is in a store, and whether any iOS build exists, is
+  the store maintainer's to say. So is the key that signed each, which R11 needs, and whether Google
+  Play re-signs the store's build: a build from one source updates from the other only under the
+  same signature. Settled by the download page's history and the stores' version distribution, and
+  by running each build in use from source against the local environment with the switch closed. A
+  published binary cannot use a local API.
 - **Does a notice go in the sync dialog before the date?** A mission served only to older builds,
-  named as the notice, would reach whoever opens the dropdown while it is still free to update. It
-  also puts a choice in the upload form that the server has to refuse, with the notice, keeping the
-  track. The maintainer decides, with the store figures on how many builds are old.
+  named as the notice, would reach whoever opens the dropdown while it is still free to update.
+  Only 1.0.0+1 opens that dialog. It also puts a choice in the upload form that the server has to
+  refuse, with the notice, keeping the track. The maintainer decides, with the store figures on how
+  many builds are old.
 
 The measurements among those are of a production database or a store. Taken, the figures go to
 `docs/private/`, never here.
@@ -418,7 +434,7 @@ The spec's per-application checklist:
 - [ ] **Staff reviewed** (R5). The link route is built and recorded in `docs/private/`. Which
       account is the emergency one waits on the staff count in section 7.
 - [ ] **Mobile** (R6, R8–R13). The code of the R6 release and of the server's half (section 5) is
-      written (`issue #470`), on topic branches that are not merged. It also waits on the
+      on `federation` (`issue #470`), except the button that R12 needs. It also waits on the
       Account Link text, on the Broker sign-in in production, on the reviewers' account at the
       Broker, on a download page that answers, and on a build number above the last one in each
       store. After that come a run on a device, an install over the published Android
