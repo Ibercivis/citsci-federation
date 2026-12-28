@@ -238,6 +238,138 @@
       ],
       "defaultClientScopes": ["acr", "basic", "email", "web-origins"],
       "optionalClientScopes": []
+    },
+    {
+      "clientId": "candidate-confidential",
+      "name": "Candidate (confidential)",
+      "description": "Testing only: an application that is not yet integrated, with a server. See tests/clients.ts.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "consentRequired": true,
+      "baseUrl": "${CONFORMANCE_CANDIDATE_BASE_URL:http://localhost:3005}",
+      "redirectUris": [
+        "${CONFORMANCE_CANDIDATE_REDIRECT_URI:http://localhost:3005/callback}"
+      ],
+      "webOrigins": [],
+      "frontchannelLogout": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${CONFORMANCE_CANDIDATE_BASE_URL:http://localhost:3005}",
+        "backchannel.logout.session.required": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-person-identifier-mapper",
+          "config": {
+            "person.identifier.scope": "ibercivis.es",
+            "claim.name": "sub",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "voperson_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-person-identifier-mapper",
+          "config": {
+            "person.identifier.scope": "ibercivis.es",
+            "claim.name": "voperson_id",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "candidate-confidential",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": ["acr", "basic", "email", "web-origins"],
+      "optionalClientScopes": [],
+      "clientAuthenticatorType": "client-secret",
+      "secret": "candidate-confidential-development-secret"
+    },
+    {
+      "clientId": "candidate-public",
+      "name": "Candidate (public)",
+      "description": "Testing only: an application that is not yet integrated, in the browser alone. See tests/clients.ts.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "consentRequired": true,
+      "baseUrl": "${CONFORMANCE_CANDIDATE_BASE_URL:http://localhost:3005}",
+      "redirectUris": [
+        "${CONFORMANCE_CANDIDATE_REDIRECT_URI:http://localhost:3005/callback}"
+      ],
+      "webOrigins": ["+"],
+      "frontchannelLogout": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${CONFORMANCE_CANDIDATE_BASE_URL:http://localhost:3005}",
+        "backchannel.logout.session.required": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-person-identifier-mapper",
+          "config": {
+            "person.identifier.scope": "ibercivis.es",
+            "claim.name": "sub",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "voperson_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-person-identifier-mapper",
+          "config": {
+            "person.identifier.scope": "ibercivis.es",
+            "claim.name": "voperson_id",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "candidate-public",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": ["acr", "basic", "email", "web-origins"],
+      "optionalClientScopes": []
     }
   ],
   "identityProviders": [

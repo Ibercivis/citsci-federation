@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   asImported,
   declaredClients,
@@ -47,4 +47,22 @@ describe("every client the realm declares", () => {
       expect(tooLong).toEqual([]);
     },
   );
+});
+
+describe("a declaration string with a default, as Keycloak imports it", () => {
+  // A name nothing else reads, so that setting it changes no other case.
+  const NAME = "CONFORMANCE_REALM_TEST_ADDRESS";
+  afterEach(() => {
+    delete process.env[NAME];
+  });
+
+  it.each([
+    ["is unset", undefined, "http://localhost:3005"],
+    ["is set", "http://localhost:4000", "http://localhost:4000"],
+    ["is set to nothing", "", ""],
+  ])("when the name %s", (_when, value, imported) => {
+    if (value !== undefined) process.env[NAME] = value;
+
+    expect(asImported(`\${${NAME}:http://localhost:3005}`)).toBe(imported);
+  });
 });
