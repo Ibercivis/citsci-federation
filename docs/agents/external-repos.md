@@ -51,8 +51,10 @@ back.** Only two kinds of pull request target `main`. No other pull request does
   deployed, and `main` no longer describes production. We also do not make a release branch without
   the container recipe, because it is one more branch to keep up to date. ADR-0027 says what would
   change this.
-- A mobile release needs a few routes in production before the release is published. Those routes
-  go to `main` before the integration release, in a small pull request of their own (ADR-0034).
+- We submit a mobile release to the stores only after this pull request is merged and deployed. The
+  store reviewers must be able to try the Broker sign-in in production, and `main` has none before
+  it. So the routes that the release reads (ADR-0034) go to `main` in this pull request, and never
+  earlier in one of their own.
 
 **The second kind: a fix for a defect in `main` itself.** For any other pull request against
 `main`, the default answer is never. This default exists for safety.

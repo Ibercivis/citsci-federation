@@ -307,9 +307,9 @@ that page on Android only, because it has no iOS app.
 points that are not in a file. So R6 keeps the token until the recording is saved or discarded, and
 the next request signs the person out.
 
-The contract tests are `users/test_app_contract.py`, the same file for `federation` and for `main`,
-and `users/test_app_contract_ibercivis.py`, for `federation` only. On `main`, `sign-in-options` always
-answers `ibercivis_account_only: false`, without the Broker.
+The contract tests are `users/test_app_contract.py` and `users/test_app_contract_ibercivis.py`. The
+routes and their tests go to `main` with the merge of `federation`, not before it
+(`docs/agents/external-repos.md`, "A pull request against `main`").
 
 Every other route R6 calls keeps the answer it gives today's builds.
 
