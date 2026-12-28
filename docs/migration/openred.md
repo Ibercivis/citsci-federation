@@ -268,11 +268,11 @@ another meaning.
 build-time values. A release that needed them would show no button on the day, and no release can
 follow it before the date. The Broker's address can also change after the app is published.
 
-**The Account Link text is settled before the release is submitted.** The app has the text and its
+**The Account Link text must be final before the release is submitted.** The app has the text and its
 version compiled in, and the server refuses any version other than its own. If the server's version
 changes after publication, no existing account can link from the published app.
 
-**The Broker sign-in is in production before the release is submitted.** `main` has none, so this
+**The Broker sign-in must be in production before the release is submitted.** `main` has none, so this
 waits for the merge of `federation` into `main`, with the switch open, and for
 `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI`. Without them `app_sign_in` is null or absent. Then the
 hidden gesture says that the sign-in is not available, and a store reviewer cannot try it. If the
@@ -285,9 +285,9 @@ switch closes in that state, R6 shows today's ways in and the server refuses eac
 number that starts. `APP_DOWNLOAD_URL` is the page that the notice for older builds names. R6 offers
 that page on Android only, because it has no iOS app.
 
-**A refused token waits for a recording.** Leaving the device page loses the points that are not in a
-file. So R6 keeps the token until the recording is saved or discarded, and the next request signs the
-person out.
+**When the server refuses the token during a recording, R6 waits.** Leaving the device page loses the
+points that are not in a file. So R6 keeps the token until the recording is saved or discarded, and
+the next request signs the person out.
 
 The contract tests are `users/test_app_contract.py`, the same file for `federation` and for `main`,
 and `users/test_app_contract_ibercivis.py`, for `federation` only. On `main`, `sign-in-options` always
