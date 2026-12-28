@@ -154,12 +154,22 @@ Beyond what the spec requires of every application.
     400                                   any answer without `key` is a refusal
   ```
 
-  Without an answer to either `GET`, the release works as today's builds do. It shows no text of its
-  own about linking or about a refused address. The shared wording and the closure therefore change
-  the API alone. `users/test_mobile_app_contract.py` in `citsci-api` sends these requests.
+  The release shows no text of its own about linking or about a refused address. The shared
+  wording and the closure therefore change the API alone. `users/test_mobile_app_contract.py` in
+  `citsci-api` sends these requests.
 - **R12** — The R7 release sends the observations that an older build left on the phone. A build stops
   sending an observation after five failures, and the older builds can use up those five while the
   switch is closed. So the update sets the count back to 0.
+- **R13** — Before the R7 release is submitted, `app_sign_in` in production is not null. It needs
+  `IBERCIVIS_ACCOUNT_ISSUER` and `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` in the API's environment, and
+  the code that reads them, which goes to `main` with the merge of `federation`. With null, the hidden
+  gesture says that the sign-in is not available, and a store reviewer cannot try it.
+- **R14** — `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` and the Broker's client keep
+  `es.ibercivis.geonity:/oauth2redirect` for as long as somebody has the R7 release installed, because
+  that value is compiled into the app. The Broker's address is not compiled in.
+- **R15** — The Broker lets in the account of the store reviewers, from the submission until both stores
+  approve the R7 release. `STORE-REVIEW.md` in `Ibercivis/Geonity` has the review notes. They name the
+  hidden gesture: press and hold the logo on the sign-in screen.
 
 ## 4. Order
 
@@ -234,22 +244,6 @@ there. Step 3 depends only on the switch. The notice has one text for before and
 the four languages of the app. It tells the user not to uninstall, which would delete the observations
 that are not sent (R12).
 
-### What the R7 release needs from production
-
-- **`app_sign_in` must not be null.** The API answers it when `IBERCIVIS_ACCOUNT_ISSUER` and
-  `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` are set. They come with the merge of `federation` into
-  `main`. Until then the hidden gesture says that the sign-in is not available, and a store reviewer
-  cannot try it.
-- **The callback, `es.ibercivis.geonity:/oauth2redirect`, is compiled into the app.** The setting and
-  the Broker's client keep that value for as long as somebody has the release installed. The Broker's
-  address is not compiled in: `app_sign_in` gives it.
-- **The Broker must let in the account of the store reviewers**, from the submission until both stores
-  approve the release.
-
-The hidden gesture is to press and hold the logo on the sign-in screen. `STORE-REVIEW.md` in
-`Ibercivis/Geonity` has the review notes that name it. `MINIMUM_APP_BUILD` is the oldest build number
-that starts. `APP_DOWNLOAD_URL` replaces the page of Google Play in the message to update.
-
 The mailed notice (issue #447) and a banner on the web app back these up. They reach nobody who
 does not read them.
 
@@ -319,7 +313,7 @@ The spec's per-application checklist:
       `manage.py admin_sign_in_link` prints, as CitSciSort's R5 does. Staff reach the admin panel
       through the Broker. The link is on `federation` (citsci-api PR #28). The admin panel's
       Broker sign-in is on `federation` too (Geonity PR #43). The maintainer has not reviewed them.
-- [ ] **Mobile** (R7–R12). The code of the R7 release and of the server's half (section 5) is written
+- [ ] **Mobile** (R7–R15). The code of the R7 release and of the server's half (section 5) is written
       (`issue #469`), on topic branches that are not merged. It also waits on the Broker sign-in in
       production, on the reviewers' account at the Broker, and on a build number above the last one
       in each store. After that come a run on a device, an update over build 1.3.1+12 with unsent
