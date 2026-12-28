@@ -142,11 +142,14 @@ two repositories, and it taught four things that CitSciSort did not:
 - **The workflow is in the API's repository, and it checks out the web app's `federation` beside
   it.** The API's repository has the compose stack, the seed and the CI. So a pull request into
   `openred-react` alone does not run the suite: the suite runs on the next push or pull request to
-  the API's `federation`. A change that both repositories need is merged in the web app first.
-- **The suite runs with the switch closed.** The registration part checks that registration is
-  closed, and with the switch open, OpenRed's web app is to offer its own registration
-  (`issue #537`). A closed switch refuses a password sign-in, so the existing-accounts part is
-  declared absent.
+  the API's `federation`. When a change needs both repositories, merge first the half that works
+  with the current `federation` of the other. Example: if the web app gets a page that the
+  descriptor will open, merge the web app first. If the web app will hide a button that the
+  descriptor presses, merge the new descriptor first.
+- **With the switch open, the suite signs in at `/login?ibercivis`.** `/login` then hides the Ibercivis
+  button, and the suite presses that button in both states. This address shows the same page
+  with the button. The registration check of the existing-accounts part is declared absent until
+  OpenRed's web app offers its own registration again (`issue #537`).
 - **A full page load of a page behind the sign-in can lose the page.** In OpenRed's web app,
   `page.goto("/profile")` by a signed-in Person ends on the map. The app sends the page to `/login`
   before it has read the stored sign-in, and `/login` then sends the Person to `/`. So the

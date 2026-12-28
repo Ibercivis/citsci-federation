@@ -55,12 +55,19 @@ Read on `federation` at `042aa22` in OpenRed, `e267787` in openred-react and `df
 openred-flutter, with the change `issue #466` builds on the first two. The row for the admin's two
 forms that set a password describes the code of PR Ibercivis/OpenRed#18 (`issue #594`), which is on
 `federation` at `917b251`. The rows for API tokens and device ingest tokens describe `federation` at
-`0b0a079`.
+`0b0a079`. The sentences on the Ibercivis button of the web app describe the code of `issue #607` in
+openred-react.
 
 **The switch is `IBERCIVIS_ACCOUNT_ONLY`**, one setting in the API, refused without the Broker's
-issuer. The web app asks the API for it and hides what it closes. The Flutter client is unchanged:
-it shows the API's refusal on its password and Google sign-ins, and a generic failure on its sign-up
-screen; R6 is the release that drops them.
+issuer. The web app asks the API for it and hides what it closes. The Ibercivis button of the
+web app depends on the switch too: `/login` shows it only while the switch is closed. While the
+switch is open, the team signs in through the Broker at `/login?ibercivis`, in production too. No
+page links to that address. The production build of the web app needs
+`REACT_APP_IBERCIVIS_ACCOUNT_ISSUER` and `REACT_APP_IBERCIVIS_ACCOUNT_CLIENT_ID` before the day of
+the Cutover. Without them, the web app shows no Ibercivis button in either state of the switch.
+
+The Flutter client is unchanged: it shows the API's refusal on its password and Google sign-ins, and
+a generic failure on its sign-up screen; R6 is the release that drops them.
 
 A test in the API, `TheInventory`, reads every route of the API (`federation` at `6e25a01`). It
 fails on a route that is open without an account, unless the switch closes the route or the test
