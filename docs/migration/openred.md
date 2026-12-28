@@ -60,8 +60,19 @@ forms that set a password describes the code of PR Ibercivis/OpenRed#18 (`issue 
 **The switch is `IBERCIVIS_ACCOUNT_ONLY`**, one setting in the API, refused without the Broker's
 issuer. The web app asks the API for it and hides what it closes. The Flutter client is unchanged:
 it shows the API's refusal on its password and Google sign-ins, and a generic failure on its sign-up
-screen; R6 is the release that drops them. A test lists every route reachable without an account
-and fails when one is neither closed nor named as harmless, so a new way in cannot open unnoticed.
+screen; R6 is the release that drops them.
+
+A test in the API, `TheInventory`, reads every route of the API (`federation` at `6e25a01`). It
+fails on a route that is open without an account, unless the switch closes the route or the test
+lists it with the reason it stays open. If the view of a route comes from a sign-in library,
+dj-rest-auth or allauth, the same rule applies even when the route needs an account. The test does
+not read this record. It does not check:
+
+- the routes of `devices`, `measures` and `missions`, and the index page of the API: the test lists
+  these modules as OpenRed's own data;
+- any other route that needs an account. The test reads the `permission_classes` of the view, not
+  those of one action;
+- the pages of Django's admin, except its sign-in page, and the RQ dashboard.
 
 | Way in | Clients | What closes it |
 |---|---|---|
@@ -335,7 +346,8 @@ Ibercivis/openred-react#9, at `7328ffd` and `d4caa00`.
 
 The spec's per-application checklist:
 
-- [x] **Inventory.** Section 1; a test fails on a way in it does not name.
+- [x] **Inventory.** Section 1. A test in the application fails on a new sign-in route that is
+      neither closed nor listed, within the limits that section 1 gives.
 - [x] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY`.
 - [x] **The per-application step.** In both clients, shown when the guard (R4) offers an account
       here. An arrival at an address no account here holds is shown no terms. Wording awaits the
