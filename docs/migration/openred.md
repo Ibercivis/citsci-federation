@@ -229,7 +229,7 @@ is needed:
    then reaches sign-in, Google and registration. `non_field_errors` is a list of one string: the
    build reads its `[0]`, which on a bare string is the first character. A request without R9's
    header that identifies as `Dart/… (dart:io)` gets the update notice. The web app keeps today's
-   text, which points at its own Ibercivis button.
+   text, which points at its own Ibercivis button. The code is in `users/older_app_builds.py`.
 2. **A sync under a revoked token answers 401 with the notice as its `detail`**, for the same
    requests and only while the switch is closed. DRF's own answer would show "Sync failed: Invalid
    token.". Before the Cutover the same 401 means a token deleted for another reason, and reopening
@@ -255,14 +255,33 @@ there.
 ADR-0034's contract, written once here. After publication nothing in it is removed, renamed or given
 another meaning.
 
-| Request | What R6 reads | State |
-|---|---|---|
-| R9's header, on every request | Nothing: the server reads it | Not built |
-| The minimum version, at launch | A version; R6 stops below it | Not built |
-| `GET /dj-rest-auth/sign-in-options/`, at the sign-in screen | `ibercivis_account_only`: true shows the Broker alone, false today's ways in | On `federation`, read by the web app, unauthenticated |
-| `POST /dj-rest-auth/ibercivis/`, with the code the Broker returned | A token, as the password sign-in gives today | On `federation`, called by the Flutter `federation` branch |
-| `POST /dj-rest-auth/ibercivis/link/`, when an account here already holds the address | A token, once the person accepts the Account Link | On `federation`, called by the Flutter `federation` branch; refused while `IBERCIVIS_ACCOUNT_ONLY` is off |
-| The hidden gesture's request (ADR-0034), with the switch open | Where to send the team to sign in through the Broker | Not built |
+| Request | What R6 reads |
+|---|---|
+| `X-Citsci-App: open_red/<version>+<build number>`, on every request | Nothing: the server reads it |
+| `GET /api/minimum-app-build/`, at launch | `minimum_build`, a build number: R6 stops below it. `download_url`, the page its message opens |
+| `GET /dj-rest-auth/sign-in-options/`, at the sign-in screen | `ibercivis_account_only`: true shows the Broker alone, false today's ways in. `app_sign_in`: the Broker's `issuer` and this application's `client_id` there, or null |
+| The same request, after the hidden gesture (ADR-0034) | The same `app_sign_in`, which the server also answers with the switch open |
+| `POST /dj-rest-auth/ibercivis/`, with the code the Broker returned | A token, as the password sign-in gives today. With the switch closed, 202 with `link_ticket` and `email` when an account here already holds the address. With it open, 400 under `email` |
+| `POST /dj-rest-auth/ibercivis/link/`, once the person accepts the Account Link | A token |
+
+**The Broker's address is never compiled into the app.** `deploy.sh` builds the APK with no
+build-time values, so a release that needed them would show no button on the day, and no release can
+follow it before the date. The Broker's address can also change after the app is published.
+
+**R6 shows today's ways in when the switch is closed but `app_sign_in` is null or absent.** The
+server then refuses each one. So `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` has to be set in production
+before the switch closes, and before the release is submitted: without it the hidden gesture says
+that the sign-in is not available, and a store reviewer cannot try it.
+
+**The hidden gesture is to press and hold the logo on the sign-in screen.** `STORE-REVIEW.md` in
+`Ibercivis/openred-flutter` has the review notes that name it.
+
+**Two settings of the API decide the minimum version.** `MINIMUM_APP_BUILD` is 0 by default, which
+stops nobody. `APP_DOWNLOAD_URL` is the page that the message and the notice for older builds name.
+
+The contract tests are `users/test_app_contract.py`, the same file on `federation` and on `main`, and
+`users/test_app_contract_ibercivis.py`, on `federation` only. On `main`, `sign-in-options` always
+answers `ibercivis_account_only: false` and names no service.
 
 Every other route R6 calls keeps the answer it gives today's builds.
 
@@ -352,8 +371,9 @@ The spec's per-application checklist:
       (PR Ibercivis/OpenRed#21). Mailed reset links are the exception in section 1.
 - [ ] **Staff reviewed** (R5). The link route is built and recorded in `docs/private/`. Which
       account is the emergency one waits on the staff count in section 7.
-- [ ] **Mobile** (R6, R8–R13). The Broker sign-in exists (`issue #245`); the R6 release does not,
-      and neither does anything section 5 asks of the server.
+- [ ] **Mobile** (R6, R8–R13). The code of the R6 release and of the server's half (section 5) is
+      written (`issue #470`). It waits on review, on the server's half in production, on a run on a
+      device, on an install over the published Android build (R11), and on both stores.
 - [x] **Machine credentials** (R7). Inventoried and agreed (issue #451): revoked at the Cutover;
       owners generate a new token on `/devices` after signing in through the Broker.
 - [x] **Third-party clients.** Not an identity provider, as far as known.
