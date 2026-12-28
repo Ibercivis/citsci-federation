@@ -231,9 +231,8 @@ Read in `Ibercivis/openred-flutter` at `c57c117` (`main`, 1.0.1+3) and at `5915a
 track list, the track sync, the password sign-in and the launch were also run on an Android phone
 (`docs/notes/2026-12-28-what-an-installed-openred-build-shows.md`).
 
-Here, 1.0.0+1 means `5915adf`. The build at `f29dd08` has the same number, and we did not run it.
-For a refused track list, it shows the text of the server and hides the tracks until the person
-signs in.
+Here, 1.0.0+1 means `5915adf`. The build at `f29dd08` has the same number. For a refused track list,
+it shows the text of the server and hides the tracks until the person signs in and reloads the list.
 
 | Route | What the build shows |
 |---|---|

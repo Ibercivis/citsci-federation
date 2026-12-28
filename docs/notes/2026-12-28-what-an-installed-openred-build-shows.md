@@ -1,4 +1,4 @@
-<!-- Research note, not a decision. Run on 28 December 2026 on a Pixel 9a with Android 17, in Spanish. The two builds are debug builds that we compiled from `Ibercivis/openred-flutter` with Flutter 3.38.10: 1.0.1+3 at `c57c117` and 1.0.0+1 at `5915adf`. They are not the published binaries. The API was `Ibercivis/OpenRed` at `3c66ffc` (`federation`), in its local environment. -->
+<!-- Research note, not a decision. Run on 28 December 2026 on a Pixel 9a with Android 17, in Spanish. The three builds are debug builds that we compiled from `Ibercivis/openred-flutter` with Flutter 3.38.10: 1.0.1+3 at `c57c117`, 1.0.0+1 at `5915adf`, and the other 1.0.0+1 at `f29dd08`. They are not the published binaries. The API was `Ibercivis/OpenRed` at `3c66ffc` (`federation`), in its local environment. -->
 
 # What an installed OpenRed build shows when the server refuses its token
 
@@ -38,6 +38,12 @@ API's database, as its expiry after 30 days without use does.
   checks the token once, at launch. When we deleted the token while the app was open, the button
   opened the profile as if the person were signed in. A token that ends after 30 days without use is
   usually refused at a launch.
+- **`f29dd08`, the other 1.0.0+1 build, shows the text of the server.** We ran it with the code of
+  `Ibercivis/OpenRed` PR #37. With the switch open or closed, "Network error: Exception: Invalid
+  token." replaces the track list. After a new sign-in, the tracks come back only when the person
+  presses "Reintentar". The other screens are the same as in the table.
+- **At the Cutover, 1.0.1+3 shows the notice after a sign-out.** We ran `end_every_sign_in` with the
+  app open. The button opened the profile, and the sign-in form appeared after we signed out.
 - **The mission and campaign lists load without a valid token**, so the sync dialog opens as usual
   and the refusal comes only at the upload.
 
@@ -56,5 +62,4 @@ API's database, as its expiry after 30 days without use does.
   cannot use a local API.
 - **A recording.** It needs a measuring device. We wrote the file of the track into the folder of
   the app, in the format that the app saves.
-- **Google, registration and iOS**, and the build with the Android id `es.openred.openred`
-  (`f29dd08`).
+- **Google, registration and iOS.**
