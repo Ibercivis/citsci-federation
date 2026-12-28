@@ -163,7 +163,8 @@ Beyond what the spec requires of every application.
 - **R12** — The R7 release sends the observations that an older build left on the phone. A build stops
   sending an observation after five failures. An older build counts every failure, so it can use up
   those five while the switch is closed. So the update sets the count back to 0. The R7 release
-  counts only an answer that refuses the observation itself: a 401, a 403 or no network does not count.
+  counts only an answer that refuses the observation itself. A 403 counts. A 401, a server error or no
+  network does not count.
 - **R13** — Before the R7 release is submitted, `app_sign_in` in production is not null. It needs
   `IBERCIVIS_ACCOUNT_ISSUER` and `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` in the API's environment, and
   the code that reads them, which goes to `main` with the merge of `federation`. Set
