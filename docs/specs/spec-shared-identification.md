@@ -178,7 +178,7 @@ discarded.
 - Authorisation attaches to the **Person**. The Identity used to arrive does not change what a Person may do (ADR-0003).
 - The Broker emits **no role and no entitlement claims**. Roles stay local to each Brokered App.
 - An application that records each role by Person Identifier, in a versioned file, makes a later move of membership to the Broker (ADR-0003) a comparison and not a migration. This is advice: no integration has to do it.
-- **Assurance is no longer uniform**: "Google affirms this address" and "somebody confirmed a link in that mailbox" are different things, and no Brokered App can tell them apart. That is accepted for now, and ADR-0003 leaves a per-action assurance check available later without changing the model.
+- **Assurance is no longer uniform**: "Google affirms this address" and "somebody confirmed a link in that mailbox" are different things, and no Brokered App can tell them apart. We accept that for now. A check of the assurance for one action can be added later, and the model does not change.
 - No **Organization** entity exists yet. It becomes an attribute of an Identity Source when a second organisation exists.
 
 ### Protocol
