@@ -259,10 +259,12 @@ tombstone is needed:
    the one the build shows. The track stays on the phone for the R6 release (R12). The notice holds
    neither "unauthorized" nor "not authenticated", which would replace it.
 3. **The track list answers 401 with the English "Invalid token."**, for the same requests, with the
-   switch open or closed. In 1.0.1+3 it brings up the sign-in prompt, which leads to the sign-in
-   form. With the switch open the person signs in there. With it closed they see the notice of
-   step 1. In 1.0.0+1 it changes nothing: the list says "Server down". The API answers everybody
-   else in Spanish, whatever `Accept-Language` says.
+   switch open or closed. In 1.0.1+3 it brings up the sign-in prompt. If the app started with the
+   refused token, the button of the prompt opens the sign-in form. With the switch open the person
+   signs in there. With it closed they see the notice of step 1. **If the app was already open, the
+   button opens the profile as if the person were signed in.** The form then appears only after they
+   sign out or start the app again. In 1.0.0+1 the answer changes nothing: the list says "Server
+   down". The API answers everybody else in Spanish, whatever `Accept-Language` says.
 4. **The R6 release does not repeat this**: R9. R13 says what it does with a revoked token instead.
 
 **The notice names both places R6 is published**, the store and the download page's address. The
