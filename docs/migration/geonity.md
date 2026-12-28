@@ -53,8 +53,9 @@ no account is neither closed nor listed as open.
 The two 400 answers carry `{"detail": <notice>}` and no code. An installed mobile build shows every
 value of that answer as a line of text, so a code would be a line that nobody can read.
 
-The web app and the admin panel ask `GET /api/users/authentication/sign-in-options/` which ways in
-are open. With the switch on, each one shows only the Broker sign-in.
+The web app, the admin panel and the R7 release ask
+`GET /api/users/authentication/sign-in-options/` which ways in are open. With the switch on, each one
+shows only the Broker sign-in. Section 5 says what the older mobile builds get.
 
 Some links are not stored, so revocation cannot delete them: a password reset link and allauth's
 signed confirmation link. The switch refuses the routes that read them. If somebody turns the
@@ -106,8 +107,8 @@ Described by what each kind of account **has**:
 - **A Google provider account and a password.** Either signed up with a password and later used
   Google, which connects by address, or the reverse.
 - **Accounts created on the mobile app.** The same kinds as above. They keep being created until
-  the date: the mobile app's own sign-up screen and Google button are untouched, beside its Broker
-  sign-in (`issue #244`).
+  the date: the mobile app shows its own sign-up screen and Google button until the switch closes
+  (R7).
 - **Staff and superuser accounts.** They arrive through the Broker like anyone else. One emergency
   account survives (spec).
 
@@ -133,12 +134,18 @@ Beyond what the spec requires of every application.
   build already renders. Section 5 says how.
 - **R9** — The R7 release names itself and its version in `X-Citsci-App` on every request, and stops at
   launch below a minimum version the server sets (`docs/specs/spec-cutover.md`, "The mobile
-  release").
+  release"). The API's setting `MINIMUM_APP_BUILD` is that minimum, one number for Android and iOS.
+  Raise it only to a build that both stores already have: the user cannot skip the message to update.
 - **R10** — The R7 release installs on every OS version the installed builds run on, or the notice
-  in R8 names the web app as the way in.
-- **R11** — The R7 release's contract (ADR-0034) for the Broker sign-in and the Account Link:
+  in R8 names the web app as the way in. R7 keeps the minimums of build 1.3.1+12: Android API 24,
+  which the Flutter 3.38 SDK sets, and iOS 14.0.
+- **R11** — The R7 release's contract (ADR-0034). Every request sends R9's header.
 
   ```text
+  GET /api/minimum-app-build/                            at launch
+    200 {minimum_build, download_url}   below `minimum_build` the app stops; `download_url` can be empty
+  GET /api/users/authentication/sign-in-options/         at the sign-in screen
+    200 {ibercivis_account_only, app_sign_in: {issuer, client_id} or null}
   POST /api/users/auth/ibercivis/       {code, code_verifier, redirect_uri}
     200 {key}
     202 {link_ticket, email, wording: {version, title, body, terms, decline_note, accept, decline}}
@@ -148,9 +155,29 @@ Beyond what the spec requires of every application.
     400                                   any answer without `key` is a refusal
   ```
 
-  The release shows no text of its own about linking or about a refused address. The shared
-  wording and the closure therefore change the API alone. `users/test_mobile_app_contract.py` in
-  `citsci-api` holds this contract. R9's header and the ways-in route join it when they are built.
+  The API sends the text of the offer to link and of a refused address. The shared wording and the
+  closure therefore change the API alone. The release has two messages of its own, only in Spanish: one
+  after the user declines to link, and one when the API refuses the link. No change on the server can
+  correct them in an installed build. `users/test_mobile_app_contract.py` in `citsci-api` sends these
+  requests.
+- **R12** — The R7 release sends the observations that an older build left on the phone. A build stops
+  sending an observation after five failures. An older build counts every failure, so it can use up
+  those five while the switch is closed. So the update sets the count back to 0. The R7 release
+  counts only an answer that refuses the observation itself: a 401, a 403 or no network does not count.
+- **R13** — Before the R7 release is submitted, `app_sign_in` in production is not null. It needs
+  `IBERCIVIS_ACCOUNT_ISSUER` and `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` in the API's environment, and
+  the code that reads them, which goes to `main` with the merge of `federation`. Set
+  `IBERCIVIS_ACCOUNT_CLIENT_ID`, `IBERCIVIS_ACCOUNT_CLIENT_SECRET` and `IBERCIVIS_ACCOUNT_REDIRECT_URI`
+  at the same time: if the issuer is set and one of these three is missing, the API does not start.
+  If `app_sign_in` is null, the hidden gesture says that the sign-in is not available, and a store
+  reviewer cannot try it. If it is null while the switch is closed, the app shows today's ways in, and
+  the server refuses each one.
+- **R14** — `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` and the Broker's client keep
+  `es.ibercivis.geonity:/oauth2redirect` for as long as somebody has the R7 release installed, because
+  that value is compiled into the app. The Broker's address is not compiled in.
+- **R15** — The Broker lets in the account of the store reviewers, from the submission until both stores
+  approve the R7 release. `STORE-REVIEW.md` in `Ibercivis/Geonity` has the review notes. They name the
+  hidden gesture: press and hold the logo on the sign-in screen.
 
 ## 4. Order
 
@@ -218,6 +245,12 @@ The sign-in screen shows nothing from the server. Everything behind it does. So:
    - The user-info call carries a `terms_accepted_at`, or the app opens the consent screen instead.
    - Every call the home screen makes answers 200. One 401 loops back to sign-in.
 4. **The new release does not repeat this**: R9.
+
+`users/older_app_builds.py` in `citsci-api` does steps 2 and 3. **The setting `OLDER_APP_BUILDS_NOTICE`
+turns step 2 on.** Turn it on only when both stores have the R7 release, because the notice links
+there. Step 3 depends only on the switch. The notice has one text for before and after the date, in
+the four languages of the app. It tells the user not to uninstall, which would delete the observations
+that are not sent (R12).
 
 The mailed notice (issue #447) and a banner on the web app back these up. They reach nobody who
 does not read them.
@@ -288,9 +321,11 @@ The spec's per-application checklist:
       `manage.py admin_sign_in_link` prints, as CitSciSort's R5 does. Staff reach the admin panel
       through the Broker. The link is on `federation` (citsci-api PR #28). The admin panel's
       Broker sign-in is on `federation` too (Geonity PR #43). The maintainer has not reviewed them.
-- [ ] **Mobile** (R7–R10). The Broker sign-in exists (`issue #244`); the release without the old
-      ways in does not. Of what section 5 asks of the server, only the notice of step 1 exists, on
-      `federation` (citsci-api PR #28).
+- [ ] **Mobile** (R7–R15). The code of the R7 release and of the server's half (section 5) is written
+      (`issue #469`), on topic branches that are not merged. It also waits on the Broker sign-in in
+      production, on the reviewers' account at the Broker, and on a build number above the last one
+      in each store. After that come a run on a device, an update over build 1.3.1+12 with unsent
+      observations (R12), and both stores.
 - [x] **Machine credentials.** None known.
 - [x] **Third-party clients.** Not an identity provider.
 - [ ] **Verified.** Waits on the switch.
