@@ -229,7 +229,11 @@ The order of the day is the spec's. What is particular here:
 
 Read in `Ibercivis/openred-flutter` at `c57c117` (`main`, 1.0.1+3) and at `5915adf` (1.0.0+1). The
 track list, the track sync, the password sign-in and the launch were also run on an Android phone
-(`docs/notes/2026-12-28-what-an-installed-openred-build-shows.md`):
+(`docs/notes/2026-12-28-what-an-installed-openred-build-shows.md`).
+
+Here, 1.0.0+1 means `5915adf`. The build at `f29dd08` has the same number, and we did not run it.
+For a refused track list, it shows the text of the server and hides the tracks until the person
+signs in.
 
 | Route | What the build shows |
 |---|---|
