@@ -385,14 +385,14 @@ What is not known, and the measurement that would settle each.
 - **How many devices upload, and how often?** It shows how many device owners must replace a
   revoked token after the Cutover (R7).
 - **Which Flutter versions are installed, and from where?** The repository's history holds 1.0.0+1
-  and 1.0.1+3, and both read the fields section 5 relies on. The number 1.0.0+1 has two Android ids:
-  `es.openred.openred` at `f29dd08`, and `es.ibercivis.openred` from `5915adf`. Only the second one
-  can update to R6 (R11). Whether anybody received the first, whether a build of either is in a store,
-  and whether any iOS build exists, is the store maintainer's to say. So is the key that signed each,
-  which R11 needs, and whether Google Play re-signs the store's build: a build from one source
-  updates from the other only under the same signature. Settled by the download page's history and
-  the stores' version distribution, and by running each build in use from source against the local
-  environment with the switch closed. A published binary cannot use a local API.
+  and 1.0.1+3. The number 1.0.0+1 has two Android ids: `es.openred.openred` at `f29dd08`, and
+  `es.ibercivis.openred` from `5915adf`. Only the second one can update to R6 (R11). Whether anybody
+  received the first, whether a build of either is in a store, and whether any iOS build exists, is
+  the store maintainer's to say. So is the key that signed each, which R11 needs, and whether Google
+  Play re-signs the store's build: a build from one source updates from the other only under the
+  same signature. Settled by the download page's history and the stores' version distribution, and
+  by running each build in use from source against the local environment with the switch closed. A
+  published binary cannot use a local API.
 - **Does a notice go in the sync dialog before the date?** A mission served only to older builds,
   named as the notice, would reach whoever opens the dropdown while it is still free to update.
   Only 1.0.0+1 opens that dialog. It also puts a choice in the upload form that the server has to
