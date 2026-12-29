@@ -277,19 +277,25 @@ for run in $outside; do
   "$run" up -d --no-build --wait || die "$run did not start"
 done
 
-# The checks go to the host's own proxy, which does not depend on public DNS.
-# The password travels on standard input, not on the command line.
-# Called by app-steps.sh.
+# ask URL [CURL-OPTION...]: prints the body, then the status code. It goes to the
+# host's own proxy, which does not depend on public DNS.
+ask() {
+  url=$1
+  shift
+  host=${url#https://}
+  host=${host%%/*}
+  curl -sS --max-time 30 --resolve "$host:443:127.0.0.1" -w '%{http_code}' "$@" "$url"
+}
+
+# Called by app-steps.sh. The password travels on standard input, not on the
+# command line.
 # shellcheck disable=SC2329
 fetch() {
-  host=${1#https://}
-  host=${host%%/*}
   credentials=
   case "$1" in
     "$MAIL_BASE_URL"*) credentials="user = \"$MAILPIT_USER:$MAILPIT_PASSWORD\"" ;;
   esac
-  printf '%s\n' "$credentials" |
-    curl -sS --max-time 30 --config - --resolve "$host:443:127.0.0.1" -w '%{http_code}' "$1"
+  printf '%s\n' "$credentials" | ask "$1" --config -
 }
 
 # Read by app-steps.sh.
@@ -378,28 +384,25 @@ else
   failed=1
 fi
 
-# Kept in two steps: each check runs in a subshell, and its status is what
-# says whether every address answered.
-if results=$(check_addresses); then :; else failed=1; fi
+results=$(check_addresses) || failed=1
 say "$results"
-if results=$(check_outside); then :; else failed=1; fi
+results=$(check_outside) || failed=1
 say "$results"
 
-# expect_401 LABEL URL: refused without credentials.
-expect_401() {
-  host=${2#https://}
-  host=${host%%/*}
-  code=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' \
-    --resolve "$host:443:127.0.0.1" "$2") || true
-  if [ "$code" = 401 ]; then
-    say "ok      401  $1"
+# expect_status CODE LABEL URL [CURL-OPTION...]
+expect_status() {
+  expected=$1 label=$2 url=$3
+  shift 3
+  code=$(ask "$url" -o /dev/null "$@") || true
+  if [ "$code" = "$expected" ]; then
+    say "ok      $code  $label"
   else
-    say "FAILED  $code  $1"
+    say "FAILED  $code  $label"
     failed=1
   fi
 }
-expect_401 "mail, without the password" "$MAIL_BASE_URL/"
-expect_401 "Keycloak's Admin API, without a token" \
+expect_status 401 "mail, without the password" "$MAIL_BASE_URL/"
+expect_status 401 "Keycloak's Admin API, without a token" \
   "https://$BROKER_HOST/admin/realms/citsci"
 
 # A mobile callback added to base.json after Keycloak's first start is missing
@@ -407,23 +410,15 @@ expect_401 "Keycloak's Admin API, without a token" \
 # challenge is the example in RFC 7636: Keycloak refuses one of the wrong
 # length, and nothing redeems a code with it.
 #
-# expect_callback LABEL CLIENT_ID REDIRECT_URI: the Broker shows its sign-in page.
-expect_callback() {
-  code=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' \
-    --resolve "$BROKER_HOST:443:127.0.0.1" --get \
+# expect_sign_in_page LABEL CLIENT_ID REDIRECT_URI
+expect_sign_in_page() {
+  expect_status 200 "$1" "$BROKER_ISSUER/protocol/openid-connect/auth" --get \
     --data-urlencode "client_id=$2" \
     --data-urlencode response_type=code \
     --data-urlencode scope=openid \
     --data-urlencode "redirect_uri=$3" \
     --data-urlencode code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM \
-    --data-urlencode code_challenge_method=S256 \
-    "$BROKER_ISSUER/protocol/openid-connect/auth") || true
-  if [ "$code" = 200 ]; then
-    say "ok      200  $1"
-  else
-    say "FAILED  $code  $1"
-    failed=1
-  fi
+    --data-urlencode code_challenge_method=S256
 }
 
 # A URI that starts with ${ is an address from the env file, not a scheme.
@@ -437,7 +432,7 @@ for app in json.load(open(sys.argv[1]))["brokeredApps"]:
 ' broker/realm/base.json); then
   while IFS=$tab read -r prefix uri name; do
     [ -n "$prefix" ] || continue
-    expect_callback "broker, the mobile callback of $name" \
+    expect_sign_in_page "broker, the mobile callback of $name" \
       "$(value_of "${prefix}_CLIENT_ID")" "$uri"
   done <<EOF
 $callbacks
