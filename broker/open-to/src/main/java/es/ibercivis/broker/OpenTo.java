@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.keycloak.forms.login.LoginFormsProvider;
+import org.keycloak.utils.EmailValidationUtil;
 
 /** Who the Broker lets in: docs/broker/open-to.md. */
 final class OpenTo {
@@ -78,7 +79,7 @@ final class OpenTo {
   }
 
   private static boolean isAnAddress(String entry) {
-    return entry.matches("[^@\\s*]+@[^@\\s*]+");
+    return !entry.contains("*") && EmailValidationUtil.isValidEmail(entry);
   }
 
   private static String normalised(String text) {
