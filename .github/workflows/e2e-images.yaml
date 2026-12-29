@@ -1,10 +1,8 @@
 name: E2E images
 
-# Writes the images of `ci.yaml`'s `e2e-tests` to `main`'s cache, the only
-# cache that every pull request can read (`.github/compose.cache.yaml`).
-#
-# `workflow_run`, so that no pull request shows this workflow as a skipped
-# check. It runs on `main`, so it writes `main`'s cache, and it can still read
+# Writes the images of `ci.yaml`'s `e2e-tests` to `main`'s cache, the only one
+# that every pull request can read (`.github/compose.cache.yaml`). With
+# `workflow_run`, no pull request shows it as a skipped check, and it can read
 # the `broker-extensions` artifact of the CI run.
 on:
   workflow_run:
@@ -18,14 +16,12 @@ concurrency:
 
 permissions:
   contents: read
-  # The artifact of the CI run that woke this one.
   actions: read
 
 jobs:
   e2e-images:
-    # Every pull request reads what this job writes, so it builds only what a
-    # person merged. `branches: [main]` alone also matches a pull request whose
-    # head branch is named `main`.
+    # Only what a person merged. `branches: [main]` alone also matches a pull
+    # request whose head branch is named `main`.
     if: >-
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.conclusion != 'cancelled'
@@ -58,8 +54,7 @@ jobs:
 
       - run: ./scripts/checkout-apps.sh
 
-      # The files and the mode `pnpm apps:up` builds with in `e2e-tests`. The
-      # mode comes from `.env`, as it does there.
+      # The files and the mode of `pnpm apps:up` in `e2e-tests`.
       - name: Build the Brokered Composition's images
         run: |
           docker compose -f compose.yaml -f compose.apps.yaml \

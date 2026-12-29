@@ -9,14 +9,12 @@ import { readAsAnAdministrator } from "./administrator.ts";
  * screen if it is registered with an initial access token, so the realm has none.
  */
 
-/** Keycloak's own provider, not the OIDC one that discovery advertises. The
- *  metadata of that one cannot name a PKCE method, so `code-flow-only` refuses
- *  every request there before Trusted Hosts runs. */
+/** Keycloak's own provider. The OIDC one, which discovery gives, cannot name a
+ *  PKCE method, so `code-flow-only` refuses before Trusted Hosts runs. */
 const REGISTRATION_ENDPOINT = `${ISSUER}/clients-registrations/default`;
 
-/** `code-flow-only` accepts it, so a refusal is about who sent it. It names no
- *  URL: Trusted Hosts checks the sender and the URLs behind separate switches,
- *  and only the sender check can refuse this request. */
+/** `code-flow-only` accepts it, and it has no URL, which Trusted Hosts checks
+ *  behind a separate switch. So a refusal is about who sent it. */
 const VALID_METADATA = {
   clientId: "anonymously-registered",
   publicClient: true,
@@ -48,8 +46,7 @@ describe("the Broker registers no client nobody authorised", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(VALID_METADATA),
     });
-    // Text first: the proxy answers for a Broker that is still starting with a
-    // page that is not JSON.
+    // While the Broker starts, the proxy answers with a page and not with JSON.
     const text = await response.text();
     let body: Record<string, unknown>;
     try {
@@ -77,8 +74,8 @@ describe("the Broker registers no client nobody authorised", () => {
         ? " The client it registered was deleted again."
         : ` The client it registered is still there: deleting it answered ${deleted.status}.`;
     }
-    // Trusted Hosts by name: with `invalid_client_metadata`, the Broker refused
-    // the metadata and never tested anonymity.
+    // `invalid_client_metadata` would be a refusal of the metadata, and not of
+    // the anonymous sender.
     expect(
       { status: response.status, ...body },
       `Anyone can register a client at the Broker without an administrator.${removed}`,
@@ -90,8 +87,7 @@ describe("the Broker registers no client nobody authorised", () => {
   });
 
   it("trusts no host to register anonymously", async () => {
-    // The case above fails if the sender check is off. The URL check needs no
-    // case: with the sender check on and this list empty, nobody is admitted.
+    // With the sender check on and this list empty, nobody is admitted.
     const trustedHosts = (await anonymousPolicies())
       .filter((policy) => policy.providerId === "trusted-hosts")
       .map(({ config = {} }) => config["trusted-hosts"] ?? []);

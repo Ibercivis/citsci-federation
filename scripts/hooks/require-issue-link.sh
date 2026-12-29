@@ -1,6 +1,4 @@
 #!/bin/sh
-# Refuses a `gh pr create` for an issue if the body neither closes it nor says `Part of`.
-# PreToolUse on Bash: exit 2 blocks the command and gives stderr to the agent.
 # The rule, and the order in which the hook finds the issue:
 # `docs/agents/issue-tracker.md`, "Hooks".
 
@@ -15,17 +13,14 @@ esac
 
 command=$(printf '%s' "$input" | jq -r '.tool_input.command // ""')
 
-# The substring is only a filter: a command that only mentions the phrase (a commit
-# message, for example) does not open a pull request. Count an invocation only: the
-# words at the start of a segment, after any environment assignments.
+# The words at the start of a segment, because a command can only mention the
+# phrase, as a commit message does.
 printf '%s' "$command" |
   grep -Eq '(^|[;&|(])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*gh[[:space:]]+pr[[:space:]]+create([[:space:]]|$)' ||
   exit 0
 
-# The value of a flag, quoted "x", 'x' or bare; empty when the flag is absent. $1 must
-# be one ERE group of the flag's spellings, so that the value is group 3.
-# The hook sees the command before the shell expands it, so a value built from a
-# variable has no value here.
+# The value of a flag, empty when the flag is absent. The hook sees the command
+# before the shell expands it. $1 must be one ERE group: the value is group 3.
 flag_value() {
   for shape in '"([^"]*)"' "'([^']*)'" '([^[:space:]]+)'; do
     value=$(printf '%s' "$2" | sed -E -n "s/(^|.*[[:space:]])$1[ =]+$shape.*/\\3/p" | head -1)
@@ -51,9 +46,8 @@ issue_in_branch() {
   esac
 }
 
-# Two traps. Read `[#n]` from the value of the title only: a body can quote one as an
-# example. Skip the branch of the checkout when `--head` is given: `--head` names the
-# branch, and the checkout can be another worktree.
+# Read `[#n]` from the title only, because a body can quote one. With `--head`,
+# skip the branch of the checkout, which can be another worktree.
 issue=""
 why=""
 
@@ -71,8 +65,7 @@ if [ -z "$issue" ]; then
 fi
 
 if [ -z "$issue" ] && [ -z "$head" ]; then
-  # The harness gives the directory of the command as `.cwd`. The directory of this hook
-  # has the same branch only when nobody works in a worktree.
+  # The directory of the hook can be another worktree.
   cwd=$(printf '%s' "$input" | jq -r '.cwd // ""')
   [ -n "$cwd" ] && [ -d "$cwd" ] || cwd=$PWD
 
@@ -83,8 +76,7 @@ fi
 
 [ -z "$issue" ] && exit 0
 
-# `--body-file` is the only spelling that keeps the body outside the command text. A
-# file that this hook cannot open gets its own refusal: the message gives the reasons.
+# `--body-file` is the only spelling that keeps the body outside the command.
 text=$command
 unreadable=""
 body_file=$(flag_value '(--body-file|-F)' "$command")

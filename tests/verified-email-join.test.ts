@@ -37,11 +37,8 @@ import {
   arriving,
 } from "./mock-identity-source.ts";
 
-/**
- * ADR-0004's join, through `broker/verified-email/` and the realm's `citsci
- * first broker login` flow. The suite shares one Broker, and a Person outlives
- * the case that made them.
- */
+/** ADR-0004's join. The suite shares one Broker, and a Person outlives the case
+ *  that made them. */
 
 const whatThePersonWasTold = (result: Attempt): string =>
   result.outcome === "refused-in-the-browser"
@@ -86,8 +83,7 @@ const personArrivingWithAVerifiedEmail = (
   identity: MockIdentity,
 ): Promise<string> => personFrom(arriving(AFFIRMING_SOURCE_A, identity));
 
-/** For a Person who first arrived through another source, so only the address
- *  can join this arrival to them. */
+/** Arrived through another source, so only the address can join them. */
 const personHolding = (
   newcomer: ReturnType<typeof aNewcomerWhoseAddressIsAffirmed>,
 ): Promise<string> => personFrom(newcomer.through(AFFIRMING_SOURCE_B));
@@ -101,9 +97,8 @@ async function abandonARegistrationAt(address: string) {
   return { browser, link, itsOwnMail: await mailsTo(address) };
 }
 
-/** The mail is the proof, because only our rule sends it: the flow can stop on
- *  a page for other reasons. Waits for it before counting, because the mail
- *  catcher can receive it after the page. */
+/** Only our rule sends the mail, and the flow can stop on a page for other
+ *  reasons. The mail can come after the page, so this waits, then counts. */
 async function expectHeldByMail(
   held: Attempt,
   {
@@ -155,8 +150,7 @@ describe("an unverified address joins no existing Person until its mail is answe
   });
 
   it("joins whoever answers that mail to the Person holding the address", async () => {
-    // Unaffirmed because the Broker does not trust the source: one Identity
-    // cannot give the same address first affirmed and then not.
+    // One Identity cannot give the same address first affirmed and then not.
     const newcomer = aNewcomerWhoseAddressIsAffirmed();
     const person = await personFrom(newcomer.through(AFFIRMING_SOURCE_A));
     const mailsAlreadyThere = await mailsTo(newcomer.address);
@@ -210,11 +204,8 @@ describe("an unverified address joins no existing Person until its mail is answe
     expect(JSON.stringify(unanswered)).not.toContain(person);
   });
 
-  /**
-   * The advisory in `docs/notes/2026-11-23-trust-email-and-userinfo.md`: the
-   * address came from userinfo, and `email_verified` from the ID token. So a
-   * source could verify one address and give the address of another Person.
-   */
+  /** `docs/notes/2026-11-23-trust-email-and-userinfo.md`: a source could verify
+   *  one address and give the address of another Person. */
   it.each([
     {
       what: "an address from userinfo, verified only in the ID token for another",
@@ -404,7 +395,7 @@ describe("an Identity's address is read once, when it first arrives", () => {
       CONFIDENTIAL_CLIENT,
       identity.through(AFFIRMING_SOURCE_A, "first"),
     );
-    // Through another source: the first is already linked to the Person above.
+    // Another source, because the first is already linked to that Person.
     const holding = await authenticate(
       CONFIDENTIAL_CLIENT,
       identity.through(AFFIRMING_SOURCE_B, "second"),
@@ -464,9 +455,8 @@ describe("a Person is never created at an address nobody affirmed", () => {
   });
 
   it("does not hand the holder of an address to whoever arrived first with a silent userinfo", async () => {
-    // Keycloak alone stores this Person as verified. Our condition reads the
-    // missing verdict as unaffirmed
-    // (`docs/notes/2026-11-23-trust-email-and-userinfo.md`).
+    // Keycloak alone stores this Person as verified:
+    // `docs/notes/2026-11-23-trust-email-and-userinfo.md`, "The silent rows".
     await takeTheAddressWithNoVerdict("silent-squat");
 
     const genuine = await personArrivingWithAVerifiedEmail(
@@ -644,8 +634,7 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
   });
 
   it("writes nothing when that mail is answered after the address has moved", async () => {
-    // Keycloak's check on the action token refuses the click, not our code
-    // (`ConfirmAddressByMail`). So a Keycloak upgrade can break this case.
+    // Keycloak refuses the click, not our code, so an upgrade can break this.
     const holder = aNewcomerWhoseAddressIsAffirmed();
     const { itsOwnMail } = await abandonARegistrationAt(holder.address);
 

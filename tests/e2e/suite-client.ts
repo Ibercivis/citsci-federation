@@ -1,9 +1,5 @@
-/**
- * The Conformance Suite's own client, the second party of every crossing
- * (ADR-0029). The suite serves the client's address on the loopback. Playwright
- * cannot answer in its place: it does not intercept the target of a redirect,
- * and the Broker reaches the callback by one.
- */
+/** The Conformance Suite's own client (ADR-0029). The suite serves its address,
+ *  because Playwright cannot intercept the target of a redirect. */
 
 import { randomBytes } from "node:crypto";
 import { type Server, createServer } from "node:http";
@@ -27,12 +23,10 @@ export interface SuiteSignIn {
   broker: BrokerVisit;
 }
 
-/** `localhost` may resolve to either, and the browser's resolver chooses which
- *  one it tries first. */
+/** `localhost` can resolve to either, and the browser chooses. */
 const LOOPBACK = ["127.0.0.1", "::1"];
 
-/** The errors of a host that lacks the address, such as a container without
- *  IPv6. The browser cannot try that address either. */
+/** The host lacks the address, so the browser cannot try it either. */
 const ABSENT_ADDRESS = new Set(["EADDRNOTAVAIL", "EAFNOSUPPORT"]);
 
 function listenOn(server: Server, port: number, host: string): Promise<void> {
@@ -45,8 +39,7 @@ function listenOn(server: Server, port: number, host: string): Promise<void> {
   });
 }
 
-/** Fails when the port is taken, so that the Broker's redirect does not reach
- *  another program. */
+/** Fails when the port is taken: another program would get the redirect. */
 export async function openTheSuitesClient(): Promise<() => Promise<void>> {
   const port = Number(new URL(HOME).port);
   const servers: Server[] = [];
@@ -168,12 +161,8 @@ export async function signInThroughTheSuite(
   return { sub: claims.sub, idToken, broker };
 }
 
-/**
- * Asks with `prompt=none`, which shows the Person nothing. Asked in another tab
- * of the same browser, which has the same Broker session: the application's
- * page may still be navigating after a sign-out, and would cut the request
- * short.
- */
+/** In another tab, with the same Broker session: after a sign-out, the page of
+ *  the application can still be navigating, and would cancel the request. */
 export async function asksSilently(
   page: Page,
 ): Promise<"signed in" | "login_required"> {
@@ -189,8 +178,7 @@ export async function asksSilently(
   }
 }
 
-/** Fails when the browser stays on the Broker: `id_token_hint` is sent so that
- *  the Broker does not ask the Person to confirm. */
+/** With `id_token_hint`, the Broker must not ask the Person to confirm. */
 export async function signOutThroughTheSuite(
   page: Page,
   idToken: string,
@@ -212,8 +200,7 @@ export async function signOutThroughTheSuite(
   }
 }
 
-/** Runs the step, and lists the client of every authorization request that the
- *  browser sent during it, in order. */
+/** `clients` has the client of each authorization request, in order. */
 export async function clientsAskedFor<T>(
   page: Page,
   step: () => Promise<T>,

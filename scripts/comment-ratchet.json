@@ -4,9 +4,9 @@
   "areas": {
     ".claude/workflows": 2,
     ".github": 34,
-    ".github/workflows": 15,
+    ".github/workflows": 13,
     ".vscode": 40,
-    "(all)": 11,
+    "(all)": 10,
     "(root)": 30,
     "broker": 30,
     "broker/password-notice": 6,
@@ -18,12 +18,12 @@
     "conformance": 17,
     "deploy": 16,
     "deploy/settings": 31,
-    "mock-identity-source": 10,
+    "mock-identity-source": 9,
     "proxy": 45,
-    "scripts": 10,
-    "scripts/hooks": 15,
-    "tests": 8,
-    "tests/e2e": 13,
+    "scripts": 9,
+    "scripts/hooks": 12,
+    "tests": 7,
+    "tests/e2e": 12,
     "tests/fixtures": 6
   }
 }

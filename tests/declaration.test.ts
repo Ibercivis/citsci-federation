@@ -16,13 +16,11 @@ import base from "../broker/realm/base.json" with { type: "json" };
 import testing from "../broker/realm/testing.json" with { type: "json" };
 
 /**
- * Seam 2: the running Broker is the declaration `BROKER_MODE` claims. What each
- * mode holds: `broker/README.md`, "Two layers, one realm". An entry is expected
- * exactly when its layer is claimed, so a testing layer that another mode left
- * in the database fails too.
- *
- * The clients come from `declaredClients`, not from the layer files. The base
- * file declares no `clients`, so `runIf` below would skip its cases in silence.
+ * The modes: `broker/README.md`, "Two layers, one realm". An entry must be
+ * absent when its layer is not claimed, so a testing layer left in the database
+ * fails.
+ * The clients come from `declaredClients`: the base file has no `clients`, and
+ * `runIf` below would skip its cases in silence.
  */
 
 const MODE = configured("BROKER_MODE");
@@ -56,8 +54,7 @@ const LAYERS: ReadonlyArray<[string, Layer, boolean]> = [
   ],
 ];
 
-/** Vitest refuses a suite with no case in it, so a layer with none of these
- *  kinds drops out. */
+/** Vitest refuses a suite with no case in it. */
 const LOOKED_FOR_IN = LAYERS.filter(([, layer]) =>
   LOOKED_FOR.some((kind) => (layer[kind]?.length ?? 0) > 0),
 );
@@ -86,9 +83,7 @@ async function offersSignIn(client: Client): Promise<boolean> {
   );
 }
 
-/** From the Account Console, which every realm has. A client from the testing
- *  layer finds no page on a `production` Broker, and the base's sources would
- *  read as absent. */
+/** From the Account Console, which every realm has. */
 async function signInPageLinks(): Promise<string[]> {
   const landing = await landingFor(ACCOUNT_CONSOLE);
   if (landing.at !== "a page") {
@@ -111,9 +106,8 @@ describe(`the running Broker is the ${MODE} declaration`, () => {
   });
 
   describe.each(LOOKED_FOR_IN)("the %s layer", (_layer, layer, expected) => {
-    // One case per redirect URI: Keycloak refuses each address the client is not
-    // registered at, and no other case would notice. A mobile Brokered App adds a
-    // redirect URI to the client of its web app (ADR-0022).
+    // One case per redirect URI, because Keycloak refuses each address on its
+    // own. A mobile Brokered App adds one to its web app's client (ADR-0022).
     const clients = (layer.clients ?? []).flatMap((declared) =>
       (declared.redirectUris ?? [""]).map((redirectUri) => ({
         id: asImported(declared.clientId),
