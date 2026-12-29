@@ -148,8 +148,7 @@ two repositories, and it taught four things that CitSciSort did not:
   descriptor presses, merge the new descriptor first.
 - **With the switch open, the suite signs in at `/login?ibercivis`.** `/login` then hides the Ibercivis
   button, and the suite presses that button in both states. This address shows the same page
-  with the button. The registration check of the existing-accounts part is declared absent until
-  OpenRed's web app offers its own registration again (`issue #537`).
+  with the button.
 - **A full page load of a page behind the sign-in can lose the page.** In OpenRed's web app,
   `page.goto("/profile")` by a signed-in Person ends on the map. The app sends the page to `/login`
   before it has read the stored sign-in, and `/login` then sends the Person to `/`. So the
