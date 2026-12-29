@@ -23,6 +23,7 @@ tool enforces.
 | Does each pointer to an ADR, a quoted passage or a Markdown file lead to that text? | the pointer script | `pnpm doc-pointers:check` | `scripts/check-doc-pointers.ts`, `CODING_STANDARDS.md` |
 | Is the licence of every file declared? | `reuse lint`, run in a container | `pnpm reuse:lint` | `REUSE.toml`, ADR-0013 |
 | Does a sign-in really work? | Vitest against a real Broker | `pnpm broker:up && pnpm test` | `compose.yaml`; `docs/specs/spec-shared-identification.md`, "Testing Decisions" |
+| Does a Broker that is open to a list refuse everybody else? | Vitest, which starts Keycloak again with another setting | `pnpm broker:up && pnpm test:open-to` | `vitest.open-to.config.ts`, `docs/broker/open-to.md` |
 | Does a crossing between applications work? | Vitest drives Chromium through Playwright against the Brokered Composition, or uses `fetch` where a page needs no JavaScript | `pnpm apps:up && pnpm test:e2e` | `vitest.e2e.config.ts`, the `e2e-tests` job in `.github/workflows/ci.yaml`, ADR-0029, `tests/e2e/composition.ts` |
 
 `pnpm check` runs the first eight rows and the other checks that `package.json` lists. It is the only

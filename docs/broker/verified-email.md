@@ -26,6 +26,7 @@ source said about the first one (issue #182).
 ```text
 citsci first broker login
   idp-review-profile                                REQUIRED
+  citsci-open-to-arrival                            REQUIRED
   citsci create a Person, or join one               REQUIRED
     idp-create-user-if-unique                       ALTERNATIVE
     citsci join the Person holding this address     ALTERNATIVE

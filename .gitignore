@@ -21,6 +21,7 @@ broker/person-identifier/target/
 broker/verified-email/target/
 broker/sign-in-terms/target/
 broker/password-notice/target/
+broker/open-to/target/
 
 # The jars that CI compiles: EXTENSIONS_FROM in broker/Dockerfile.
 broker/extensions/
