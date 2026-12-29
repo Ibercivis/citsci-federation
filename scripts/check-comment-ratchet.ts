@@ -131,7 +131,7 @@ if (grown.length > 0) {
   console.error("check-comment-ratchet: comments grew past what is recorded:");
   for (const line of grown) console.error(`  ${line}`);
   console.error(
-    "A why goes in the ADR or note that owns it, and the comment points there (CODING_STANDARDS.md, 'Comments').",
+    "A why goes in the ADR or note that owns it, and the comment points there (AGENTS.md, 'Comments in the code').",
   );
   process.exit(1);
 }
