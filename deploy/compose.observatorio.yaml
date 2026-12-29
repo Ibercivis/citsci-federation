@@ -1,10 +1,4 @@
-# The Observatorio on staging: deploy.sh runs this on top of the compose file
-# of its `federation` branch (ADR-0009), with that checkout as the project
-# directory, so relative paths start there. `pnpm deploy:check` reads the
-# result.
-#
-# Every port is removed: only the staging proxy reaches the site, over the
-# edge network. deploy.sh refuses a port that is left.
+# The Observatorio on staging. deploy/README.md says how an overlay works.
 
 name: citsci-staging-observatorio
 
@@ -20,7 +14,6 @@ x-django: &django
     SOCIAL_AUTH_IBERCIVIS_KEY: ${OBSERVATORIO_CLIENT_ID:?fill it in .env.staging}
     SOCIAL_AUTH_IBERCIVIS_SECRET: ${OBSERVATORIO_CLIENT_SECRET:?fill it in .env.staging}
     IBERCIVIS_ACCOUNT_ONLY: ${IBERCIVIS_ACCOUNT_ONLY:-True}
-  # The Broker is reached through the host's proxy, over public HTTPS.
   extra_hosts: !override
     - "${BROKER_HOST:?fill it in .env.staging}:host-gateway"
   volumes:
@@ -32,8 +25,7 @@ services:
     ports: !reset []
     environment:
       POSTGRES_PASSWORD: ${OBSERVATORIO_DB_PASSWORD:?fill it in .env.staging}
-    # Over TCP. On the socket the check passes while PostgreSQL is still
-    # creating its data, and the site starts against a server that then stops.
+    # Over TCP: on the socket, it passes while PostgreSQL creates its data.
     healthcheck:
       test:
         ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U observatorio -d observatorio"]
@@ -41,7 +33,6 @@ services:
   redis:
     restart: unless-stopped
 
-  # Its mail stays here, unread: nothing routes to this inbox on staging.
   mailpit:
     restart: unless-stopped
     ports: !reset []
@@ -59,7 +50,6 @@ services:
     <<: *django
 
 networks:
-  # Made by deploy.sh. Only the proxy and the front of each application join it.
   edge:
     name: citsci-staging-edge
     external: true

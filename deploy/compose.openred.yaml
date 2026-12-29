@@ -1,9 +1,4 @@
-# OpenRed on staging: deploy.sh runs this on top of the compose file of its
-# `federation` branch (ADR-0009), with that checkout as the project directory,
-# so relative paths start there. `pnpm deploy:check` reads the result.
-#
-# Every port is removed: only the staging proxy reaches the API and the React
-# app, over the edge network. deploy.sh refuses a port that is left.
+# OpenRed on staging. deploy/README.md says how an overlay works.
 #
 # Two addresses, as in production: the React app calls the API on its own
 # hostname, and staging_openred.py lets that one origin through CORS.
@@ -20,18 +15,14 @@ x-django: &django
     # The proxy is the only way in, and forwards only the hostnames it serves.
     ALLOWED_HOSTS: "*"
     CSRF_TRUSTED_ORIGINS_EXTRA: ${OPENRED_API_BASE_URL:?fill it in .env.staging}
-    # Where its mail links send a Person, and the one origin CORS lets in.
     FRONTEND_URL: ${OPENRED_WEB_BASE_URL:?fill it in .env.staging}
     API_PUBLIC_URL: ${OPENRED_API_BASE_URL:?fill it in .env.staging}
-    # Only the API holds the secret. It redeems the codes of the React app and
-    # the Flutter client, each with its callback from broker/realm/base.json.
     IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?fill it in .env.staging}
     IBERCIVIS_ACCOUNT_CLIENT_ID: ${OPENRED_CLIENT_ID:?fill it in .env.staging}
     IBERCIVIS_ACCOUNT_CLIENT_SECRET: ${OPENRED_CLIENT_SECRET:?fill it in .env.staging}
     IBERCIVIS_ACCOUNT_REDIRECT_URI: ${OPENRED_WEB_BASE_URL:?fill it in .env.staging}/auth/ibercivis/callback
     IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI: es.ibercivis.openred:/oauth2redirect
     IBERCIVIS_ACCOUNT_ONLY: ${IBERCIVIS_ACCOUNT_ONLY:-True}
-  # The Broker is reached through the host's proxy, over public HTTPS.
   extra_hosts: !override
     - "${BROKER_HOST:?fill it in .env.staging}:host-gateway"
   volumes:
@@ -47,7 +38,6 @@ services:
   redis:
     restart: unless-stopped
 
-  # Its mail stays here, unread: nothing routes to this inbox on staging.
   mailpit:
     restart: unless-stopped
     ports: !reset []
@@ -73,20 +63,16 @@ services:
   scheduler:
     <<: *django
 
-  # The React app has no container recipe: on a laptop it is the dev server.
   web:
     build:
       context: ../openred-react
-      # Read from the context, the application's checkout.
       dockerfile: ../../deploy/static-front-end.Dockerfile
       args:
         # OpenRed pins no Node version, so this one is ours.
         NODE_VERSION: "24"
         BUILD_DIR: build
-        # Create React App writes these into the bundle: the client id is public
-        # by design. No Mapbox token exists here, so the map stays blank. The
-        # Google id is the placeholder of the application's .env.example: an
-        # empty one breaks /login, and the Ibercivis button with it.
+        # The Google id is the placeholder of .env.example: an empty one breaks
+        # /login, and the Ibercivis button with it.
         BUILD_ENV: |
           REACT_APP_API_URL=${OPENRED_API_BASE_URL:?fill it in .env.staging}
           REACT_APP_IBERCIVIS_ACCOUNT_ISSUER=${BROKER_ISSUER:?fill it in .env.staging}
@@ -100,7 +86,6 @@ services:
           - openred-web
 
 networks:
-  # Made by deploy.sh. Only the proxy and the front of each application join it.
   edge:
     name: citsci-staging-edge
     external: true
