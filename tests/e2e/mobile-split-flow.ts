@@ -202,8 +202,8 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
       code_verifier: verifier,
       redirect_uri: client.redirectUri,
     });
-    if (answered.status !== 202 || !mobile.accept) return answered;
     expectNoBrokerToken(answered.body);
+    if (answered.status !== 202 || !mobile.accept) return answered;
     return read(await mobile.accept(answered.body));
   }
 
