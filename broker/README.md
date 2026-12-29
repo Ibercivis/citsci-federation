@@ -1,10 +1,11 @@
 # The Broker's OpenID provider
 
 The Broker is Keycloak at a pinned version, behind the reverse proxy of `compose.yaml`. The
-declaration in `realm/` is its whole configuration. `Dockerfile` builds Keycloak and our extensions
-into one image. The extensions are the Person Identifier mapper, the rules for a Verified Email, the
-terms of the sign-in service, the mail sent when a password is set, and the check of who the Broker
-is open to.
+declaration in `realm/` is its whole configuration, except for who may sign in: `BROKER_OPEN_TO` in
+the environment decides that. `Dockerfile` builds Keycloak and our extensions into one image. The
+extensions are the Person Identifier mapper, the rules for a Verified Email, the terms of the sign-in
+service, the mail sent when a password is set, and the checks that refuse an address which
+`BROKER_OPEN_TO` does not list.
 
 ```sh
 pnpm broker:up      # builds the image and starts the Broker

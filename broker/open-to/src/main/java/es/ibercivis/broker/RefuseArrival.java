@@ -1,6 +1,5 @@
 package es.ibercivis.broker;
 
-import jakarta.ws.rs.core.Response;
 import java.util.List;
 import org.keycloak.Config;
 import org.keycloak.authentication.AuthenticationFlowContext;
@@ -36,8 +35,7 @@ public class RefuseArrival extends AbstractIdpAuthenticator implements Authentic
     }
     context.getEvent().error(Errors.ACCESS_DENIED);
     context.failure(
-        AuthenticationFlowError.ACCESS_DENIED,
-        context.form().setError(OpenTo.REFUSAL).createErrorPage(Response.Status.FORBIDDEN));
+        AuthenticationFlowError.ACCESS_DENIED, OpenTo.refusalPage(context.form()));
   }
 
   @Override

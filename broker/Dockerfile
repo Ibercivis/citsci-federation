@@ -103,6 +103,9 @@ LABEL org.opencontainers.image.source="https://github.com/Ibercivis/citsci-feder
   org.opencontainers.image.licenses="EUPL-1.2"
 COPY --from=extensions /person-identifier.jar /verified-email.jar /sign-in-terms.jar \
   /password-notice.jar /open-to.jar /opt/keycloak/providers/
+# `open-to` reads it: with no BROKER_OPEN_TO, `production` does not start.
+ARG BROKER_MODE
+ENV BROKER_MODE=${BROKER_MODE}
 # `--import-realm` reads this folder.
 COPY --from=realm /realm/realm-citsci.json /opt/keycloak/data/import/
 # `loginTheme` and `emailTheme` of the realm: `docs/broker/themes.md`.

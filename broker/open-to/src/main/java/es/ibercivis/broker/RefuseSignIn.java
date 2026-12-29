@@ -1,6 +1,5 @@
 package es.ibercivis.broker;
 
-import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
 import org.keycloak.Config;
 import org.keycloak.authentication.InitiatedActionSupport;
@@ -21,7 +20,7 @@ public class RefuseSignIn implements RequiredActionProvider, RequiredActionFacto
 
   private OpenTo openTo;
 
-  /** On the sign-in and not on the Person, so opening the Broker leaves nothing to undo. */
+  /** Adds the action to the sign-in, not the Person: opening the Broker leaves nothing to undo. */
   @Override
   public void evaluateTriggers(RequiredActionContext context) {
     if (!allows(context.getUser())) {
@@ -36,8 +35,7 @@ public class RefuseSignIn implements RequiredActionProvider, RequiredActionFacto
       return;
     }
     context.getEvent().clone().error(Errors.ACCESS_DENIED);
-    context.challenge(
-        context.form().setError(OpenTo.REFUSAL).createErrorPage(Response.Status.FORBIDDEN));
+    context.challenge(OpenTo.refusalPage(context.form()));
   }
 
   @Override
@@ -46,8 +44,8 @@ public class RefuseSignIn implements RequiredActionProvider, RequiredActionFacto
   }
 
   /**
-   * SUPPORTED, or a request with {@code kc_action=citsci-open-to-sign-in} skips the refusal:
-   * Keycloak ignores an action that a request names and that does not support it.
+   * This must be SUPPORTED. If it is not, Keycloak skips the refusal when a request has {@code
+   * kc_action=citsci-open-to-sign-in}.
    */
   @Override
   public InitiatedActionSupport initiatedActionSupport() {

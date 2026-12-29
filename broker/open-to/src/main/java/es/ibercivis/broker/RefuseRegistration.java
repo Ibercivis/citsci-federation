@@ -32,7 +32,8 @@ public class RefuseRegistration implements FormAction, FormActionFactory {
     }
     context.error(Errors.ACCESS_DENIED);
     context.excludeOtherErrors();
-    context.validationError(typed, List.of(new FormMessage(UserModel.EMAIL, OpenTo.REFUSAL)));
+    context.validationError(
+        typed, List.of(new FormMessage(UserModel.EMAIL, OpenTo.REFUSAL_TEXT_KEY)));
   }
 
   @Override

@@ -164,6 +164,8 @@ jobs:
     env:
       # Overrides `.env`, for compose and for the suite alike.
       BROKER_MODE: production
+      # This mode does not start without it (`docs/broker/open-to.md`).
+      BROKER_OPEN_TO: everyone
       EXTENSIONS_FROM: context
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
