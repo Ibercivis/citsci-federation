@@ -3,7 +3,9 @@
 Scope: this file applies to every repository that is **not this one**. That means the Ibercivis
 application repositories that become Brokered Apps, and any other repository whose code this
 project has to change. It does not apply to work inside `citsci-federation` itself, except the
-section **Pins**, which also covers the Brokered Composition.
+section **Pins**, which also covers the Brokered Composition. It does not apply to
+`Ibercivis/citsci-federation-example` either: that repository is ours, and its pull requests
+target `main`.
 
 ## The rule
 
