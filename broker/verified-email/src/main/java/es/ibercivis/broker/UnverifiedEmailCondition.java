@@ -14,6 +14,7 @@ import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.provider.ProviderConfigProperty;
+import org.keycloak.representations.IDToken;
 
 /**
  * True when the Identity arriving from an Identity Source does <em>not</em>
@@ -27,15 +28,6 @@ public class UnverifiedEmailCondition
     implements ConditionalAuthenticator, ConditionalAuthenticatorFactory {
 
   public static final String PROVIDER_ID = "citsci-condition-unverified-email";
-
-  /**
-   * The key under which {@code OIDCIdentityProvider} puts the source's
-   * {@code email_verified} in the brokered context. No public API promises it,
-   * so the image is pinned (broker/Dockerfile) and
-   * {@code tests/verified-email-join.test.ts} drives a real sign-in: if the key
-   * moves, every arrival reads as unaffirmed.
-   */
-  private static final String EMAIL_VERIFIED = "email_verified";
 
   @Override
   public boolean matchCondition(AuthenticationFlowContext context) {
@@ -70,7 +62,7 @@ public class UnverifiedEmailCondition
     if (!arrival.getIdpConfig().isTrustEmail()) {
       return false;
     }
-    return saysVerified(arrival.getContextData().get(EMAIL_VERIFIED));
+    return saysVerified(arrival.getContextData().get(IDToken.EMAIL_VERIFIED));
   }
 
   /**

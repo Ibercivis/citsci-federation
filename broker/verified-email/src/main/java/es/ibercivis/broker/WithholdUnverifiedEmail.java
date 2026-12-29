@@ -8,6 +8,7 @@ import org.keycloak.authentication.Authenticator;
 import org.keycloak.authentication.AuthenticatorFactory;
 import org.keycloak.authentication.authenticators.broker.AbstractIdpAuthenticator;
 import org.keycloak.authentication.authenticators.broker.util.SerializedBrokeredIdentityContext;
+import org.keycloak.broker.provider.AbstractIdentityProvider;
 import org.keycloak.broker.provider.BrokeredIdentityContext;
 import org.keycloak.models.AuthenticationExecutionModel.Requirement;
 import org.keycloak.models.KeycloakSession;
@@ -35,14 +36,6 @@ public class WithholdUnverifiedEmail
   public static final String PROVIDER_ID = "citsci-withhold-unverified-email";
 
   /**
-   * The note {@code idp-create-user-if-unique} leaves when it has just made the
-   * Person in this flow. No public API promises it, so the image is pinned
-   * (broker/Dockerfile) and {@code tests/verified-email-join.test.ts} drives a
-   * real sign-in: if it is renamed, this finds nothing and an address is kept.
-   */
-  private static final String REGISTERED_BY_THIS_FLOW = "BROKER_REGISTERED_NEW_USER";
-
-  /**
    * What the Broker asks a Person with no address for. It writes nothing until
    * the link it mails is followed. {@code VERIFY_EMAIL} cannot do that: it
    * confirms an address the Person already holds. Keycloak also skips the
@@ -58,7 +51,9 @@ public class WithholdUnverifiedEmail
       SerializedBrokeredIdentityContext serializedCtx,
       BrokeredIdentityContext brokerContext) {
     if (!Boolean.parseBoolean(
-        context.getAuthenticationSession().getAuthNote(REGISTERED_BY_THIS_FLOW))) {
+        context
+            .getAuthenticationSession()
+            .getAuthNote(AbstractIdentityProvider.BROKER_REGISTERED_NEW_USER))) {
       // Joined a Person who was already there (after the mail, issue #149):
       // they keep their address.
       context.success();
