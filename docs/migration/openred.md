@@ -169,9 +169,10 @@ Beyond what the spec requires of every application. One line each, each one test
   closes. Without it, the link names `http://localhost:8000`.
 - **R6** — A Flutter release shows the ways in its server reports open: today's until the Cutover,
   and after it the Broker alone, with no registration, password form or Google button. Broker
-  sign-in and the Account Link ship in it behind that answer and keep the custom-scheme redirect
-  (ADR-0022). It sends its version on every request and stops below the server's minimum. It is
-  published before the date, as early as it can be approved (ADR-0034).
+  sign-in ships in it behind that answer and keeps the custom-scheme redirect (ADR-0022). Both
+  questions of the per-application step ship in it too: the Account Link, and the terms for a
+  person with no account here. It sends its version on every request and stops below the server's
+  minimum. It is published before the date, as early as it can be approved (ADR-0034).
 - **R7** — Revocation clears every device's ingest token (`ingest_token_hash` and
   `ingest_token_created_at`) at the Cutover (issue #451). Maintainers agreed to revoke them because
   owners can create a new token the same way they created the first one. After signing in through
@@ -298,8 +299,9 @@ another meaning.
 | `GET /api/minimum-app-build/`, at launch | `minimum_build`, a build number: R6 stops below it. `download_url`, the page its message opens |
 | `GET /dj-rest-auth/sign-in-options/`, at the sign-in screen | `ibercivis_account_only`: true shows the Broker alone, false today's ways in. `app_sign_in`: the Broker's `issuer` and this application's `client_id` there, or null |
 | The same request, after the hidden gesture (ADR-0034) | The same `app_sign_in`, which the server also answers with the switch open |
-| `POST /dj-rest-auth/ibercivis/`, with the `code` the Broker returned, its `code_verifier`, and `redirect_uri`, always `es.ibercivis.openred:/oauth2redirect` | A token, as the password sign-in gives today. With the switch closed, 202 with `link_ticket` and `email` when an account here already holds the address. With it open, 400 under `email` |
+| `POST /dj-rest-auth/ibercivis/`, with the `code` the Broker returned, its `code_verifier`, and `redirect_uri`, always `es.ibercivis.openred:/oauth2redirect` | A token, as the password sign-in gives today. The first sign-in is different. If an account here already holds the address: with the switch closed, 202 with `link_ticket` and `email` if the guard (R4) lets that account link, and 400 under `email` if it does not. With the switch open, always 400 under `email`. If no account does: 202 with `new_account_ticket` and `email` with the switch closed, and a token with it open |
 | `POST /dj-rest-auth/ibercivis/link/`, once the person accepts the Account Link. It sends `link_ticket`, and in `wording` the version of the text the app showed | A token |
+| `POST /dj-rest-auth/ibercivis/new-account/`, once a person with no account here accepts the terms. It sends `new_account_ticket`, and in `wording` the version of the text the app showed | A token, for the account the server has just made |
 
 **The Broker's address is never compiled into the app.** `deploy.sh` builds the APK with no
 build-time values. A release that needed them would show no button on the day, and no release can
@@ -310,9 +312,11 @@ they install the app. So `IBERCIVIS_ACCOUNT_MOBILE_REDIRECT_URI` in production, 
 client, keep that value for as long as somebody has R6. The contract test has the value written out.
 It cannot check the setting in production.
 
-**The Account Link text must be final before the release is submitted.** The app has the text and its
-version compiled in, and the server refuses any version other than its own. If the server's version
-changes after publication, no existing account can link from the published app.
+**Both texts of the per-application step must be final before the release is submitted**: the text of
+the Account Link, and the text that a person with no account here sees. The app has each text and
+its version compiled in, and the server refuses any version other than its own. If the server's
+version changes after publication, the published app can no longer link an existing account, or no
+longer make a new one.
 
 **The Broker sign-in must be in production before the release is submitted.** `main` has none, so this
 waits for the merge of `federation` into `main`, with the switch open, and for
@@ -418,9 +422,12 @@ The spec's per-application checklist:
 - [x] **Inventory.** Section 1. A test in the application fails on a new sign-in route that is
       neither closed nor listed, within the limits that section 1 gives.
 - [x] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY`.
-- [x] **The per-application step.** In both clients, shown when the guard (R4) offers an account
-      here. An arrival at an address no account here holds is shown no terms. Wording awaits the
-      shared template.
+- [ ] **The per-application step.** In both clients, and only with the switch closed. It is shown
+      when the guard (R4) offers an account here. It shows the terms. Accepting records the
+      acceptance and the version of that text in `users.IbercivisAccountLink`. Declining writes
+      nothing. The same step for a person with no account here, before the account is made
+      (`issue #713`), waits for the pull requests Ibercivis/OpenRed#43, Ibercivis/openred-react#16
+      and Ibercivis/openred-flutter#9. Wording awaits the shared template.
 - [x] **The local guard** (R3, R4).
 - [x] **The address changes only at the Broker** (ADR-0005). The two routes, the claim copy and
       the profile page (section 1).
@@ -434,11 +441,12 @@ The spec's per-application checklist:
 - [ ] **Staff reviewed** (R5). The link route is built and recorded in `docs/private/`. Which
       account is the emergency one waits on the staff count in section 7.
 - [ ] **Mobile** (R6, R8–R13). The code of the R6 release and of the server's half (section 5) is
-      on `federation` (`issue #470`), except the button that R12 needs. It also waits on the
-      Account Link text, on the Broker sign-in in production, on the reviewers' account at the
-      Broker, on a download page that answers, and on a build number above the last one in each
-      store. After that come a run on a device, an install over the published Android
-      build (R11), and both stores.
+      on `federation` (`issue #470`), except the button that R12 needs and the step for a person
+      with no account here (Ibercivis/OpenRed#43 and Ibercivis/openred-flutter#9). It also waits on
+      both texts of the per-application step, on the Broker sign-in in production, on the
+      reviewers' account at the Broker, on a download page that answers, and on a build number
+      above the last one in each store. After that come a run on a device, an install over the
+      published Android build (R11), and both stores.
 - [x] **Machine credentials** (R7). Inventoried and agreed (issue #451): revoked at the Cutover;
       owners generate a new token on `/devices` after signing in through the Broker.
 - [x] **Third-party clients.** Not an identity provider, as far as known.
