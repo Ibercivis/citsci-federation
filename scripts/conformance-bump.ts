@@ -1,10 +1,7 @@
 /**
- * Opens or updates the single rolling bump pull request on one Brokered App
- * after a Conformance Suite release is published
- * (`docs/agents/brokered-app-integration.md`).
- *
- * Everything it writes in the external repository uses that repository's
- * words (`docs/agents/external-repos.md`).
+ * Opens or updates the bump pull request on one Brokered App:
+ * `docs/agents/brokered-app-integration.md`. It writes there with the words of
+ * that repository: `docs/agents/external-repos.md`.
  */
 
 import { execFileSync } from "node:child_process";
@@ -133,10 +130,6 @@ function oldestConformanceTag(tags: readonly string[]): string {
   return oldest.tag;
 }
 
-/**
- * Raises every action pin older than `newTag` to `newTag`. Never downgrades
- * a pin already at or above `newTag`.
- */
 export function replacePinnedVersion(
   workflowContent: string,
   newTag: string,
@@ -237,10 +230,6 @@ export function buildBumpPullRequest(params: {
   return { title, body, commitMessage: title };
 }
 
-/**
- * Lists the merge-commit subjects on `main` between `pinnedTag` and `newTag`
- * that touched `broker/`, `conformance/` or `tests/`.
- */
 function listChangesSinceTag(pinnedTag: string, newTag: string): string[] {
   try {
     execFileSync(
@@ -271,10 +260,7 @@ function listChangesSinceTag(pinnedTag: string, newTag: string): string[] {
     .filter((line) => line.length > 0);
 }
 
-/**
- * Opens or updates the single rolling bump pull request for `app` to `newTag`.
- * Never force-pushes an existing bump branch and never downgrades a newer pin.
- */
+/** Never force-pushes a bump branch, and never lowers a pin. */
 export async function bumpApplication(params: {
   readonly app: ConformanceApp;
   readonly newTag: string;

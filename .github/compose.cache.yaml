@@ -1,20 +1,11 @@
-# CI only, on top of compose.yaml and compose.apps.yaml: the composition's
-# image builds, read from and written to GitHub's cache.
-#
-# GitHub scopes a cache by ref, so every pull request starts from the cache
-# that `e2e-images.yaml` writes on `main`.
-#
-# What a hit can and cannot hide: "What a hit covers" in
+# CI only: the composition's image builds read and write GitHub's cache. GitHub
+# scopes a cache by ref, so each pull request starts from the cache that
+# `e2e-images.yaml` writes on `main`. What a hit hides: "What a hit covers" in
 # `docs/notes/2026-12-14-what-the-e2e-tests-cost-with-a-cache.md`.
 #
-# `ignore-error` on every write: a throttled cache service must not turn a
-# pull request red. A service missing from this file builds without a cache.
-#
-# `mode=max` for the Broker's image alone: its realm is a stage of its own,
-# and the default mode keeps only the last stage's layers.
-#
-# No builder of its own: `ci.yaml` says why the default builder exports this
-# cache.
+# `ignore-error`: a cache service that refuses a write must not fail a pull
+# request. `mode=max` for the Broker alone: its realm is a stage of its own, and
+# the default mode keeps only the last stage's layers.
 
 services:
   keycloak:

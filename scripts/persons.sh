@@ -1,21 +1,14 @@
 #!/bin/sh
-# Every Person the Broker holds, one row each, with the Identity Sources they
-# can arrive through.
+# Every Person the Broker has, one row each, with their Identity Sources.
 #
 #   pnpm persons           # once
 #   pnpm persons --watch   # redraws until Ctrl-C
 #
-# It reads the Broker's database, because nothing else shows two Identities
-# that resolve to one Person: a Brokered App receives only a Person Identifier
-# (ADR-0002), and the account console shows only the Person who looks at it.
-# `--watch` is for a demo, beside a browser (`docs/trying-it-by-hand.md`).
-#
-# Delete it when a screen of ours shows a Person beside their Identities, or
-# after the last demo it was written for.
+# Why it exists: `docs/trying-it-by-hand.md`. Delete it when a screen of ours
+# shows a Person beside their Identities, or after the last demo.
 set -eu
 
-# Whichever stack is up. The Brokered Composition and the Broker alone are two
-# compose projects, and this is the one container both of them have.
+# The one container that both compose projects have.
 container=$(docker ps --filter label=com.docker.compose.service=broker-db \
   --format '{{.Names}}' | head -n 1)
 
@@ -24,9 +17,6 @@ if [ -z "$container" ]; then
   exit 1
 fi
 
-# `pending` is what the Broker is still waiting for before this Person may
-# reach an application; `passwords` is how many credentials it holds for them,
-# which is zero for everybody who arrived through an Identity Source.
 query="
   SELECT u.id || '@ibercivis.es' AS person_identifier,
          coalesce(u.email, '(withheld)') AS address,
@@ -45,8 +35,7 @@ persons() {
 }
 
 if [ "${1-}" = "--watch" ]; then
-  # Home, erase, drop the scrollback, by hand and not with `clear`: `clear`
-  # needs terminfo and fails where TERM is unset, and `set -e` would end the loop.
+  # Not `clear`: it fails where TERM is unset, and `set -e` would end the loop.
   while true; do
     printf '\033[H\033[2J\033[3J'
     date '+%H:%M:%S'

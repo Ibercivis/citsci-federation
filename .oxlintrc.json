@@ -1,10 +1,8 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
 
-  // `plugins` replaces the default set (oxc, typescript, unicorn), so those
-  // three are listed too: dropping one turns it off. `vitest` is for the
-  // tests, and `import`, `promise` and `node` because every module here is ESM
-  // on Node.
+  // `plugins` replaces the default set, so its three are listed too: `oxc`,
+  // `typescript` and `unicorn`.
   "plugins": [
     "oxc",
     "typescript",
@@ -15,48 +13,37 @@
     "vitest"
   ],
 
-  // The other four categories are a style argument, not findings: `style`
-  // wants capitalised comments and sorted keys, `restriction` forbids
-  // `async`/`await` and optional chaining, and `pedantic` forbids the inline
-  // comments that this codebase writes on purpose. Turn one on when its
-  // findings are bugs.
+  // The other categories are style, not findings: `restriction` forbids
+  // `async`/`await`, for example. Turn one on when its findings are bugs.
   "categories": {
     "correctness": "error",
     "suspicious": "error"
   },
 
   "options": {
-    // Oxlint runs the type-aware rules with the `tsrs` devDependency. `tsrs`
-    // takes its major and minor version from the TypeScript release it ports,
-    // so keep its minor version equal to that of `typescript`, or `pnpm lint`
-    // and `pnpm typecheck` check against different TypeScript versions.
+    // `tsrs` takes its major and minor version from the TypeScript release it
+    // ports. Keep them equal to those of `typescript`, or `pnpm lint` and
+    // `pnpm typecheck` check against different versions.
     "typeAware": true,
 
-    // A warning that fails nothing is a finding everyone learns to scroll
-    // past, so each rule fails the run or is switched off below with a reason.
+    // Nobody reads a warning that fails nothing.
     "denyWarnings": true
   },
 
   "rules": {
-    // Wrong rule, not wrong code: the rule enforces Jest's one-argument
-    // `expect`, and Vitest's second argument is the message that the tests
-    // print when an assertion fails.
+    // The rule enforces Jest's one-argument `expect`. Vitest's second argument
+    // is the message of a failed assertion.
     "vitest/valid-expect": "off",
 
-    // A helper whose name starts with `expect` asserts: `expectRefused` in
-    // `tests/e2e/closed-state.ts` does. Without this, a case that asserts only
-    // through such a helper reads as a case with no assertion.
+    // A helper such as `expectRefused` (`tests/e2e/closed-state.ts`) asserts.
     "vitest/expect-expect": [
       "error",
       { "assertFunctionNames": ["expect", "expect*"] }
     ],
 
-    // A decision. It fires on JSON off the wire asserted into the type we
-    // expect, and satisfying it means a validating parse at each call site
-    // that `tests/discovery.test.ts` already does. Revisit if a Broker's
-    // unexpected answer costs debugging time because it fails further along
-    // on a missing field: then write one validating parse helper and remove
-    // this line.
+    // It fires on each JSON answer asserted into the type we expect, and wants
+    // a validating parse at each call site. When a Broker's unexpected answer
+    // costs debugging time, write one shared parse helper and remove this line.
     "typescript/no-unsafe-type-assertion": "off"
   }
 }
