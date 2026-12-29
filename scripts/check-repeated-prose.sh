@@ -191,6 +191,8 @@ hits=$(
     }
 
     END {
+      close_paragraph()
+
       # Index every paragraph on a window, not only the first: a paragraph
       # written three times must also pair copies two and three.
       for (p = 1; p <= count; p++)
