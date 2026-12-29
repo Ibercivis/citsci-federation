@@ -14,8 +14,7 @@ on:
         required: true
         type: string
 
-# One release per tag, never interrupted: a cancelled run could leave images
-# pushed and no release beside them.
+# A cancelled run could leave images pushed and no release beside them.
 concurrency:
   group: conformance-release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
@@ -53,9 +52,8 @@ jobs:
             exit 1
           fi
 
-      # The published Broker is built from `.env` alone: never in demo mode,
-      # and never with the credentials of an Identity Source, which only
-      # `.env.local` contains.
+      # The published Broker never has demo mode or the credentials of an
+      # Identity Source, which only `.env.local` contains.
       - name: The Broker is built in testing mode, from .env alone
         run: |
           [ ! -e .env.local ] || { echo ".env.local is present." >&2; exit 1; }
@@ -97,8 +95,7 @@ jobs:
             --tag "$RUNNER_REPOSITORY:$TAG" .
 
       # No descriptor, so every Candidate of the composition. The runner image
-      # resolves `*.localhost` to the loopback, which on the host's network is
-      # where the composition listens.
+      # resolves `*.localhost` to the loopback of the host's network.
       - name: Run the Conformance Suite from the runner image
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
@@ -183,9 +180,8 @@ jobs:
           done
           docker push "$BROKER_REPOSITORY:$TAG"
           docker push "$RUNNER_REPOSITORY:$TAG"
-          # `name:tag@digest`: the digest is what runs, the tag is for people.
-          # Each read on its own line, so a failure stops the step, and
-          # checked, so an empty digest never reaches a published compose file.
+          # `name:tag@digest`: the digest is what runs. Each read on its own
+          # line, so that a failure stops the step.
           digest() {
             docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$1:$TAG" |
               grep "^$1@" | cut -d@ -f2
@@ -221,9 +217,8 @@ jobs:
             'The Conformance Suite at %s.\n\nBroker: %s\nRunner: %s\n' \
             "$commit" "$BROKER_IMAGE" "$RUNNER_IMAGE")"
 
-  # The release, used as an application uses it: no credentials, and the
-  # images pulled by digest. It fails until a person makes both packages
-  # public, because no workflow can do that.
+  # As an application uses the release: no credentials, images by digest. It
+  # fails until a person makes both packages public: no workflow can.
   consume:
     needs: publish
     runs-on: ubuntu-latest
@@ -264,9 +259,8 @@ jobs:
           APPS_EXTRA_COMPOSE_FILE: conformance/composition.yaml
         run: pnpm apps:up
 
-      # Only what LostAtNight's descriptor reads, as an outside application
-      # gives only its own. The whole `.env` would hide a runner that reads
-      # more of the composition than the release contains.
+      # Only what LostAtNight's descriptor reads. The whole `.env` would hide a
+      # runner that reads more than the release contains.
       - name: Run the released Conformance Suite for LostAtNight
         env:
           CONFORMANCE_CA: ${{ github.workspace }}/proxy/data/ca
@@ -330,8 +324,7 @@ jobs:
       fail-fast: false
       matrix:
         app: ${{ fromJson(needs.list-apps.outputs.apps) }}
-    # One at a time for each application, so that two releases never change
-    # the same rolling pull request at once.
+    # Two releases must not change one rolling pull request at once.
     concurrency:
       group: conformance-bump-${{ matrix.app.owner }}-${{ matrix.app.repo }}
       cancel-in-progress: false

@@ -10,20 +10,15 @@ import { PERSON_IDENTIFIER, configured } from "../broker.ts";
 import { DEMO_IDENTITY } from "../clients.ts";
 import { requireAnswering } from "./composition.ts";
 
-/**
- * LostAtNight signing a Person in, driven as a browser drives it. The tests
- * outside `tests/e2e/` act as the Brokered App. This file acts as the Person,
- * so it tests what the application itself sends and shows. The crossing to
- * another client is in `conformance.test.ts`.
- */
+/** Acts as the Person, so it tests what the application itself sends and shows.
+ *  The crossing to another client is in `conformance.test.ts`. */
 
 const APP = configured("LOSTATNIGHT_BASE_URL");
 
 /** The realm registers the callback under this path. */
 const SIGN_IN_PATH = "/accounts/oidc/ibercivis/login/";
 
-/** `follow` in `brokered-app.ts` stops at the application's callback. Here the
- *  application answers its own callback, so this goes on until a page. */
+/** Unlike `follow`, it goes past the application's callback, to a page. */
 async function land(browser: Browser, response: Response): Promise<Page> {
   let current = response;
   for (let hop = 0; hop < 12; hop += 1) {
@@ -64,8 +59,7 @@ describe("LostAtNight, signed in with an Ibercivis account", () => {
       login.html,
       "the sign-in page offers an Ibercivis account",
     ).toContain(SIGN_IN_PATH);
-    // ADR-0027. The sign-up address still answers, to explain itself, so this
-    // reads the page and not the status of that address.
+    // ADR-0027. The sign-up address still answers, to explain itself.
     expect(
       login.html,
       "and no longer offers to create an account here",
@@ -108,8 +102,8 @@ describe("LostAtNight, signed in with an Ibercivis account", () => {
     expect(new URL(page.url).host, "back on the application").toBe(
       new URL(APP).host,
     );
-    // The Broker confirmed the address (ADR-0004). An application that asks
-    // again serves /accounts/confirm-email/ instead of signing the Person in.
+    // The Broker confirmed it (ADR-0004). An application that asks again serves
+    // /accounts/confirm-email/.
     expect(page.url, "not asked to confirm the address again").not.toContain(
       "confirm-email",
     );

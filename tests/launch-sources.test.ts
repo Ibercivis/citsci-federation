@@ -12,18 +12,11 @@ import {
 } from "./brokered-app.ts";
 import { declaredSource } from "./realm.ts";
 
-/**
- * The Broker's half of the launch sources: the button, and the request it
- * sends. What happens at Google or GitHub needs real accounts, so it is walked
- * by hand (`docs/trying-it-by-hand.md`). Why a credential nobody set imports as
- * `not-configured`: `docs/broker/identity-sources.md`, "Their credentials are".
- */
+/** The Broker's half: the button, and the request it sends. The other half
+ *  needs real accounts, so a person walks it: `docs/trying-it-by-hand.md`. */
 
-/**
- * `mark` is written here, not read off the realm. The theme picks the file by
- * provider id, so a case that read the id would pass with another source's
- * mark on this button.
- */
+/** `mark` is written here, because the theme picks the file by provider id: a
+ *  case that read the id would pass with another source's mark. */
 const LAUNCH_SOURCES = [
   {
     alias: "google",
@@ -43,8 +36,7 @@ const LAUNCH_SOURCES = [
   },
 ];
 
-/** From the Account Console, which every realm has, so these cases hold on a
- *  `production` Broker too. */
+/** From the Account Console, which a `production` Broker has too. */
 async function signInPage(): Promise<{ browser: Browser; page: Page }> {
   const browser = new Browser();
   const { challenge } = createPkce("S256");
@@ -125,9 +117,8 @@ describe.each(LAUNCH_SOURCES)(
       const { page } = await signInPage();
       const { offered } = marksOn(page, alias);
 
-      // `keycloak.v2` offers GitHub a white mark when the system prefers
-      // dark. The ibercivis theme stays light, so that mark would be white
-      // on a white button.
+      // `keycloak.v2` has a white mark for a dark system. The ibercivis theme
+      // stays light, so that mark would be white on white.
       expect(offered["(prefers-color-scheme: dark)"]).toBeUndefined();
     });
 

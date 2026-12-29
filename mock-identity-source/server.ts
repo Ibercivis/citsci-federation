@@ -1,9 +1,5 @@
-/**
- * The Mock Identity Source. What it declares: `README.md`. How the Broker
- * registers it: `../docs/broker/identity-sources.md`, "The Mock Identity
- * Source". Every key and secret here is a development constant, because it
- * vouches for nobody.
- */
+/** What it declares: `README.md`. Every key and secret here is a development
+ *  constant, because this source vouches for nobody. */
 
 import { type webcrypto, createECDH, createHash } from "node:crypto";
 import { type IncomingMessage, createServer } from "node:http";
@@ -17,12 +13,9 @@ const IDENTITIES: Record<string, DeclaredIdentity> = declaration.identities;
 const identityNamed = (username: string): DeclaredIdentity | undefined =>
   IDENTITIES[username] ?? newcomerNamed(username);
 
-/**
- * The username each `sub` last signed in with, for the relocating newcomer.
- * `oidc-provider` makes the account id the `sub` and lets nothing override it,
- * so the claims can only be found from the `sub`. This map is safe in memory
- * only while the provider's sessions are in memory too: a restart drops both.
- */
+/** The username each `sub` last signed in with, because `oidc-provider` finds
+ *  the claims only by `sub`. In memory, like the provider's sessions: a restart
+ *  must drop both. */
 const lastSignedInAs = new Map<string, string>();
 
 const CLAIMS = {
@@ -42,16 +35,12 @@ const ISSUER = required("MOCK_IDENTITY_SOURCE_ISSUER");
 const brokerCallbackFor = (alias: string): string =>
   `${required("BROKER_ISSUER")}/broker/${alias}/endpoint`;
 
-// The GitHub imitation's alias is not in `sources`: `github.ts` checks its
-// own callback.
+// `github.ts` checks the callback of the GitHub imitation.
 const BROKER_CALLBACKS = declaration.sources.map(brokerCallbackFor);
 
-/**
- * Derived from a fixed seed, so the key is the same on every start and no
- * private key is committed. Do not generate a key at start-up: the Broker
- * caches a source's keys and does not fetch them again for a while, so after a
- * restart every sign-in fails, with an error that names no key.
- */
+/** The same key on every start, from a fixed seed. The Broker caches a source's
+ *  keys, so after a restart with a new key every sign-in would fail, with an
+ *  error that names no key. */
 function derivedSigningKey(seed: string): webcrypto.JsonWebKey {
   const d = createHash("sha256").update(seed).digest();
   const ecdh = createECDH("prime256v1");
@@ -84,8 +73,8 @@ const provider = new Provider(ISSUER, {
   jwks: { keys: [{ ...signingKey, alg: "ES256", use: "sig" }] },
   cookies: { keys: ["mock-identity-source-development-cookie-key"] },
   claims: CLAIMS,
-  // When it also issues an access token, `oidc-provider` puts only `sub` in
-  // the ID token by default. Off, so the ID token carries its declared claims.
+  // On, `oidc-provider` leaves only `sub` in the ID token when it also issues
+  // an access token.
   conformIdTokenClaims: false,
   findAccount: (_ctx, sub) => {
     const identity = identityNamed(lastSignedInAs.get(sub) ?? sub);

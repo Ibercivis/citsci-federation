@@ -1,9 +1,7 @@
 #!/bin/sh
-# Refuses a tool call that reads a research note in passing. The rule is in
-# `docs/agents/research-notes.md`; why the hook refuses instead of asking is in
-# `scripts/hooks/README.md`. It guards context, not safety.
-# Accepted ways past it: a path given with `@`, which the harness inserts with no tool
-# call, and a `grep -r` that does not name `docs/notes`.
+# The rule: `docs/agents/research-notes.md`. Why it refuses instead of asking:
+# `scripts/hooks/README.md`. Two ways past it are accepted: a path given with
+# `@`, and a `grep -r` that does not name `docs/notes`.
 
 set -u
 
@@ -14,7 +12,7 @@ case "$input" in
   *) exit 0 ;;
 esac
 
-# Anywhere in the payload: whoever typed the marker has already answered the question.
+# Anywhere in the payload: the marker is the answer.
 case "$input" in
   *NOTE_ON_PURPOSE=1*) exit 0 ;;
 esac
@@ -41,9 +39,8 @@ deny() {
 file_path=$(printf '%s' "$input" | jq -r '.tool_input.file_path // ""' 2>/dev/null) || exit 0
 command=$(printf '%s' "$input" | jq -r '.tool_input.command // ""' 2>/dev/null) || exit 0
 
-# Only `Read` returns a whole file; `path` belongs to Grep and Glob, which return lines
-# and names. `Read` has no environment, so it cannot have the marker: the refusal sends
-# it to Bash.
+# Only `Read` returns a whole file: `path` belongs to Grep and Glob. `Read` has
+# no environment for the marker, so the refusal sends it to Bash.
 case "$file_path" in
   *docs/notes/*) deny ;;
 esac
@@ -65,9 +62,8 @@ stripped=$(printf '%s\n' "$command" | awk '
   }
 ')
 
-# A reader at the start of a segment, after any environment assignments, with a note as
-# its argument. `[^;&|>]*` keeps a write out: in `cat > docs/notes/x.md` a redirection
-# stands between the verb and the path.
+# A reader at the start of a segment, with a note as its argument. `[^;&|>]*`
+# lets a write through, such as `cat > docs/notes/x.md`.
 readers='cat|less|more|bat|nl|head|tail|sed'
 if printf '%s' "$stripped" | grep -Eq \
   "(^|[;&|(])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*($readers)[[:space:]][^;&|>]*docs/notes/[^[:space:]]*\.md"; then

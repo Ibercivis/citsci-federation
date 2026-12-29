@@ -49,8 +49,7 @@ const PROFILE_CLAIMS = [
   "phone_number",
 ];
 
-/** User story 35 of the spec. An application stores every claim it is handed,
- *  so the Broker has to withhold these. */
+/** User story 35 of the spec: an application stores every claim it gets. */
 const SOURCE_CLAIMS = [
   "identity_provider",
   "identity_provider_identity",
@@ -77,8 +76,7 @@ describe.each(CLIENT_TYPES)(
     });
 
     it("receives the same one each time the Person arrives", async () => {
-      // Two separate browsers, so two separate sessions at the Broker:
-      // nothing carries over between the arrivals but the Person.
+      // Two browsers, so the two arrivals have only the Person in common.
       const first = await authenticate(client);
       const second = await authenticate(client);
 
@@ -106,8 +104,7 @@ describe.each(CLIENT_TYPES)(
     });
 
     it("receives nothing about how the Person signed in, anywhere", async () => {
-      // Through an Identity Source too: only then does Keycloak have an
-      // identity_provider it could hand over.
+      // Only through a source does Keycloak have an identity_provider to give.
       const arrivals = [
         ["with a Local Credential", {}],
         [
@@ -153,13 +150,9 @@ describe("a confidential Brokered App introspects its own tokens", () => {
   });
 });
 
-/**
- * Each client declares its own mapper (`docs/broker/clients.md`, "Mappers on
- * each client, not in a shared scope"), so this holds only while every client
- * is configured alike. The Conformance Suite compares each candidate with its
- * own client alone (ADR-0029), so its client is compared with every Brokered
- * App's registration.
- */
+/** Each client declares its own mapper: `docs/broker/clients.md`, "Mappers on
+ *  each client, not in a shared scope". The Conformance Suite compares a
+ *  candidate with its own client alone (ADR-0029), so that client is here. */
 
 describe("one Person receives the same sub at every client", () => {
   const OTHERS: ReadonlyArray<[string, Client]> = [

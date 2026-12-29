@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 #
-# What the staging deploy has to get right. It renders the staging
-# configuration and starts nothing.
+# What the staging deploy has to get right. It starts nothing.
 
 set -euo pipefail
 
@@ -15,9 +14,7 @@ problem() {
   failed=1
 }
 
-# private_env PATH: writes standard input to a file that only its owner can read
-# or write. deploy.sh refuses any other file, so a case would fail for that
-# reason and not for its own.
+# deploy.sh refuses an env file that anybody else can read or write.
 private_env() {
   (umask 077 && cat >"$1")
 }
@@ -34,8 +31,7 @@ awk -F= '
 # ------------------------------------------------- the rendered configuration
 
 staging_config() {
-  # A clean environment, because Compose prefers the shell's values to the
-  # file's and this is about the file.
+  # Compose prefers the shell's values to the file's.
   env -i PATH="$PATH" HOME="$HOME" docker compose --env-file "$1" \
     -f compose.yaml -f compose.apps.yaml -f deploy/compose.staging.yaml \
     config --format json
@@ -55,9 +51,8 @@ else
   problem "the staging configuration does not render from the example env file"
 fi
 
-# The applications outside the composition (ADR-0009): deploy/'s overlay for
-# each, on a stand-in for its own compose file. CI has no checkout of them,
-# and one is private. deploy.sh reads the real file on the host.
+# The applications outside the composition (ADR-0009), on stand-ins for their
+# own compose files: CI has no checkout of them.
 mkdir -p "$work/stand-in"
 cat >"$work/stand-in/citscisort.yml" <<'YAML'
 services:
@@ -109,8 +104,7 @@ else
   problem "an application outside the composition does not render from the example env file"
 fi
 
-# The proxy turns each address into the one Caddy serves. Run its command with
-# a `caddy` that prints what it was given.
+# The proxy's own command, with a `caddy` that prints the addresses it gets.
 if [ -s "$work/staging.json" ]; then
   mkdir -p "$work/caddy"
   printf '#!/bin/sh\nenv | grep _SITE= | sort\n' >"$work/caddy/caddy"
@@ -139,8 +133,6 @@ OPENRED_WEB_SITE=http://openred.staging.example.org:8080" ] ||
 fi
 
 # ------------------------------------------------- the application list
-#
-# deploy.sh asks checkout-apps.sh for the list instead of reading its source.
 [ -n "$(./scripts/checkout-apps.sh --list)" ] ||
   problem "checkout-apps.sh --list names no application"
 [ -n "$(./scripts/checkout-apps.sh --list --from deploy/outside-apps)" ] ||
@@ -149,8 +141,7 @@ if ./scripts/checkout-apps.sh --not-a-mode >/dev/null 2>&1; then
   problem "checkout-apps.sh accepts an unknown argument"
 fi
 
-# Every value the deploy needs is refused when it is missing. COMPOSE_PROFILES
-# is read by Compose itself, and the port has a default.
+# Compose itself reads COMPOSE_PROFILES, and the port has a default.
 while IFS='=' read -r name _; do
   case "$name" in
     COMPOSE_PROFILES | STAGING_PROXY_PORT | SEED_PASSWORD | MAILPIT_PASSWORD) continue ;;
@@ -165,9 +156,7 @@ while IFS='=' read -r name _; do
 done < <(grep -E '^[A-Z_]+=' "$good")
 
 # ----------------------------------------------------------- what is refused
-#
-# deploy.sh runs in a small repository of its own. `docker` is a stub that
-# writes down each call, so a case can see that nothing was started or wiped.
+# `docker` is a stub that writes down each call.
 
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=check GIT_AUTHOR_EMAIL=check@example.invalid
@@ -202,8 +191,7 @@ case "$*" in
   *) printf '%s200' "$CURL_BODY" ;;
 esac
 STUB
-# The host's checkout-apps.sh. Without `--list` it prints a line, as the real one
-# does, so a deploy that loses the flag reads that line as an application.
+# Without `--list` it prints a line, so a deploy that loses the flag fails.
 cat >"$work/bin/checkout-apps.sh" <<'STUB'
 #!/bin/sh
 if [ "${1-}" = --list ]; then echo "${LISTED_APPS-}"; else echo stub; fi
@@ -238,8 +226,7 @@ git clone -q "$work/origin.git" "$work/host" 2>/dev/null
   git checkout -q main
 )
 
-# Runs deploy.sh and says what came back. Standard output is what a public
-# workflow log would show.
+# Standard output is what a public workflow log would show.
 deploy() {
   : >"$DOCKER_LOG"
   status=0
@@ -257,8 +244,8 @@ refused() {
   [ ! -s "$DOCKER_LOG" ] || problem "$what: docker ran before the refusal"
 }
 
-# bad WHAT MESSAGE NAME VALUE: the good file with one value changed. --reset is
-# there because that is when a late refusal would cost the data.
+# bad WHAT MESSAGE NAME VALUE: the good file with one value changed. With
+# --reset, because that is when a late refusal would cost the data.
 bad() {
   {
     grep -v "^$3=" "$good"

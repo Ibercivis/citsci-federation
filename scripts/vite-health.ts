@@ -1,25 +1,22 @@
-// The health check of the Vite front ends. Vite binds its port before it can
-// serve anything, so this asks for the application's entry module
-// (`issue #294`). A package missing from a module deeper than the imports of
-// the entry module still passes.
+// Vite binds its port before it can serve anything, so this asks for the entry
+// module (`issue #294`). It does not see a package missing from a deeper one.
 //
-// Restart the service after you edit this file. Most editors save by renaming
-// a new file, the container keeps the old inode, and every probe fails with
-// `Cannot find module`.
+// Restart the service after you edit this file: most editors save a new file,
+// and the container keeps the old one (`Cannot find module`).
 
 import http from "node:http";
 
 // The port in the `command` of both services in compose.apps.yaml.
 const PORT = 5173;
 
-// No deadline here: `npm install` and Vite's pre-bundling may take any amount
-// of time, and the healthcheck's own `timeout` kills this process.
+// No deadline: `npm install` can take any amount of time, and the `timeout` of
+// the healthcheck stops this process.
 const BETWEEN_ATTEMPTS_MS = 1_000;
 
 type Answer = { status: number; type: string; body: string };
 
 // Null means not ready yet. Vite answers `504` while it optimises dependencies
-// again. It leaves a request unanswered while it pre-bundles, so no timeout here.
+// again, and nothing while it pre-bundles.
 const askDevServer = (path: string): Promise<Answer | null> =>
   new Promise((resolve) => {
     const request = http.get(
@@ -45,9 +42,8 @@ const askDevServer = (path: string): Promise<Answer | null> =>
     request.on("error", () => resolve(null));
   });
 
-// Vite adds module scripts of its own before the application's, under `/@`, and
-// `/@vite/client` answers `200` in any state. The `\s` before each attribute
-// keeps `data-src="…"` out.
+// Vite adds scripts of its own first, under `/@`, and they answer `200` in any
+// state. The `\s` before each attribute keeps `data-src="…"` out.
 const MODULE_SCRIPT = /<script(?=[^>]*\stype="module")[^>]*\ssrc="([^"]+)"/g;
 
 const entryIn = (html: string): string | null => {

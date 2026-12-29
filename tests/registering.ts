@@ -1,7 +1,4 @@
-/**
- * Registers a Local Credential (ADR-0005) as a Person does it, on the Broker's
- * own pages and through its mail.
- */
+/** Registers a Local Credential (ADR-0005) as a Person does it. */
 
 import { randomUUID } from "node:crypto";
 import { ISSUER } from "./broker.ts";
@@ -22,8 +19,7 @@ import {
 } from "./brokered-app.ts";
 import { linkMailedTo, mailsTo } from "./mailbox.ts";
 
-/** One for each case: the Persons of earlier cases and runs are still in the
- *  Broker. */
+/** The Persons of earlier cases and runs are still in the Broker. */
 export const freshAddress = (): string => `${randomUUID()}@local.test`;
 
 /** Long enough: `docs/broker/registration.md`, "The policy is". */
@@ -106,13 +102,9 @@ export async function askForRecovery(
 export const registrationForm = (client: Client) =>
   offeredOnSignIn(client, /register/i, "email", "registration");
 
-/**
- * The form asks for no password: `docs/broker/registration.md`, "The password
- * is chosen after the address is confirmed".
- *
- * The redirect must be followed. Sending the form only creates the Person, and
- * the Broker sends the mail when the browser opens the next page.
- */
+/** With no password: `docs/broker/registration.md`, "The password is chosen
+ *  after the address is confirmed". The Broker sends the mail only when the
+ *  browser follows the redirect. */
 export async function register(
   client: Client,
   address: string,
@@ -130,8 +122,7 @@ export async function register(
   return { ...registering, landing };
 }
 
-/** In a browser other than the one that registered, the Broker first shows a
- *  page that asks the Person to confirm the address, with one link onward. */
+/** In another browser, the Broker first asks the Person to confirm. */
 export async function openConfirmation(
   browser: Browser,
   client: Client,
@@ -149,8 +140,7 @@ export async function openConfirmation(
   return formAsking(page, "password-new", "password to choose");
 }
 
-/** Keycloak's page has one link: onward, or back to the application. Only the
- *  first is at the issuer. */
+/** The page's one link can also lead back to the application. */
 function onwardIn(page: Page): string {
   const onward = linksOn(page)
     .map((link) => link.href)
@@ -194,8 +184,8 @@ export async function recoverPassword(
   return { mailsBeforeChoosing };
 }
 
-/** For a case about what happens after a sign-in. The realm's `demo` Identity can
- *  already have an account at an application, from an earlier run. */
+/** The realm's `demo` Identity can already have an account at an application,
+ *  from an earlier run. */
 export async function aPersonWithACredential(
   client: Client,
   password = A_PASSWORD,
@@ -213,8 +203,7 @@ export async function aPersonWithACredential(
   return { address, password };
 }
 
-/** Signs in first, because a used composition (`e2e/composition.ts`) already has
- *  this Person. */
+/** Signs in first: a used composition already has this Person. */
 export async function thePersonAt(
   client: Client,
   address: string,
