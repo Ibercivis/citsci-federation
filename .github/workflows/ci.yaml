@@ -31,23 +31,17 @@ jobs:
 
       - run: pnpm check
 
-      # Why these two tools run only here, from images pinned by digest, and
-      # as steps of this job: `docs/verification.md`. With no arguments,
-      # actionlint reads every workflow in the repository.
+      # Why these two tools run only here, as steps of this job and from
+      # pinned images: `docs/verification.md`.
       - name: actionlint, over every workflow
         run: |
           docker run --rm --volume "$PWD:/repo" --workdir /repo \
             rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
             -color
 
-      # The runner's ShellCheck is not pinned: a new runner image could fail a
-      # pull request on a finding that the pull request did not add.
-      #
-      # `git ls-files`, because `scripts/*.sh` is not recursive. An empty list
-      # exits 3, so a pattern that matches nothing fails and does not pass.
-      #
-      # `-f gcc`, because the image has no locale data: the default format
-      # garbles a finding on a line that is not ASCII. `gcc` prints no source.
+      # An empty list exits 3, so a pattern that matches nothing fails.
+      # `-f gcc`, because the image has no locale data, and the default
+      # format garbles a line that is not ASCII.
       - name: shellcheck, over every tracked shell script
         run: |
           git ls-files -z '*.sh' | xargs -0 docker run --rm --volume "$PWD:/mnt" \
@@ -57,38 +51,32 @@ jobs:
   # The jars for `tests`, `base` and `e2e-tests`, compiled once
   # (`docs/notes/2026-12-04-compiling-the-broker-extensions-once-per-push.md`).
   #
-  # A pull request reads `main`'s cache and its own, and `main` reads nothing
-  # that a pull request writes. So the cached layers that every branch reads
-  # come from code that a person merged.
+  # Those jobs run on `!cancelled()` and fail at the download. GitHub counts a
+  # job skipped for a failed `needs:` as passing, and the ruleset requires two.
   #
-  # The three jobs run on `!cancelled()` and fail at the download when this
-  # job failed. GitHub counts a job skipped for a failed `needs:` as passing,
-  # and the ruleset on `main` requires `tests` and `base`.
+  # `main` reads no cache that a pull request writes, so the layers that every
+  # branch reads come from code that a person merged.
   broker-extensions:
     runs-on: ubuntu-latest
-    # Two attempts, and each can wait minutes inside Maven after a 429. A job
-    # stopped by its timeout does not show what refused it.
+    # Two attempts, and each can wait minutes inside Maven after a 429.
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # A builder of its own. The runner's default builder exports a cache as
-      # well, because the runner's Docker keeps images in containerd:
-      # `e2e-tests` relies on that.
+      # A builder of its own. The runner's default builder exports a cache too,
+      # because the runner's Docker keeps images in containerd, and `e2e-tests`
+      # relies on that.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # The `gha` cache needs the runtime's URL and token, which a `run` step
-      # does not see. This puts them in the environment of the steps below.
+      # does not see.
       - uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
 
-      # Central limits requests by IP, and the runner shares its addresses with
-      # other CI. Maven's own retry (`broker/Dockerfile`) waits first. This
-      # loop is for a limit that lasts longer than that retry. Both attempts
-      # stay in the log, so the second failure is read beside the first
-      # (`issue #116`).
+      # Central limits requests by IP, and other CI shares the runner's
+      # addresses. This loop is for a limit that lasts longer than Maven's own
+      # retry (`issue #116`).
       #
-      # `mode=max`, because the default exports only the target's layers, and
-      # the layers to keep are those of the Maven stages.
+      # `mode=max`, because the default does not export the Maven stages.
       - name: Compile the Broker's extensions
         run: |
           set -o pipefail
@@ -103,9 +91,8 @@ jobs:
           done
           exit 1
 
-      # A cache that stops working says nothing: a restored layer runs no Maven
-      # and prints no download. Maven's own `central` and the mirror in
-      # `maven-settings.xml` both have an id that starts with `central`.
+      # A cache that stops working says nothing. Maven's own `central` and our
+      # mirror both have an id that starts with `central`.
       - name: What this run asked Maven Central for
         if: always()
         run: |
@@ -113,7 +100,6 @@ jobs:
           requests=$(grep -c 'Downloading from central' build.log || true)
           echo "Artifacts requested from Maven Central: $requests" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Nothing outside this run reads it, so a day is plenty.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: broker-extensions
@@ -121,8 +107,6 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # A job apart from `check`: it takes minutes, not seconds, and its failure
-  # can come from the stack and not from the code.
   tests:
     needs: broker-extensions
     if: ${{ !cancelled() }}
@@ -148,36 +132,27 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Below Compose 5.5.0, `config --hash` ignores a service's `env_file`,
-      # but container creation reads it (docker/compose#14001). Seam 2 then
-      # reads a stack started from a configuration that has changed. Remove
-      # this step when the runner's own Compose is 5.5.0 or later.
+      # Below Compose 5.5.0, `config --hash` ignores a service's `env_file`
+      # (docker/compose#14001), so seam 2 accepts a stack whose configuration
+      # has changed. Remove this step when the runner has 5.5.0 or later.
       - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
         with:
           version: v5.5.0
 
-      # `--wait` is only as good as the healthchecks in `compose.yaml`, and a
-      # cold runner is where a service reports healthy too early. A failure
-      # here is fixed in `compose.yaml`.
-      #
-      # One attempt: this build asks Central for nothing.
+      # One attempt: this build asks Central for nothing. If a service is
+      # healthy too early here, fix its check in `compose.yaml`.
       - name: Start the Broker
         run: pnpm broker:up
 
-      # Not retried: a suite that passes on the second try is flaky, and we fix
-      # it (`issue #116`).
+      # Not retried: we fix a flaky suite (`issue #116`).
       - run: pnpm test
 
-      # Only Keycloak's log says why it refused a flow, and the runner is
-      # deleted with the log. The Mock Identity Source's log has the other half.
       - name: The Broker's and the Mock Identity Source's logs, when the suite failed
         if: failure()
         run: docker compose logs keycloak mock-identity-source
 
-  # The base alone, as a deployment runs it. It runs only the files
-  # that need no testing layer: seam 2's two files that read the running
-  # stack, and the registration policies. Seam 2's secrets file reads only the
-  # repository, so the `tests` job runs it.
+  # The base alone, as a deployment runs it, with only the test files that need
+  # no testing layer.
   base:
     needs: broker-extensions
     if: ${{ !cancelled() }}
@@ -186,7 +161,6 @@ jobs:
     env:
       # Overrides `.env`, for compose and for the suite alike.
       BROKER_MODE: production
-      # For the reason the `tests` job gives.
       EXTENSIONS_FROM: context
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -205,12 +179,10 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Compose raised past the runner's, for the reason the `tests` job gives.
       - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
         with:
           version: v5.5.0
 
-      # Once, for the reason the `tests` job gives.
       - name: Start the Broker, base alone
         run: pnpm broker:up
 
@@ -220,11 +192,10 @@ jobs:
         if: failure()
         run: docker compose logs keycloak
 
-  # The end-to-end tests (ADR-0029). A job of this workflow, because
-  # an artifact reaches only the jobs of its own run.
-  #
-  # On pull requests only, and with no schedule: the next pull request finds a
-  # `federation` branch that moved. What a run costs:
+  # The end-to-end tests (ADR-0029). A job of this workflow, because an artifact
+  # reaches only the jobs of its own run. On pull requests only, and with no
+  # schedule: the next pull request finds a `federation` branch that moved.
+  # What a run costs:
   # `docs/notes/2026-12-14-what-the-e2e-tests-cost-with-a-cache.md`.
   e2e-tests:
     needs: broker-extensions
@@ -232,7 +203,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      # For the reason the `tests` job gives.
       EXTENSIONS_FROM: context
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -251,23 +221,17 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Compose raised past the runner's, for the reason the `tests` job gives.
       - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
         with:
           version: v5.5.0
 
-      # For the `gha` cache, as in `broker-extensions`.
       - uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
 
-      # No `--with-deps`: the runner image has every library that Chromium
-      # needs, and `--with-deps` gets fonts and `dbus-broker` from an Ubuntu
-      # mirror that stalls. If a library leaves the image, Chromium fails at
-      # launch and Playwright names the library. `pnpm test:e2e` installs the
-      # browser too; this step keeps the download time out of the tests' time.
+      # No `--with-deps`: the runner has every library that Chromium needs, and
+      # the flag downloads from an Ubuntu mirror that stalls. If a library
+      # leaves the runner, Playwright names it at launch.
       - run: pnpm exec playwright install chromium
 
-      # The command a person runs. One attempt, for the reason the `tests` job
-      # gives.
       - name: Start the Brokered Composition
         env:
           APPS_EXTRA_COMPOSE_FILE: .github/compose.cache.yaml
@@ -282,11 +246,10 @@ jobs:
             printf '%-24s %s\n' "$app" "$(git -C "$app" log -1 --format='%h %cs %s')"
           done
 
-      # Not retried, for the reason the `tests` job gives for the suite.
       - run: pnpm test:e2e
 
-      # One file per service. Everything in these logs was seeded or invented
-      # (`docs/local-development.md`), so the run can publish them.
+      # Everything in these logs was seeded or invented, so the run can publish
+      # them (`docs/local-development.md`).
       - name: Every service's log, when something failed
         if: failure()
         run: |
@@ -296,8 +259,6 @@ jobs:
               > "logs/$service.log" 2>&1 || true
           done
 
-      # A week: long enough to read, and short enough that nobody takes it for
-      # a record. `tests/e2e/composition.ts` writes `test-results/`.
       - name: Keep what explains the failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
