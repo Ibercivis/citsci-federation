@@ -7,6 +7,7 @@ import {
   Browser,
   attempt,
   authenticate,
+  createPkce,
   everyPlace,
   follow,
   formsOn,
@@ -181,6 +182,32 @@ describe("an unverified address joins no existing Person until its mail is answe
     expect(await personHolding(newcomer), "the Person keeps the address").toBe(
       person,
     );
+  });
+
+  it("joins them too when the source itself says that the address is not verified", async () => {
+    const { as } = aNewcomerArriving(SOURCE_AFFIRMING_NOTHING, "");
+    const address = `${as.username}@mock.test`;
+    const { itsOwnMail } = await abandonARegistrationAt(address);
+    const arrival = () => ({ as, pkce: createPkce("S256") });
+    const browser = new Browser();
+
+    const waiting = await attempt(CONFIDENTIAL_CLIENT, {
+      browser,
+      ...arrival(),
+    });
+    expect(waiting.outcome).toBe("refused-in-the-browser");
+
+    await follow(
+      browser,
+      await browser.get(await linkMailedTo(address, itsOwnMail)),
+      CONFIDENTIAL_CLIENT,
+    );
+
+    const joined = await authenticate(CONFIDENTIAL_CLIENT, arrival());
+    expect(joined.claims).toMatchObject({
+      email: address,
+      email_verified: true,
+    });
   });
 
   it("leaves both of them where they were when the mail goes unanswered", async () => {

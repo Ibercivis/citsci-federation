@@ -84,7 +84,7 @@ RUN node derive.ts "$BROKER_MODE" "$MOCK_IDENTITY_SOURCE_ISSUER" > realm-citsci.
 # Never go below 26.8.0. An older Keycloak does not give `verified-email/` the
 # `email_verified` of an OpenID Connect source, so every address from that source
 # counts as unverified (`docs/notes/2026-11-23-trust-email-and-userinfo.md`).
-FROM quay.io/keycloak/keycloak:26.8.1
+FROM quay.io/keycloak/keycloak:26.8.4
 # This label links the GHCR package to the repository, which lets the
 # release workflow's token push the next version (ADR-0029).
 LABEL org.opencontainers.image.source="https://github.com/Ibercivis/citsci-federation" \

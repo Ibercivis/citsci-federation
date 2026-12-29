@@ -26,6 +26,7 @@ import {
   verifyIdToken,
 } from "./brokered-app.ts";
 import { ISSUER, PERSON_IDENTIFIER } from "./broker.ts";
+import { mailAsAnAdministrator } from "./administrator.ts";
 import { linkMailedTo, mailRead, mailsSince, mailsTo } from "./mailbox.ts";
 import { declaredText } from "./realm.ts";
 import {
@@ -664,16 +665,16 @@ describe("changing the password in the Account Console", () => {
   });
 });
 
-/** Asks for a recovery mail and waits for it. The Broker sends its mails in
- *  order, so every mail of an earlier step has arrived before that one. */
+/** The Broker sends its mails in order, so every earlier mail is there when the
+ *  administrator's arrives. Keycloak limits how often a Person can ask for one. */
 async function subjectsMailedSince(
   address: string,
   mailsAlreadyThere: readonly string[],
 ): Promise<string[]> {
   const beforeTheLast = await mailsTo(address);
-  await askForRecovery(CONFIDENTIAL_CLIENT, address);
+  await mailAsAnAdministrator(address);
   await linkMailedTo(address, beforeTheLast);
-  const mailed = await mailsSince(address, mailsAlreadyThere);
+  const [, ...mailed] = await mailsSince(address, mailsAlreadyThere);
   return Promise.all(mailed.map(async (id) => (await mailRead(id)).Subject));
 }
 
@@ -683,7 +684,6 @@ describe("the mail sent when a password is set", () => {
     const { address } = await personWithALocalCredential();
 
     expect(await subjectsMailedSince(address, [])).toEqual([
-      declaredText("passwordResetSubject"),
       declaredText("emailVerificationSubject"),
     ]);
   });
@@ -697,7 +697,6 @@ describe("the mail sent when a password is set", () => {
     );
 
     expect(await subjectsMailedSince(address, mailsBeforeChoosing)).toEqual([
-      declaredText("passwordResetSubject"),
       declaredText("eventUpdateCredentialSubject"),
     ]);
   });
@@ -710,7 +709,6 @@ describe("the mail sent when a password is set", () => {
     await changePassword(console, "a new password, chosen in the console");
 
     expect(await subjectsMailedSince(address, mailsBeforeChoosing)).toEqual([
-      declaredText("passwordResetSubject"),
       declaredText("eventUpdateCredentialSubject"),
     ]);
   });
@@ -729,10 +727,7 @@ describe("the mail sent when a password is set", () => {
 
     expect(
       await subjectsMailedSince(newcomer.address, mailsBeforeChoosing),
-    ).toEqual([
-      declaredText("passwordResetSubject"),
-      declaredText("eventUpdateCredentialSubject"),
-    ]);
+    ).toEqual([declaredText("eventUpdateCredentialSubject")]);
   });
 });
 

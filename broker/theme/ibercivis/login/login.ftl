@@ -6,7 +6,7 @@
 <@layout.registrationLayout displayMessage=!messagesPerField.existsError('username','password') displayInfo=realm.password && realm.registrationAllowed && !registrationDisabled??; section>
 <!-- template: login.ftl -->
 <#--
-  A changed copy of the keycloak.v2 login.ftl of Keycloak 26.8.1. The changes:
+  A changed copy of the keycloak.v2 login.ftl of Keycloak 26.8.4. The changes:
   `docs/broker/themes.md`, "The login theme".
 -->
 

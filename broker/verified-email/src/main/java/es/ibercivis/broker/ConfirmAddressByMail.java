@@ -8,6 +8,7 @@ import org.keycloak.Config;
 import org.keycloak.authentication.AuthenticationFlowContext;
 import org.keycloak.authentication.Authenticator;
 import org.keycloak.authentication.AuthenticatorFactory;
+import org.keycloak.authentication.FlowStatus;
 import org.keycloak.authentication.authenticators.broker.IdpEmailVerificationAuthenticator;
 import org.keycloak.authentication.authenticators.broker.util.SerializedBrokeredIdentityContext;
 import org.keycloak.broker.provider.BrokeredIdentityContext;
@@ -17,6 +18,7 @@ import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.provider.ProviderConfigProperty;
+import org.keycloak.representations.IDToken;
 import org.keycloak.sessions.AuthenticationSessionModel;
 
 /**
@@ -30,9 +32,10 @@ public class ConfirmAddressByMail
   public static final String PROVIDER_ID = "citsci-confirm-address-by-mail";
 
   /**
-   * The superclass mails nothing while a review-page note is set, so both come
-   * off. They go back because {@code AbstractIdentityProvider.updateEmail}
-   * reads one to decide whether the address counts as verified.
+   * The superclass mails nothing while a review-page note is set. An unanswered
+   * mail puts the notes back: without them, the next execution counts the typed
+   * address as affirmed by the source. An answer does not:
+   * docs/broker/verified-email.md, "After the click".
    */
   @Override
   protected void authenticateImpl(
@@ -40,10 +43,7 @@ public class ConfirmAddressByMail
       SerializedBrokeredIdentityContext serializedCtx,
       BrokeredIdentityContext brokerContext) {
     AuthenticationSessionModel authSession = context.getAuthenticationSession();
-    if (theMailHasBeenAnswered(authSession, brokerContext)) {
-      affirmTheAddressAndClearWhatWasPending(
-          getExistingUser(context.getSession(), context.getRealm(), authSession));
-    }
+    boolean answered = theMailHasBeenAnswered(authSession, brokerContext);
     Map<String, String> held = new LinkedHashMap<>();
     for (String note : ReviewPageNotes.BOTH) {
       String value = authSession.getAuthNote(note);
@@ -52,11 +52,27 @@ public class ConfirmAddressByMail
       }
       authSession.removeAuthNote(note);
     }
+    boolean joins = false;
     try {
       super.authenticateImpl(context, serializedCtx, brokerContext);
+      joins = answered && context.getStatus() == FlowStatus.SUCCESS;
     } finally {
-      held.forEach(authSession::setAuthNote);
+      if (!joins) {
+        held.forEach(authSession::setAuthNote);
+      }
     }
+    if (joins) {
+      affirmTheAddressAndClearWhatWasPending(context.getUser());
+      recordThatTheAddressIsAffirmed(authSession, brokerContext);
+    }
+  }
+
+  private static void recordThatTheAddressIsAffirmed(
+      AuthenticationSessionModel authSession,
+      BrokeredIdentityContext brokerContext) {
+    brokerContext.getContextData().put(IDToken.EMAIL_VERIFIED, true);
+    SerializedBrokeredIdentityContext.serialize(brokerContext)
+        .saveToAuthenticationSession(authSession, BROKERED_CONTEXT_NOTE);
   }
 
   /**
