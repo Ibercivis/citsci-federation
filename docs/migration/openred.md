@@ -169,9 +169,10 @@ Beyond what the spec requires of every application. One line each, each one test
   closes. Without it, the link names `http://localhost:8000`.
 - **R6** — A Flutter release shows the ways in its server reports open: today's until the Cutover,
   and after it the Broker alone, with no registration, password form or Google button. Broker
-  sign-in and the Account Link ship in it behind that answer and keep the custom-scheme redirect
-  (ADR-0022). It sends its version on every request and stops below the server's minimum. It is
-  published before the date, as early as it can be approved (ADR-0034).
+  sign-in ships in it behind that answer and keeps the custom-scheme redirect (ADR-0022). Both
+  questions of the per-application step ship in it too: the Account Link, and the terms for a
+  person with no account here. It sends its version on every request and stops below the server's
+  minimum. It is published before the date, as early as it can be approved (ADR-0034).
 - **R7** — Revocation clears every device's ingest token (`ingest_token_hash` and
   `ingest_token_created_at`) at the Cutover (issue #451). Maintainers agreed to revoke them because
   owners can create a new token the same way they created the first one. After signing in through
