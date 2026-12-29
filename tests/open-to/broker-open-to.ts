@@ -1,6 +1,12 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { ROOT, compose, dockerEnv, runningStack } from "../stack.ts";
+import {
+  ROOT,
+  compose,
+  dockerEnv,
+  inContainer,
+  runningStack,
+} from "../stack.ts";
 
 export const EVERYONE = "everyone";
 
@@ -9,8 +15,15 @@ export const NOTHING_SET = "";
 /** As the operator does it: the setting changes, and Compose starts the
  *  Keycloak container again over the same database. */
 export function openTheBrokerTo(who: string): void {
+  const stack = runningStack();
+  const mode = inContainer(stack, "keycloak", 'echo "$BROKER_MODE"').trim();
+  if (mode !== "testing") {
+    throw new Error(
+      `This suite changes who may sign in, and the Broker that is up is in the mode "${mode}", not "testing". Recreate it with:  BROKER_MODE=testing ${stack.recreate}`,
+    );
+  }
   process.env.BROKER_OPEN_TO = who;
-  compose(runningStack(), "up", "-d", "--wait", "--no-deps", "keycloak");
+  compose(stack, "up", "-d", "--wait", "--no-deps", "keycloak");
 }
 
 /** What a second Keycloak container logs when it refuses to start. `run`,
