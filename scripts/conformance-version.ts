@@ -1,7 +1,4 @@
-/**
- * Version computation and pull request label rules for automatic Conformance
- * Suite releases (`docs/agents/brokered-app-integration.md`).
- */
+// The rules of a release: `docs/agents/brokered-app-integration.md`.
 
 export const CONFORMANCE_RELEASE_PATHS = [
   "broker/",
@@ -65,7 +62,6 @@ function formatConformanceTag(version: Semver): string {
   return `${TAG_PREFIX}${version.major}.${version.minor}.${version.patch}`;
 }
 
-/** The highest `conformance-vX.Y.Z` tag in `tags`, ignoring anything else. */
 export function latestConformanceTag(
   tags: readonly string[],
 ): { readonly tag: string; readonly version: Semver } | undefined {
@@ -144,10 +140,6 @@ function resolveRequiredBump(labels: readonly string[]): RequiredBumpResult {
   return { ok: true, bump: hasMinor ? "minor" : "patch" };
 }
 
-/**
- * Checks that a pull request's `conformance:*` labels match whether it touches
- * `broker/`, `conformance/` or `tests/`.
- */
 export function checkReleaseLabels(
   files: readonly string[],
   labels: readonly string[],
@@ -180,11 +172,6 @@ export function checkReleaseLabels(
   return { ok: true, bump: null };
 }
 
-/**
- * Reads the bump kind declared on the pull request whose merge commit is
- * `commitSha`. Fails loudly if no merged pull request matches or if its
- * release label is missing or ambiguous.
- */
 export function bumpKindFromPullRequests(
   pulls: readonly PullRequestSummary[],
   commitSha: string,
@@ -209,13 +196,8 @@ export function bumpKindFromPullRequests(
 }
 
 /**
- * Computes the bump kind across every untagged release commit between the
- * latest `conformance-v*` tag and `headCommitSha`.
- *
- * `headCommitSha` itself must carry a valid release label. Any earlier
- * untagged commit in the range (for example, a pending tag job cancelled by a
- * GitHub Actions concurrency group when a third merge arrived) upgrades the
- * release to `minor` if its merged pull request carries `conformance:minor`.
+ * GitHub can cancel a pending tag job when another merge arrives, so an earlier
+ * commit without a tag can still make this release `minor`.
  */
 export function bumpKindFromCommitRange(
   headCommitSha: string,

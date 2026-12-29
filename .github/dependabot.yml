@@ -13,12 +13,10 @@ updates:
         dependency-type: development
         patterns:
           - "*"
-    # `jose` stays out of the group: `dependency-type: development` takes only
-    # the devDependencies. It verifies the Broker's tokens, so each bump of it
-    # is read on its own.
+    # `jose` is not a devDependency, so it stays out of the group: it verifies
+    # the Broker's tokens, and somebody reads each bump of it on its own.
     #
-    # Declared, not left to the default: `increase` rewrites the exact pin and
-    # never widens it to a range.
+    # `increase` rewrites the exact pin, and never widens it to a range.
     versioning-strategy: increase
 
   - package-ecosystem: github-actions
@@ -30,19 +28,15 @@ updates:
         patterns:
           - "*"
 
-  # `compose.yaml` holds only pins of ours, so they are kept current.
-  #
-  # `docker-compose`, not `docker`: the `docker` ecosystem does not read
-  # compose files.
+  # `docker-compose`: the `docker` ecosystem does not read compose files.
   #
   # `compose.apps.yaml` is excluded: Dependabot cannot tell its mirrored pins
-  # from ours (`docs/agents/external-repos.md`, "Pins"). Why a file
-  # exclusion and not an `ignore`, and why a bare filename:
+  # from ours (`docs/agents/external-repos.md`, "Pins"). Why a whole file, and
+  # why a bare filename:
   # `docs/notes/2026-11-19-dependabot-one-entry-two-compose-files.md`.
   #
-  # Nothing watches the two `node:26-bookworm-slim` pins in that file, which
-  # are ours. A `node` major still arrives through the `docker` entry below;
-  # then change these two by hand.
+  # So nothing watches the two `node:26-bookworm-slim` pins in that file, which
+  # are ours. Change them by hand when the `docker` entry below raises `node`.
   - package-ecosystem: docker-compose
     directory: "/"
     schedule:
@@ -59,8 +53,7 @@ updates:
           - minor
           - patch
 
-  # `directories`: this ecosystem reads the folder it is given, and not the
-  # folders under it.
+  # This ecosystem does not read the folders under the ones it is given.
   - package-ecosystem: docker
     directories:
       - "/broker"
@@ -71,17 +64,15 @@ updates:
       base-images:
         patterns:
           - "*"
-        # Minor and patch only, as above. One group over both directories
-        # gives one pull request for the `node` pin they share; a major comes
-        # once per directory.
+        # Minor and patch only, as above. One group, because both directories
+        # share the `node` pin.
         update-types:
           - minor
           - patch
     # Keycloak moves only by hand: the `FROM` line of `broker/Dockerfile` says
     # why. This also stops its security updates (`docs/verification.md`).
     #
-    # No registry in the name: Dependabot names the dependency without it and
-    # files `quay.io` as its source (`shared_file_parser.rb` in
-    # dependabot-core). `quay.io/keycloak/keycloak` matches nothing, silently.
+    # No registry in the name: `quay.io/keycloak/keycloak` matches nothing, and
+    # Dependabot reports no error.
     ignore:
       - dependency-name: keycloak/keycloak

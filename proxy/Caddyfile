@@ -1,49 +1,41 @@
-# The reverse proxy in front of the Brokered Composition. Why every environment
-# has one: docs/specs/spec-shared-identification.md, "The Broker".
-# Caddy, although production runs nginx: the spec asks for the same shape as
-# production (hostnames, X-Forwarded-* headers, where TLS ends), not for the
-# same software. In nginx, each of those headers is written by hand, and one
-# wrong header makes the Broker publish an issuer that nobody can use.
-# Reconsider Caddy if a proxy here gets a rate limit, or a second access rule
-# after Mailpit's password on staging: production would not run them.
+# The reverse proxy in front of the Brokered Composition:
+# docs/specs/spec-shared-identification.md, "The Broker".
 #
-# Each `{$NAME}` is an address that `.env` declares. compose.yaml passes it in,
-# and says why the Brokered Apps' blocks are here in the Broker-only stack too.
+# Caddy, although production runs nginx: the spec asks for the same shape as
+# production, not for the same software. In nginx, the X-Forwarded-* headers are
+# written by hand, and one wrong header makes the Broker publish an issuer that
+# nobody can use. Reconsider Caddy if a proxy here gets a rate limit, or a
+# second access rule after Mailpit's password on staging: production would not
+# run them.
+#
+# compose.yaml passes in each `{$NAME}`, and says why the Brokered Apps' blocks
+# are here in the Broker-only stack too.
 
 {
-	# Only the Broker is over HTTPS, and at a name outside `.localhost`
-	# (issue #239). Google refuses a redirect URI under `.localhost`, and one
-	# over HTTP for any host but bare `localhost`. Browsers also withhold Web
-	# Crypto from a page over HTTP, and Keycloak's account and admin consoles
-	# need it. Every other address here is under `.localhost`, which a
-	# browser treats as secure over HTTP too.
+	# Only the Broker is over HTTPS, and outside `.localhost` (issue #239).
+	# Google refuses a redirect URI under `.localhost`, and one over HTTP for
+	# any host but `localhost`. Keycloak's consoles need Web Crypto, which a
+	# browser withholds over HTTP. It treats `.localhost` as secure.
 	http_port 8080
 	https_port 8443
-	# Caddy would otherwise also answer the Broker's name on 8080, with a
-	# redirect. An address includes its scheme, so that is a second address.
+	# Otherwise Caddy also answers the Broker's name on 8080, with a redirect.
 	auto_https disable_redirects
-	# Caddy would install its local authority into this container's trust
-	# store, where it trusts nothing that matters. Each client of the Broker
-	# gets the authority on its own (`proxy-ca` in compose.yaml).
+	# Nothing in this container trusts Caddy's authority: each client of the
+	# Broker gets it on its own (`proxy-ca` in compose.yaml).
 	skip_install_trust
 	admin off
 	servers {
-		# Refuse a request whose Host is not the name in its TLS handshake:
-		# the certificate vouched for that name only.
+		# Refuse a Host that is not the name in the TLS handshake.
 		strict_sni_host on
 	}
 }
 
-# The Broker. compose.yaml derives BROKER_SITE from the issuer.
-#
 # The whole host, not the realm path alone: the login pages load their
-# stylesheets from `/resources/`, which is not under `/realms/`. Nothing is
-# rewritten, so each URL in discovery works as written. Keycloak trusts the
-# X-Forwarded-* headers that Caddy adds (KC_PROXY_HEADERS in compose.yaml).
+# stylesheets from `/resources/`, which is not under `/realms/`. Keycloak trusts
+# the X-Forwarded-* headers that Caddy adds (KC_PROXY_HEADERS in compose.yaml).
 #
-# A certificate from Caddy's local authority is enough: Google never connects
-# to this address, it only sends the browser here. On 8443, any other name
-# gets no certificate, and so no answer.
+# A certificate from Caddy's local authority is enough: Google never connects to
+# this address, it only sends the browser here.
 {$BROKER_SITE} {
 	tls internal
 	reverse_proxy keycloak:8080
@@ -71,10 +63,8 @@
 	reverse_proxy mailpit:8025
 }
 
-# Caddy sends here every request on 8080 whose Host matches no block above:
-# `localhost`, an IP address, a name nobody configured. It gets the proxy's
-# health check (compose.yaml) or a refusal, so that a hostname is the only way
-# in (docs/specs/spec-shared-identification.md, "Deployment").
+# Every Host on 8080 that matches no block above. A hostname is the only way in:
+# docs/specs/spec-shared-identification.md, "Deployment".
 :8080 {
 	handle /healthz {
 		respond "ok" 200
