@@ -371,8 +371,13 @@ up_line=$(grep -n ' up -d --no-build --wait' "$DOCKER_LOG" | head -n 1 | cut -d:
 
 # The output is public: no address and no value from the env file in it.
 while IFS='=' read -r name value; do
-  case "$name" in *_CLIENT_ID | BROKER_MODE | COMPOSE_PROFILES | SMTP_* | MAILPIT_USER) continue ;; esac
-  ! grep -qF -- "$value" "$work/out" || problem "the output shows $name"
+  match=-qF
+  case "$name" in
+    *_CLIENT_ID | BROKER_MODE | COMPOSE_PROFILES | SMTP_* | MAILPIT_USER) continue ;;
+    # The output shows short commit hashes, and one can contain these digits.
+    STAGING_PROXY_PORT) match=-qwF ;;
+  esac
+  ! grep "$match" -- "$value" "$work/out" || problem "the output shows $name"
 done < <(grep -E '^[A-Z_]+=' "$good")
 ! grep -q "$work" "$work/out" || problem "the output shows a path on the server"
 
