@@ -24,10 +24,12 @@ between them.
    `file:line`, the category and the proposed cut. List *move* first, because its owner is edited
    before its comment shrinks. List *redesign* next, one line per code change, with every block that
    the change removes.
-4. **Apply only what the user approved in this turn.** Write each *move* into its owner first, then
-   make the cuts. Make each *redesign* in a commit of its own, and show that its checks still fail
-   when the code is wrong. Then run `pnpm comment-ratchet:update` and `pnpm check`. Done when both
-   pass and `scripts/comment-ratchet.json` holds the lower figures.
+4. **Apply.** On a branch, cut the comments that the branch adds, and do not wait for an answer.
+   Apply the rest only if the user approved it in this turn: a *redesign*, a cut in a comment that
+   was there before the branch, and every cut in an area. Write each *move* into its owner first,
+   then make the cuts. Make each *redesign* in a commit of its own, and show that its checks still
+   fail when the code is wrong. Then run `pnpm comment-ratchet:update` and `pnpm check`. Done when
+   both pass and `scripts/comment-ratchet.json` holds the lower figures.
 
 ## Categories
 
