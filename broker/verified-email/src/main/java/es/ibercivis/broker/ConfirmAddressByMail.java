@@ -32,11 +32,10 @@ public class ConfirmAddressByMail
   public static final String PROVIDER_ID = "citsci-confirm-address-by-mail";
 
   /**
-   * The superclass mails nothing while a review-page note is set, so both come
-   * off. They go back while the mail is unanswered: without them, the next
-   * execution counts the typed address as the one that the source affirmed.
-   * After the answer they stay off, because {@code idp-auto-link} refuses to
-   * join while one is set.
+   * The superclass mails nothing while a review-page note is set. An unanswered
+   * mail puts the notes back: without them, the next execution counts the typed
+   * address as affirmed by the source. An answer does not:
+   * docs/broker/verified-email.md, "After the click".
    */
   @Override
   protected void authenticateImpl(
@@ -68,7 +67,6 @@ public class ConfirmAddressByMail
     }
   }
 
-  /** {@code idp-auto-link} reads this when the source has no {@code trustEmail}. */
   private static void recordThatTheAddressIsAffirmed(
       AuthenticationSessionModel authSession,
       BrokeredIdentityContext brokerContext) {

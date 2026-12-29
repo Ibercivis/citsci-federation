@@ -665,9 +665,8 @@ describe("changing the password in the Account Console", () => {
   });
 });
 
-/** Sends one last mail and leaves it out of the answer. The Broker sends its
- *  mails in order, so every mail of an earlier step arrives before that one.
- *  An administrator sends it: Keycloak limits how often a Person can ask. */
+/** The Broker sends its mails in order, so every earlier mail is there when the
+ *  administrator's arrives. Keycloak limits how often a Person can ask for one. */
 async function subjectsMailedSince(
   address: string,
   mailsAlreadyThere: readonly string[],
