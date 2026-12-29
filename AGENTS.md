@@ -131,6 +131,11 @@ Two hooks enforce these rules. One hook refuses a pull request for an issue if i
 `Closes #<n>` nor `Part of #<n>`. The other hook assigns the issue when work starts on an
 `issue-<n>` branch. In this repository, that assignment is what "claim an issue" means.
 
+### Comments in the code
+
+Before you open a pull request that adds comments, run the `comment-audit` skill on the branch and
+apply its cuts. `CODING_STANDARDS.md`, "Comments", gives the rule that the skill applies.
+
 ### Pull request bodies
 
 The template is in `mattpocock-skills:pr`: Summary, Evidence, Merge Danger. Keep the template as

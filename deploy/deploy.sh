@@ -183,8 +183,7 @@ say "deploying $(git rev-parse --short HEAD)"
   die "the applications could not be checked out"
 
 # checkout-apps.sh leaves a changed checkout alone and succeeds, so each one is
-# looked at here. It names its own folders: read any other way, this list goes
-# empty on a reformatting of that script and the loop below then checks nothing.
+# looked at here.
 folders=$(./scripts/checkout-apps.sh --list) ||
   die "the application list could not be read"
 outside_folders=$(./scripts/checkout-apps.sh --list --from deploy/outside-apps) ||

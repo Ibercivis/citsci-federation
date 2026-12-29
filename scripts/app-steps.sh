@@ -15,6 +15,8 @@
 
 APP_SERVICES="lostatnight geonity-api"
 
+# Seeds only a database with no accounts, because the seed commands refuse any
+# other. The first sign-in through the Broker already creates an account.
 seed() {
   app=$1
   accounts=$(
@@ -56,8 +58,6 @@ migrate_and_seed() {
     if migrate "$service"; then
       seed "$service" || steps_failed=1
     else
-      # A seed on a database whose migration failed would fail for a reason that
-      # says nothing.
       echo "$service: migration failed, not seeding"
       steps_failed=1
     fi
@@ -69,13 +69,11 @@ migrate_and_seed() {
 # 502 means the application is not up. A 400 usually means it refused the
 # hostname.
 #
-# The verdict depends on a marker, not on the status code. A proxy left with
-# an earlier branch's Caddyfile once sent every hostname to the Broker, which
-# answered each one with a 302, and a check of the code alone passed. So each
-# address has a string that only its own application puts in the answer, read
-# off the running composition (`issue #201`), never off a template. No
-# redirect is followed: following that 302 would have fetched the Broker's
-# page.
+# The verdict depends on a marker, not on the status code: a proxy with a stale
+# Caddyfile sends every hostname to the Broker, which answers each one with a
+# 302 (`issue #201`). The marker is a string that only that application puts in
+# the answer. Read it off the running composition, never off a template. No
+# redirect is followed, because that 302 leads to a page of the Broker.
 #
 # The code is always three digits, so the tail of the answer is the code. The
 # fallback covers a curl that could not run at all.

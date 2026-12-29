@@ -15,17 +15,21 @@ problem() {
   failed=1
 }
 
-# A complete env file: the example with every empty value filled in. Every env
-# file here is `chmod 600`: deploy.sh refuses one that others can read or
-# write, and each case would then be refused for that reason instead of its own.
+# private_env PATH: writes standard input to a file that only its owner can read
+# or write. deploy.sh refuses any other file, so a case would fail for that
+# reason and not for its own.
+private_env() {
+  (umask 077 && cat >"$1")
+}
+
+# A complete env file: the example with every empty value filled in.
 good=$work/good.env
 awk -F= '
   /^MAILPIT_PASSWORD_HASH=/ { print $1 "='\''$2a$14$abcdefghijklmnopqrstuv'\''"; next }
   /^STAGING_PROXY_PORT=/ { print $1 "=8099"; next }
   /^[A-Z_]+=$/ { print $1 "=generated-for-the-check-" NR "-0123456789"; next }
   { print }
-' deploy/env.staging.example >"$good"
-chmod 600 "$good"
+' deploy/env.staging.example | private_env "$good"
 
 # ------------------------------------------------- the rendered configuration
 
@@ -198,7 +202,13 @@ case "$*" in
   *) printf '%s200' "$CURL_BODY" ;;
 esac
 STUB
-chmod +x "$work/bin/docker" "$work/bin/curl"
+# The host's checkout-apps.sh. Without `--list` it prints a line, as the real one
+# does, so a deploy that loses the flag reads that line as an application.
+cat >"$work/bin/checkout-apps.sh" <<'STUB'
+#!/bin/sh
+if [ "${1-}" = --list ]; then echo "${LISTED_APPS-}"; else echo stub; fi
+STUB
+chmod +x "$work/bin/docker" "$work/bin/curl" "$work/bin/checkout-apps.sh"
 export DOCKER_LOG=$work/docker-calls
 
 git init -q --bare -b main "$work/origin.git"
@@ -211,14 +221,8 @@ git clone -q "$work/origin.git" "$work/host" 2>/dev/null
   cp "$OLDPWD/scripts/app-steps.sh" scripts/
   mkdir -p broker/realm
   cp "$OLDPWD/broker/realm/base.json" broker/realm/
-  # No application to check out. deploy.sh asks the stub for the list, so the
-  # stub must answer `--list`.
-  #
-  # `$1` is the stub's own, so it stays unexpanded here.
-  # shellcheck disable=SC2016
-  printf '#!/bin/sh\n[ "${1-}" = --list ] && exit 0\necho "stub"\n' \
-    >scripts/checkout-apps.sh
-  chmod +x scripts/checkout-apps.sh deploy/deploy.sh
+  cp "$work/bin/checkout-apps.sh" scripts/
+  chmod +x deploy/deploy.sh
   printf 'SOME_CLIENT_SECRET=a-development-secret-0123456789\n' >.env
   printf 'services: {}\n' >compose.yaml
   cp compose.yaml compose.apps.yaml
@@ -256,9 +260,10 @@ refused() {
 # bad WHAT MESSAGE NAME VALUE: the good file with one value changed. --reset is
 # there because that is when a late refusal would cost the data.
 bad() {
-  grep -v "^$3=" "$good" >"$work/bad.env"
-  printf '%s=%s\n' "$3" "$4" >>"$work/bad.env"
-  chmod 600 "$work/bad.env"
+  {
+    grep -v "^$3=" "$good"
+    printf '%s=%s\n' "$3" "$4"
+  } | private_env "$work/bad.env"
   refused "$1" "$2" --env-file "$work/bad.env" --reset
 }
 
@@ -267,18 +272,16 @@ cp "$good" "$work/readable.env"
 chmod 640 "$work/readable.env"
 refused "an env file others can read" "not private" \
   --env-file "$work/readable.env"
-# Writable but not readable. The file is sourced, so this is a line of shell
-# anyone in the group can have the deploy user run.
 cp "$good" "$work/writable.env"
 chmod 620 "$work/writable.env"
 refused "an env file others can write" "not private" \
   --env-file "$work/writable.env"
-# A symlink has to be judged by its target: its own mode is 0777, so a guard
-# that does not follow it refuses every deploy. This one is refused for the
-# value it carries, which is only reached once the mode has passed.
-grep -v '^BROKER_MODE=' "$good" >"$work/linked-target.env"
-printf 'BROKER_MODE=production\n' >>"$work/linked-target.env"
-chmod 600 "$work/linked-target.env"
+# Refused for its BROKER_MODE, which deploy.sh reads only after it accepts the
+# mode of the file.
+{
+  grep -v '^BROKER_MODE=' "$good"
+  printf 'BROKER_MODE=production\n'
+} | private_env "$work/linked-target.env"
 ln -sf "$work/linked-target.env" "$work/linked.env"
 refused "a symlinked env file" BROKER_MODE --env-file "$work/linked.env"
 refused "an unknown option" "usage" --wat
@@ -396,8 +399,6 @@ seed_pw=$(. "$good" && printf '%s' "$SEED_PASSWORD")
 ! grep -qF -- "$seed_pw" "$DOCKER_LOG" || problem "SEED_PASSWORD appears on docker's command line"
 [ "$(cat "$DOCKER_LOG.seed-stdin")" = "$seed_pw" ] ||
   problem "SEED_PASSWORD did not arrive on stdin"
-# The seeds outside the composition set a password of their own, and the
-# deploy replaces it.
 [ "$(cat "$DOCKER_LOG.password-stdin" 2>/dev/null)" = "$seed_pw" ] ||
   problem "the accounts seeded outside the composition keep their seed's password"
 
@@ -424,22 +425,14 @@ FAIL_BROKER_EXEC=1 deploy --env-file "$good"
 grep -q 'FAILED.*broker, from inside a backend container' "$work/out" ||
   problem "an unreachable Broker from inside a container is not reported"
 
-# An application that is not at its branch stops the deploy.
 git clone -q "$work/origin.git" "$work/host/apps/openred" 2>/dev/null
 git -C "$work/host/apps/openred" push -q origin main:federation
 git -C "$work/host/apps/openred" fetch -q
 echo edited >"$work/host/apps/openred/.env"
-# `$1` is the stub's own, so it stays unexpanded here.
-# shellcheck disable=SC2016
-printf '#!/bin/sh\n[ "${1-}" = --list ] && echo openred\nexit 0\n' \
-  >"$work/host/scripts/checkout-apps.sh"
-git -C "$work/host" checkout -q main
-git -C "$work/host" commit -qam "one application" && git -C "$work/host" push -q origin main
-refused "an application with local changes" "openred is not at" --env-file "$good" --reset
+LISTED_APPS=openred refused "an application with local changes" "openred is not at" --env-file "$good" --reset
 
 # ------------------------------------------------- what CI's key may ask for
 
-# A stub deploy.sh that says what it was given.
 mkdir -p "$work/key/deploy"
 cp deploy/ssh-command.sh "$work/key/deploy/"
 printf '#!/bin/sh\necho "ran: $*"\n' >"$work/key/deploy/deploy.sh"
