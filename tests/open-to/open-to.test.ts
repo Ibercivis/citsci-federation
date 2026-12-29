@@ -221,7 +221,13 @@ describe("a Broker open to a list of addresses", () => {
 });
 
 describe("a setting that names nobody", () => {
-  it.concurrent.each(["everybody", "@ibercivis.es", " , "])(
+  it.concurrent.each([
+    "everybody",
+    "@ibercivis.es",
+    "*@ibercivis.es",
+    "alice@example.org;",
+    " , ",
+  ])(
     "stops the Broker from starting: %j",
     async (who) => {
       expect(await refusalToStart(who)).toContain(
