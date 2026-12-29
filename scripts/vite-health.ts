@@ -1,39 +1,25 @@
-// The health check of the Vite front ends: it asks whether the dev server can
-// serve the entry module of the application, not whether the port is bound.
-// Vite binds the port before it can serve anything (`issue #294`).
+// The health check of the Vite front ends. Vite binds its port before it can
+// serve anything, so this asks for the application's entry module
+// (`issue #294`). A package missing from a module deeper than the imports of
+// the entry module still passes.
 //
-// A `200` with a JavaScript content type means that Vite resolved and
-// transformed the entry module and its imports. Vite has no compile step to
-// ask about, and its HMR socket only answers `{"type":"connected"}`.
-//
-// **This sees the imports of the entry module and no further.** A package
-// missing from a module deeper down still answers `200` here.
-//
-// The compose file mounts this one file into each Vite service. A tool that
-// saves by writing a new file and renaming it (`oxfmt` does, and so do most
-// editors) leaves the running containers on the old inode, and every probe
-// fails with `Cannot find module`. Restart the service after editing this.
+// Restart the service after you edit this file. Most editors save by renaming
+// a new file, the container keeps the old inode, and every probe fails with
+// `Cannot find module`.
 
 import http from "node:http";
 
-// The port in the `command` of both services. If that changes and this does
-// not, the service never turns healthy.
+// The port in the `command` of both services in compose.apps.yaml.
 const PORT = 5173;
 
-// A container that runs `npm install`, or waits on Vite's dependency
-// pre-bundling, is not ready yet, and may take any amount of time. A module
-// that the server answered with an error never turns healthy. Only the second
-// is a failure. There is no deadline here: the healthcheck's own `timeout`
-// kills this process.
-
+// No deadline here: `npm install` and Vite's pre-bundling may take any amount
+// of time, and the healthcheck's own `timeout` kills this process.
 const BETWEEN_ATTEMPTS_MS = 1_000;
 
 type Answer = { status: number; type: string; body: string };
 
-// Resolves to null for every state that is not ready yet: the port refused,
-// the connection broke, or Vite answered `504`, which it does while it
-// optimises dependencies again. A request that the server takes and does not
-// answer stays pending on purpose: that is Vite pre-bundling.
+// Null means not ready yet. Vite answers `504` while it optimises dependencies
+// again. It leaves a request unanswered while it pre-bundles, so no timeout here.
 const askDevServer = (path: string): Promise<Answer | null> =>
   new Promise((resolve) => {
     const request = http.get(
@@ -59,12 +45,9 @@ const askDevServer = (path: string): Promise<Answer | null> =>
     request.on("error", () => resolve(null));
   });
 
-// The entry path is read from each application's `index.html`, where it is
-// already declared. Vite adds two module scripts of its own before it: an
-// inline react-refresh preamble with no `src`, and `/@vite/client`, which
-// answers `200` in any state. Vite serves its own modules under `/@`, so the
-// first `src` outside it is the application's. Each attribute is matched with
-// the whitespace before it, so that `data-src="…"` is not read as `src`.
+// Vite adds module scripts of its own before the application's, under `/@`, and
+// `/@vite/client` answers `200` in any state. The `\s` before each attribute
+// keeps `data-src="…"` out.
 const MODULE_SCRIPT = /<script(?=[^>]*\stype="module")[^>]*\ssrc="([^"]+)"/g;
 
 const entryIn = (html: string): string | null => {
@@ -74,18 +57,14 @@ const entryIn = (html: string): string | null => {
   return null;
 };
 
-// Vite's error overlay carries the reason as JSON in the 500 page. The health
-// log, which is all `docker inspect` shows, repeats it.
+// Vite writes the reason as JSON in its 500 page.
 const messageIn = (body: string): string =>
-  /"message":"((?:[^"\\]|\\.)*)"/
-    .exec(body)?.[1]
-    // The message is JSON inside JSON, so the import it names arrives escaped.
-    ?.replaceAll('\\"', '"') ?? "no message in the body";
+  /"message":"((?:[^"\\]|\\.)*)"/.exec(body)?.[1]?.replaceAll('\\"', '"') ??
+  "no message in the body";
 
 type Verdict =
   | { state: "healthy" }
   | { state: "failed"; why: string }
-  // Not ready yet. Nothing to report and nothing to decide: ask again.
   | { state: "waiting" };
 
 const probe = async (): Promise<Verdict> => {
@@ -113,10 +92,7 @@ const probe = async (): Promise<Verdict> => {
     };
   }
 
-  // The SPA fallback serves the same shell as `/`, with a `200`, for any path
-  // that is not a module the server has — a missing module does not 404. So
-  // the content type is what separates a transform from that fallback, and
-  // an entry that moved fails this check rather than passing it.
+  // A missing module does not answer 404: the SPA fallback answers `200`.
   if (!/^(?:text|application)\/javascript\b/.test(entryModule.type)) {
     return {
       state: "failed",

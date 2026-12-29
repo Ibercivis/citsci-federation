@@ -1,51 +1,28 @@
-# The Brokered Apps of the Brokered Composition (ADR-0009), on top of the
-# Broker that compose.yaml declares. `pnpm apps:up` (scripts/apps-up.sh)
-# starts the two files together.
+# The Brokered Apps of the Brokered Composition (ADR-0009), on top of
+# compose.yaml. `pnpm apps:up` starts the two files together.
 #
-# `name:` below gives this stack its own containers, apart from the stack of
-# `pnpm broker:up`. Both stacks publish the same proxy ports, so only one of
-# them runs at a time. `pnpm test` asks docker which one is up (tests/stack.ts).
-#
-# Each service builds from `apps/<repository>`, which scripts/checkout-apps.sh
-# checks out at its `federation` branch. The Dockerfile is on that branch, not
-# here (ADR-0009).
+# `name:` separates these containers from those of `pnpm broker:up`. Both
+# stacks publish the proxy's ports, so only one of them runs at a time.
 #
 # Who may move each image pin: `docs/agents/external-repos.md`, "Pins". A
 # mirrored tag names the file that it mirrors.
 #
-# Nothing here publishes a port: every service is reached through the proxy
-# (docs/specs/spec-shared-identification.md, "Deployment"). Nor do the databases:
-# a laptop that runs these applications' own stacks already uses 5432 and 5436.
+# Nothing here publishes a port (docs/specs/spec-shared-identification.md,
+# "Deployment"): the applications' own stacks may already use it.
 #
-# This is a development build (ADR-0009): every credential is a development
-# constant, DEBUG is on, and the data is invented. deploy/compose.staging.yaml
-# replaces the secrets on staging.
-#
-# No scheduler, and no queue that sends no mail: only signing in has to work
-# here (docs/local-development.md).
+# Only signing in has to work, so there is no scheduler, and no queue that
+# sends no mail (docs/local-development.md).
 
 name: citsci-apps
 
-# ----------------------------------------------------------------- shared
-#
-# Each application reads where the Broker is from `.env`, never from its code
-# (ADR-0002), under a name that its integration chose in the application's own
-# words (docs/agents/external-repos.md). Inside this network, the proxy's
-# alias answers for the issuer's host (compose.yaml, and `.env` says why).
-#
-# The issuer is HTTPS, so every process that is told it also trusts the
-# proxy's authority. The bundle that `proxy-ca` writes (compose.yaml) keeps the
-# public authorities too, so a call to any other HTTPS host still verifies.
-# Python's `ssl` reads `SSL_CERT_FILE`, and `requests` reads
-# `REQUESTS_CA_BUNDLE` in place of its own copy. A service given these must
-# mount the bundle at /proxy-ca, or every HTTPS call it makes fails.
+# A service given these must mount the bundle at /proxy-ca, or every HTTPS
+# call it makes fails. `requests` does not read `SSL_CERT_FILE`.
 x-ibercivis-account: &ibercivis-account
   IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?declare it in .env}
   SSL_CERT_FILE: /proxy-ca/bundle.crt
   REQUESTS_CA_BUNDLE: /proxy-ca/bundle.crt
 
-# Mailpit, from compose.yaml. A real mail server would send mail to the owner
-# of any address that somebody types into a form here.
+# A real mail server would send mail to any address typed into a form here.
 x-mail: &mail
   EMAIL_HOST: mailpit
   EMAIL_PORT: "1025"
@@ -54,8 +31,7 @@ x-lostatnight: &lostatnight
   <<: *ibercivis-account
   DJANGO_SETTINGS_MODULE: gdalface.settings_local
   DEBUG: "True"
-  # Open, because the proxy is the only way in, and it forwards only the
-  # hostnames that it serves. A list here would repeat `.env`.
+  # Open, because the proxy forwards only the hostnames that it serves.
   ALLOWED_HOSTS: "*"
   DB_NAME: gdalface
   DB_USER: gdalface
@@ -63,13 +39,13 @@ x-lostatnight: &lostatnight
   DB_HOST: lostatnight-db
   DB_PORT: "5432"
   REDIS_HOST: lostatnight-redis
-  # A placeholder, as in that application's own CI: `config('NASA_API_KEY')`
-  # has no default. Creating a batch and the catalogue commands need a real key.
+  # `config('NASA_API_KEY')` has no default. Only creating a batch and the
+  # catalogue commands need a real key.
   NASA_API_KEY: "composition-not-a-real-key"
 
 x-geonity: &geonity-env
   <<: [*ibercivis-account, *mail]
-  # Explicit, because that settings file sets DEBUG from `runserver` on the
+  # Explicit, because that settings file reads DEBUG from `runserver` on the
   # command line. Without it, the worker starts with DEBUG=False and calls SES.
   DEBUG: "True"
   ALLOWED_HOSTS: "*"
@@ -80,8 +56,7 @@ x-geonity: &geonity-env
   DB_HOST: geonity-db
   REDIS_HOST: geonity-redis
   SECRET_KEY: composition-not-a-real-key
-  # That settings file reads these without a default. The mail goes to
-  # Mailpit, not to SES.
+  # Required by that settings file, and unused: the mail goes to Mailpit.
   FROM_EMAIL: geonity@geonity.invalid
   AWS_ACCESS_KEY_ID: dev
   AWS_SECRET_ACCESS_KEY: dev
@@ -90,18 +65,15 @@ x-geonity: &geonity-env
   CLIENT_API_KEY_MOBILE: dev-mobile
   CLIENT_API_KEY_WEB: &geonity-web-api-key dev-web
 
-# Django binds its port only after its system checks pass, so the port
-# answering means that the server started. A 500 on a page is not this
-# check's business.
+# Django binds its port only after its system checks pass.
 x-django-port-check:
   &django-port-check [
     "CMD-SHELL",
     'python -c "import socket; socket.create_connection((''127.0.0.1'', 8000), 5)"',
   ]
 
-# The two Vite front ends. scripts/vite-health.ts says what this check waits
-# through, and that `timeout` is its only deadline. No `start_period`, because
-# it would not count the one failure worth acting on.
+# scripts/vite-health.ts says why `timeout` is the only deadline. A
+# `start_period` would not count the one failure worth acting on.
 x-vite-health: &vite-health
   test: ["CMD", "node", "/vite-health.ts"]
   interval: 5s
@@ -115,10 +87,6 @@ x-redis-check: &redis-check
   retries: 20
 
 services:
-  # ------------------------------------------------------- LostAtNight
-  #
-  # Ibercivis/gdalface (docs/local-development.md).
-
   lostatnight-db:
     # Mirrors apps/gdalface/docker-compose.local.yml.
     image: postgres:16
@@ -133,8 +101,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
-      # The first start creates the data, and the check fails over TCP until
-      # then.
+      # The first start creates the data, and the check fails until then.
       start_period: 60s
 
   lostatnight-redis:
@@ -179,9 +146,8 @@ services:
     volumes:
       - ./apps/gdalface:/app
       - ./proxy/data/ca:/proxy-ca:ro
-    # The only queue that application declares. `rqworker default` exits with
-    # `KeyError: 'default'`, and nothing here waits on the worker, so the
-    # failure is silent.
+    # Its only queue. `rqworker default` exits with `KeyError: 'default'`, and
+    # nothing waits on the worker, so the failure is silent.
     command: python manage.py rqworker lost_scheduler
     environment:
       <<: [*mail, *lostatnight]
@@ -193,13 +159,8 @@ services:
       lostatnight-redis:
         condition: service_healthy
 
-  # ----------------------------------------------------------- Geonity
-  #
-  # Ibercivis/citsci-api is the API. Ibercivis/Geonity has the web app and the
-  # admin panel, two Vite dev servers in front of it.
-
   geonity-db:
-    # Mirrors apps/citsci-api/compose.yaml. That file takes this build because
+    # Mirrors apps/citsci-api/compose.yaml, which uses this build because
     # postgis/postgis is amd64 only.
     image: imresamu/postgis:16-3.5
     environment:
@@ -213,8 +174,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
-      # The first start creates the data, and the check fails over TCP until
-      # then.
       start_period: 60s
 
   geonity-redis:
@@ -230,8 +189,7 @@ services:
     environment:
       <<: *geonity-env
       # Only the API has the secret, and it redeems the code for all three
-      # front ends: the web app, the admin panel and the mobile app (ADR-0022).
-      # So it is told each callback, and it never takes one from the request.
+      # front ends (ADR-0022). It never takes a callback from the request.
       IBERCIVIS_ACCOUNT_CLIENT_ID: ${GEONITY_CLIENT_ID:?declare it in .env}
       IBERCIVIS_ACCOUNT_CLIENT_SECRET: ${GEONITY_CLIENT_SECRET:?declare it in .env}
       IBERCIVIS_ACCOUNT_REDIRECT_URI: ${GEONITY_WEB_BASE_URL:?declare it in .env}/auth/ibercivis/callback
@@ -261,8 +219,8 @@ services:
     command: python manage.py rqworker citisciapi
     environment:
       <<: *geonity-env
-      # No issuer, because that settings file refuses an issuer without the
-      # client credentials, and only the API has those.
+      # No issuer, because that settings file refuses one without the client
+      # credentials, and only the API has those.
       IBERCIVIS_ACCOUNT_ISSUER: ""
     volumes:
       - ./proxy/data/ca:/proxy-ca:ro
@@ -274,15 +232,9 @@ services:
       geonity-redis:
         condition: service_healthy
 
-  # The web app. Like the admin panel, it has no recipe on its `federation`
-  # branch: a stock Node image and the checkout are all it needs
-  # (docs/local-development.md).
-  #
-  # `npm install`, because `npm ci` fails on this lock file (its LOCAL-DEV.md).
-  # `--no-package-lock` keeps the checkout clean, because
-  # scripts/checkout-apps.sh refuses to update a dirty checkout. node_modules
-  # is a volume, so the install survives a restart and stays out of the
-  # checkout.
+  # `npm install`, because `npm ci` deletes node_modules and installs again on
+  # every start. `--no-package-lock` keeps the checkout clean, because
+  # scripts/checkout-apps.sh refuses to update a dirty one.
   geonity-web:
     image: node:26-bookworm-slim
     working_dir: /app
@@ -297,23 +249,21 @@ services:
       # dev server's proxy.
       VITE_DEV_PROXY_TARGET: http://geonity-api:8000
       VITE_API_URL: /api-proxy/api
-      # The browser reads this one, so it is the address that the proxy serves.
+      # The browser reads this one, so it is an address that the proxy serves.
       VITE_MEDIA_URL: ${GEONITY_API_BASE_URL:?declare it in .env}
       VITE_OBSERVATIONS_API_KEY: *geonity-web-api-key
-      # The browser reads these. The client secret stays with the API.
       VITE_IBERCIVIS_ACCOUNT_ISSUER: ${BROKER_ISSUER:?declare it in .env}
       VITE_IBERCIVIS_ACCOUNT_CLIENT_ID: ${GEONITY_CLIENT_ID:?declare it in .env}
       VITE_ADMIN_PANEL_URL: ${GEONITY_ADMIN_BASE_URL:?declare it in .env}
-      # Blank on purpose: nobody has a Mapbox token locally
-      # (docs/local-development.md).
+      # Nobody has a Mapbox token locally (docs/local-development.md).
       VITE_MAPBOX_TOKEN: ""
     depends_on:
       geonity-api:
         condition: service_healthy
     healthcheck: *vite-health
 
-  # The admin panel. Unconfigured, it reads and writes production, so every
-  # target below is set (its LOCAL-DEV.md).
+  # Unconfigured, the panel reads and writes production, so every target below
+  # is set (its LOCAL-DEV.md).
   geonity-admin:
     image: node:26-bookworm-slim
     working_dir: /app

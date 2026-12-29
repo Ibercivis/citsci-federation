@@ -5,8 +5,10 @@ accounts are invented and no mail leaves the host.
 
 OpenRed, CitSciSort and the Observatorio are outside the composition (ADR-0009). Each runs beside it
 from the compose file of its own `federation` branch, with an overlay from `deploy/` on top. The
-proxy reaches them on one Docker network, `citsci-staging-edge`, which `deploy.sh` makes. Their mail
-stays in an inbox of their own that nothing serves, so it is not in Mailpit.
+project directory is the application's checkout, so a relative path in an overlay starts there. The
+overlay removes every port. The proxy reaches them on one Docker network, `citsci-staging-edge`,
+which `deploy.sh` makes. Their mail stays in an inbox of their own that nothing serves, so it is not
+in Mailpit.
 
 Real hostnames and addresses go in `docs/private/`, never here.
 
