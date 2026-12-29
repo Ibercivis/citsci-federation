@@ -133,8 +133,11 @@ Two hooks enforce these rules. One hook refuses a pull request for an issue if i
 
 ### Comments in the code
 
-Before you open a pull request that adds comments, run the `comment-audit` skill on the branch and
-apply its cuts. `CODING_STANDARDS.md`, "Comments", gives the rule that the skill applies.
+**Write the code without comments first.** Then add a comment only for what the code cannot show:
+the behaviour of an external system, a constraint, a security reason, or what breaks if the line
+moves. Before you add it, try a better name, a message in the assertion, or a helper. The reason for
+a decision is written in its ADR, its note or its `GLOSSARY.md` entry, and the comment names that
+file in one line. Aim for one or two lines.
 
 ### Pull request bodies
 

@@ -5,14 +5,14 @@ description: Classify code comments as keep, restates, rename, redesign, move or
 
 # Comment audit
 
-The "Comments" section of `CODING_STANDARDS.md` is the rule, and this skill applies it one block
+The "Comments in the code" section of `AGENTS.md` is the rule, and this skill applies it one block
 at a time. Read that section first. A block is a run of comment lines with no code or blank line
 between them.
 
 ## Steps
 
-1. **Fix the scope.** An area is every tracked file under a path. A branch is the comment lines in
-   `git diff origin/main...HEAD`, read in the files they sit in. Skip SPDX tags and tool
+1. **Fix the scope.** An area is every tracked file under a path. A branch is every block that
+   `node scripts/added-comments.ts` prints, after you commit. Skip SPDX tags and tool
    directives. Done when the list of blocks is written down with `file:line`.
 2. **Classify every block** under exactly one category below. Read the code around it. Grep
    `docs/adr/`, `docs/notes/`, `GLOSSARY.md`, `docs/agents/` and the other source files for its key

@@ -8,11 +8,10 @@
 sampled carry nothing a reader would miss. The largest category of waste is not a comment restating
 its code (7%). It is a comment restating an ADR, a note or another file (21%). The density has held
 since the first code landed, so it is the house style, not drift. Comments cost a third of every
-diff's changed lines. The comment rule in `CODING_STANDARDS.md` came from it.
+diff's changed lines. The comment rule in `AGENTS.md` came from it.
 
 **Read on only if** you are moving a figure in `scripts/comment-ratchet.json`, cutting an area's
-comments and want to know what the sample found there, or changing the comment rule in
-`CODING_STANDARDS.md`.
+comments and want to know what the sample found there, or changing the comment rule in `AGENTS.md`.
 
 ## Density
 

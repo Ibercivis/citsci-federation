@@ -98,12 +98,9 @@ hook.
 
 ## Comments
 
-A comment says only what a reader cannot learn from the code: the behaviour
-of an external system, a constraint, a security reason, or what breaks if the
-line moves. The reason for a decision is written in its ADR, its note or its
-`GLOSSARY.md` entry. The comment names that file in one line and does not copy
-it. A copy becomes false when its source changes, and copies are the largest
-waste in our comments
+`AGENTS.md`, "Comments in the code", gives the rule, because an agent has to
+read it before it writes the code. A comment that copies its source becomes
+false when the source changes, and copies are the largest waste in our comments
 (`docs/notes/2026-12-15-what-the-comments-in-this-repository-carry.md`). This
 rule does not ban comments: half of the sampled comment lines describe a trap
 that the code cannot show.
@@ -111,7 +108,11 @@ that the code cannot show.
 A rule in prose alone did not hold in issue #165. So `pnpm check` runs a
 ratchet, `scripts/check-comment-ratchet.ts`, which fails when the share of
 comment lines in an area rises above the recorded figure. The `comment-audit`
-skill applies this rule to the comments of an area or a branch.
+skill applies this rule to the comments of an area or a branch. The hook
+`scripts/hooks/require-comment-audit.sh` refuses `gh pr create` until the agent
+names the commit where it audited the comments that the branch adds. The hook
+cannot tell whether the audit was good, and it does not see a pull request that
+somebody opens in a browser.
 `scripts/check-doc-pointers.ts` fails when a pointer leads to no text: an ADR
 that is not there or is retired, a quoted phrase that its file no longer
 contains, or a Markdown path that does not exist. The gate reads a quoted
