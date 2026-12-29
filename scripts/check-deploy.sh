@@ -272,15 +272,12 @@ cp "$good" "$work/readable.env"
 chmod 640 "$work/readable.env"
 refused "an env file others can read" "not private" \
   --env-file "$work/readable.env"
-# Writable but not readable. The file is sourced, so this is a line of shell
-# anyone in the group can have the deploy user run.
 cp "$good" "$work/writable.env"
 chmod 620 "$work/writable.env"
 refused "an env file others can write" "not private" \
   --env-file "$work/writable.env"
-# A symlink has to be judged by its target: its own mode is 0777, so a guard
-# that does not follow it refuses every deploy. This one is refused for the
-# value it carries, which is only reached once the mode has passed.
+# Refused for its BROKER_MODE, which deploy.sh reads only after it accepts the
+# mode of the file.
 {
   grep -v '^BROKER_MODE=' "$good"
   printf 'BROKER_MODE=production\n'
@@ -402,8 +399,6 @@ seed_pw=$(. "$good" && printf '%s' "$SEED_PASSWORD")
 ! grep -qF -- "$seed_pw" "$DOCKER_LOG" || problem "SEED_PASSWORD appears on docker's command line"
 [ "$(cat "$DOCKER_LOG.seed-stdin")" = "$seed_pw" ] ||
   problem "SEED_PASSWORD did not arrive on stdin"
-# The seeds outside the composition set a password of their own, and the
-# deploy replaces it.
 [ "$(cat "$DOCKER_LOG.password-stdin" 2>/dev/null)" = "$seed_pw" ] ||
   problem "the accounts seeded outside the composition keep their seed's password"
 
@@ -438,7 +433,6 @@ LISTED_APPS=openred refused "an application with local changes" "openred is not 
 
 # ------------------------------------------------- what CI's key may ask for
 
-# A stub deploy.sh that says what it was given.
 mkdir -p "$work/key/deploy"
 cp deploy/ssh-command.sh "$work/key/deploy/"
 printf '#!/bin/sh\necho "ran: $*"\n' >"$work/key/deploy/deploy.sh"

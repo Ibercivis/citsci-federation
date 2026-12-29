@@ -2,18 +2,13 @@
 # Starts the whole Brokered Composition (ADR-0009). docs/trying-it-by-hand.md
 # says what it does, step by step.
 #
-# It seeds only a database with no accounts. After the first sign-in through
-# the Broker, an application has accounts that the seed did not create, and
-# both seed commands refuse such a database.
-#
 # With no arguments it builds. Any arguments replace that default and go to
 # `docker compose up` as they are, for example `--no-build`. Compose refuses
 # `--build --no-build`, so `--build` cannot be hardcoded and added to.
 #
 # `--reset` deletes the data of the composition first, as `pnpm apps:reset`
-# does. It is here, and not chained before this script, so that every refusal
-# below runs first. When it was chained, `down -v` deleted the volumes before a
-# `production` stack was refused.
+# does. It is here, and not chained before this script, so that a mode that
+# cannot start is refused before anything is deleted.
 
 set -eu
 
@@ -49,9 +44,7 @@ eval "$shell_env"
 [ -z "$shell_mode" ] || unset COMPOSE_PROFILES
 set +a
 
-# In `production` the applications cannot start: each sends its mail to the
-# catcher, which that mode does not run. Compose would refuse with an error
-# about a dependency, not about the mode.
+# Compose would refuse too, with an error about a dependency and not the mode.
 if [ "$BROKER_MODE" = production ]; then
   echo "BROKER_MODE is production, which runs no mail catcher, and every" >&2
   echo "application of the composition sends its mail there." >&2
@@ -60,8 +53,6 @@ if [ "$BROKER_MODE" = production ]; then
   exit 1
 fi
 
-# Nothing above this line deletes anything: a mode that cannot start is
-# refused while the data is still there.
 if [ "$reset" = yes ]; then
   echo "== the composition's data, thrown away"
   # Orphans too: a container started under this project's name from files
@@ -69,8 +60,7 @@ if [ "$reset" = yes ]; then
   compose --profile '*' down -v --remove-orphans
 fi
 
-# The Broker-only stack and this one are one proxy and one port 8080 apart, so
-# compose fails to bind rather than explaining itself. Said here instead.
+# Compose would say only that it cannot bind the port.
 if [ -n "$(docker compose -f compose.yaml ps --status running --quiet 2>/dev/null)" ]; then
   echo "The Broker-only stack is up, and it holds port 8080." >&2
   echo "Bring it down first: \`docker compose down\` keeps its data," >&2
