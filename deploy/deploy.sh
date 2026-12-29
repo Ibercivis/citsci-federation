@@ -34,7 +34,7 @@ cd "$root"
 
 # ------------------------------------------------------------- output
 
-# The second run, after the checkout changed, keeps writing to the same log.
+restarted=${DEPLOY_LOG:+yes}
 log=${DEPLOY_LOG:-deploy/logs/$(date -u +%Y%m%dT%H%M%SZ)-$$.log}
 mkdir -p deploy/logs
 chmod 700 deploy/logs
@@ -51,9 +51,8 @@ die() {
   exit 1
 }
 
-# The second run below is the same process, so it already holds the lock.
 lock=deploy/logs/lock
-if [ -z "${DEPLOY_LOG-}" ]; then
+if [ -z "$restarted" ]; then
   mkdir "$lock" 2>/dev/null ||
     die "another deploy is running. If none is, remove $lock"
 fi
@@ -154,7 +153,7 @@ esac
 [ -z "$(git status --porcelain)" ] ||
   die "this checkout has local changes, and only commits on main are deployed"
 
-if [ -z "${DEPLOY_LOG-}" ]; then
+if [ -z "$restarted" ]; then
   git fetch --quiet --prune origin '+refs/heads/*:refs/remotes/origin/*' ||
     die "git could not fetch from origin"
   commit=$(git rev-parse --verify --quiet "refs/remotes/origin/$ref^{commit}") ||
@@ -168,7 +167,8 @@ if [ -z "${DEPLOY_LOG-}" ]; then
   fi
   git checkout --quiet --detach "$commit" || die "git could not check it out"
 
-  # The checkout may have replaced this very file, so it starts again.
+  # The checkout may have replaced this very file, so it starts again. `exec`
+  # runs no EXIT trap, so the lock stays.
   set -- --env-file "$env_file" --ref "$commit"
   [ "$reset" = no ] || set -- "$@" --reset
   exec 1>&3 2>&1 3>&-
