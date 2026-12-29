@@ -10,12 +10,10 @@
 
 set -euo pipefail
 
+# shellcheck source=scripts/case-harness.sh
+. "$(dirname "$0")/case-harness.sh"
+
 hook=$(cd "$(dirname "$0")" && pwd)/hooks/require-note-on-purpose.sh
-
-failures=()
-total=0
-
-note() { failures+=("$1"); }
 
 # A Bash payload. The arguments are the lines of the command, so a heredoc can
 # be written as the shell would see it.
@@ -131,13 +129,4 @@ passes "the Grep tool" "$(search_payload 'docs/notes')"
 
 passes "a command that names no note" "$(command_payload 'git status --short')"
 
-# --- The report --------------------------------------------------------------
-
-if ((${#failures[@]} > 0)); then
-  printf '\n  %d of %d cases in require-note-on-purpose.sh fail:\n\n' \
-    "${#failures[@]}" "$total" >&2
-  printf '  - %s\n\n' "${failures[@]}" >&2
-  exit 1
-fi
-
-printf 'require-note-on-purpose.sh: %d cases.\n' "$total"
+report require-note-on-purpose.sh

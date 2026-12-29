@@ -57,8 +57,9 @@ to `"ask"` if a person always watches the sessions, or if reading a note by mist
   the start. A hook whose path is not there does not announce itself — the call just goes through.
 - Its cases, if it earns some, drive this seam from outside: what the harness gives it in, a status
   or a JSON answer out, nothing reaching inside the script. For a hook `<name>.sh`, the cases are in
-  `scripts/check-<name>.sh`, and `pnpm check` runs them. A hook that reaches the network gets a
-  stub on `PATH` rather than a mock inside it, which is the same rule: the seam is the process.
+  `scripts/check-<name>.sh`, which sources `scripts/case-harness.sh`, and `pnpm check` runs them.
+  A hook that reaches the network gets a stub on `PATH` rather than a mock inside it, which is the
+  same rule: the seam is the process.
   `CODING_STANDARDS.md` says why those cases live in `scripts/` rather than here.
 
 ## Codex runs them too

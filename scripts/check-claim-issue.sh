@@ -11,21 +11,10 @@
 
 set -euo pipefail
 
-# `pnpm check` runs from `pre-push`, and git gives a hook its own repository
-# in the environment. Inherited, these variables make every `git` call below
-# answer with this checkout's branch, whatever directory it names.
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR \
-  GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+# shellcheck source=scripts/case-harness.sh
+. "$(dirname "$0")/case-harness.sh"
 
 hook=$(cd "$(dirname "$0")" && pwd)/hooks/claim-issue.sh
-
-# `pwd -P` because a case's directory has to be the path git will report, and
-# on macOS `mktemp -d` hands back one that reaches it through a symlink.
-work=$(cd "$(mktemp -d)" && pwd -P)
-trap 'rm -rf "$work"' EXIT
-
-# Nothing below should ever discover a repository above its own.
-export GIT_CEILING_DIRECTORIES="$work"
 
 export GH_LOG="$work/gh-calls"
 mkdir -p "$work/bin"
@@ -47,8 +36,6 @@ for branch in issue-102-hooks-directory issue-102 issue-77-twice \
   git -C "$work/checkout-$branch" init -q -b "$branch"
 done
 
-failures=()
-total=0
 hook_status=0
 
 # The hook ignores its payload, so a case is only the directory it runs in.
@@ -58,8 +45,6 @@ run() {
   (cd "$work/checkout-$1" && "$hook" >"$work/stdout" 2>"$work/stderr") ||
     hook_status=$?
 }
-
-note() { failures+=("$1"); }
 
 # A `PostToolUse` hook has no call to refuse (`scripts/hooks/README.md`), so
 # every case expects exit 0.
@@ -140,12 +125,4 @@ if [ -s "$GH_LOG" ]; then
 $(sed 's/^/      /' "$GH_LOG")"
 fi
 
-# --- The report --------------------------------------------------------------
-
-if ((${#failures[@]} > 0)); then
-  printf '\n  %d of %d cases in claim-issue.sh fail:\n\n' "${#failures[@]}" "$total" >&2
-  printf '  - %s\n\n' "${failures[@]}" >&2
-  exit 1
-fi
-
-printf 'claim-issue.sh: %d cases.\n' "$total"
+report claim-issue.sh
