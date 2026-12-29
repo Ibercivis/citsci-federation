@@ -1,13 +1,7 @@
 #!/usr/bin/env bash
-#
-# The cases `hooks/claim-issue.sh` has to get right. They drive the hook
-# through its process, as `scripts/hooks/README.md` describes.
-#
-# A stub `gh` on PATH records every call and fails. So a case sees the issue
-# number the hook read, with no network and no assignment on a live issue. On
-# that failure the hook names the issue in its message, so the number can be
-# seen twice. The claim itself is not tested: the stub fails before
-# `gh issue edit`.
+# The cases of `hooks/claim-issue.sh`. A stub `gh` records every call and fails,
+# so no case assigns a live issue. The claim itself is not tested: the hook
+# stops before `gh issue edit`.
 
 set -euo pipefail
 
@@ -26,10 +20,7 @@ STUB
 chmod +x "$work/bin/gh"
 export PATH="$work/bin:$PATH"
 
-# Every case runs in a checkout on a branch it chose. One claiming case per
-# checkout, because the hook spends its one attempt on the first.
-# `git branch --show-current` answers before the first commit, so an empty
-# repository is enough.
+# One claiming case per checkout: the hook spends its one attempt on the first.
 for branch in issue-102-hooks-directory issue-102 issue-77-twice \
   issue-102abc issue-abc no-issue; do
   mkdir -p "$work/checkout-$branch"
@@ -38,61 +29,50 @@ done
 
 hook_status=0
 
-# The hook ignores its payload, so a case is only the directory it runs in.
 run() {
+  local branch=$1
   : >"$GH_LOG"
   hook_status=0
-  (cd "$work/checkout-$1" && "$hook" >"$work/stdout" 2>"$work/stderr") ||
+  (cd "$work/checkout-$branch" && "$hook" >"$work/stdout" 2>"$work/stderr") ||
     hook_status=$?
 }
 
-# A `PostToolUse` hook has no call to refuse (`scripts/hooks/README.md`), so
-# every case expects exit 0.
 exits_zero() {
   ((hook_status == 0)) ||
     note "$1: the hook exited $hook_status, and a claim must never fail its event."
 }
 
-# $1 what the case is called, $2 the branch, $3 the issue it names
 claims() {
+  local name=$1 branch=$2 issue=$3
   total=$((total + 1))
-  run "$2"
-  exits_zero "$1"
-  if ! grep -qFx "issue view $3 --json state,assignees" "$GH_LOG"; then
-    note "$1: the hook asked about $(wc -l <"$GH_LOG" | tr -d ' ') call(s), none of them issue #$3:
+  run "$branch"
+  exits_zero "$name"
+  if ! grep -qFx "issue view $issue --json state,assignees" "$GH_LOG"; then
+    note "$name: the hook asked about $(wc -l <"$GH_LOG" | tr -d ' ') call(s), none of them issue #$issue:
 $(sed 's/^/      /' "$GH_LOG")"
-  elif ! grep -qF "#$3" "$work/stdout"; then
-    note "$1: the hook asked about issue #$3 but never said so: $(cat "$work/stdout")"
+  elif ! grep -qF "#$issue" "$work/stdout"; then
+    note "$name: the hook asked about issue #$issue but never said so: $(cat "$work/stdout")"
   fi
 }
 
-# $1 what the case is called, $2 the branch
 claims_nothing() {
+  local name=$1 branch=$2
   total=$((total + 1))
-  run "$2"
-  exits_zero "$1"
+  run "$branch"
+  exits_zero "$name"
   if [ -s "$GH_LOG" ]; then
-    note "$1: the hook asked the tracker about a branch that names no issue:
+    note "$name: the hook asked the tracker about a branch that names no issue:
 $(sed 's/^/      /' "$GH_LOG")"
   elif [ -s "$work/stdout" ]; then
-    note "$1: the hook said something about a branch that names no issue: $(cat "$work/stdout")"
+    note "$name: the hook said something about a branch that names no issue: $(cat "$work/stdout")"
   fi
 }
 
-# --- The slug every branch here actually carries -----------------------------
-#
-# The hook once read no slugged branch, and issue #102 stayed unassigned for a
-# whole session (issue #205). Which names count: `docs/agents/issue-tracker.md`,
-# "Which branch names count".
+# `docs/agents/issue-tracker.md`, "Which branch names count".
 
 claims "a slugged branch" issue-102-hooks-directory 102
 
 claims "a bare branch" issue-102 102
-
-# --- The one direction the widening could have gone too far ------------------
-#
-# A rule that looked for digits anywhere would read 102 out of this branch and
-# assign an issue the branch never named.
 
 claims_nothing "a branch whose number runs into the slug without a boundary" issue-102abc
 
@@ -100,11 +80,7 @@ claims_nothing "a branch under the prefix that names no number" issue-abc
 
 claims_nothing "a branch that is no issue's" no-issue
 
-# --- One attempt, and it belongs to the issue --------------------------------
-#
-# The rule: `docs/agents/issue-tracker.md`, "once per issue per checkout". The
-# stub fails, so this branch's claim failed and is not tried again.
-
+# `docs/agents/issue-tracker.md`, "once per issue per checkout".
 total=$((total + 1))
 run issue-77-twice
 exits_zero "a second attempt on the same branch"
@@ -114,9 +90,6 @@ if [ -s "$GH_LOG" ]; then
 $(sed 's/^/      /' "$GH_LOG")"
 fi
 
-# Per issue, not per branch: a second branch for the same issue finds the
-# attempt spent. The record is in the git directory of the clone, so the case
-# uses the same checkout.
 total=$((total + 1))
 git -C "$work/checkout-issue-77-twice" checkout -q -b issue-77-under-another-name
 run issue-77-twice

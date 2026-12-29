@@ -1,15 +1,6 @@
 #!/usr/bin/env bash
-#
-# The cases `hooks/require-issue-link.sh` has to get right. They drive the
-# hook through its process, as `scripts/hooks/README.md` describes.
-#
-# A case earns its place in one of three ways: a refusal the hook once got
-# wrong, the refusal the hook exists for, or a spelling that a narrower
-# reading of the command could miss.
-#
-# Do not write this file from a shell heredoc. Its fixtures contain the words
-# `gh pr create`, the hook matches them at the start of any line, and it
-# refuses the command that writes them. Use an editor.
+# The cases of `hooks/require-issue-link.sh`. Write this file with an editor:
+# the hooks read a heredoc that contains `gh pr create` as the command itself.
 
 set -euo pipefail
 
@@ -18,9 +9,6 @@ set -euo pipefail
 
 hook=$(cd "$(dirname "$0")" && pwd)/hooks/require-issue-link.sh
 
-# Every case runs in a checkout on a branch it chose. `git branch
-# --show-current` answers before the first commit, so an empty repository is
-# enough.
 for branch in issue-52 issue-116 issue-102-hooks-directory issue-102abc no-issue; do
   mkdir -p "$work/checkout-$branch"
   git -C "$work/checkout-$branch" init -q -b "$branch"
@@ -31,43 +19,38 @@ unticketed=$(checkout_on no-issue)
 
 payload_cwd=""
 
-# The payload Claude Code hands a PreToolUse hook, with the command in it.
 run() {
-  printf '%s' "$2" |
+  local directory=$1 command=$2
+  printf '%s' "$command" |
     jq -Rs --arg cwd "$payload_cwd" \
       'if $cwd == "" then {tool_input: {command: .}}
        else {cwd: $cwd, tool_input: {command: .}} end' |
-    (cd "$1" && "$hook" 2>"$work/stderr")
+    (cd "$directory" && "$hook" 2>"$work/stderr")
 }
 
 note_with_stderr() {
   note "$1"$'\n'"$(sed 's/^/    /' "$work/stderr")"
 }
 
-# $1 what the case is called, $2 the directory the hook runs in, $3 the command
 allowed() {
+  local name=$1 directory=$2 command=$3 status=0
   total=$((total + 1))
-  local status=0
-  run "$2" "$3" || status=$?
+  run "$directory" "$command" || status=$?
   payload_cwd=""
-  ((status == 0)) || note_with_stderr "$1: refused (exit $status), and should not have been."
+  ((status == 0)) || note_with_stderr "$name: refused (exit $status), and should not have been."
 }
 
-# ...and $4 a phrase the refusal must contain: a refusal that names the wrong
-# cause is the defect this file was written for.
 refused() {
+  local name=$1 directory=$2 command=$3 stated_cause=$4 status=0
   total=$((total + 1))
-  local status=0
-  run "$2" "$3" || status=$?
+  run "$directory" "$command" || status=$?
   payload_cwd=""
   if ((status != 2)); then
-    note_with_stderr "$1: allowed (exit $status), and should have been refused."
-  elif ! grep -qF -- "$4" "$work/stderr"; then
-    note_with_stderr "$1: refused, but the message never says \"$4\"."
+    note_with_stderr "$name: allowed (exit $status), and should have been refused."
+  elif ! grep -qF -- "$stated_cause" "$work/stderr"; then
+    note_with_stderr "$name: refused, but the message never says \"$stated_cause\"."
   fi
 }
-
-# --- The issue is named by the title, never by the body ----------------------
 
 # shellcheck disable=SC2016  # the hook reads this text before a shell expands it
 allowed "a bracketed number that appears only in the body" "$unticketed" '
@@ -79,8 +62,6 @@ EOF
 )"
 '
 
-# --- A body kept in a file ---------------------------------------------------
-
 cat >"$work/body.md" <<'EOF'
 This pull request advances the ticket without finishing it.
 
@@ -90,14 +71,10 @@ EOF
 allowed "a --body-file given as a quoted literal path" "$unticketed" \
   "gh pr create --title \"[#52] A thing\" --body-file \"$work/body.md\""
 
-# There is no path here to open, so the body was never read. The refusal must
-# say that, and not say that the body is silent.
 # shellcheck disable=SC2016  # the hook reads this text before a shell expands it
 refused "a --body-file the shell has not expanded yet" "$unticketed" \
   'gh pr create --title "[#52] A thing" --body-file "$dir/body.md"' \
   "could not be read"
-
-# --- The branch the pull request is for, not the one a directory is on -------
 
 allowed "a pull request for a branch checked out in another worktree" \
   "$(checkout_on issue-116)" \
@@ -117,11 +94,6 @@ refused "the branch of the directory the command came from" "$unticketed" \
   'gh pr create --title "A thing" --body "It does a thing, at some length."' \
   "is on \`issue-52\`"
 
-# --- The mistake it exists for -----------------------------------------------
-#
-# Every case above narrows what the hook reads, so these cases catch a
-# narrowing that went too far.
-
 refused "an issue named by the branch, and no keyword anywhere" \
   "$(checkout_on issue-52)" \
   'gh pr create --title "A thing" --body "It does a thing, at some length."' \
@@ -130,11 +102,6 @@ refused "an issue named by the branch, and no keyword anywhere" \
 refused "an issue named by a double-quoted title, and no keyword anywhere" "$unticketed" \
   'gh pr create --title "[#52] A thing" --body "It does a thing, at some length."' \
   "the title carries"
-
-# --- The slug every branch here actually carries -----------------------------
-#
-# A branch here has a slug after its number, as in
-# `issue-30-openred-integration`. The hook once read none of them (issue #205).
 
 refused "an issue named by a slugged --head, and no keyword anywhere" \
   "$unticketed" \
@@ -146,16 +113,9 @@ refused "a slugged branch, read from the directory the command came from" "$unti
   'gh pr create --title "A thing" --body "It does a thing, at some length."' \
   "is on \`issue-102-hooks-directory\`"
 
-# A rule that looked for digits anywhere would read 102 out of this branch and
-# refuse over an issue the branch never named.
 allowed "a branch whose number runs into the slug without a boundary" \
   "$(checkout_on issue-102abc)" \
   'gh pr create --title "A thing" --body "It does a thing, at some length."'
-
-# --- The spellings the narrowing could have gone blind to --------------------
-#
-# The hook reads one flag's value at a time, so a spelling of a flag that it
-# does not know is a refusal it misses.
 
 refused "an issue named by a single-quoted title" "$unticketed" \
   "gh pr create --title '[#52] A thing' --body \"It does a thing, at some length.\"" \
@@ -178,11 +138,8 @@ allowed "a head named by the short flag" "$(checkout_on issue-116)" \
 allowed "a head on a fork" "$(checkout_on issue-116)" \
   'gh pr create --head someone:issue-38 --title "[#38] A thing" --body "Part of #38"'
 
-# --- The cross-repository spelling of a reference ----------------------------
-#
-# A pull request in an application repository must write
-# `Ibercivis/citsci-federation#52` (issue #150). The spelling is valid here too.
-
+# A pull request in an application repository must use the spelling of these
+# cases (issue #150).
 allowed "a closing keyword in the cross-repository spelling" "$(checkout_on issue-52)" \
   'gh pr create --title "A thing" --body "It does a thing. Closes Ibercivis/citsci-federation#52"'
 
@@ -192,8 +149,6 @@ allowed "part of, in the cross-repository spelling" "$(checkout_on issue-52)" \
 refused "a cross-reference to another repository's issue" "$(checkout_on issue-52)" \
   'gh pr create --title "A thing" --body "It does a thing. Part of other/repo#52"' \
   "is on \`issue-52\`"
-
-# --- What it lets through ----------------------------------------------------
 
 allowed "a body that says what becomes of the issue" "$(checkout_on issue-52)" \
   'gh pr create --title "A thing" --body "It does a thing. Closes #52"'
