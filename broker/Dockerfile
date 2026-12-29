@@ -1,42 +1,25 @@
-# The extensions are compiled here, not committed: the repository holds no
-# binaries, and nobody needs Java on their machine. One stage per jar, so
-# each jar can leave this repository on its own.
+# The extensions are compiled here, so nobody needs Java and the repository has
+# no binaries. One stage per jar, so one jar can move out without the others.
 
-# How long Maven waits when Maven Central refuses a request with a 429, the
-# failure this build has most often. The wait before each retry is the
-# interval times the attempt number. So six retries at 10 s wait
-# 10+20+30+40+50+60 = 210 s. The default is three retries at 5 s, 30 s in
-# total, and Central's refusals last longer than that.
-#
-# The resolver reads these settings only under the `aether.transport.http.`
-# prefix. It ignores a property it does not know, and it reports nothing. A
-# wrong prefix therefore leaves the 30 s default, and the build still passes.
-# Before you change these flags or the Maven image, measure them as
-# `docs/notes/2026-12-21-maven-retries-against-central.md` describes. The note
-# also says why the count stays at six.
+# Central can refuse requests with a 429 for longer than Maven's default retry.
+# Maven ignores a property it does not know, and reports nothing. Before you
+# change these flags or the Maven image, measure them as
+# `docs/notes/2026-12-21-maven-retries-against-central.md` describes.
 ARG MAVEN_RETRY="-Daether.transport.http.retryHandler.count=6 -Daether.transport.http.retryHandler.interval=10000"
 
 ARG EXTENSIONS_FROM=maven
-
-# Every Maven stage copies `maven-settings.xml` into the user settings, so that
-# they resolve from Central alone. The file says why.
 
 FROM maven:3.10.2-eclipse-temurin-27 AS mapper
 ARG MAVEN_RETRY
 ENV MAVEN_ARGS="${MAVEN_RETRY}"
 WORKDIR /build
-# The pom alone first, built with `package`: a Java-only edit reuses this
-# layer, and only the same lifecycle resolves every plugin the second line
-# needs, so the second line downloads nothing (PR #207).
-# `dependency:go-offline` did not warm it: docs/notes/2026-12-21-maven-retries-against-central.md.
-# Nor did a cache mount shared by the stages: the same note.
+# The pom alone first, so a Java-only edit downloads nothing. Only `package`
+# resolves every plugin the second line needs: the note above.
 #
-# Name no plugin by its prefix (`dependency:`): Maven resolves a prefix with
-# two metadata requests to Central, and that lookup fails on its own (issue #114).
+# Name no plugin by its prefix (`dependency:`): Maven then asks Central for
+# metadata, and that request can fail on its own (issue #114).
 #
-# The warm-up runs without `--quiet`: `--quiet` drops the `Downloading from
-# central:` line that names the request Central refused. The second line
-# downloads nothing, so `--quiet` hides nothing there.
+# The first `package` has no `--quiet`, which hides the request Central refused.
 COPY maven-settings.xml /root/.m2/settings.xml
 COPY person-identifier/pom.xml .
 RUN mvn --batch-mode package
@@ -73,9 +56,8 @@ RUN mvn --batch-mode package
 COPY password-notice/src ./src
 RUN mvn --batch-mode --quiet package
 
-# EXTENSIONS_FROM picks the source of the jars. `maven`, the default: the
-# stages above compile them. `context`: CI compiles them once per push into
-# `extensions/` (issue #317), and BuildKit then skips the stages above.
+# EXTENSIONS_FROM: `maven`, the default, compiles the jars above. `context`
+# takes them from `extensions/`, where CI puts them (issue #317).
 FROM scratch AS extensions-maven
 COPY --from=mapper /build/target/person-identifier.jar /
 COPY --from=condition /build/target/verified-email.jar /
@@ -110,16 +92,11 @@ LABEL org.opencontainers.image.source="https://github.com/Ibercivis/citsci-feder
   org.opencontainers.image.licenses="EUPL-1.2"
 COPY --from=extensions /person-identifier.jar /verified-email.jar /sign-in-terms.jar \
   /password-notice.jar /opt/keycloak/providers/
-# Where `--import-realm` looks. The realm is part of the image rather than
-# mounted beside it, so the image is the whole Broker, declaration included.
+# `--import-realm` reads this folder.
 COPY --from=realm /realm/realm-citsci.json /opt/keycloak/data/import/
-# The themes the realm names in `loginTheme` and `emailTheme`. What each may
-# change: `docs/broker/themes.md`, "The login theme", and
-# `docs/broker/themes.md`, "The email theme".
+# `loginTheme` and `emailTheme` of the realm: `docs/broker/themes.md`.
 COPY theme/ /opt/keycloak/themes/
-# Fixes the build-time options into the image, so the providers are installed
-# here and `start` does not have to rebuild on every boot.
-#
-# `update-email` is named although it is on by default: it makes a new address
-# count only once confirmed, and a new default must not turn that off (ADR-0004).
+# `start --optimized` uses this build. `update-email` is on by default, and is
+# named so that a new default cannot turn it off: a new address counts only
+# once confirmed (ADR-0004).
 RUN /opt/keycloak/bin/kc.sh build --db=postgres --health-enabled=true --features=update-email
