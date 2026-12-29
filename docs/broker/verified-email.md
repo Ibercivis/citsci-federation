@@ -82,7 +82,8 @@ The condition above asks what the source of the **arrival** affirmed. But the Pe
 address may not have affirmed it either. The Broker's own registration does this: it creates the
 Person at the typed address before anybody answers the mail. Without this rule, the real owner of
 the address arrives with a verified address and joins that abandoned registration. They then see
-"verify your email", and an `UPDATE_PASSWORD` that they never asked for (`issue #148`).
+"verify your email", and an `UPDATE_PASSWORD` that they never asked for (`issue #148`). It is not a
+takeover: whoever registered cannot choose a password without the mail.
 
 `citsci-free-an-unaffirmed-address` prevents this. The Person of the arrival gets the address,
 because the source affirmed it. The Broker asks the Person who had it for another one. Then the flow
