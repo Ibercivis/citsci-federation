@@ -99,7 +99,7 @@ services:
         required: false
     environment:
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
-      BROKER_OPEN_TO: ${BROKER_OPEN_TO:?declare it in .env}
+      BROKER_OPEN_TO: ${BROKER_OPEN_TO:-}
       # Each Brokered App's client, which the realm import registers. Every mode
       # requires them: `docs/broker/clients.md`, "They are in the base layer".
       LOSTATNIGHT_BASE_URL: ${LOSTATNIGHT_BASE_URL:?declare it in .env}

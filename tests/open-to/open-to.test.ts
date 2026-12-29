@@ -31,9 +31,14 @@ import {
   pageOf,
   register,
 } from "../registering.ts";
-import { EVERYONE, openTheBrokerTo, refusalToStart } from "./broker-open-to.ts";
+import {
+  EVERYONE,
+  NOTHING_SET,
+  openTheBrokerTo,
+  refusalToStart,
+} from "./broker-open-to.ts";
 
-/** The rules these cases hold: `docs/broker/open-to.md`. */
+/** The rules these cases check: `docs/broker/open-to.md`. */
 
 const NOT_OPEN = declaredText("brokerNotOpen");
 
@@ -66,7 +71,6 @@ const withPassword = (person: { address: string; password: string }) => ({
   pkce: createPkce("S256"),
 });
 
-/** A Person from outside the team, from before the Broker was closed. */
 let outsider: { address: string; password: string };
 const theirBrowser = new Browser();
 let theirPersonIdentifier: unknown;
@@ -82,7 +86,7 @@ beforeAll(async () => {
   openTheBrokerTo(TEAM);
 });
 
-afterAll(() => openTheBrokerTo(EVERYONE));
+afterAll(() => openTheBrokerTo(NOTHING_SET));
 
 describe("a Broker open to a list of addresses", () => {
   it("refuses a registration at another address, and creates no Person", async () => {
@@ -226,6 +230,12 @@ describe("a setting that names nobody", () => {
     },
     90_000,
   );
+
+  it.concurrent("stops a Broker in production from starting: no value", async () => {
+    expect(await refusalToStart(NOTHING_SET, "production")).toContain(
+      "A Broker in production needs one of the two",
+    );
+  }, 90_000);
 });
 
 describe("the Broker, opened to everyone again", () => {

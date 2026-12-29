@@ -1,10 +1,11 @@
 package es.ibercivis.broker;
 
+import jakarta.ws.rs.core.Response;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.keycloak.forms.login.LoginFormsProvider;
 
 /** Who the Broker lets in: docs/broker/open-to.md. */
 final class OpenTo {
@@ -13,8 +14,7 @@ final class OpenTo {
 
   static final String EVERYONE = "everyone";
 
-  /** The key of the text that a refused Person reads. */
-  static final String REFUSAL = "brokerNotOpen";
+  static final String REFUSAL_TEXT_KEY = "brokerNotOpen";
 
   private final boolean everyone;
 
@@ -26,32 +26,50 @@ final class OpenTo {
   }
 
   static OpenTo fromEnvironment() {
-    return parse(System.getenv(SETTING));
+    String setting = System.getenv(SETTING);
+    if (setting == null || setting.isBlank()) {
+      return whenNothingIsSet(System.getenv("BROKER_MODE"));
+    }
+    return parse(setting);
   }
 
-  static OpenTo parse(String setting) {
-    if (setting != null && normalised(setting).equals(EVERYONE)) {
+  private static OpenTo whenNothingIsSet(String mode) {
+    if ("testing".equals(mode) || "demo".equals(mode)) {
       return new OpenTo(true, Set.of());
     }
-    List<String> entries =
-        setting == null
-            ? List.of()
-            : Arrays.stream(setting.split(","))
-                .map(OpenTo::normalised)
-                .filter(entry -> !entry.isEmpty())
-                .toList();
-    if (entries.isEmpty() || !entries.stream().allMatch(OpenTo::isAnAddress)) {
-      throw new IllegalStateException(
-          SETTING
-              + " is \""
-              + EVERYONE
-              + "\", or the email addresses that may sign in, separated by commas.");
+    throw notASetting();
+  }
+
+  private static OpenTo parse(String setting) {
+    if (normalised(setting).equals(EVERYONE)) {
+      return new OpenTo(true, Set.of());
     }
-    return new OpenTo(false, entries.stream().collect(Collectors.toUnmodifiableSet()));
+    Set<String> entries =
+        Arrays.stream(setting.split(","))
+            .map(OpenTo::normalised)
+            .filter(entry -> !entry.isEmpty())
+            .collect(Collectors.toUnmodifiableSet());
+    if (entries.isEmpty() || !entries.stream().allMatch(OpenTo::isAnAddress)) {
+      throw notASetting();
+    }
+    return new OpenTo(false, entries);
+  }
+
+  private static IllegalStateException notASetting() {
+    return new IllegalStateException(
+        SETTING
+            + " is \""
+            + EVERYONE
+            + "\", or the email addresses that may sign in, separated by commas."
+            + " A Broker in production needs one of the two.");
   }
 
   boolean allows(String address) {
     return everyone || (address != null && addresses.contains(normalised(address)));
+  }
+
+  static Response refusalPage(LoginFormsProvider form) {
+    return form.setError(REFUSAL_TEXT_KEY).createErrorPage(Response.Status.FORBIDDEN);
   }
 
   @Override

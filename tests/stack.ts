@@ -17,7 +17,7 @@ export const ROOT = join(import.meta.dirname, "..");
  * as a profile name and refuse the project. Compose reads `.env` itself. Read
  * per call, because `.env` may load after this module.
  */
-function dockerEnv(): NodeJS.ProcessEnv {
+export function dockerEnv(): NodeJS.ProcessEnv {
   const { COMPOSE_PROFILES: _shadowed, ...env } = process.env;
   return env;
 }

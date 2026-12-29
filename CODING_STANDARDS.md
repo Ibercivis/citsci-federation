@@ -34,6 +34,10 @@ and skips it when none is, CI starts its own and has no such escape, and
 locally it is `pnpm broker:up` then `pnpm test`. `lefthook.yml` holds the
 reasoning.
 
+`pnpm test:open-to` stays out of it, and out of `pnpm test` and `pre-push`,
+because it starts Keycloak again with another setting. The Broker that it
+leaves then fails `pnpm test` until `pnpm broker:reset`. CI runs it last.
+
 The end-to-end tests stay out of it too, because their precondition is the whole
 Brokered Composition: `pnpm apps:up` then `pnpm test:e2e` locally, the
 `e2e-tests` job in CI, and no hook at all, because starting the composition
