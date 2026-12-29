@@ -34,9 +34,9 @@ export interface MobileSplitFlow {
   webCallback: string;
   /** Where the app posts the code, the verifier and the callback. */
   signIn: string;
-  /** Only for an API that asks a first arrival before it makes the account:
-   *  sends the acceptance that the app sends when the Person accepts. `offer`
-   *  is the body of the API's 202. */
+  /** Only for an API that asks a Person with no account there before it makes
+   *  one: sends the acceptance that the app sends when the Person accepts.
+   *  `offer` is the body of the API's 202. */
   accept?(offer: Record<string, unknown>): Promise<Response>;
   /** Read from the account the API signed in, through the API's answer. */
   personIdentifier(answer: Record<string, unknown>): Promise<string>;
@@ -193,7 +193,6 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
     );
   }
 
-  /** Accepts what the API asks, if the descriptor says how. */
   async function signInAsTheApp({
     code,
     verifier,
