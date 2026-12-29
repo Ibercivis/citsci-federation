@@ -421,11 +421,12 @@ The spec's per-application checklist:
 - [x] **Inventory.** Section 1. A test in the application fails on a new sign-in route that is
       neither closed nor listed, within the limits that section 1 gives.
 - [x] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY`.
-- [x] **The per-application step.** In both clients, and only with the switch closed. It is shown
-      when the guard (R4) offers an account here, and to a person with no account here, before
-      the account is made (`issue #713`). Both show the terms. Accepting records the
+- [ ] **The per-application step.** In both clients, and only with the switch closed. It is shown
+      when the guard (R4) offers an account here. It shows the terms. Accepting records the
       acceptance and the version of that text in `users.IbercivisAccountLink`. Declining writes
-      nothing. Wording awaits the shared template.
+      nothing. The same step for a person with no account here, before the account is made
+      (`issue #713`), waits for the pull requests Ibercivis/OpenRed#43, Ibercivis/openred-react#16
+      and Ibercivis/openred-flutter#9. Wording awaits the shared template.
 - [x] **The local guard** (R3, R4).
 - [x] **The address changes only at the Broker** (ADR-0005). The two routes, the claim copy and
       the profile page (section 1).
@@ -439,11 +440,12 @@ The spec's per-application checklist:
 - [ ] **Staff reviewed** (R5). The link route is built and recorded in `docs/private/`. Which
       account is the emergency one waits on the staff count in section 7.
 - [ ] **Mobile** (R6, R8–R13). The code of the R6 release and of the server's half (section 5) is
-      on `federation` (`issue #470`), except the button that R12 needs. It also waits on
-      both texts of the per-application step, on the Broker sign-in in production, on the reviewers' account at the
-      Broker, on a download page that answers, and on a build number above the last one in each
-      store. After that come a run on a device, an install over the published Android
-      build (R11), and both stores.
+      on `federation` (`issue #470`), except the button that R12 needs and the step for a person
+      with no account here (Ibercivis/OpenRed#43 and Ibercivis/openred-flutter#9). It also waits on
+      both texts of the per-application step, on the Broker sign-in in production, on the
+      reviewers' account at the Broker, on a download page that answers, and on a build number
+      above the last one in each store. After that come a run on a device, an install over the
+      published Android build (R11), and both stores.
 - [x] **Machine credentials** (R7). Inventoried and agreed (issue #451): revoked at the Cutover;
       owners generate a new token on `/devices` after signing in through the Broker.
 - [x] **Third-party clients.** Not an identity provider, as far as known.
