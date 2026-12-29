@@ -1,8 +1,5 @@
-/**
- * The Mock Identity Source as the tests know it. The aliases and Identities
- * come from `mock.json`, and the name and trust of each source from the realm:
- * `../mock-identity-source/README.md`, "What each source is".
- */
+/** Aliases and Identities come from `mock.json`, names and trust from the
+ *  realm: `../mock-identity-source/README.md`, "What each source is". */
 
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import {
@@ -32,8 +29,7 @@ export const MOCK_IDENTITY_SOURCES = [
   ...declaredSource(alias),
 }));
 
-/** The name a Person reads for `alias`. Throws at import when the realm's
- *  `trustEmail` for it is not `affirming`, so a flipped flag fails here. */
+/** A `trustEmail` flipped in the realm fails here, at import. */
 function sourceNamed(alias: string, affirming: boolean): string {
   const source = declaredSource(alias);
   if (source.affirmsAddresses !== affirming) {
@@ -55,8 +51,8 @@ export const AFFIRMING_SOURCE_B = sourceNamed(
   true,
 );
 
-/** Throws unless the realm asks `alias` for `profile`. Without names in the ID
- *  token, `advisory-split-named` passes as a copy of `advisory-split`. */
+/** Without names in the ID token, `advisory-split-named` would pass as a copy
+ *  of `advisory-split`. */
 function sourceAskingForNames(alias: string): string {
   const name = sourceNamed(alias, true);
   const { asksFor } = declaredSource(alias);
@@ -73,8 +69,7 @@ export const AFFIRMING_SOURCE_ASKING_FOR_NAMES = sourceAskingForNames(
   "mock-identity-source-affirming-named",
 );
 
-/** Throws unless the realm trusts `alias` and does not ask it for `email`. Why
- *  both: `../docs/broker/identity-sources.md`, "The Mock Identity Source". */
+/** Why: `../docs/broker/identity-sources.md`, "The Mock Identity Source". */
 function sourceAskedForNoAddress(alias: string): string {
   const name = sourceNamed(alias, true);
   const { asksFor } = declaredSource(alias);
@@ -161,8 +156,7 @@ export const arriving = (through: string, identity: MockIdentity) => ({
   pkce: createPkce("S256"),
 });
 
-/** The address in the ID token. `mock-split` gives another one in userinfo,
- *  so a case about it names the address it means. */
+/** In the ID token: `mock-split` gives another address in userinfo. */
 export const addressOf = (identity: MockIdentity): string =>
   MOCK_IDENTITIES[identity].idToken.email;
 
@@ -233,8 +227,7 @@ export function aRelocatingIdentity() {
   };
 }
 
-/** The source accepts only the callbacks it registered for the Broker, so
- *  this is Keycloak's path for `mock-identity-source`. */
+/** The source accepts only Keycloak's own callback for each alias. */
 const THE_BROKER_AS_CLIENT: Client = {
   id: declaration.client.id,
   name: "the Broker",
@@ -252,11 +245,8 @@ type SourceDiscovery = Pick<
   "authorization_endpoint" | "token_endpoint" | "jwks_uri" | "userinfo_endpoint"
 >;
 
-/**
- * Signs in at the source as the Broker would, and redeems the code itself, so
- * the Broker never sees this sign-in. Only here can a case read the source's
- * own claims: through the Broker, it reads the Broker's.
- */
+/** Signs in as the Broker would, but redeems the code here, so that a case
+ *  reads the source's own claims and not the Broker's. */
 export async function signInAtMock(
   identity: MockIdentity | { username: string; password: string },
   /** Pass `SCOPE_ASKING_FOR_NAMES` for the source that asks for names. */

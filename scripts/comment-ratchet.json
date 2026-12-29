@@ -6,7 +6,7 @@
     ".github": 34,
     ".github/workflows": 15,
     ".vscode": 40,
-    "(all)": 12,
+    "(all)": 11,
     "(root)": 30,
     "broker": 30,
     "broker/password-notice": 6,
@@ -22,7 +22,7 @@
     "proxy": 45,
     "scripts": 10,
     "scripts/hooks": 15,
-    "tests": 9,
+    "tests": 8,
     "tests/e2e": 13,
     "tests/fixtures": 6
   }

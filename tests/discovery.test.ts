@@ -31,8 +31,7 @@ function answerOf(call: ReturnType<typeof overHttp>): Promise<Answer> {
   });
 }
 
-/** 8080 is written out because no configured value names the plain-HTTP port,
- *  and it is the address somebody types. */
+/** 8080, because somebody types it and no configured value names that port. */
 function overPlainHttpAsHost(host: string): Promise<Answer> {
   return answerOf(
     overHttp({
@@ -44,9 +43,7 @@ function overPlainHttpAsHost(host: string): Promise<Answer> {
   );
 }
 
-/** Names `servername` in the TLS handshake (SNI) and `host` in the Host
- *  header. The certificate is verified against the CA that vitest.config.ts
- *  trusts. */
+/** `servername` goes in the TLS handshake (SNI), `host` in the Host header. */
 function overTlsAs(servername: string, host: string): Promise<Answer> {
   return answerOf(
     overHttps({
@@ -61,13 +58,9 @@ function overTlsAs(servername: string, host: string): Promise<Answer> {
 
 const STACK = runningStack();
 
-/**
- * Fetches a URL from inside the compose network, where a containerised
- * Brokered App reaches the Broker. It runs in a container the stack already
- * has up, so no image tag or network name is written twice. That container is
- * the Mock Identity Source's, because it has Node, and the Broker needs TLS:
- * the Keycloak image's shell cannot speak it.
- */
+/** Fetches from inside the compose network, where a containerised Brokered App
+ *  reaches the Broker. The Mock Identity Source's container has Node: the shell
+ *  of the Keycloak image cannot speak TLS. */
 function fromInsideTheNetwork(url: string): string {
   const fetchAndPrint =
     "fetch(process.argv[1]).then(async (r) => {" +
@@ -105,8 +98,7 @@ describe("the Broker announces itself as one issuer", () => {
   });
 
   it("lets a Brokered App validate tokens knowing only the issuer", async () => {
-    // Starts from the issuer string, not from `fetchDiscovery()`: that string
-    // is all a Brokered App holds (ADR-0002).
+    // From the issuer alone, which is all a Brokered App has (ADR-0002).
     const announced = await fetch(`${ISSUER}/.well-known/openid-configuration`);
     expect(announced.ok).toBe(true);
     const { jwks_uri } = (await announced.json()) as Discovery;
@@ -120,10 +112,8 @@ describe("the Broker announces itself as one issuer", () => {
   });
 
   it("names the same issuer whoever asks, and from wherever", () => {
-    // Unpinned, Keycloak derives the issuer from the Host it was asked
-    // through, so a container would fail on `iss` with an error that names
-    // nothing. The service name is the one address that reaches the provider
-    // past the proxy, which serves only its configured names.
+    // Unpinned, Keycloak would take the issuer from the Host of the request.
+    // Only the service name reaches Keycloak past the proxy.
     const asAContainerWouldAppear = fromInsideTheNetwork(
       `http://keycloak:8080${DISCOVERY_PATH}`,
     );
@@ -133,8 +123,7 @@ describe("the Broker announces itself as one issuer", () => {
   });
 
   it("is not reachable through the proxy by a hostname it does not serve", async () => {
-    // Why: docs/specs/spec-shared-identification.md, "reached through the proxy".
-    // `localhost`, because it is the address somebody types.
+    // docs/specs/spec-shared-identification.md, "reached through the proxy".
     const refused = await overPlainHttpAsHost("localhost:8080");
 
     expect(refused.status).toBe(404);
@@ -142,14 +131,12 @@ describe("the Broker announces itself as one issuer", () => {
   });
 
   it("serves no certificate for a hostname it does not serve", async () => {
-    // The issuer's own name first, so that a port nothing listens on cannot
-    // pass for a refusal.
+    // The issuer's own name first: a closed port would look like a refusal.
     expect((await overTlsAs(ISSUER_URL.hostname, ISSUER_URL.host)).status).toBe(
       200,
     );
 
-    // The proxy ends the handshake with an alert of its own, which is what
-    // tells this refusal apart from a certificate the client rejected.
+    // The proxy's own alert, not a certificate that this client rejected.
     await expect(overTlsAs("localtest.me", "localtest.me")).rejects.toThrow(
       /alert internal error/,
     );
@@ -164,14 +151,12 @@ describe("the Broker announces itself as one issuer", () => {
   });
 
   it("answers to that issuer's own hostname from inside the network", () => {
-    // Why the name has to resolve here: the proxy's network alias in
-    // `compose.yaml`.
+    // The name resolves here by the proxy's network alias in `compose.yaml`.
     const probe = fromInsideTheNetwork(DISCOVERY_URL);
 
     expect(probe).toContain("HTTP 200");
     expect(probe).toContain(`"issuer":"${ISSUER}"`);
-    // Public DNS sends the issuer's hostname to 127.0.0.1, so without the
-    // alias the probe would reach its own container. Only the proxy adds `Via`.
+    // Without the alias, public DNS sends the probe to its own container.
     expect(probe, "answered by the proxy, not the probing container").toContain(
       "via: 1.1 Caddy",
     );

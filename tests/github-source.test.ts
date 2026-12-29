@@ -15,16 +15,10 @@ import {
 } from "./mock-identity-source.ts";
 
 /**
- * Why GitHub runs through a provider of ours:
- * `docs/broker/identity-sources.md`, "GitHub through a provider of ours". These
- * cases arrive through the Mock Identity Source's imitation, and
- * `checkImitations` in `broker/realm/derive.ts` keeps the launch source on the
- * same provider.
- *
- * The suite shares one Broker, and a Person outlives the case that created
- * them, so each case uses an address of its own. A case that waits for a mail
- * mints its newcomer per run: a fixed Identity would arrive the second time as
- * the Person the first run made.
+ * Why: `docs/broker/identity-sources.md`, "GitHub through a provider of ours".
+ * The suite shares one Broker, so each case uses an address of its own. A case
+ * that waits for a mail mints its newcomer: on a second run, a fixed Identity
+ * arrives as the Person that the first run made.
  */
 
 describe("a GitHub Identity whose primary address GitHub verified", () => {
@@ -52,8 +46,7 @@ describe("a GitHub Identity whose primary address GitHub verified", () => {
     );
 
     expect(claims.sub).toMatch(PERSON_IDENTIFIER);
-    // GitHub sends no `email_verified` of its own, so the `true` a Brokered App
-    // reads here is the verdict our provider took off the email list.
+    // GitHub sends no `email_verified`: our provider reads its email list.
     expect(claims).toMatchObject({
       email: newcomer.address,
       email_verified: true,
@@ -109,8 +102,8 @@ describe("a GitHub Identity whose primary address GitHub did not verify", () => 
 
     expect(joined.claims.sub).toBe(person.claims.sub);
 
-    // The check above passes either way, because the link is by Identity.
-    // This one asks by address.
+    // The link is by Identity, so the check above passes either way. This one
+    // asks by address.
     const byAddress = await authenticate(
       CONFIDENTIAL_CLIENT,
       holder.through(AFFIRMING_SOURCE_B),
@@ -120,9 +113,8 @@ describe("a GitHub Identity whose primary address GitHub did not verify", () => 
   });
 
   it("is not a Person until an address is confirmed by mail", async () => {
-    // A newcomer and an address per run: an Identity held once is not asked
-    // again, so a second run would see no mail. This case passes on Keycloak's
-    // own GitHub provider too. The verified cases above tell the two apart.
+    // Keycloak's own GitHub provider passes this case too. The verified cases
+    // above tell the two apart.
     const address = `${randomUUID()}@newcomer.test`;
 
     const unconfirmed = await attempt(
@@ -136,8 +128,7 @@ describe("a GitHub Identity whose primary address GitHub did not verify", () => 
   });
 });
 
-/** GitHub verified both Identities here, but the Broker cannot read that, so
- *  it holds them as unverified. */
+/** GitHub verified both Identities, but the Broker cannot read that here. */
 
 describe("a GitHub Identity whose verdict the Broker cannot read", () => {
   it.each([

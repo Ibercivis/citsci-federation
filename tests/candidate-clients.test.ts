@@ -9,23 +9,12 @@ import {
   CANDIDATE_PUBLIC_CLIENT,
 } from "./clients.ts";
 
-/**
- * A generic candidate client is the client of an application that is not yet
- * integrated (`docs/broker/clients.md`, "Two clients for a Candidate not yet
- * integrated"). If it allowed more than a Brokered App's client, the suite
- * would pass an application that the production Broker then refuses.
- *
- * So every setting must equal the same setting of each Brokered App's client.
- * A setting is left out only when it names one application: its id, its
- * addresses, its secret, its logo. The public client may also differ in what
- * makes it public.
- */
+/** Why each setting must equal a Brokered App's: `docs/broker/clients.md`, "Two
+ *  clients for a Candidate not yet integrated". */
 
 /** A setting written as its path, so that a difference names where it is. */
 type Settings = Record<string, string>;
 
-/** A setting that could not be told apart from another would hide a
- *  difference, so this refuses one instead. */
 function settingsOf(client: Realm): Settings {
   const settings: Settings = {};
   const clientId = String(client["clientId"]);
@@ -69,7 +58,6 @@ function settingsOf(client: Realm): Settings {
   return settings;
 }
 
-/** The settings that name one application. */
 const OF_ONE_APPLICATION = new Set([
   "clientId",
   "name",
@@ -83,9 +71,8 @@ const OF_ONE_APPLICATION = new Set([
   "protocolMappers[audience].config.included.client.audience",
 ]);
 
-/** What makes a client public: no secret, so no way to send one. A browser
- *  application also redeems its code from its own origin, so the token
- *  endpoint must answer that origin. The case below says which one. */
+/** A public client has no secret to send, and a browser application redeems its
+ *  code from its own origin. */
 const OF_A_PUBLIC_CLIENT = new Set([
   "publicClient",
   "clientAuthenticatorType",
@@ -153,8 +140,7 @@ describe.each([
 });
 
 describe("the origins a generic candidate client accepts requests from", () => {
-  // `+` is the origin of each redirect URI, so with one exact redirect URI it
-  // is the candidate's own origin, and never another.
+  // `+` is the origin of each redirect URI, and this client has one, exact.
   it.each([
     [CANDIDATE_PUBLIC_CLIENT.id, ["+"]],
     [CANDIDATE_CONFIDENTIAL_CLIENT.id, []],
@@ -163,11 +149,8 @@ describe("the origins a generic candidate client accepts requests from", () => {
   });
 });
 
-/**
- * The settings left out above name one application. So each one is checked
- * here against the rule that `brokeredAppClient` in `derive.ts` follows, and
- * not against another application's value.
- */
+/** These settings name one application, so each is checked against the rule of
+ *  `brokeredAppClient` in `derive.ts`, not against another application. */
 const placeholder = (name: string): RegExp =>
   new RegExp(`^\\$\\{${name}:(?<fallback>[^}]+)\\}$`);
 
@@ -190,8 +173,6 @@ describe.each([
     const baseUrl = String(client["baseUrl"]);
     const redirectUris = client["redirectUris"] as ReadonlyArray<string>;
 
-    // The defaults are the addresses that `tests/clients.ts` gives the cases
-    // against a running Broker, which check that they are exact.
     it("reads its addresses from the run, with the defaults the cases use", () => {
       expect({
         base: fallbackOf("CONFORMANCE_CANDIDATE_BASE_URL", baseUrl),

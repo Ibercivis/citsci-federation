@@ -13,19 +13,14 @@ import {
 import { type Client, EXPIRING_CLIENT } from "./clients.ts";
 import { brokeredAppsAsClients } from "./realm.ts";
 
-/**
- * What a sign-out sends and gets back: `docs/agents/brokered-app-integration.md`,
- * "What a sign-out does at every application". The last two `describe` blocks
- * hold Keycloak answers that the applications build on, so an upgrade that
- * changes either one fails a case.
- */
+/** What a sign-out sends: `docs/agents/brokered-app-integration.md`, "What a
+ *  sign-out does at every application". */
 
 const EVERY_BROKERED_APP: ReadonlyArray<[string, Client, string]> =
   brokeredAppsAsClients().map(({ name, client, home }) => [name, client, home]);
 
 const ELSEWHERE = "https://elsewhere.example/";
 
-/** The Broker's first answer to a sign-out, unfollowed. */
 async function signOut(
   browser: Browser,
   params: Record<string, string>,
@@ -42,8 +37,7 @@ async function readAnswer(response: Response): Promise<string> {
   return `${response.status}: ${readableTextOf(await response.text())}`;
 }
 
-/** `prompt=none` shows the Person nothing, and answers with a code only when
- *  the browser holds a Broker session. */
+/** `prompt=none` returns a code only when the browser has a Broker session. */
 async function holdsBrokerSession(
   browser: Browser,
   client: Client,
@@ -115,11 +109,9 @@ describe.each(EVERY_BROKERED_APP)(
   },
 );
 
-/**
- * Issue #354, measurement 1. A Person signs out long after the ID token
- * expired. Keycloak checks the hint's signature and type, never its expiry
- * (`LogoutEndpoint.logout`, `TokenManager.verifyIDTokenSignature`).
- */
+/** Issue #354: a Person signs out long after the ID token expired. Keycloak
+ *  checks the hint's signature and type, never its expiry
+ *  (`LogoutEndpoint.logout`, `TokenManager.verifyIDTokenSignature`). */
 describe("signing out with an ID token that has expired", () => {
   it("still ends the Broker session without asking", async () => {
     const browser = new Browser();
@@ -143,11 +135,10 @@ describe("signing out with an ID token that has expired", () => {
 });
 
 /**
- * Issue #354, measurement 2. Which application sends another session's hint:
- * ADR-0025, "A web sign-out leaves the Person's phone signed in". Keycloak asks
- * when the hint's `sid` is not the session of this browser's cookie
- * (`LogoutEndpoint.logout`). Either way it ends the hint's session, and this
- * browser's cookie goes with it (`LogoutEndpoint.doBrowserLogout`).
+ * Issue #354. Which application sends such a hint: ADR-0025, "A web sign-out
+ * leaves the Person's phone signed in". Keycloak asks when the hint's `sid` is
+ * not this browser's session (`LogoutEndpoint.logout`). Either way it ends the
+ * hint's session and removes this browser's cookie (`doBrowserLogout`).
  */
 describe("signing out with an ID token from another of the Person's Broker sessions", () => {
   const first = EVERY_BROKERED_APP[0];
@@ -201,8 +192,7 @@ describe("signing out with an ID token from another of the Person's Broker sessi
 
   it("ends the other session without asking, where this browser holds none", async () => {
     const { here, there, hereToken, thereToken } = await twoSessions();
-    // This browser's own session ended first, as a Broker session left idle
-    // past its lifespan does.
+    // As when this browser's Broker session was idle past its lifespan.
     await signOut(here, {
       id_token_hint: hereToken,
       post_logout_redirect_uri: home,

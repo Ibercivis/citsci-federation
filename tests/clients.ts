@@ -1,8 +1,5 @@
-/**
- * Except for the Account Console, these are stand-ins from the realm's testing
- * layer. A case that drives a real application tests that application, not the
- * Broker.
- */
+/** Stand-ins from the realm's testing layer, except the Account Console. A case
+ *  that drives a real application tests that application, not the Broker. */
 
 import { ISSUER } from "./broker.ts";
 
@@ -31,16 +28,15 @@ export const CLIENT_TYPES: ReadonlyArray<[string, Client]> = [
   ["confidential", CONFIDENTIAL_CLIENT],
 ];
 
-/** Its own settings allow the implicit flow and a request with no PKCE. So its
- *  cases show that the realm's policy refuses them. */
+/** Its own settings allow the implicit flow and a request with no PKCE, so only
+ *  the realm's policy can refuse them. */
 export const MISCONFIGURED_CLIENT: Client = {
   id: "misconfigured-client",
   name: "Misconfigured client",
   redirectUri: "http://localhost:3001/auth/callback",
 };
 
-/** For `sign-out.test.ts` alone: its tokens expire after a few seconds, which
- *  can be before another case verifies them. */
+/** For `sign-out.test.ts` alone: its tokens expire after a few seconds. */
 export const EXPIRING_CLIENT: Client = {
   id: "expiring-client",
   name: "Expiring client",
@@ -62,13 +58,8 @@ export const CONFORMANCE_SUITE_CLIENT: Client = {
   redirectUri: "http://localhost:3003/callback",
 };
 
-/**
- * The two generic candidate clients: an application that is not yet
- * integrated signs in through one of them while it runs the suite in its own
- * CI. Not stand-ins: their settings are a Brokered App's, which
- * `candidate-clients.test.ts` checks. The candidate gives the addresses when
- * it runs the suite, and these are the defaults, which nothing serves.
- */
+/** Why two: `docs/broker/clients.md`, "Two clients for a Candidate not yet
+ *  integrated". These addresses are the defaults, which nothing serves. */
 export const CANDIDATE_CONFIDENTIAL_CLIENT: Client = {
   id: "candidate-confidential",
   name: "Candidate (confidential)",
@@ -87,13 +78,11 @@ export const CANDIDATE_CLIENTS: ReadonlyArray<[string, Client]> = [
   ["generic public candidate", CANDIDATE_PUBLIC_CLIENT],
 ];
 
-/** The other stand-ins have the same request settings as `PUBLIC_CLIENT`, so
- *  they would add no case. */
+/** The other stand-ins have the same request settings as `PUBLIC_CLIENT`. */
 export const CLIENTS_SENDING_UNSAFE_REQUESTS: ReadonlyArray<[string, Client]> =
   [...CLIENT_TYPES, ["misconfigured", MISCONFIGURED_CLIENT]];
 
-/** Keycloak registers it in every realm, so the realm file does not declare it
- *  (ADR-0005). */
+/** Keycloak registers it in every realm, so no realm file does (ADR-0005). */
 export const ACCOUNT_CONSOLE: Client = {
   id: "account-console",
   name: "Account Console",
