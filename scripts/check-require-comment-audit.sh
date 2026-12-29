@@ -17,19 +17,18 @@ commit() {
   git -C "$1" -c core.hooksPath=/dev/null -c commit.gpgsign=false commit -q -m "$2"
 }
 
-# repository NAME URL: `main` has one old comment, and `origin/main` is there.
-repository() {
-  local at=$work/$1
+repository_with_an_old_comment() {
+  local at=$work/$1 url=$2
   mkdir -p "$at"
   git -C "$at" init -q -b main
-  git -C "$at" remote add origin "$2"
+  git -C "$at" remote add origin "$url"
   printf '# An old comment.\nset -eu\n' >"$at/old.sh"
   commit "$at" "main"
   git -C "$at" update-ref refs/remotes/origin/main HEAD
 }
 
 ours=$work/ours
-repository ours https://github.com/Ibercivis/citsci-federation.git
+repository_with_an_old_comment ours https://github.com/Ibercivis/citsci-federation.git
 
 git -C "$ours" switch -q -c without-comments
 printf 'echo "a line of code"\n' >>"$ours/old.sh"
@@ -58,33 +57,34 @@ git -C "$ours" worktree add -q --detach "$work/elsewhere" main
 
 git -C "$ours" switch -q with-comments
 
-repository application https://github.com/Ibercivis/OpenRed.git
+repository_with_an_old_comment application https://github.com/Ibercivis/OpenRed.git
 printf '# A comment of the application.\n' >"$work/application/new.sh"
 git -C "$work/application" switch -q -c topic
 commit "$work/application" "a comment"
 
 status=0
 run() {
+  local session_directory=$1 command=$2
   total=$((total + 1))
   status=0
-  jq -n --arg cwd "$1" --arg command "$2" \
+  jq -n --arg cwd "$session_directory" --arg command "$command" \
     '{cwd: $cwd, tool_input: {command: $command}}' |
     "$hook" >/dev/null 2>"$work/stderr" || status=$?
 }
 
-# $1 the name of the case, $2 the directory of the session, $3 the command
 allowed() {
-  run "$2" "$3"
-  ((status == 0)) || note "$1: exit $status, and it should let the command through."
+  local case=$1 session_directory=$2 command=$3
+  run "$session_directory" "$command"
+  ((status == 0)) || note "$case: exit $status, and it should let the command through."
 }
 
-# ...and $4 a phrase that the refusal must contain
 refused() {
-  run "$2" "$3"
+  local case=$1 session_directory=$2 command=$3 phrase=$4
+  run "$session_directory" "$command"
   if ((status != 2)); then
-    note "$1: exit $status, and it should refuse the command."
-  elif ! grep -qF -- "$4" "$work/stderr"; then
-    note "$1: refused, but the message never says \"$4\"."
+    note "$case: exit $status, and it should refuse the command."
+  elif ! grep -qF -- "$phrase" "$work/stderr"; then
+    note "$case: refused, but the message never says \"$phrase\"."
   fi
 }
 
