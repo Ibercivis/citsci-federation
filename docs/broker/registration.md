@@ -56,8 +56,9 @@ registration that nobody confirmed can sign in.
 **The password is chosen after the address is confirmed.** The registration form asks for the
 address and an optional name, and the link in the mail leads to `UPDATE_PASSWORD`. So there is no
 credential until somebody answers the mail. `VERIFY_EMAIL` has the lower priority number, so it
-comes first. Leave `always_set_password_on_register_form` off in the registration step. It puts the
-password back on the form, and then a registration that nobody confirmed has a password.
+comes first. Leave `always_set_password_on_register_form` off in the realm's `citsci registration
+form` flow. It puts the password back on the form, and then a registration that nobody confirmed has
+a password.
 
 **The policy is `length(12)` and nothing else.** It has no rules about types of character, and no
 expiry. The import applies it to the users of the realm file too, so the password of `demo` is long.

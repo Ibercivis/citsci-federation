@@ -80,6 +80,7 @@ services:
     image: ${BROKER_IMAGE}
     environment:
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
+      BROKER_OPEN_TO: ${BROKER_OPEN_TO:?declare it in .env}
       # The realm import needs the values of every Brokered App's client, not
       # only of the one under test.
       LOSTATNIGHT_BASE_URL: ${LOSTATNIGHT_BASE_URL:?declare it in .env}

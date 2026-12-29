@@ -147,6 +147,9 @@ jobs:
       # Not retried: we fix a flaky suite (`issue #116`).
       - run: pnpm test
 
+      # Last, because it starts Keycloak again (`docs/broker/open-to.md`).
+      - run: pnpm test:open-to
+
       - name: The Broker's and the Mock Identity Source's logs, when the suite failed
         if: failure()
         run: docker compose logs keycloak mock-identity-source

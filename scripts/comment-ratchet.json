@@ -4,11 +4,12 @@
   "areas": {
     ".claude/workflows": 2,
     ".github": 34,
-    ".github/workflows": 13,
+    ".github/workflows": 14,
     ".vscode": 40,
     "(all)": 10,
     "(root)": 30,
-    "broker": 30,
+    "broker": 27,
+    "broker/open-to": 5,
     "broker/password-notice": 6,
     "broker/person-identifier": 11,
     "broker/realm": 8,
@@ -24,6 +25,7 @@
     "scripts/hooks": 12,
     "tests": 7,
     "tests/e2e": 12,
-    "tests/fixtures": 6
+    "tests/fixtures": 6,
+    "tests/open-to": 2
   }
 }

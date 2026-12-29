@@ -16,6 +16,7 @@
     "from": "no-reply@ibercivis.es",
     "fromDisplayName": "Ibercivis Citizen Science"
   },
+  "registrationFlow": "citsci registration",
   "firstBrokerLoginFlow": "citsci first broker login",
   "eventsListeners": [
     "jboss-logging",
@@ -30,6 +31,15 @@
       "enabled": false,
       "defaultAction": false,
       "priority": 90,
+      "config": {}
+    },
+    {
+      "alias": "citsci-open-to-sign-in",
+      "name": "Refuse a Person the Broker is not open to",
+      "providerId": "citsci-open-to-sign-in",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 10,
       "config": {}
     },
     {
@@ -168,6 +178,53 @@
   ],
   "authenticationFlows": [
     {
+      "alias": "citsci registration",
+      "description": "Keycloak's own registration, after the check of who the Broker is open to.",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "registration-page-form",
+          "flowAlias": "citsci registration form",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "citsci registration form",
+      "description": "Every validation runs before Keycloak creates the Person.",
+      "providerId": "form-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "citsci-open-to-registration",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "registration-user-creation",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "registration-password-action",
+          "requirement": "REQUIRED",
+          "priority": 50,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
       "alias": "citsci first broker login",
       "description": "What happens the first time an Identity arrives from a source: a new Person, or the one that already holds this address.",
       "providerId": "basic-flow",
@@ -179,6 +236,13 @@
           "authenticatorConfig": "citsci-review-what-is-missing",
           "requirement": "REQUIRED",
           "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "citsci-open-to-arrival",
+          "requirement": "REQUIRED",
+          "priority": 15,
           "authenticatorFlow": false,
           "userSetupAllowed": false
         },
