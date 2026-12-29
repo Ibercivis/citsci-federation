@@ -10,8 +10,9 @@
 #   .../check-foreign-vocabulary.sh pr-body.md                        # whole files
 #   gh pr view 1 --json body -q .body | .../check-foreign-vocabulary.sh -
 #
-# Exit 0 when it finds nothing, 1 when it finds something. A hit is not a
-# defect by itself. What is checked is that somebody read it.
+# Exit 0 when it finds nothing, 1 when it finds something, 2 when it cannot
+# compare HEAD with the base. A hit is not a defect by itself. What is checked
+# is that somebody read it.
 set -euo pipefail
 
 # Lowercase, because the diff scan lowercases what it compares.
@@ -25,7 +26,7 @@ files=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --base) base="${2:?--base needs a ref}"; shift 2 ;;
-    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) files+=("$1"); shift ;;
   esac
 done
@@ -51,6 +52,10 @@ else
     else
       base=origin/main
     fi
+  fi
+  if ! git merge-base "$base" HEAD >/dev/null 2>&1; then
+    echo "cannot compare HEAD with $base: it does not exist here, or it shares no history with HEAD." >&2
+    exit 2
   fi
   echo "# added lines and added paths, against $base" >&2
 

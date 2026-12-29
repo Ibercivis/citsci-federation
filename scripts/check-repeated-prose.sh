@@ -16,8 +16,9 @@
 # with the diff alone. A body restates the change by design, so most pairs
 # that it adds are the body doing its job.
 #
-# Exit 0 when it finds nothing, 1 when it finds something. A pair is not a
-# defect by itself. What is checked is that somebody read it.
+# Exit 0 when it finds nothing, 1 when it finds something, 2 when it cannot
+# compare HEAD with the base. A pair is not a defect by itself. What is checked
+# is that somebody read it.
 set -euo pipefail
 
 # A run of this many consecutive words, in two places, counts as repeated.
@@ -30,10 +31,23 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --base) base="${2:?--base needs a ref}"; shift 2 ;;
     --words) WORDS="${2:?--words needs a count}"; shift 2 ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
     *) files+=("$1"); shift ;;
   esac
 done
+
+if [ -z "$base" ]; then
+  if git rev-parse --verify --quiet origin/federation >/dev/null; then
+    base=origin/federation
+  else
+    base=origin/main
+  fi
+fi
+if ! git merge-base "$base" HEAD >/dev/null 2>&1; then
+  echo "cannot compare HEAD with $base: it does not exist here, or it shares no history with HEAD." >&2
+  exit 2
+fi
+echo "# added lines, against $base, and any file named" >&2
 
 # One record per line, from the diff or from a file:
 #
@@ -41,15 +55,6 @@ done
 #
 # Consecutive line numbers are what join a wrapped paragraph again.
 records=$(
-  if [ -z "$base" ]; then
-    if git rev-parse --verify --quiet origin/federation >/dev/null; then
-      base=origin/federation
-    else
-      base=origin/main
-    fi
-  fi
-  echo "# added lines, against $base, and any file named" >&2
-
   git diff --unified=0 "$base...HEAD" | awk '
     /^\+\+\+ b\// { file = substr($0, 7); next }
     /^@@/         { split($0, a, "+"); split(a[2], b, /[ ,]/); line = b[1]; next }
