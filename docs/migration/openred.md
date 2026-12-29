@@ -16,10 +16,9 @@ measurements still to take.
 - The email address **is** the sign-in identifier: `ACCOUNT_AUTHENTICATION_METHOD = 'email'`,
   `ACCOUNT_EMAIL_VERIFICATION = 'mandatory'`. The username is generated from the address and
   nobody types it, except in Django's own admin.
-- **Registration** is `POST /dj-rest-auth/registration/`. The React app has offered none since
-  `issue #30`. `issue #537` offers it again until the Cutover (ADR-0027). The Flutter client still does — `lib/api_service.dart` posts to it — and the endpoint
-  stays open for that until the switch below closes it, although the client offers the Broker too
-  on its `federation` branch (`issue #245`).
+- **Registration** is `POST /dj-rest-auth/registration/`. The React app and the Flutter client
+  offer it until the switch below closes it at the Cutover (`issue #537`, ADR-0027). On its
+  `federation` branch, the Flutter client offers the Broker too (`issue #245`).
 - **A Google provider of its own**: `POST /dj-rest-auth/google/`, with the application's own Google
   client. It does not pass through the Broker. A new Google login is connected to an existing
   account holding the same address (`users/adapters.py`,
@@ -82,7 +81,7 @@ not read this record. It does not check:
 
 | Way in | Clients | What closes it |
 |---|---|---|
-| Registration, `POST /dj-rest-auth/registration/` | Flutter | The switch. |
+| Registration, `POST /dj-rest-auth/registration/` | web, Flutter | The switch. The web page `/register` shows the sign-up form while the switch is open, and leads to `/login` while it is closed (`issue #537`, ADR-0027). |
 | Confirming an address, and asking for the mail again | web, Flutter | The switch: confirmation decides whether an account can link, so it stays fixed while the switch is closed. |
 | Password sign-in, `POST /dj-rest-auth/login/` | web, Flutter | The switch. |
 | Password reset, dj-rest-auth's: asking for a link and following one | web, Flutter | The switch. The web's reset pages say passwords are over. |
