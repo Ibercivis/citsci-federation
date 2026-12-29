@@ -28,6 +28,14 @@ awk -F= '
   { print }
 ' deploy/env.staging.example | private_env "$good"
 
+# with_good_env COMMAND...: runs the command with every value of the good file.
+with_good_env() (
+  set -a
+  # shellcheck disable=SC1090
+  . "$good"
+  "$@"
+)
+
 # ------------------------------------------------- the rendered configuration
 
 staging_config() {
@@ -41,12 +49,8 @@ env -i PATH="$PATH" HOME="$HOME" BROKER_MODE=demo docker compose \
   -f compose.yaml -f compose.apps.yaml config --format json >"$work/development.json"
 
 if staging_config "$good" >"$work/staging.json"; then
-  (
-    set -a
-    # shellcheck disable=SC1090
-    . "$good"
-    node scripts/check-deploy.mjs "$work/development.json" "$work/staging.json"
-  ) || failed=1
+  with_good_env node scripts/check-deploy.mjs "$work/development.json" \
+    "$work/staging.json" || failed=1
 else
   problem "the staging configuration does not render from the example env file"
 fi
@@ -93,13 +97,8 @@ outside_config() {
 if outside_config "$good" citscisort citscisort >"$work/citscisort.json" &&
   outside_config "$good" observatorio refactored_platform >"$work/observatorio.json" &&
   outside_config "$good" openred openred >"$work/openred.json"; then
-  (
-    set -a
-    # shellcheck disable=SC1090
-    . "$good"
-    node scripts/check-deploy-outside.mjs "$work/citscisort.json" \
-      "$work/observatorio.json" "$work/openred.json"
-  ) || failed=1
+  with_good_env node scripts/check-deploy-outside.mjs "$work/citscisort.json" \
+    "$work/observatorio.json" "$work/openred.json" || failed=1
 else
   problem "an application outside the composition does not render from the example env file"
 fi
@@ -113,12 +112,7 @@ if [ -s "$work/staging.json" ]; then
     const { proxy } = JSON.parse(require("fs").readFileSync(process.argv[1])).services;
     console.log(proxy.command[0].replaceAll("$$", "$"));
   ' "$work/staging.json" >"$work/command"
-  sites=$(
-    set -a
-    # shellcheck disable=SC1090
-    . "$good"
-    PATH="$work/caddy:$PATH" sh "$work/command"
-  )
+  sites=$(with_good_env env PATH="$work/caddy:$PATH" sh "$work/command")
   [ "$sites" = "BROKER_SITE=http://broker.staging.example.org:8080
 CITSCISORT_SITE=http://citscisort.staging.example.org:8080
 GEONITY_ADMIN_SITE=http://geonity-admin.staging.example.org:8080
@@ -300,16 +294,13 @@ rm "$work/host/edited.txt"
 
 # ---------------------------------------------------------- what is accepted
 
-# shellcheck disable=SC1090,SC2089
-CURL_BODY=$(. "$good" && printf '%s' "\"issuer\":\"$BROKER_ISSUER\"")
-CURL_BODY+='<title>Lost At Night</title>title: citsci-apititle: OpenRed API'
-# shellcheck disable=SC2089
-CURL_BODY+='href="/favicon.webp"href="/favicon.png"<title>Open-red</title><title>Mailpit</title>'
-# shellcheck disable=SC2089
-CURL_BODY+='<title>CitSci Sorttitle: CitSciSort API'
-# shellcheck disable=SC2089
-CURL_BODY+='<meta property="og:site_name" content="Observatorio de la Ciencia Ciudadana en España">'
-# shellcheck disable=SC2090
+CURL_BODY=$(
+  printf '%s' "\"issuer\":\"$(with_good_env printenv BROKER_ISSUER)\"" \
+    '<title>Lost At Night</title>title: citsci-apititle: OpenRed API' \
+    'href="/favicon.webp"href="/favicon.png"<title>Open-red</title><title>Mailpit</title>' \
+    '<title>CitSci Sorttitle: CitSciSort API' \
+    '<meta property="og:site_name" content="Observatorio de la Ciencia Ciudadana en España">'
+)
 export CURL_BODY
 
 # Their compose files are not ours, so what they publish is read on the host.
@@ -381,8 +372,7 @@ down_line=$(grep -n ' down -v' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
 [ -n "$build_line" ] && [ -n "$down_line" ] && [ "$build_line" -lt "$down_line" ] ||
   problem "--reset wipes databases before building"
 grep -q 'call_command("seed_local"' "$DOCKER_LOG" || problem "an empty application is not seeded"
-# shellcheck disable=SC1090
-seed_pw=$(. "$good" && printf '%s' "$SEED_PASSWORD")
+seed_pw=$(with_good_env printenv SEED_PASSWORD)
 ! grep -qF -- "$seed_pw" "$DOCKER_LOG" || problem "SEED_PASSWORD appears on docker's command line"
 [ "$(cat "$DOCKER_LOG.seed-stdin")" = "$seed_pw" ] ||
   problem "SEED_PASSWORD did not arrive on stdin"
