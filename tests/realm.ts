@@ -1,12 +1,8 @@
 /**
- * The realm as the tests read it, derived by the same step that derives the
- * realm the Broker imports, so the two cannot disagree. Only this module knows
- * where Keycloak keeps a fact.
- *
- * Every reader throws rather than returning `undefined`: a case would assert
- * against it with `toContain("")`, which every page satisfies.
+ * The realm as the tests read it, derived by the step that derives the realm
+ * the Broker imports. Each reader throws rather than returning `undefined`: a
+ * case would assert `toContain("")`, which every page satisfies.
  */
-
 import {
   derive,
   expandBrokeredApps,
@@ -70,8 +66,7 @@ export function declaredSource(alias: string): DeclaredSource {
   };
 }
 
-/** Unsubstituted: a case about a real secret asks what the tracked file says,
- *  not what this machine holds. */
+/** What the tracked file says, not what this machine has. */
 export function declaredCredentials(alias: string): {
   clientId: string;
   clientSecret: string;
@@ -102,8 +97,7 @@ export interface DeclaredClient {
   clientId: string;
   name: string;
   description: string;
-  /** Where Keycloak's own pages send a Person back (`issue #257`). Nothing
-   *  that decides where a code may be sent reads it. */
+  /** Where Keycloak's own pages send a Person back (`issue #257`). */
   baseUrl: string;
   redirectUris: ReadonlyArray<string>;
 }
@@ -111,12 +105,8 @@ export interface DeclaredClient {
 /** The two layers of `broker/README.md`. */
 export type Layer = "base" | "testing";
 
-/**
- * The clients one layer declares, each Brokered App expanded into its client.
- * The layer file itself holds no clients for them: `derive.ts` writes those.
- * Per layer, because the derived realm cannot say which layer a client came
- * from.
- */
+/** Per layer, because the derived realm cannot say which layer a client came
+ *  from. */
 export function declaredClients(layer: Layer): ReadonlyArray<DeclaredClient> {
   const clients = expandBrokeredApps(
     layer === "base" ? declaration.base : declaration.testing,
@@ -131,11 +121,8 @@ export function declaredClients(layer: Layer): ReadonlyArray<DeclaredClient> {
   }));
 }
 
-/**
- * Every client this Broker was built with, in declaration order, substituted as
- * Keycloak imported it. Unlike `declaredClients`, only the clients a case can
- * reach: a `production` Broker holds no testing-layer stand-in.
- */
+/** As Keycloak imported them. Unlike `declaredClients`, only the clients this
+ *  Broker has: a `production` Broker has none from the testing layer. */
 export function registeredClients(): ReadonlyArray<DeclaredClient> {
   return (realm.clients ?? []).map((client) => {
     const clientId = client.clientId ?? "";
@@ -170,9 +157,8 @@ export interface DrivenBrokeredApp {
   home: string;
 }
 
-/** Each client the base declares, with its secret, substituted as Keycloak
- *  imported it: for a case that signs in through an application's own
- *  registration rather than a stand-in. */
+/** For a case that signs in through an application's own client, not through a
+ *  stand-in. */
 export function brokeredAppsAsClients(): ReadonlyArray<DrivenBrokeredApp> {
   const clients = (expandBrokeredApps(declaration.base)["clients"] ??
     []) as ReadonlyArray<Partial<DeclaredClient> & { secret?: string }>;
@@ -203,14 +189,10 @@ export function brokeredAppsAsClients(): ReadonlyArray<DrivenBrokeredApp> {
 }
 
 /**
- * A declaration string as Keycloak imported it. The layer files reference a
- * Brokered App's id, address and secret (ADR-0002), and Keycloak substitutes
- * them on import: unsubstituted, a case looks for a client called
- * `${LOSTATNIGHT_CLIENT_ID}`. An unset name throws, because the Broker would
- * have imported the literal. A name with a default, `${NAME:default}`, takes
- * the default only when it is unset, as Keycloak does: set to nothing, it is
- * imported as nothing. Only a candidate sets such a
- * name, when it runs the suite, so `.env` never holds one.
+ * A declaration string with each `${NAME}` replaced, as Keycloak replaces it on
+ * import. An unset name throws, because Keycloak would import the literal. The
+ * default in `${NAME:default}` is only for an unset name: a name set to nothing
+ * is imported as nothing.
  */
 export function asImported(text: string): string {
   return text.replaceAll(
@@ -244,9 +226,8 @@ export interface ClientNames {
   addresses: ReadonlyArray<string>;
 }
 
-/** The names the base's clients are read under, from the clients `derive.ts`
- *  writes, so that only `derive.ts` maps a prefix to its names. The base only:
- *  the testing layer is never deployed. */
+/** Read from the clients `derive.ts` writes, so that only it maps a prefix to
+ *  its names. The base only: nobody deploys the testing layer. */
 export function clientNames(): ClientNames {
   const clients = (expandBrokeredApps(declaration.base)["clients"] ??
     []) as ReadonlyArray<{

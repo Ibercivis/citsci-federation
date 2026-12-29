@@ -1,14 +1,10 @@
-/**
- * The mail the Broker sent, read from the mail catcher of `compose.yaml`. A
- * case reads a link from here and never builds it: following a link that only
- * reached the address is what proves the Person holds it.
- */
+/** The mail the Broker sent. A case reads a link from here and never builds it:
+ *  only a link that was mailed proves that the Person holds the address. */
 
 import { ISSUER, configured } from "./broker.ts";
 
-// The address the proxy serves the inbox at: a second variable for the same
-// URL could disagree with it. Read per call, because the released runner
-// imports this module for every Candidate and most never read mail.
+// Read per call: the released runner imports this module for every Candidate,
+// and most of them never read mail.
 const mailbox = (): string => configured("MAIL_BASE_URL");
 
 const PATIENCE_MS = 10_000;
@@ -46,28 +42,21 @@ async function mailTo(address: string): Promise<Summary[]> {
   return messages;
 }
 
-/**
- * Only for an address the case minted. Once the catcher drops its oldest, a
- * count cannot tell an arrival from a drop, so a fixed Identity's address is
- * read against a mark ({@link mailsTo}).
- */
+/** Only for an address the case minted. For any other, see {@link mailsTo}. */
 export async function mailCountTo(address: string): Promise<number> {
   return (await mailTo(address)).length;
 }
 
 /**
- * The identifiers of the mails an address holds, newest first: what a case
- * takes as a mark. The catcher holds a bounded number and drops its oldest,
- * so on a long-lived stack an arrival and a drop leave a count unchanged
- * (`issue #319`). It also caps how many it returns, which costs nothing: what
- * is read against a mark is always newer than the mark.
+ * The identifiers of an address's mails, newest first. A case takes them as a
+ * mark and never compares counts: on a long-lived stack the catcher drops its
+ * oldest mail, so a count can stay the same when a mail arrives (`issue #319`).
  */
 export async function mailsTo(address: string): Promise<string[]> {
   return (await mailTo(address)).map(({ ID }) => ID);
 }
 
-/** The mails that arrived since the mark, newest first. A case that holds the
- *  Broker to a number of mails counts these, never a count minus a mark. */
+/** The mails that arrived since the mark, newest first. */
 export async function mailsSince(
   address: string,
   mailsAlreadyThere: readonly string[],
@@ -85,8 +74,8 @@ export interface Mail {
 
 export const mailRead = (id: string) => json<Mail>(`/api/v1/message/${id}`);
 
-/** Waits for the newest mail that is not in the mark. It returns at the first
- *  and says nothing about a second: count with {@link mailsSince} after it. */
+/** Waits for the newest mail that is not in the mark. It does not notice a
+ *  second one: count with {@link mailsSince} after it. */
 export async function mailArrivedAt(
   address: string,
   mailsAlreadyThere: readonly string[] = [],
@@ -103,8 +92,7 @@ export async function mailArrivedAt(
   throw new Error(`No mail reached ${address} within ${PATIENCE_MS} ms.`);
 }
 
-/** The link to this Broker's issuer in the mail {@link mailArrivedAt} waits
- *  for. A mail may carry other links, a footer's for example. */
+/** Only a link to this Broker's issuer: a mail may contain other links. */
 export async function linkMailedTo(
   address: string,
   mailsAlreadyThere: readonly string[] = [],

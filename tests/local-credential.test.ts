@@ -49,7 +49,6 @@ import {
 
 const register = (address: string) => registerAt(CONFIDENTIAL_CLIENT, address);
 
-/** Accepts the terms and the grant, each only if the Broker asks for it. */
 async function pastConsent(
   browser: Browser,
   landing: Landing,
@@ -140,7 +139,6 @@ describe("registering a Local Credential", () => {
     const address = freshAddress();
 
     const { browser, landing } = await register(address);
-    // As if the Person tried again without opening the mail.
     const again = await pastConsent(
       browser,
       await follow(
@@ -329,8 +327,6 @@ describe("recovering a forgotten password", () => {
     expect(throughTheSource.claims.sub).toBe(first.claims.sub);
   });
 
-  // `docs/broker/registration.md`, "A Person who arrived through an Identity
-  // Source adds a password".
   it("words both pages and the mail between them for a first password as well as a changed one", async () => {
     const newcomer = aNewcomerWhoseAddressIsAffirmed();
     await authenticate(
@@ -356,8 +352,7 @@ describe("recovering a forgotten password", () => {
       declaredText("emailInstruction"),
     );
     expect(mail.Subject).toBe(declaredText("passwordResetSubject"));
-    // Mail travels with CRLF line ends, and the catcher adds attributes to a
-    // link, so each body is held to its words rather than its bytes.
+    // Mail has CRLF line ends, and the catcher adds attributes to a link.
     const text = mail.Text.replaceAll("\r\n", "\n");
     for (const part of between(declaredText("passwordResetBody"))) {
       expect(text).toContain(part);
@@ -449,12 +444,10 @@ const secondsWithheld = (said: string): number | null => {
 };
 
 /**
- * Sends the Person to the Broker's page for the action, as the console's
- * buttons do: the account API changes no password and no address
- * (`docs/notes/2026-11-18-account-rest-api-credential-operations.md`).
- * Returns null when the Broker did it, and the page's text when it refused.
- * Each call starts a new authorization request, because the form on a refusal
- * cannot be sent twice.
+ * Uses the Broker's page, because the account API changes no password and no
+ * address (`docs/notes/2026-11-18-account-rest-api-credential-operations.md`).
+ * Returns the page's text when the Broker refused. Each call starts a new
+ * authorization request: the form on a refusal cannot be sent twice.
  */
 async function askTheConsoleOnce(
   browser: Browser,
@@ -480,8 +473,7 @@ async function askTheConsoleOnce(
   return readableTextOf(page.html);
 }
 
-/** One second more than the Broker said: it counts whole seconds, so a request
- *  at the last one is refused again. */
+/** One second more than the Broker said, because it counts whole seconds. */
 async function waitOutWithholding(
   action: string,
   seconds: number,
@@ -512,8 +504,7 @@ const refusedAgain = (action: string, field: string, said: string) =>
       `Says: ${said}`,
   );
 
-/** Two runs close together meet the cooldown, so this waits and asks again
- *  (`issue #224`). A second refusal is another fault. */
+/** Two runs close together meet the cooldown (`issue #224`). */
 async function consoleAction(
   { browser }: InTheConsole,
   action: string,
@@ -609,9 +600,8 @@ describe("changing the address in the Account Console", () => {
     expect(withOld.outcome).toBe("refused-in-the-browser");
   });
 
-  // The only case that changes the address of the same Person on every run, so
-  // the only one where the Broker can withhold the mail. The wait alone can use
-  // up the global timeout.
+  // The same Person changes address on every run, so the Broker can withhold
+  // the mail. The wait alone can use up the global timeout.
   it(
     "keeps every Identity joined to the Person once the new address is confirmed",
     { timeout: 90_000 },
@@ -649,8 +639,7 @@ describe("changing the address in the Account Console", () => {
       );
       expect(throughA.claims.sub).toBe(first.claims.sub);
       expect(throughB.claims.sub).toBe(first.claims.sub);
-      // Both arrivals said renamed@mock.test. A source that writes its address
-      // back on every sign-in, `syncMode: FORCE`, would have undone the change.
+      // Both sources sent the old address: `syncMode: FORCE` would restore it.
       expect(await addressShownInTheConsole(accessToken)).toBe(newAddress);
     },
   );

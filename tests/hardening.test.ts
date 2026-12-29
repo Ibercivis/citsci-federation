@@ -16,12 +16,8 @@ import {
 } from "./brokered-app.ts";
 import { asImported, declaredClients } from "./realm.ts";
 
-/**
- * Why a policy refuses these flows: `docs/broker/clients.md`, "Code flow only,
- * for every client". Every case reads what a Brokered App receives, never the
- * configuration: a case that read the configuration would pass against a
- * provider that refuses nothing.
- */
+/** Why: `docs/broker/clients.md`, "Code flow only, for every client". The cases
+ *  send requests, because the configuration does not show what is refused. */
 describe.each(CLIENTS_SENDING_UNSAFE_REQUESTS)(
   "the Broker refuses an unsafe request from the %s client",
   (_shape, client) => {
@@ -48,8 +44,7 @@ describe.each(CLIENTS_SENDING_UNSAFE_REQUESTS)(
     });
 
     it("refuses a PKCE challenge sent with the plain method", async () => {
-      // `plain` sends the verifier itself as the challenge, so anyone who
-      // reads the authorization request can redeem the code.
+      // The `plain` challenge is the verifier itself, readable in the URL.
       const result = await attempt(client, { pkce: createPkce("plain") });
 
       expect(result).toEqual({
@@ -72,8 +67,7 @@ describe.each(CLIENTS_SENDING_UNSAFE_REQUESTS)(
     });
 
     it("refuses to redeem a code with no verifier at all", async () => {
-      // An interceptor has no verifier, so it sends none. A Broker that checks
-      // only a verifier it is offered makes PKCE optional.
+      // Checking only a verifier that is sent would make PKCE optional.
       const result = await attempt(client, {
         pkce: createPkce("S256"),
         verifier: null,
@@ -86,8 +80,7 @@ describe.each(CLIENTS_SENDING_UNSAFE_REQUESTS)(
       });
     });
 
-    // `code id_token` returns no access token, but the Broker allows the code
-    // flow and nothing beside it.
+    // `code id_token` too, although it returns no access token.
     it.each([
       "token",
       "id_token",
@@ -101,8 +94,7 @@ describe.each(CLIENTS_SENDING_UNSAFE_REQUESTS)(
         params: { response_type: responseType },
       });
 
-      // The error names only the check that caught the request first: the
-      // client's (`unauthorized_client`) or the realm's (`invalid_request`).
+      // The client's check or the realm's, whichever comes first.
       expect(result).toEqual({
         outcome: "refused-at-authorization",
         error: expect.stringMatching(/^(unauthorized_client|invalid_request)$/),
@@ -140,11 +132,9 @@ async function answerFor(
   return { status: response.status, html: await response.text() };
 }
 
-/**
- * Why no redirect URI is a pattern: `docs/broker/clients.md`, "No redirect URI
- * here is a pattern". The registered address is asked for too, so that a
- * refusal is the address's and not another fault in the request.
- */
+/** Why no redirect URI is a pattern: `docs/broker/clients.md`, "No redirect URI
+ *  here is a pattern". The registered address is asked for too, to show that a
+ *  refusal is about the address. */
 describe.each(EVERY_BROKERED_APP_CALLBACK)(
   "the Broker sends a code for %s nowhere else",
   (_callback, client) => {
@@ -155,8 +145,7 @@ describe.each(EVERY_BROKERED_APP_CALLBACK)(
       expect(answer.html).not.toContain(NOT_ITS_ADDRESS);
     });
 
-    // Without the trailing slash, `new URL("elsewhere", …)` is a sibling of
-    // the callback, not a page below it.
+    // With the slash, `elsewhere` would be below the callback, not beside it.
     const callback = client.redirectUri.replace(/\/$/, "");
     it.each([
       ["beside it", new URL("elsewhere", callback).href],
@@ -171,8 +160,7 @@ describe.each(EVERY_BROKERED_APP_CALLBACK)(
 );
 
 describe("the Broker holds a public Brokered App to a nonce", () => {
-  // ADR-0016. The misconfigured client is public too, and only the realm's
-  // policy can refuse it.
+  // ADR-0016. Only the realm's policy can refuse the misconfigured client.
   it.each([
     ["public", PUBLIC_CLIENT],
     ["misconfigured", MISCONFIGURED_CLIENT],
@@ -195,8 +183,7 @@ describe("the Broker holds a public Brokered App to a nonce", () => {
 
 describe("the Broker takes a confidential Brokered App as the libraries write it", () => {
   // `docs/agents/brokered-app-integration.md`, "The criteria are asserted, not
-  // only written". This is the request django-allauth sends, with no nonce.
-  // Geonity (`issue #31`) sends it too, split between its web app and its API.
+  // only written". django-allauth sends no nonce.
   it("authenticates a code flow that carries no nonce", async () => {
     const result = await attempt(CONFIDENTIAL_CLIENT, {
       pkce: createPkce("S256"),
@@ -209,10 +196,8 @@ describe("the Broker takes a confidential Brokered App as the libraries write it
     expect(result.claims).toHaveProperty("email");
   });
 
-  // django-allauth picks the first method in discovery's
+  // django-allauth uses the first method in discovery's
   // `token_endpoint_auth_methods_supported`, which is `client_secret_basic`.
-  // So OpenRed (`issue #30`) redeems this way and Geonity in the form, on the
-  // same library.
   it("authenticates a redemption whose secret is in the Authorization header", async () => {
     const result = await attempt(CONFIDENTIAL_CLIENT, {
       pkce: createPkce("S256"),
@@ -226,9 +211,8 @@ describe("the Broker takes a confidential Brokered App as the libraries write it
 });
 
 describe("the Broker takes a confidential Brokered App as python-social-auth writes it", () => {
-  // The Observatorio (`issue #326`) signs in through python-social-auth, which
-  // refuses the sign-in when the `nonce` claim is missing or differs. `attempt`
-  // checks this too, in every flow that sends one.
+  // The library of the Observatorio (`issue #326`). It refuses the sign-in when
+  // the `nonce` claim is missing or differs.
   it("authenticates a code flow that carries a nonce, and echoes it back", async () => {
     const nonce = "a-nonce-the-application-will-compare";
     const result = await attempt(CONFIDENTIAL_CLIENT, {
@@ -260,10 +244,8 @@ describe("the Broker takes a confidential Brokered App as python-social-auth wri
 });
 
 describe("the Broker takes a confidential Brokered App as go-oidc and x/oauth2 write it", () => {
-  // The example in `Ibercivis/citsci-federation-example` (issue #491) signs in
-  // through these two Go libraries. x/oauth2 sends the secret in the
-  // Authorization header, and then it leaves client_id out of the form. The
-  // application compares the nonce itself, as `attempt` does.
+  // For `Ibercivis/citsci-federation-example` (issue #491). x/oauth2 leaves
+  // client_id out of the form when it sends the secret in the header.
   it("authenticates a redemption that names the client in the header alone", async () => {
     const nonce = "a-nonce-go-oidc-leaves-to-the-application";
     const result = await attempt(CONFIDENTIAL_CLIENT, {
@@ -282,8 +264,7 @@ describe("the Broker takes a confidential Brokered App as go-oidc and x/oauth2 w
 describe("the Broker refuses to redeem a confidential Brokered App's code without its secret", () => {
   const { secret: _secret, ...unauthenticated } = CONFIDENTIAL_CLIENT;
 
-  // RFC 6749 names a failed client authentication `invalid_client`; this
-  // provider answers `unauthorized_client`. Either is the refusal.
+  // RFC 6749 names it `invalid_client`; Keycloak says `unauthorized_client`.
   const clientNotAuthenticated = {
     outcome: "refused-at-token",
     status: 401,
