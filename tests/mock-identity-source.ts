@@ -12,6 +12,7 @@ import { Browser, createPkce, follow, formsOn } from "./brokered-app.ts";
 import declaration from "../mock-identity-source/mock.json" with { type: "json" };
 import {
   NEWCOMERS,
+  type NewcomerShape,
   aNewcomerUnder,
   aRelocatingNewcomer,
 } from "../mock-identity-source/newcomers.ts";
@@ -177,13 +178,10 @@ export function aNewcomerWhoseAddressIsAffirmed() {
   };
 }
 
-/**
- * The `affirmedButNoAddress` newcomer of `../mock-identity-source/README.md`.
- * A function because a case arrives twice as the same Identity: once to type
- * an address, and once to see which Person it reaches.
- */
-export function aNewcomerWhoseAffirmedAddressIsUnusable() {
-  const { username, password } = aNewcomerUnder(NEWCOMERS.affirmedButNoAddress);
+/** One Identity for every arrival of a case: it types an address in the first,
+ *  and the second shows which Person it reaches. */
+function anIdentityThatArrivesAgain(shape: NewcomerShape) {
+  const { username, password } = aNewcomerUnder(shape);
   return (arrival: {
     through: string;
     typesOnReview?: string;
@@ -195,23 +193,13 @@ export function aNewcomerWhoseAffirmedAddressIsUnusable() {
   });
 }
 
-/**
- * A newcomer through the source that the Broker asks for no address. Its shape
- * is `verified`, the most a source can affirm, and none of its claims leave the
- * source, so a case cannot pass on a claim. A function for the reason above.
- */
-export function aNewcomerWhoseSourceSendsNoAddress() {
-  const { username, password } = aNewcomerUnder(NEWCOMERS.verified);
-  return (arrival: {
-    through: string;
-    typesOnReview?: string;
-    /** Given if the Broker asks for an address of its own: another page. */
-    address?: string;
-  }) => ({
-    as: { username, password, ...arrival },
-    pkce: createPkce("S256"),
-  });
-}
+export const aNewcomerWhoseAffirmedAddressIsUnusable = () =>
+  anIdentityThatArrivesAgain(NEWCOMERS.affirmedButNoAddress);
+
+/** `verified` is the most a source can affirm. This source sends none of it, so
+ *  a case cannot pass on a claim. */
+export const aNewcomerWhoseSourceSendsNoAddress = () =>
+  anIdentityThatArrivesAgain(NEWCOMERS.verified);
 
 /** The `relocating` newcomer: the same `sub`, at another address for each `as`. */
 export function aRelocatingIdentity() {
