@@ -16,14 +16,11 @@ import org.keycloak.models.UserModel;
 import org.keycloak.provider.ProviderConfigProperty;
 
 /**
- * Takes the address off the Person holding it when nobody affirmed it, and
- * restarts the first broker login flow so that the arrival whose own source
- * did affirm it becomes a Person of its own at that address.
+ * Takes an address nobody affirmed off its holder, and restarts the flow so
+ * that the arrival whose source affirmed it becomes a new Person (ADR-0004).
  *
- * <p>Why the restart rather than a Person created here, what the listener is
- * for, and what a failed restart leaves behind:
+ * <p>Before you change it, read
  * {@code docs/notes/2026-12-02-resetflow-restarts-the-first-broker-login-flow-onto-a-freed-address.md}.
- * Why the address is what moves rather than the join being refused: ADR-0004.
  */
 public class FreeAnUnaffirmedAddress
     extends AbstractIdpAuthenticator implements AuthenticatorFactory {
@@ -36,7 +33,7 @@ public class FreeAnUnaffirmedAddress
       SerializedBrokeredIdentityContext serializedCtx,
       BrokeredIdentityContext brokerContext) {
     if (UnverifiedEmailCondition.nobodyAffirmedTheAddress(context)) {
-      // The mail subflow's arrival: docs/broker/verified-email.md, "The address
+      // docs/broker/verified-email.md, "The address
       // does not move to these arrivals".
       context.success();
       return;
@@ -48,29 +45,22 @@ public class FreeAnUnaffirmedAddress
             context.getRealm(),
             context.getAuthenticationSession());
     if (holder.isEmailVerified()) {
-      // Affirmed by the holder's own source or by the Broker's mail: an
-      // ordinary join.
       context.success();
       return;
     }
 
     WithholdUnverifiedEmail.takeTheAddressOff(holder);
-    // docs/broker/verified-email.md, "no session outlives an affirmed address"
-    // (issue #255).
     EndSessionsOfAnUnaffirmedAddress.endEverySession(
         context.getSession(), context.getRealm(), holder);
 
-    // The listener puts back the brokered context that resetFlow clears.
-    // Without it the restart fails on "Invalid username or password"; saving
-    // it after this call is too early. Both are measured in the resetFlow note
-    // named above.
+    // resetFlow clears the brokered context, and only its listener can put that
+    // back. Without it, the restart fails on "Invalid username or password".
     context.resetFlow(
         () ->
             serializedCtx.saveToAuthenticationSession(
                 context.getAuthenticationSession(), BROKERED_CONTEXT_NOTE));
   }
 
-  /** False: on the first broker login flow Keycloak has nobody to look up. */
   @Override
   public boolean requiresUser() {
     return false;
@@ -87,7 +77,6 @@ public class FreeAnUnaffirmedAddress
       AuthenticationFlowContext context,
       SerializedBrokeredIdentityContext serializedCtx,
       BrokeredIdentityContext brokerContext) {
-    // Shows no page, so nothing is ever submitted to it.
   }
 
   @Override
@@ -105,7 +94,6 @@ public class FreeAnUnaffirmedAddress
     return "Free an address the Person holding it never affirmed";
   }
 
-  /** Shown in the admin console, to readers who do not know our ADRs. */
   @Override
   public String getHelpText() {
     return "Takes the email address off the Person who holds it when nobody"

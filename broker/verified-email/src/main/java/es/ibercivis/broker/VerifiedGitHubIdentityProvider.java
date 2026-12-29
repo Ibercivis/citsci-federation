@@ -12,22 +12,13 @@ import org.keycloak.representations.IDToken;
 import org.keycloak.social.github.GitHubIdentityProvider;
 
 /**
- * Keycloak's GitHub provider, made to say whether GitHub verified the address
- * it hands over.
- *
- * <p>GitHub sends no {@code email_verified}: its verdict is the
- * {@code verified} field of {@code /user/emails}, which the superclass never
- * reads. On a trusted source every address would then count as confirmed
- * (ADR-0004).
+ * Keycloak's GitHub provider, which also reads whether GitHub verified the
+ * address: docs/broker/identity-sources.md, "GitHub through a provider of
+ * ours".
  */
 public class VerifiedGitHubIdentityProvider extends GitHubIdentityProvider {
 
-  /**
-   * Says why a list could not be read. Its only other symptom is every GitHub
-   * arrival being mailed, which a wrong {@code apiUrl} or a token without
-   * {@code user:email} also causes. The address is never logged: it is
-   * personal data.
-   */
+  /** Never logs the address: it is personal data. */
   private static final Logger LOG = Logger.getLogger(VerifiedGitHubIdentityProvider.class);
 
   public VerifiedGitHubIdentityProvider(
@@ -77,10 +68,9 @@ public class VerifiedGitHubIdentityProvider extends GitHubIdentityProvider {
   }
 
   /**
-   * A verdict that cannot be read back does not fall to Keycloak's default,
-   * which on a trusted source stores the address verified. The create path
-   * reads a context carried through the authentication session, where the
-   * verdict can come back as text.
+   * Keycloak's default stores the address of a trusted source as verified when
+   * it cannot read the verdict, and the authentication session can return the
+   * verdict as text.
    */
   @Override
   protected void setEmailVerified(UserModel user, BrokeredIdentityContext context) {

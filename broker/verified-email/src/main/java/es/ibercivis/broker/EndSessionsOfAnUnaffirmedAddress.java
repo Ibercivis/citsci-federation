@@ -17,26 +17,20 @@ import org.keycloak.models.UserSessionModel;
 import org.keycloak.models.UserSessionProvider;
 
 /**
- * Ends every session of a Person an administrator's write leaves holding an
- * address nobody affirmed.
- *
- * <p>Keycloak calls this only in a realm that lists it in
- * {@code eventsListeners}: docs/broker/verified-email.md, "no session outlives
- * an affirmed address" (issue #255).
+ * Ends every session of a Person whom an administrator leaves at an address
+ * nobody affirmed: docs/broker/verified-email.md, "no session outlives an
+ * affirmed address" (issue #255).
  */
 public class EndSessionsOfAnUnaffirmedAddress implements EventListenerProviderFactory {
 
   public static final String PROVIDER_ID = "citsci-end-sessions-of-an-unaffirmed-address";
 
   /**
-   * Leaves that Person no session, online or offline.
+   * {@code removeUserSessions} does not touch an offline session, and an
+   * offline token refreshes without a browser.
    *
-   * <p>An offline token refreshes with no browser in it at all, and
-   * {@code removeUserSessions} does not touch one.
-   *
-   * <p>Collected before removing, because nothing promises the stream survives
-   * writes to its source, and closed, because the SPI does not promise that a
-   * terminal operation releases its cursor.
+   * <p>Nothing promises that the stream survives writes to its source, or that
+   * reading it to the end releases its cursor.
    */
   static void endEverySession(KeycloakSession session, RealmModel realm, UserModel person) {
     UserSessionProvider sessions = session.sessions();
@@ -69,7 +63,7 @@ public class EndSessionsOfAnUnaffirmedAddress implements EventListenerProviderFa
           || event.getOperationType() == OperationType.DELETE) {
         return;
       }
-      // `users/<id>`, or a path below it. Anything else is not about one Person.
+      // `users/<id>`, or a path below it.
       String resource = event.getResourcePath();
       String[] path = resource == null ? new String[0] : resource.split("/");
       if (path.length < 2 || !path[0].equals("users")) {
