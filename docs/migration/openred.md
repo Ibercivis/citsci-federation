@@ -55,7 +55,8 @@ openred-flutter, with the change `issue #466` builds on the first two. The row f
 forms that set a password describes the code of PR Ibercivis/OpenRed#18 (`issue #594`), which is on
 `federation` at `917b251`. The rows for API tokens and device ingest tokens describe `federation` at
 `0b0a079`. The sentences on the Ibercivis button of the web app describe the code of PR
-Ibercivis/openred-react#14 (`issue #607`).
+Ibercivis/openred-react#14 (`issue #607`). The registration row describes the web app with the change
+of `issue #537`.
 
 **The switch is `IBERCIVIS_ACCOUNT_ONLY`**, one setting in the API, refused without the Broker's
 issuer. The web app and the R6 release ask the API for it and hide what it closes. The Ibercivis
