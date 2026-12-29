@@ -1,9 +1,6 @@
 #!/bin/sh
-# Deploys the composition on this host (deploy/README.md).
-#
-# The workflow logs are public, so what this script prints shows no password
-# and no address. The full output goes to deploy/logs/, which only the user who
-# runs it can read.
+# Deploys the composition on this host (deploy/README.md). The workflow logs are
+# public, so what `say` prints shows no password and no address.
 
 set -eu
 
@@ -69,9 +66,8 @@ trap 'exit 1' HUP INT TERM
 
 [ -f "$env_file" ] || die "no env file. deploy/README.md says how to make one"
 
-# The file holds every secret, on a host with other people's logins, and it is
-# sourced below: a line somebody appends runs as the deploy user, who is in the
-# docker group. -L judges a symlink by its target: a link's own mode is 0777.
+# The file is sourced below: a line that somebody appends runs with the docker
+# group. -L judges a symlink by its target, because a link's own mode is 0777.
 [ -z "$(find -L "$env_file" \( -perm -g+r -o -perm -g+w -o -perm -g+x \
   -o -perm -o+r -o -perm -o+w -o -perm -o+x \))" ] ||
   die "the env file is not private: chmod 600 it"
@@ -93,8 +89,7 @@ others="BROKER_MODE COMPOSE_PROFILES SMTP_HOST SMTP_PORT BROKER_ISSUER BROKER_HO
   MAILPIT_USER MAILPIT_PASSWORD_HASH
   GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET"
 
-# Compose prefers the shell's values to the file's. Clearing them first, and
-# exporting the file's, leaves the file as the only source.
+# Compose prefers the shell's values to the file's.
 unset COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES STAGING_PROXY_PORT \
   IBERCIVIS_ACCOUNT_ONLY BROKER_OPEN_TO
 for name in $secrets $addresses $others; do unset "$name"; done
@@ -126,8 +121,7 @@ case "$BROKER_ISSUER" in
   *) die "BROKER_ISSUER is not https://BROKER_HOST/realms/citsci" ;;
 esac
 
-# A password used on a laptop is public: it is in this repository.
-development=$(
+public_values=$(
   sed -n 's/^[A-Z_]*=//p' .env | tr -d "\"'"
 )
 for name in $secrets; do
@@ -136,7 +130,7 @@ for name in $secrets; do
     *[!A-Za-z0-9_-]*) die "$name holds a character other than letters, digits, _ and -" ;;
     local-development* | django-insecure*) die "$name is a development secret" ;;
   esac
-  if printf '%s\n' "$development" | grep -qxF -- "$value"; then
+  if printf '%s\n' "$public_values" | grep -qxF -- "$value"; then
     die "$name is a development secret"
   fi
   [ "${#value}" -ge 16 ] || die "$name is too short: 16 characters or more"
@@ -182,8 +176,7 @@ say "deploying $(git rev-parse --short HEAD)"
 ./scripts/checkout-apps.sh --from deploy/outside-apps ||
   die "the applications could not be checked out"
 
-# checkout-apps.sh leaves a changed checkout alone and succeeds, so each one is
-# looked at here.
+# checkout-apps.sh leaves a changed checkout alone and succeeds.
 folders=$(./scripts/checkout-apps.sh --list) ||
   die "the application list could not be read"
 outside_folders=$(./scripts/checkout-apps.sh --list --from deploy/outside-apps) ||
@@ -223,9 +216,8 @@ openred() {
 outside="citscisort observatorio openred"
 
 compose config --quiet || die "the configuration does not render"
-# An application's own compose file can gain a port at any commit. A port with
-# no host side renders without `published:`, and still opens a random one on
-# every interface.
+# Not `published:`: a port with no host side renders without it, and still opens
+# a random one on every interface.
 for run in $outside; do
   rendered=$("$run" config) || die "the configuration of $run does not render"
   case "$rendered" in
@@ -233,15 +225,13 @@ for run in $outside; do
   esac
 done
 
-# Build before stopping or wiping anything so a failed build leaves the
-# previous composition running.
+# Before anything stops, so a failed build leaves the old composition running.
 say "building"
 compose build || die "the images could not be built"
 for run in $outside; do
   "$run" build || die "the images of $run could not be built"
 done
 
-# The edge network outlives every project, so a reset leaves it.
 edge=citsci-staging-edge
 docker network inspect "$edge" >/dev/null 2>&1 ||
   docker network create "$edge" >/dev/null ||
@@ -254,8 +244,7 @@ if [ "$reset" = yes ]; then
   done
   compose --profile '*' down -v --remove-orphans || die "the reset failed"
 else
-  # These bind-mount files from the checkout (Caddyfile, app code, or staging
-  # Django settings), so a running container keeps old files unless recreated.
+  # These mount files of the checkout. A running container keeps the old ones.
   compose rm --stop --force proxy lostatnight lostatnight-worker \
     geonity-api geonity-worker geonity-web geonity-admin ||
     die "the old containers could not be removed"
@@ -269,16 +258,15 @@ else
 fi
 
 say "starting"
-# A service these files no longer declare would otherwise keep running, and
-# keep answering to its name on the proxy's network.
+# An orphan would still answer to its name on the proxy's network.
 compose up -d --no-build --wait --remove-orphans ||
   die "the composition did not start"
 for run in $outside; do
   "$run" up -d --no-build --wait || die "$run did not start"
 done
 
-# ask URL [CURL-OPTION...]: prints the body, then the status code. It goes to the
-# host's own proxy, which does not depend on public DNS.
+# ask URL [CURL-OPTION...]: prints the body, then the status code. It goes to
+# the host's own proxy, which does not depend on public DNS.
 ask() {
   url=$1
   shift
@@ -306,11 +294,8 @@ LABELS_ONLY=yes
 
 failed=0
 
-# migrate_and_seed, for one application outside the composition. Its seed sets
-# a password of its own (deploy/README.md, "Who can do what"), so every seeded
-# account then gets SEED_PASSWORD on standard input.
-#
-#     outside_steps RUN SERVICE [COMMAND...]: COMMAND runs before the seed.
+# outside_steps RUN SERVICE [COMMAND...]: COMMAND runs before the seed. The seed
+# sets a password of its own (deploy/README.md, "Who can do what").
 outside_steps() {
   run=$1 service=$2
   shift 2
@@ -358,7 +343,6 @@ with transaction.atomic():
 ' >/dev/null
 }
 
-# Like check_addresses: each marker is text that only that application returns.
 check_outside() {
   addresses_failed=0
   check citscisort "$CITSCISORT_WEB_BASE_URL/" '<title>CitSci Sort'
@@ -405,12 +389,9 @@ expect_status 401 "mail, without the password" "$MAIL_BASE_URL/"
 expect_status 401 "Keycloak's Admin API, without a token" \
   "https://$BROKER_HOST/admin/realms/citsci"
 
-# A mobile callback added to base.json after Keycloak's first start is missing
-# on this host (deploy/README.md), and the address checks cannot see it. The
-# challenge is the example in RFC 7636: Keycloak refuses one of the wrong
-# length, and nothing redeems a code with it.
-#
-# expect_sign_in_page LABEL CLIENT_ID REDIRECT_URI
+# expect_sign_in_page LABEL CLIENT_ID REDIRECT_URI: deploy/README.md, "When to
+# use `--reset`", says what a failure means. The challenge is the example in
+# RFC 7636, because Keycloak refuses one of the wrong length.
 expect_sign_in_page() {
   expect_status 200 "$1" "$BROKER_ISSUER/protocol/openid-connect/auth" --get \
     --data-urlencode "client_id=$2" \
@@ -442,8 +423,8 @@ else
   failed=1
 fi
 
-# Containers reach the Broker over public HTTPS. From inside, this check sees a
-# firewall rule or a certificate failure that the checks above cannot see.
+# Only a container sees a firewall rule that stops containers, or a certificate
+# that they refuse.
 if compose exec -T lostatnight python -c '
 import json, os, sys, urllib.request
 issuer = os.environ["IBERCIVIS_ACCOUNT_ISSUER"]
