@@ -188,6 +188,17 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
   happy-dom (`issue #91`), which adds 2 to 3 seconds to the suite. parse5 is the lighter fallback.
 
   Open it before you reconsider happy-dom or choose another HTML parser.
+- **Activity Streams and how the Fediverse aggregates**
+  (`2026-11-26-activity-streams-and-how-the-fediverse-aggregates.md`) — Activity Streams 2.0 is a
+  vocabulary, and ActivityPub only pushes messages. ActivityPub promises no acknowledgement, no
+  order, no replay and no history, and its standard defines no authentication. The Fediverse has no
+  aggregation layer. A server that missed messages has to ask for them, and crawlers collect the
+  statistics of each server from `nodeinfo`. Open Badges 3.0 models an achievement and xAPI models
+  a statistics feed. Activity Streams 2.0 models neither.
+
+  Open it before you estimate the cost of a page that aggregates a Person across the Brokered Apps.
+  Open it also before you choose how an application sends data to a central service, or when
+  somebody proposes ActivityPub.
 - **What stops a session** (`2026-11-27-what-stops-a-session.md`) — two hooks and a symlink stop
   sessions, not the permission rules. The symlink is `/tmp`, which points to `/private/tmp`: a
   working directory written as `/tmp` does not cover the scratchpad, which is under `/private/tmp`.
