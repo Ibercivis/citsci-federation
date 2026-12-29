@@ -62,6 +62,11 @@ measurements still to take.
   not in `social_auth_partial`, so no token is written for an arrival that walks away. With it
   on, the sign-in page's notice says an existing account is reached, and a refusal names a person
   rather than a password.
+- **A first arrival is asked too.** With `IBERCIVIS_ACCOUNT_ONLY` on, an arrival at an email that
+  no account here has goes to `/login/ibercivis/new-account/` before an account is made
+  (`issue #543`). The page shows the site's terms. Accepting makes the account, with
+  `Profile.email_verified` read from the ID token, and records the acceptance. Declining writes
+  nothing. With the switch off, the account is made without the page, as before.
 - **No identity provider to third parties on `federation`.** `spanish-platform`, the branch
   ciencia-ciudadana.es runs, still mounts one at `/openid/` and one at `/o/` (R6).
 - **Argon2 first** in `PASSWORD_HASHERS` in production. The hashes stay in the store after the
@@ -310,12 +315,12 @@ The spec's per-application checklist:
       neither closed nor listed, within the limits that section 1 gives.
 - [x] **The closure is a switch.** `IBERCIVIS_ACCOUNT_ONLY` closes every way in of section 1, and
       registration follows it (R4). On `federation` at `50df924` (`refactored_platform` PR #132).
-- [ ] **The per-application step.** Built for an arrival at an account this site holds: a page of
-      the site's own, at `/login/ibercivis/connect/`, behind `IBERCIVIS_ACCOUNT_ONLY`,
-      off (`issue #461`). It shows the terms, and accepting records the acceptance and the version
-      of the text in `accounts.IbercivisAccountConnection`. A first arrival with no account here
-      still gets a new account with no step, no terms and no record. Wording awaits the shared
-      template.
+- [x] **The per-application step.** Two pages of the site's own, behind `IBERCIVIS_ACCOUNT_ONLY`,
+      off. `/login/ibercivis/connect/` asks an arrival at an account this site holds
+      (`issue #461`). `/login/ibercivis/new-account/` asks a first arrival with no account here,
+      before the account is made (`issue #543`). Each page shows the terms, and accepting records
+      the acceptance and the version of that page's text in `accounts.IbercivisAccountConnection`.
+      Wording awaits the shared template.
 - [x] **The local guard** (R2, R3). In the same step (`issue #461`).
 - [x] **The address changes only at the Broker** (ADR-0005). The three routes, the claim copy
       and the profile page (section 1).
