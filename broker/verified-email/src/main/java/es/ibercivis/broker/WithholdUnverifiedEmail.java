@@ -8,6 +8,7 @@ import org.keycloak.authentication.Authenticator;
 import org.keycloak.authentication.AuthenticatorFactory;
 import org.keycloak.authentication.authenticators.broker.AbstractIdpAuthenticator;
 import org.keycloak.authentication.authenticators.broker.util.SerializedBrokeredIdentityContext;
+import org.keycloak.broker.provider.AbstractIdentityProvider;
 import org.keycloak.broker.provider.BrokeredIdentityContext;
 import org.keycloak.models.AuthenticationExecutionModel.Requirement;
 import org.keycloak.models.KeycloakSession;
@@ -17,16 +18,12 @@ import org.keycloak.models.UserModel;
 import org.keycloak.provider.ProviderConfigProperty;
 
 /**
- * Takes the email address off a Person the Broker has just created for an
- * Identity whose source did not affirm it, and has the Broker ask for an
- * address and confirm it by mail instead.
+ * Takes the address off a Person just created for an Identity whose source did
+ * not affirm it: docs/broker/verified-email.md, "no Person keeps an address
+ * nobody affirmed".
  *
- * <p>Same request as the create, so no committed Person holds an address
- * nobody affirmed (ADR-0004).
- *
- * <p>Why the rule exists: docs/broker/verified-email.md, "no Person keeps an
- * address nobody affirmed". What was measured to arrive at this shape, what it
- * leaves open, and the first thing to read before changing any of it:
+ * <p>Runs in the request that creates the Person, so nothing committed has that
+ * address. Before you change it, read
  * {@code docs/notes/2026-11-20-withholding-an-unaffirmed-address.md}.
  */
 public class WithholdUnverifiedEmail
@@ -35,19 +32,9 @@ public class WithholdUnverifiedEmail
   public static final String PROVIDER_ID = "citsci-withhold-unverified-email";
 
   /**
-   * The note {@code idp-create-user-if-unique} leaves when it has just made the
-   * Person in this flow. No public API promises it, so the image is pinned
-   * (broker/Dockerfile) and {@code tests/verified-email-join.test.ts} drives a
-   * real sign-in: if it is renamed, this finds nothing and an address is kept.
-   */
-  private static final String REGISTERED_BY_THIS_FLOW = "BROKER_REGISTERED_NEW_USER";
-
-  /**
-   * What the Broker asks a Person with no address for. It writes nothing until
-   * the link it mails is followed. {@code VERIFY_EMAIL} cannot do that: it
-   * confirms an address the Person already holds. Keycloak also skips the
-   * {@code VERIFY_EMAIL} trigger for a Person with no address and for one
-   * already asked to update it.
+   * Not {@code VERIFY_EMAIL}: it confirms an address the Person already has,
+   * and Keycloak skips it for a Person with none. {@code UPDATE_EMAIL} writes
+   * nothing until the Person follows the link in the mail.
    */
   private static final UserModel.RequiredAction ASK_FOR_AN_ADDRESS =
       UserModel.RequiredAction.UPDATE_EMAIL;
@@ -58,25 +45,24 @@ public class WithholdUnverifiedEmail
       SerializedBrokeredIdentityContext serializedCtx,
       BrokeredIdentityContext brokerContext) {
     if (!Boolean.parseBoolean(
-        context.getAuthenticationSession().getAuthNote(REGISTERED_BY_THIS_FLOW))) {
-      // Joined a Person who was already there (after the mail, issue #149):
-      // they keep their address.
+        context
+            .getAuthenticationSession()
+            .getAuthNote(AbstractIdentityProvider.BROKER_REGISTERED_NEW_USER))) {
+      // Joined to a Person who already existed: they keep their address.
       context.success();
       return;
     }
 
     UserModel person = context.getUser();
     if (person == null) {
-      // The two facts contradict each other: fail rather than leave the
-      // address on someone.
+      // The note says somebody was created: fail rather than keep the address.
       context.failure(AuthenticationFlowError.INTERNAL_ERROR);
       return;
     }
 
     takeTheAddressOff(person);
 
-    // And out of the brokered context, because the request after this one
-    // writes the Person again from it.
+    // The next request writes the Person again from the brokered context.
     serializedCtx.setEmail(null);
     serializedCtx.saveToAuthenticationSession(
         context.getAuthenticationSession(), BROKERED_CONTEXT_NOTE);
@@ -85,12 +71,8 @@ public class WithholdUnverifiedEmail
   }
 
   /**
-   * Leaves a Person holding no address, asked for one the Broker will confirm.
-   *
-   * <p>The username goes too, because the next arrival is matched on it as
-   * well ({@code docs/notes/2026-11-20-withholding-an-unaffirmed-address.md}).
-   * The verdict goes because a refresh reads it apart from the address:
-   * docs/broker/verified-email.md, "no session outlives an affirmed address"
+   * The username goes too, because the next arrival also matches on it. The
+   * verdict goes because a token refresh reads it even with no address
    * (issue #255).
    */
   static void takeTheAddressOff(UserModel person) {
@@ -100,7 +82,6 @@ public class WithholdUnverifiedEmail
     person.addRequiredAction(ASK_FOR_AN_ADDRESS);
   }
 
-  /** False: on the first broker login flow Keycloak has nobody to look up. */
   @Override
   public boolean requiresUser() {
     return false;
@@ -117,8 +98,6 @@ public class WithholdUnverifiedEmail
       AuthenticationFlowContext context,
       SerializedBrokeredIdentityContext serializedCtx,
       BrokeredIdentityContext brokerContext) {
-    // Shows no page; Keycloak's own required action asks for the address
-    // after the flow.
   }
 
   @Override
@@ -136,7 +115,6 @@ public class WithholdUnverifiedEmail
     return "Withhold an address the Identity's source did not verify";
   }
 
-  /** Shown in the admin console, to readers who do not know our ADRs. */
   @Override
   public String getHelpText() {
     return "Takes the email address off the Person just created for this"

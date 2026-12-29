@@ -20,12 +20,9 @@ import org.keycloak.provider.ProviderConfigProperty;
 import org.keycloak.sessions.AuthenticationSessionModel;
 
 /**
- * Keycloak's {@code idp-email-verification}, mailing an address the arrival
- * typed on the review page as well as one its source sent.
- *
- * <p>Unlike the stock authenticator, it also mails when the address was
- * changed on the review page (issue #182): docs/broker/verified-email.md,
- * "declines to mail an address changed".
+ * Keycloak's {@code idp-email-verification}, which also mails an address typed
+ * on the review page: docs/broker/verified-email.md, "declines to mail an
+ * address changed" (issue #182).
  */
 public class ConfirmAddressByMail
     extends IdpEmailVerificationAuthenticator implements AuthenticatorFactory {
@@ -33,11 +30,9 @@ public class ConfirmAddressByMail
   public static final String PROVIDER_ID = "citsci-confirm-address-by-mail";
 
   /**
-   * Keycloak's mail declines to send while either review-page note is set, so
-   * both come off for its decision. They go back after, because
-   * {@code AbstractIdentityProvider.updateEmail} reads one to decide whether
-   * the address counts as verified. Why a lost note is silent:
-   * {@code ReviewPageNotes}.
+   * The superclass mails nothing while a review-page note is set, so both come
+   * off. They go back because {@code AbstractIdentityProvider.updateEmail}
+   * reads one to decide whether the address counts as verified.
    */
   @Override
   protected void authenticateImpl(
@@ -65,11 +60,8 @@ public class ConfirmAddressByMail
   }
 
   /**
-   * The action token handler leaves this note and resumes the flow, so this
-   * authenticator runs a second time and takes the branch that joins. The
-   * comparison is the superclass's own, so it is that branch's condition and
-   * not a second idea of it: Keycloak writes the note for whichever Identity
-   * the token names, and an authentication session can outlive one arrival.
+   * The superclass's own condition for the join. It compares the username
+   * because an authentication session can outlive one arrival.
    */
   private static boolean theMailHasBeenAnswered(
       AuthenticationSessionModel authSession,
@@ -80,21 +72,11 @@ public class ConfirmAddressByMail
   }
 
   /**
-   * When this rule is wrong: docs/broker/verified-email.md, "What would
+   * Why every pending action goes: docs/broker/verified-email.md, "What would
    * change this rule" (issue #316).
    *
-   * <p>Only when nobody had affirmed the address: a Person who did owns what
-   * is pending on them.
-   *
-   * <p>The verdict is set, not {@code VERIFY_EMAIL} removed: Keycloak adds that
-   * action again at each sign-in while the address is unaffirmed, and a refresh
-   * reads the flag: docs/broker/verified-email.md, "no session outlives an
-   * affirmed address" (issue #255).
-   *
-   * <p>A Person that {@link FreeAnUnaffirmedAddress} freed never reaches here:
-   * Keycloak refuses an action token whose address is no longer theirs. If one
-   * did, this would remove the {@code UPDATE_EMAIL} that asks them for an
-   * address. A case holds that, not this file.
+   * <p>Sets the verdict, because Keycloak adds {@code VERIFY_EMAIL} again at
+   * each sign-in while the address is unaffirmed.
    */
   private static void affirmTheAddressAndClearWhatWasPending(UserModel holder) {
     if (holder.isEmailVerified()) {
@@ -124,7 +106,6 @@ public class ConfirmAddressByMail
     return "Confirm this address by mail, whoever named it";
   }
 
-  /** Shown in the admin console, to readers who do not know our ADRs. */
   @Override
   public String getHelpText() {
     return "Mails the address this Identity is arriving at and joins it to the"

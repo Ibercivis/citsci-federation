@@ -14,13 +14,13 @@ import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.provider.ProviderConfigProperty;
+import org.keycloak.representations.IDToken;
 
 /**
- * True when the Identity arriving from an Identity Source does <em>not</em>
- * carry an address that source affirmed. Anything it cannot establish counts
- * as unaffirmed. Why the join needs this: ADR-0004.
+ * True when no source affirmed the address of the arriving Identity (ADR-0004).
+ * Anything it cannot establish counts as unaffirmed.
  *
- * <p>No condition Keycloak ships can replace it:
+ * <p>No condition of Keycloak can replace it:
  * {@code docs/notes/conditional-subflow-and-brokered-email-verified.md}.
  */
 public class UnverifiedEmailCondition
@@ -28,37 +28,24 @@ public class UnverifiedEmailCondition
 
   public static final String PROVIDER_ID = "citsci-condition-unverified-email";
 
-  /**
-   * The key under which {@code OIDCIdentityProvider} puts the source's
-   * {@code email_verified} in the brokered context. No public API promises it,
-   * so the image is pinned (broker/Dockerfile) and
-   * {@code tests/verified-email-join.test.ts} drives a real sign-in: if the key
-   * moves, every arrival reads as unaffirmed.
-   */
-  private static final String EMAIL_VERIFIED = "email_verified";
-
   @Override
   public boolean matchCondition(AuthenticationFlowContext context) {
     return nobodyAffirmedTheAddress(context);
   }
 
-  /** Also read by {@link FreeAnUnaffirmedAddress}: one meaning of "affirmed" for both. */
   static boolean nobodyAffirmedTheAddress(AuthenticationFlowContext context) {
     SerializedBrokeredIdentityContext serialized =
         SerializedBrokeredIdentityContext.readFromAuthenticationSession(
             context.getAuthenticationSession(),
             AbstractIdpAuthenticator.BROKERED_CONTEXT_NOTE);
     if (serialized == null) {
-      // No brokered context: nothing affirmed the address.
       return true;
     }
     if (Boolean.parseBoolean(
         context
             .getAuthenticationSession()
             .getAuthNote(ReviewPageNotes.ADDRESS_CHANGED))) {
-      // Changed on the review page: its source affirmed another address (issue #182).
-      // The address note only: this realm never shows the username (ADR-0005).
-      // If Keycloak renames the note, this check fails open: see ReviewPageNotes.
+      // The source affirmed the address before this change (issue #182).
       return true;
     }
     BrokeredIdentityContext arrival =
@@ -70,25 +57,18 @@ public class UnverifiedEmailCondition
     if (!arrival.getIdpConfig().isTrustEmail()) {
       return false;
     }
-    return saysVerified(arrival.getContextData().get(EMAIL_VERIFIED));
+    return saysVerified(arrival.getContextData().get(IDToken.EMAIL_VERIFIED));
   }
 
-  /**
-   * Also read by {@link VerifiedGitHubIdentityProvider}: the join and the
-   * create read the verdict the same way.
-   */
   static boolean saysVerified(Object claim) {
     if (claim instanceof Boolean affirmed) {
       return affirmed;
     }
-    // The authentication session carries it as text. Absent is not verified.
+    // The authentication session can return it as text.
     return claim != null && Boolean.parseBoolean(claim.toString());
   }
 
-  /**
-   * False: before the join there is no user in the flow, and a condition that
-   * needs one throws there, as {@code conditional-user-attribute} does.
-   */
+  /** The flow has no user yet, and a condition that needs one throws. */
   @Override
   public boolean requiresUser() {
     return false;
@@ -118,7 +98,6 @@ public class UnverifiedEmailCondition
     return "Condition - the Identity arrives without a Verified Email";
   }
 
-  /** Shown in the admin console, to readers who do not know our ADRs. */
   @Override
   public String getHelpText() {
     return "True when the email address this Identity arrives with was not"
