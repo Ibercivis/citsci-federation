@@ -6,8 +6,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-work=$(cd "$(mktemp -d)" && pwd -P)
-trap 'rm -rf "$work"' EXIT
+# shellcheck source=scripts/case-harness.sh
+. scripts/case-harness.sh
 
 failed=0
 problem() {
@@ -165,9 +165,6 @@ done < <(grep -E '^[A-Z_]+=' "$good")
 # deploy.sh runs in a small repository of its own. `docker` is a stub that
 # writes down each call, so a case can see that nothing was started or wiped.
 
-# `pre-push` puts this checkout's own git variables in the environment.
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR \
-  GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=check GIT_AUTHOR_EMAIL=check@example.invalid
 export GIT_COMMITTER_NAME=check GIT_COMMITTER_EMAIL=check@example.invalid

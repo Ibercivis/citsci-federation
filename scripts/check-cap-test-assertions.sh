@@ -4,20 +4,12 @@
 
 set -euo pipefail
 
-# `pnpm check` runs from `pre-push`, and git hands a hook its own repository in
-# the environment. Inherited, those variables send every `git -C "$repo"` below
-# to this checkout: its commits land on the branch being pushed.
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR \
-  GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+# shellcheck source=scripts/case-harness.sh
+. "$(dirname "$0")/case-harness.sh"
 
 hook=$(cd "$(dirname "$0")" && pwd)/hooks/cap-test-assertions.sh
 
-failures=()
-total=0
-note() { failures+=("$1"); }
-
-repo=$(mktemp -d)
-trap 'rm -rf "$repo"' EXIT
+repo=$work
 git -C "$repo" init -q
 git -C "$repo" -c user.name=x -c user.email=x@x commit -q --allow-empty -m base
 git -C "$repo" update-ref refs/remotes/origin/main HEAD
@@ -79,9 +71,4 @@ passes "a module that is not a test file" "$repo/module.py"
 printf 'x' >"$repo/notes.md"
 passes "a file that is not Python" "$repo/notes.md"
 
-if [ ${#failures[@]} -gt 0 ]; then
-  printf '%s\n' "${failures[@]}" >&2
-  printf '%d of %d cases failed.\n' "${#failures[@]}" "$total" >&2
-  exit 1
-fi
-printf 'cap-test-assertions: %d cases.\n' "$total"
+report cap-test-assertions.sh

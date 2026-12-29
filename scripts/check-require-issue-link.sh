@@ -13,21 +13,10 @@
 
 set -euo pipefail
 
-# `pnpm check` runs from `pre-push`, and git gives a hook its own repository
-# in the environment. Inherited, these variables make every `git` call below
-# answer with this checkout's branch, whatever directory it names.
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR \
-  GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+# shellcheck source=scripts/case-harness.sh
+. "$(dirname "$0")/case-harness.sh"
 
 hook=$(cd "$(dirname "$0")" && pwd)/hooks/require-issue-link.sh
-
-# `pwd -P` because a case's directory has to be the path git will report, and
-# on macOS `mktemp -d` hands back one that reaches it through a symlink.
-work=$(cd "$(mktemp -d)" && pwd -P)
-trap 'rm -rf "$work"' EXIT
-
-# Nothing below should ever discover a repository above its own.
-export GIT_CEILING_DIRECTORIES="$work"
 
 # Every case runs in a checkout on a branch it chose. `git branch
 # --show-current` answers before the first commit, so an empty repository is
@@ -40,9 +29,6 @@ done
 checkout_on() { printf '%s' "$work/checkout-$1"; }
 unticketed=$(checkout_on no-issue)
 
-failures=()
-total=0
-
 payload_cwd=""
 
 # The payload Claude Code hands a PreToolUse hook, with the command in it.
@@ -54,9 +40,8 @@ run() {
     (cd "$1" && "$hook" 2>"$work/stderr")
 }
 
-note() {
-  payload_cwd=""
-  failures+=("$1"$'\n'"$(sed 's/^/    /' "$work/stderr")")
+note_with_stderr() {
+  note "$1"$'\n'"$(sed 's/^/    /' "$work/stderr")"
 }
 
 # $1 what the case is called, $2 the directory the hook runs in, $3 the command
@@ -65,7 +50,7 @@ allowed() {
   local status=0
   run "$2" "$3" || status=$?
   payload_cwd=""
-  ((status == 0)) || note "$1: refused (exit $status), and should not have been."
+  ((status == 0)) || note_with_stderr "$1: refused (exit $status), and should not have been."
 }
 
 # ...and $4 a phrase the refusal must contain: a refusal that names the wrong
@@ -76,9 +61,9 @@ refused() {
   run "$2" "$3" || status=$?
   payload_cwd=""
   if ((status != 2)); then
-    note "$1: allowed (exit $status), and should have been refused."
+    note_with_stderr "$1: allowed (exit $status), and should have been refused."
   elif ! grep -qF -- "$4" "$work/stderr"; then
-    note "$1: refused, but the message never says \"$4\"."
+    note_with_stderr "$1: refused, but the message never says \"$4\"."
   fi
 }
 
@@ -219,12 +204,4 @@ allowed "a pull request that serves no issue at all" "$unticketed" \
 allowed "a command that only mentions the phrase" "$(checkout_on issue-52)" \
   'grep -rn "gh pr create" scripts/'
 
-# --- The report --------------------------------------------------------------
-
-if ((${#failures[@]} > 0)); then
-  printf '\n  %d of %d cases in require-issue-link.sh fail:\n\n' "${#failures[@]}" "$total" >&2
-  printf '  - %s\n\n' "${failures[@]}" >&2
-  exit 1
-fi
-
-printf 'require-issue-link.sh: %d cases.\n' "$total"
+report require-issue-link.sh
