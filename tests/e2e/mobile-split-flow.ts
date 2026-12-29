@@ -34,6 +34,10 @@ export interface MobileSplitFlow {
   webCallback: string;
   /** Where the app posts the code, the verifier and the callback. */
   signIn: string;
+  /** Only for an API that asks a first arrival before it makes the account:
+   *  sends the acceptance that the app sends when the Person accepts. `offer`
+   *  is the body of the API's 202. */
+  accept?(offer: Record<string, unknown>): Promise<Response>;
   /** Read from the account the API signed in, through the API's answer. */
   personIdentifier(answer: Record<string, unknown>): Promise<string>;
 }
@@ -49,6 +53,31 @@ interface Authorized {
 interface Answered {
   status: number;
   body: Record<string, unknown>;
+}
+
+function expectNoBrokerToken(body: Record<string, unknown>): void {
+  expect(
+    Object.keys(body).filter((key) => BROKER_TOKENS.includes(key)),
+    "the Broker's tokens in the API's answer",
+  ).toEqual([]);
+}
+
+async function read(response: Response): Promise<Answered> {
+  // Text first: the SyntaxError of an error page would hide its status.
+  const text = await response.text();
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    body = undefined;
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new Error(
+      `${response.url} answered ${response.status} with no JSON object: ` +
+        JSON.stringify(text.slice(0, 200)),
+    );
+  }
+  return { status: response.status, body: body as Record<string, unknown> };
 }
 
 export function mobileSplitFlow(mobile: MobileSplitFlow): void {
@@ -155,45 +184,39 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
   async function postToTheApi(
     payload: Record<string, unknown>,
   ): Promise<Answered> {
-    const response = await fetch(signIn, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload),
+    return read(
+      await fetch(signIn, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+    );
+  }
+
+  /** Accepts what the API asks, if the descriptor says how. */
+  async function signInAsTheApp({
+    code,
+    verifier,
+  }: Authorized): Promise<Answered> {
+    const answered = await postToTheApi({
+      code,
+      code_verifier: verifier,
+      redirect_uri: client.redirectUri,
     });
-    // Text first: the SyntaxError of an error page would hide its status.
-    const text = await response.text();
-    let body: unknown;
-    try {
-      body = JSON.parse(text);
-    } catch {
-      body = undefined;
-    }
-    if (typeof body !== "object" || body === null || Array.isArray(body)) {
-      throw new Error(
-        `${signIn} answered ${response.status} with no JSON object: ` +
-          JSON.stringify(text.slice(0, 200)),
-      );
-    }
-    return { status: response.status, body: body as Record<string, unknown> };
+    if (answered.status !== 202 || !mobile.accept) return answered;
+    expectNoBrokerToken(answered.body);
+    return read(await mobile.accept(answered.body));
   }
 
   it("turns the app's code into the API's own sign-in, holding none of the Broker's tokens", async () => {
     const { code, verifier } = await authorizeAsTheApp();
 
-    const signedIn = await postToTheApi({
-      code,
-      code_verifier: verifier,
-      redirect_uri: client.redirectUri,
-    });
+    const signedIn = await signInAsTheApp({ code, verifier });
     expect(
       signedIn.status,
       `the API refused a sign-in that should have worked: ${JSON.stringify(signedIn.body)}`,
     ).toBe(200);
-    for (const token of BROKER_TOKENS) {
-      expect(Object.keys(signedIn.body), "the API's answer").not.toContain(
-        token,
-      );
-    }
+    expectNoBrokerToken(signedIn.body);
 
     expect(
       await mobile.personIdentifier(signedIn.body),
@@ -221,11 +244,7 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
     });
     expect(refused.status).toBe(400);
 
-    const signedIn = await postToTheApi({
-      code,
-      code_verifier: verifier,
-      redirect_uri: client.redirectUri,
-    });
+    const signedIn = await signInAsTheApp({ code, verifier });
     expect(
       signedIn.status,
       "the same code at the app's own callback, after the API turned it away: " +
