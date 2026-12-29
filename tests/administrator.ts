@@ -68,13 +68,10 @@ export async function readAsAnAdministrator(path: string): Promise<unknown> {
   return (await admin(await adminToken(), path)).json();
 }
 
-/** As the admin console's Save does: the whole representation read, changed
- *  and put back. */
-export async function writeAsAnAdministrator(
+async function thePersonHolding(
+  token: string,
   address: string,
-  change: Record<string, unknown>,
-): Promise<void> {
-  const token = await adminToken();
+): Promise<Record<string, unknown>> {
   const found = (await (
     await admin(token, `users?email=${encodeURIComponent(address)}&exact=true`)
   ).json()) as Array<Record<string, unknown>>;
@@ -82,8 +79,28 @@ export async function writeAsAnAdministrator(
   if (!person || others.length > 0) {
     throw new Error(`${found.length} Persons hold ${address}, not one.`);
   }
+  return person;
+}
+
+/** As the admin console's Save does: the whole representation read, changed
+ *  and put back. */
+export async function writeAsAnAdministrator(
+  address: string,
+  change: Record<string, unknown>,
+): Promise<void> {
+  const token = await adminToken();
+  const person = await thePersonHolding(token, address);
   await admin(token, `users/${String(person.id)}`, {
     method: "PUT",
     body: { ...person, ...change },
+  });
+}
+
+export async function mailAsAnAdministrator(address: string): Promise<void> {
+  const token = await adminToken();
+  const person = await thePersonHolding(token, address);
+  await admin(token, `users/${String(person.id)}/execute-actions-email`, {
+    method: "PUT",
+    body: ["UPDATE_PASSWORD"],
   });
 }

@@ -43,7 +43,8 @@ citsci first broker login
 `broker/realm/flows.ts` draws it, and a case in `tests/realm-derivation.test.ts` fails when the
 drawing here is different.
 
-`idp-auto-link` performs the join, and it compares only the address. Without our rules, somebody
+`idp-auto-link` performs the join. If the source has `trustEmail` on, it joins even when that source
+said that the address is not verified, and every launch source has it on. Without our rules, somebody
 could register the address of another person at a source that checks nothing, and wait for that
 person to arrive (issue #75). So a conditional subflow comes **before** it: our condition, and then
 a mail to the address. Whoever answers the mail controls the mailbox, and ADR-0004 asks no more than
@@ -66,6 +67,11 @@ These parts of the flow are decisions:
   the review page, and reports `attempted()`. The built-in flow then offers a second way to
   authenticate. Our subflow has none, so the sign-in failed with "Invalid username or password"
   (issue #182). Our version also handles the click on the link (the next section).
+- **After the click, our authenticator records that the address is affirmed.** `idp-auto-link`
+  refuses to join when the address was typed on the review page. It also refuses when the source has
+  `trustEmail` off and did not verify the address. In both cases somebody has just answered
+  the mail. So our authenticator removes the notes that the review page left, and marks the address
+  of the arrival as verified.
 - **The realm names the flow, not each source.** Every Identity Source uses `firstBrokerLoginFlow`.
   So nobody has to remember this rule when they add a source.
 

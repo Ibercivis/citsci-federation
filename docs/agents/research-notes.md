@@ -86,9 +86,10 @@ on purpose: `NOTE_ON_PURPOSE=1 cat docs/notes/<note>.md`. A `grep` does not need
 
   Open it to estimate the cost of closing either path, or before you reopen ADR-0005's choice.
 - **`trustEmail` and userinfo** (`2026-11-23-trust-email-and-userinfo.md`) — the reported advisory
-  was real up to Keycloak 26.7.1, and 26.8.0 fixes it. Our condition also needs 26.8.0. When the
-  userinfo of a trusted Identity Source leaves out `email_verified`, Keycloak would store the Person
-  as verified, and only our condition stops that.
+  was real up to Keycloak 26.7.1, and 26.8.0 fixes it. Our condition also needs 26.8.0. The userinfo
+  of a trusted Identity Source can leave out `email_verified`. Since 26.8.3, Keycloak then uses the
+  value of the ID token, if both give the same address. If the ID token has no value either, or gives
+  another address, Keycloak would store the Person as verified. Only our condition stops that.
 
   Open it before you move the Keycloak pin, or before you read a Person's `emailVerified` to decide
   anything.
