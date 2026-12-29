@@ -62,9 +62,7 @@ const OFFERS_A_JOIN = /already exists|add to existing account/i;
 const takeTheAddressFirst = (identity: MockIdentity) =>
   attempt(CONFIDENTIAL_CLIENT, arriving(SOURCE_AFFIRMING_NOTHING, identity));
 
-/** The same, but through a source the Broker trusts — one whose userinfo
- *  hands over an address with no verdict attached. */
-const takeTheAddressSilently = (identity: MockIdentity) =>
+const takeTheAddressWithNoVerdict = (identity: MockIdentity) =>
   attempt(CONFIDENTIAL_CLIENT, arriving(AFFIRMING_SOURCE_B, identity));
 
 async function personFrom(arrival: AttemptOptions): Promise<string> {
@@ -98,15 +96,43 @@ const personArrivingWithAVerifiedEmail = (
   identity: MockIdentity,
 ): Promise<string> => personFrom(arriving(AFFIRMING_SOURCE_A, identity));
 
-/**
- * `docs/broker/verified-email.md`, "The first broker login flow"
- * (`issue #149`).
- *
- * **A mail arriving is how these cases know the Broker stopped the join.** The
- * page saying so is Keycloak's own wording, and the flow could stop on a page
- * for other reasons, a missing `nonce` for instance. Only this rule mails the
- * address.
- */
+/** For a Person who first arrived through another source, so only the address
+ *  can join this arrival to them. */
+const personHolding = (
+  newcomer: ReturnType<typeof aNewcomerWhoseAddressIsAffirmed>,
+): Promise<string> => personFrom(newcomer.through(AFFIRMING_SOURCE_B));
+
+const ASKED_OF_A_KNOWN_PERSON = ["choose-source", "sign-in"];
+const ASKED_OF_A_NEW_PERSON = [...ASKED_OF_A_KNOWN_PERSON, "terms", "consent"];
+
+async function abandonARegistrationAt(address: string) {
+  const { browser } = await register(CONFIDENTIAL_CLIENT, address);
+  const link = await linkMailedTo(address);
+  return { browser, link, itsOwnMail: await mailsTo(address) };
+}
+
+/** The mail is the proof, because only our rule sends it: the flow can stop on
+ *  a page for other reasons. Waits for it before counting, because the mail
+ *  catcher can receive it after the page. */
+async function expectHeldByMail(
+  held: Attempt,
+  {
+    address,
+    mailsAlreadyThere = [],
+    person,
+  }: { address: string; mailsAlreadyThere?: string[]; person: string },
+) {
+  expect(held.outcome, "the Broker stops the sign-in").toBe(
+    "refused-in-the-browser",
+  );
+  await linkMailedTo(address, mailsAlreadyThere);
+  expect(await mailsSince(address, mailsAlreadyThere)).toHaveLength(1);
+  expect(
+    JSON.stringify(held),
+    "nothing of the Person at that address came back",
+  ).not.toContain(person);
+}
+
 describe("an unverified address joins no existing Person until its mail is answered", () => {
   it("mails an Identity whose own source does not affirm its address", async () => {
     const person = await personArrivingWithAVerifiedEmail("takeover-verified");
@@ -118,15 +144,7 @@ describe("an unverified address joins no existing Person until its mail is answe
       arriving(AFFIRMING_SOURCE_B, "takeover-unverified"),
     );
 
-    // Waited for: the Broker sends the mail inside the request that ended on
-    // that page, so counting at once races the mail catcher.
-    expect(takeover.outcome).toBe("refused-in-the-browser");
-    await linkMailedTo(address, mailsAlreadyThere);
-    expect(await mailsSince(address, mailsAlreadyThere)).toHaveLength(1);
-    expect(
-      JSON.stringify(takeover),
-      "nothing of that Person came back",
-    ).not.toContain(person);
+    await expectHeldByMail(takeover, { address, mailsAlreadyThere, person });
   });
 
   it("mails an affirmed address when the Broker does not trust that source", async () => {
@@ -139,10 +157,11 @@ describe("an unverified address joins no existing Person until its mail is answe
       arriving(SOURCE_AFFIRMING_NOTHING, "untrusted-verified"),
     );
 
-    expect(throughUntrusted.outcome).toBe("refused-in-the-browser");
-    await linkMailedTo(address, mailsAlreadyThere);
-    expect(await mailsSince(address, mailsAlreadyThere)).toHaveLength(1);
-    expect(JSON.stringify(throughUntrusted)).not.toContain(person);
+    await expectHeldByMail(throughUntrusted, {
+      address,
+      mailsAlreadyThere,
+      person,
+    });
   });
 
   it("joins whoever answers that mail to the Person holding the address", async () => {
@@ -181,16 +200,9 @@ describe("an unverified address joins no existing Person until its mail is answe
 
     expect(joined.claims.sub).toBe(person);
 
-    // And the Person kept the address. `WithholdUnverifiedEmail` runs on this
-    // path too, and a Person it took the address off would still pass the
-    // line above, because the link is by Identity. A third source, which joins
-    // by address, reads it.
-    const byAddress = await authenticate(
-      CONFIDENTIAL_CLIENT,
-      newcomer.through(AFFIRMING_SOURCE_B),
+    expect(await personHolding(newcomer), "the Person keeps the address").toBe(
+      person,
     );
-
-    expect(byAddress.claims.sub).toBe(person);
   });
 
   it("leaves both of them where they were when the mail goes unanswered", async () => {
@@ -257,10 +269,7 @@ describe("an unverified address joins no existing Person until its mail is answe
       arriving(through, identity),
     );
 
-    expect(split.outcome).toBe("refused-in-the-browser");
-    expect(JSON.stringify(split)).not.toContain(person);
-    await linkMailedTo(address, mailsAlreadyThere);
-    expect(await mailsSince(address, mailsAlreadyThere)).toHaveLength(1);
+    await expectHeldByMail(split, { address, mailsAlreadyThere, person });
   });
 
   /**
@@ -279,10 +288,7 @@ describe("an unverified address joins no existing Person until its mail is answe
       arrival({ through: AFFIRMING_SOURCE_B, typesOnReview: holder.address }),
     );
 
-    expect(typed.outcome).toBe("refused-in-the-browser");
-    expect(JSON.stringify(typed)).not.toContain(person);
-    await linkMailedTo(holder.address);
-    expect(await mailCountTo(holder.address)).toBe(1);
+    await expectHeldByMail(typed, { address: holder.address, person });
   });
 
   /**
@@ -305,15 +311,11 @@ describe("an unverified address joins no existing Person until its mail is answe
       }),
     );
 
-    expect(typed.outcome).toBe("refused-in-the-browser");
-    // Told what happened, not blamed: a mail could arrive and the page still
-    // be the one about credentials, which is what `issue #182` reports.
-    expect(whatThePersonWasTold(typed)).toContain(
-      "You need to verify your email address",
-    );
-    expect(JSON.stringify(typed)).not.toContain(person);
-    await linkMailedTo(holder.address);
-    expect(await mailCountTo(holder.address)).toBe(1);
+    await expectHeldByMail(typed, { address: holder.address, person });
+    expect(
+      whatThePersonWasTold(typed),
+      "the page asks for the mail, and does not say the credentials are wrong",
+    ).toContain("You need to verify your email address");
   });
 
   it("joins an address typed over an affirmed one to its Person once the mail is answered", async () => {
@@ -391,10 +393,7 @@ describe("a Verified Email joins the Person that holds it", () => {
       arriving(AFFIRMING_SOURCE_B, "merge-verified"),
     );
 
-    expect(asked.map((page) => page.kind)).toEqual([
-      "choose-source",
-      "sign-in",
-    ]);
+    expect(asked.map((page) => page.kind)).toEqual(ASKED_OF_A_KNOWN_PERSON);
   });
 });
 
@@ -446,10 +445,7 @@ describe("two Verified Emails are two Persons", () => {
     // And nothing in between on the two arrivals that had a Person to be
     // offered: a page offering a join would be a third one.
     for (const { asked } of [oneAgain, otherAgain]) {
-      expect(asked.map((page) => page.kind)).toEqual([
-        "choose-source",
-        "sign-in",
-      ]);
+      expect(asked.map((page) => page.kind)).toEqual(ASKED_OF_A_KNOWN_PERSON);
     }
   });
 });
@@ -530,13 +526,13 @@ describe("a Person is never created at an address nobody affirmed", () => {
     // Person is stored verified; only our condition, reading the missing
     // verdict as unaffirmed, keeps the address off them
     // (`docs/notes/2026-11-23-trust-email-and-userinfo.md`).
-    await takeTheAddressSilently("silent-squat");
+    await takeTheAddressWithNoVerdict("silent-squat");
 
     const genuine = await personArrivingWithAVerifiedEmail(
       "silent-squat-verified",
     );
 
-    const squatter = await takeTheAddressSilently("silent-squat");
+    const squatter = await takeTheAddressWithNoVerdict("silent-squat");
 
     expect(JSON.stringify(squatter)).not.toContain(genuine);
     expect(whatThePersonWasTold(squatter)).toContain("Asks for field: email");
@@ -606,11 +602,7 @@ describe("a Person is never created at an address nobody affirmed", () => {
 describe("a registration nobody confirmed keeps no address against a verified arrival", () => {
   it("gives the address, and a Person of their own, to the arrival its source affirmed", async () => {
     const newcomer = aNewcomerWhoseAddressIsAffirmed();
-    // Registered at the address this Identity is about to arrive at, and
-    // abandoned: the mail is waited for, because the next lines count mails,
-    // and never opened.
-    await register(CONFIDENTIAL_CLIENT, newcomer.address);
-    await linkMailedTo(newcomer.address);
+    await abandonARegistrationAt(newcomer.address);
 
     const arrival = await authenticate(
       CONFIDENTIAL_CLIENT,
@@ -624,30 +616,18 @@ describe("a registration nobody confirmed keeps no address against a verified ar
       email: newcomer.address,
       email_verified: true,
     });
-    // Terms because this Person is new, consent because they are new to this
-    // application. A fifth page would be one of the two symptoms `issue #148`
-    // reports: confirming an address their own source affirmed, or choosing a
-    // password for an account they never opened.
-    expect(arrival.asked.map((page) => page.kind)).toEqual([
-      "choose-source",
-      "sign-in",
-      "terms",
-      "consent",
-    ]);
-    // And no second mail: taking the address off a Person sends nothing,
-    // because Keycloak asks them for one the next time they authenticate.
-    expect(await mailCountTo(newcomer.address)).toBe(1);
-
-    // The address is theirs rather than withheld from them: the same Identity
-    // through a second affirming source is joined to them by it. Without this
-    // the case would pass on a Person created at no address, which is the
-    // other thing the Broker does with an address nobody affirmed.
-    const byAddress = await authenticate(
-      CONFIDENTIAL_CLIENT,
-      newcomer.through(AFFIRMING_SOURCE_B),
-    );
-
-    expect(byAddress.claims.sub).toBe(arrival.claims.sub);
+    expect(
+      arrival.asked.map((page) => page.kind),
+      "asked for nothing that the registration left",
+    ).toEqual(ASKED_OF_A_NEW_PERSON);
+    expect(
+      await mailCountTo(newcomer.address),
+      "only the registration's own mail",
+    ).toBe(1);
+    expect(
+      await personHolding(newcomer),
+      "the new Person has the address",
+    ).toBe(arrival.claims.sub);
   });
 
   it("leaves that registration no way back to the address", async () => {
@@ -655,8 +635,7 @@ describe("a registration nobody confirmed keeps no address against a verified ar
     // late must give them neither the Person who now holds the address nor
     // the address back.
     const newcomer = aNewcomerWhoseAddressIsAffirmed();
-    const { browser } = await register(CONFIDENTIAL_CLIENT, newcomer.address);
-    const link = await linkMailedTo(newcomer.address);
+    const { browser, link } = await abandonARegistrationAt(newcomer.address);
 
     const person = await personFrom(newcomer.through(AFFIRMING_SOURCE_A));
 
@@ -674,7 +653,7 @@ describe("a registration nobody confirmed keeps no address against a verified ar
       late.at === "a page" &&
         formsOn(late.page).some((form) => "password-new" in form.fields),
     ).toBe(false);
-    expect(await personFrom(newcomer.through(AFFIRMING_SOURCE_B))).toBe(person);
+    expect(await personHolding(newcomer)).toBe(person);
   });
 });
 
@@ -693,9 +672,7 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
     // read below is the one sent after that mark. Its own link is never
     // followed.
     const address = `${randomUUID()}@abandoned-registration.test`;
-    await register(CONFIDENTIAL_CLIENT, address);
-    await linkMailedTo(address);
-    const registrationsOwnMail = await mailsTo(address);
+    const { itsOwnMail } = await abandonARegistrationAt(address);
 
     const arrival = aNewcomerWhoseSourceSendsNoAddress();
     const browser = new Browser();
@@ -711,7 +688,7 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
 
     const answered = await follow(
       browser,
-      await browser.get(await linkMailedTo(address, registrationsOwnMail)),
+      await browser.get(await linkMailedTo(address, itsOwnMail)),
       CONFIDENTIAL_CLIENT,
     );
 
@@ -742,16 +719,13 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
       arrival({ through: AFFIRMING_SOURCE_SENDING_NO_ADDRESS }),
     );
 
-    expect(signedIn.asked.map((page) => page.kind)).toEqual([
-      "choose-source",
-      "sign-in",
-      "terms",
-      "consent",
-    ]);
-    // Left unaffirmed, the Person would meet `VERIFY_EMAIL` again on this very
-    // sign-in, so this line keeps the one above from being true only the
-    // first time.
-    expect(signedIn.claims).toMatchObject({
+    expect(signedIn.asked.map((page) => page.kind)).toEqual(
+      ASKED_OF_A_NEW_PERSON,
+    );
+    expect(
+      signedIn.claims,
+      "affirmed, so no later sign-in asks for a confirmation",
+    ).toMatchObject({
       sub: expect.stringMatching(PERSON_IDENTIFIER),
       email: address,
       email_verified: true,
@@ -767,9 +741,7 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
     // action token refuses the click, not our code (`ConfirmAddressByMail`).
     // So this case goes red on a Keycloak upgrade that stops refusing.
     const holder = aNewcomerWhoseAddressIsAffirmed();
-    await register(CONFIDENTIAL_CLIENT, holder.address);
-    await linkMailedTo(holder.address);
-    const registrationsOwnMail = await mailsTo(holder.address);
+    const { itsOwnMail } = await abandonARegistrationAt(holder.address);
 
     const arrival = aNewcomerWhoseSourceSendsNoAddress();
     const browser = new Browser();
@@ -780,11 +752,9 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
         typesOnReview: holder.address,
       }),
     });
-    const link = await linkMailedTo(holder.address, registrationsOwnMail);
+    const link = await linkMailedTo(holder.address, itsOwnMail);
 
-    // The address moves before the click: this Identity's own source affirms
-    // it, which is the arrival `issue #148` gives it to.
-    const moved = await personFrom(holder.through(AFFIRMING_SOURCE_A));
+    const newHolder = await personFrom(holder.through(AFFIRMING_SOURCE_A));
 
     const late = await follow(
       browser,
@@ -797,12 +767,14 @@ describe("a registration nobody confirmed hands a mail-confirmed arrival nothing
     expect(late.at === "a page" && readableTextOf(late.page.html)).toContain(
       "Invalid email address",
     );
-    // And the Person who holds the address is the arrival that took it, not
-    // whoever clicked: without this the case would pass on the click simply
-    // having failed for some other reason.
-    expect(await personFrom(holder.through(AFFIRMING_SOURCE_B))).toBe(moved);
-    // No third mail: the refusal sends none either.
-    expect(await mailCountTo(holder.address)).toBe(2);
+    expect(
+      await personHolding(holder),
+      "the address stays with the Person it moved to",
+    ).toBe(newHolder);
+    expect(
+      await mailCountTo(holder.address),
+      "the refused click sends no mail",
+    ).toBe(2);
   });
 });
 
