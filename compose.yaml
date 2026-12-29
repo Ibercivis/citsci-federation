@@ -1,12 +1,10 @@
 # The Broker, and the Mock Identity Source its tests need. The Brokered Apps
-# are in compose.apps.yaml (ADR-0009). `.env` explains BROKER_MODE, and why
-# every credential here is a development constant.
+# are in compose.apps.yaml (ADR-0009).
 
 name: citsci-broker
 
 services:
-  # The only way to the Broker, so Keycloak publishes no port:
-  # docs/specs/spec-shared-identification.md, "The Broker".
+  # The only way to the Broker, so Keycloak publishes no port.
   proxy:
     image: caddy:2.11-alpine
     # 8443 is the Broker, over HTTPS. proxy/Caddyfile says why.
@@ -15,11 +13,10 @@ services:
       - "8443:8443"
     volumes:
       - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
-      # Caddy's state. A folder and not a volume, so a browser that trusts the
-      # local certificate authority still trusts it after `down -v`.
+      # Not a volume: a browser that trusts the local certificate authority
+      # still trusts it after `down -v`.
       - ./proxy/data:/data
-    # In the Broker-only stack too, because there is one Caddyfile. A block
-    # whose container is not up answers 502.
+    # The Broker-only stack needs them all, because there is one Caddyfile.
     environment:
       LOSTATNIGHT_BASE_URL: ${LOSTATNIGHT_BASE_URL:?declare it in .env}
       GEONITY_API_BASE_URL: ${GEONITY_API_BASE_URL:?declare it in .env}
@@ -34,8 +31,7 @@ services:
     networks:
       default:
         aliases:
-          # The issuer's host on this network: `.env` says why. Change it with
-          # BROKER_ISSUER: tests/discovery.test.ts fails while the two disagree.
+          # The host of BROKER_ISSUER: `.env` says why.
           - broker.localtest.me
     depends_on:
       keycloak:
@@ -46,12 +42,10 @@ services:
       timeout: 5s
       retries: 20
 
-  # The public half of the proxy's certificate authority. On Linux, only root
-  # can read Caddy's own copy. `bundle.crt` adds the public authorities, for a
-  # client that reads one file in place of the system store.
-  #
-  # It idles after the copy: `up --wait` fails on an exited container that no
-  # other service waits for. `init`, because `sleep` as PID 1 ignores SIGTERM.
+  # On Linux, only root can read Caddy's own copy of `root.crt`. `bundle.crt`
+  # adds the public authorities, for a client that reads one file in place of
+  # the system store. It idles, because `up --wait` fails on an exited container
+  # that nothing waits for. `init`, because `sleep` as PID 1 ignores SIGTERM.
   proxy-ca:
     image: caddy:2.11-alpine
     init: true
@@ -85,23 +79,21 @@ services:
       context: ./broker
       args:
         BROKER_MODE: ${BROKER_MODE:?declare it in .env}
-        # A testing image refuses to build without it. Production ignores it.
+        # Not `:?`: only a testing image needs it, and its build says so.
         MOCK_IDENTITY_SOURCE_ISSUER: ${MOCK_IDENTITY_SOURCE_ISSUER:-}
-        # No value, so broker/Dockerfile's default applies unless the
-        # environment sets it, as CI does (`issue #317`).
+        # No value: broker/Dockerfile has the default, and CI sets another.
         EXTENSIONS_FROM:
-    # The launch Identity Sources' credentials (`.env.example`), for the realm
-    # import. Keycloak replaces a `${NAME}` in broker/realm/, and leaves a
-    # `${env.NAME}` as a literal. `environment:` below wins over this file
-    # without a warning, so BROKER_ISSUER cannot be changed from here.
+    # The credentials of `.env.example`, for the realm import. Keycloak replaces
+    # a `${NAME}` in broker/realm/, and leaves a `${env.NAME}` as a literal.
+    # `environment:` below wins over this file without a warning.
     env_file:
       - path: .env.local
         required: false
     environment:
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
       BROKER_OPEN_TO: ${BROKER_OPEN_TO:-}
-      # Each Brokered App's client, which the realm import registers. Every mode
-      # requires them: `docs/broker/clients.md`, "They are in the base layer".
+      # Every mode requires these: `docs/broker/clients.md`, "They are in the
+      # base layer".
       LOSTATNIGHT_BASE_URL: ${LOSTATNIGHT_BASE_URL:?declare it in .env}
       LOSTATNIGHT_CLIENT_ID: ${LOSTATNIGHT_CLIENT_ID:?declare it in .env}
       LOSTATNIGHT_CLIENT_SECRET: ${LOSTATNIGHT_CLIENT_SECRET:?declare it in .env}
@@ -124,7 +116,6 @@ services:
       KC_DB_URL: jdbc:postgresql://broker-db:5432/keycloak
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: keycloak
-      # The realm import reads these. `.env` says which server.
       SMTP_HOST: ${SMTP_HOST:?declare it in .env}
       SMTP_PORT: ${SMTP_PORT:?declare it in .env}
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -139,9 +130,8 @@ services:
       broker-db:
         condition: service_healthy
     healthcheck:
-      # The image has no curl and no wget. Match the status line, never the
-      # body: each check in the body has a `status`, and `Graceful Shutdown`
-      # is UP from the first second, while the realm import still runs.
+      # The image has no curl. The status line, never the body: there,
+      # `Graceful Shutdown` is UP while the realm import still runs.
       test:
         [
           "CMD-SHELL",
@@ -170,9 +160,8 @@ services:
       # The first start creates the data, and the check fails until then.
       start_period: 60s
 
-  # The mail catcher: it delivers nothing. `.env` says which modes run it, and
-  # ADR-0009 why `demo` does. No port: each application's own stack publishes
-  # one for its own catcher. The proxy serves this inbox at MAIL_BASE_URL.
+  # The mail catcher: it delivers nothing. No port, because each application's
+  # own stack publishes one for its catcher. The proxy serves this inbox.
   mailpit:
     profiles: [testing, demo]
     image: axllent/mailpit:v1.35.1
@@ -192,24 +181,21 @@ services:
       context: .
       dockerfile: mock-identity-source/Dockerfile
     environment:
-      # Not `:?`: Compose reads this in production too, where the profile is
-      # off. The server refuses to start without it.
+      # Not `:?`: Compose reads this in production too. The server refuses to
+      # start without it.
       MOCK_IDENTITY_SOURCE_ISSUER: ${MOCK_IDENTITY_SOURCE_ISSUER:-}
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
     ports:
       - "8090:8090"
-    # For the suite, which fetches the Broker from inside this container
-    # (tests/discovery.test.ts).
-    #
-    # No `depends_on: proxy-ca`: it waits for Keycloak, and Keycloak's realm
-    # import must already resolve `mock-identity-source.localhost`. If not, it
-    # fails with "The url [authorization_url] requires secure connections".
+    # tests/discovery.test.ts fetches the Broker from inside this container. No
+    # `depends_on: proxy-ca`: it waits for Keycloak, whose realm import must
+    # already resolve the alias below. If not, it fails with "The url
+    # [authorization_url] requires secure connections".
     volumes:
       - ./proxy/data/ca:/proxy-ca:ro
     networks:
       default:
         aliases:
-          # The host of its issuer: `.env` says why.
           - mock-identity-source.localhost
     healthcheck:
       test:
