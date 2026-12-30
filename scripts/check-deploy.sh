@@ -80,11 +80,12 @@ services:
   db: { image: stand-in, ports: ["5436:5432"], healthcheck: { test: ["CMD-SHELL", "pg_isready -h 127.0.0.1"] } }
   mailpit: { image: stand-in, ports: ["8026:8025"] }
   redis: { image: stand-in }
-  api: { image: stand-in, ports: ["8020:8000"] }
-  worker-tracks: { image: stand-in }
-  worker-weather: { image: stand-in }
-  worker-emails: { image: stand-in }
-  scheduler: { image: stand-in }
+  api: { image: stand-in, ports: ["8020:8000"], volumes: ["media:/app/media"] }
+  worker-tracks: { image: stand-in, volumes: ["media:/app/media"] }
+  worker-weather: { image: stand-in, volumes: ["media:/app/media"] }
+  worker-emails: { image: stand-in, volumes: ["media:/app/media"] }
+  scheduler: { image: stand-in, volumes: ["media:/app/media"] }
+volumes: { media: {} }
 YAML
 
 # outside_config ENV-FILE APP FOLDER, as deploy.sh renders it.

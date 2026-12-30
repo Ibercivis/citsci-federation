@@ -27,6 +27,13 @@ x-django: &django
     - "${BROKER_HOST:?fill it in .env.staging}:host-gateway"
   volumes:
     - ../../deploy/settings:/staging-settings:ro
+    # These services start together. If Docker copies the image's media/ into the
+    # empty volume for two of them at once, the start can fail.
+    - type: volume
+      source: media
+      target: /app/media
+      volume:
+        nocopy: true
 
 services:
   db:
