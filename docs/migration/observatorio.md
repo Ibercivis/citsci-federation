@@ -114,6 +114,7 @@ After the Cutover, the address changes only at the Broker (ADR-0005). Read on `f
 | The profile form, `users/me/edit/` | The switch makes the field read-only, with a link to the Account Console (`SOCIAL_AUTH_IBERCIVIS_OIDC_ENDPOINT` + `/account`). A form that changes the email gets a form error and saves nothing. |
 | djoser's `set_email/`, `reset_email/` and `reset_email_confirm/`, under `/api/auth/users/` | The switch: a 403 with the code `ibercivis_account_only`. `PATCH users/me/` never writes the address, because djoser keeps it read-only. |
 | Django admin, the user form | The switch makes the address of an existing account read-only. |
+| Django admin, the action of the protocol for a refused Account Link | Stays open, for staff with the permission to change accounts. It sets the Verified Email of the Person as the address of an account (row 5, below). |
 
 **Stale confirmations** (spec, "The address after the Cutover"): needed. `Profile.email_verified`
 survives a change of address in the profile form, so `accounts.ConfirmedEmail` stores the confirmed
@@ -134,6 +135,32 @@ changes nothing and logs a line with the id of this account. A copied address al
 `accounts.ConfirmedEmail` row, so the local guard still sees the two agree. The step runs only for
 an account that signs in through the Broker, so the command for stale confirmations, which turns
 the mark off on the other accounts, is not affected.
+
+### The protocol for a refused Account Link
+
+The spec's table, "When the application refuses the Account Link", gives the rows. Staff correct an
+account with the admin action "Corregir para el inicio de sesión con Ibercivis" on the accounts list
+(`accounts/corrections.py`, `issue #579`, `refactored_platform` PR #142). The action never creates an Account Link, and it refuses
+an account that already has a Broker identity. What is particular here:
+
+- **The record.** Each correction writes an `accounts.AccountCorrection` row for each account that
+  it changes: who, when, the row, the proof, the reason, and the values before and after. The admin
+  shows the rows and lets nobody write, change or delete one. The correction is also an entry in the
+  history of each account in the admin.
+- **Row 1** applies only where a `ConfirmedEmail` row exists and differs from the present address.
+- **Row 2 accepts only the team's judgement as its proof.** An inactive account becomes active only
+  if nobody ever activated it: it never signed in, `Profile.activated_at` is empty, and the admin
+  history has no entry for it except a correction. `activated_at` exists only since October 2026,
+  so `activated_at` alone does not show an earlier activation. Any other inactive account is row 4,
+  and the correction refuses it.
+- **Row 3 changes the guard.** A deactivated account still has the address, so the guard would still
+  count two holders. So the guard does not count an inactive account that a row-3 correction
+  deactivated. If somebody makes that account active again, the guard counts it again. No
+  correction makes it active. Row 3 refuses to deactivate an account that has a Broker identity.
+- **Row 5 is the one way staff change an address** while the switch is on. The new address must not
+  be the address of another account, in any letter case.
+
+The action works with the switch on or off.
 
 ## 2. Populations
 
@@ -321,7 +348,8 @@ The spec's per-application checklist:
       and the profile page (section 1).
 - [ ] **Stale confirmations cleared.** Needed (section 1). The command is built (`issue #578`).
       It runs on the day of the Cutover (`issue #476`).
-- [ ] **The admin action of the protocol.** Not built.
+- [ ] **The admin action of the protocol.** Built (section 1, `refactored_platform` PR #142). It
+      counts once it is on `federation`.
 - [ ] **Measured in production.** Waits until it is settled whether reading a production database
       is lawful.
 - [ ] **Duplicates resolved** (R3). Waits on the measurement.
