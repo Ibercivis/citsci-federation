@@ -61,6 +61,7 @@ const apps = [
       "scheduler",
     ],
     settings: "staging_openred",
+    sharedVolume: "/app/media",
     front: { api: "openred-api:8000", web: "openred-web:80" },
     staticFront: {
       web: {
@@ -173,6 +174,14 @@ apps.forEach((app, index) => {
     );
     if (!mount?.source?.endsWith("/deploy/settings")) {
       say(`${name} does not mount its HTTPS settings from deploy/settings`);
+    }
+    if (app.sharedVolume) {
+      const shared = (service.volumes ?? []).find(
+        ({ target }) => target === app.sharedVolume,
+      );
+      if (shared?.type !== "volume" || shared.volume?.nocopy !== true) {
+        say(`${name} does not mount ${app.sharedVolume} with nocopy`);
+      }
     }
     if (
       !JSON.stringify(service.extra_hosts ?? []).includes(
