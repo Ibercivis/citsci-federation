@@ -116,19 +116,24 @@ runs:
           echo "results=$dir/results"
         } >> "$GITHUB_OUTPUT"
 
+    # Only when given: Keycloak takes an empty value as an address.
+    - name: Give the candidate's addresses to the steps below
+      shell: bash
+      env:
+        CANDIDATE_BASE_URL: ${{ inputs.candidate-base-url }}
+        CANDIDATE_REDIRECT_URI: ${{ inputs.candidate-redirect-uri }}
+      run: |
+        {
+          [ -z "$CANDIDATE_BASE_URL" ] || echo "CONFORMANCE_CANDIDATE_BASE_URL=$CANDIDATE_BASE_URL"
+          [ -z "$CANDIDATE_REDIRECT_URI" ] || echo "CONFORMANCE_CANDIDATE_REDIRECT_URI=$CANDIDATE_REDIRECT_URI"
+        } >> "$GITHUB_ENV"
+
     - name: Start the Broker
       shell: bash
       env:
         COMPOSE_FILE: ${{ steps.fetch.outputs.dir }}/compose.yaml
         CONFORMANCE_CA: ${{ steps.fetch.outputs.ca }}
-        CANDIDATE_BASE_URL: ${{ inputs.candidate-base-url }}
-        CANDIDATE_REDIRECT_URI: ${{ inputs.candidate-redirect-uri }}
-      # Exported only when given, so that the realm's default applies.
-      run: |
-        set -euo pipefail
-        [ -z "$CANDIDATE_BASE_URL" ] || export CONFORMANCE_CANDIDATE_BASE_URL=$CANDIDATE_BASE_URL
-        [ -z "$CANDIDATE_REDIRECT_URI" ] || export CONFORMANCE_CANDIDATE_REDIRECT_URI=$CANDIDATE_REDIRECT_URI
-        docker compose up --detach --wait
+      run: docker compose up --detach --wait
 
     - name: Start the application
       if: inputs.start != ''
@@ -137,14 +142,7 @@ runs:
         CONFORMANCE_CA: ${{ steps.fetch.outputs.ca }}
         CONFORMANCE_SWITCH: ${{ inputs.switch }}
         START: ${{ inputs.start }}
-        CANDIDATE_BASE_URL: ${{ inputs.candidate-base-url }}
-        CANDIDATE_REDIRECT_URI: ${{ inputs.candidate-redirect-uri }}
-      # The same addresses as the Broker's, so that the workflow gives them
-      # once.
-      run: |
-        [ -z "$CANDIDATE_BASE_URL" ] || export CONFORMANCE_CANDIDATE_BASE_URL=$CANDIDATE_BASE_URL
-        [ -z "$CANDIDATE_REDIRECT_URI" ] || export CONFORMANCE_CANDIDATE_REDIRECT_URI=$CANDIDATE_REDIRECT_URI
-        eval "$START"
+      run: eval "$START"
 
     - name: Run the Conformance Suite
       shell: bash
@@ -155,12 +153,8 @@ runs:
         CONFORMANCE_RESULTS: ${{ steps.fetch.outputs.results }}
         CONFORMANCE_SWITCH: ${{ inputs.switch }}
         ENV_FILE: ${{ inputs.env-file }}
-        CANDIDATE_BASE_URL: ${{ inputs.candidate-base-url }}
-        CANDIDATE_REDIRECT_URI: ${{ inputs.candidate-redirect-uri }}
       run: |
         set -euo pipefail
-        [ -z "$CANDIDATE_BASE_URL" ] || export CONFORMANCE_CANDIDATE_BASE_URL=$CANDIDATE_BASE_URL
-        [ -z "$CANDIDATE_REDIRECT_URI" ] || export CONFORMANCE_CANDIDATE_REDIRECT_URI=$CANDIDATE_REDIRECT_URI
         if [ -n "$ENV_FILE" ]; then
           export CONFORMANCE_ENV_FILE="$GITHUB_WORKSPACE/$ENV_FILE"
           # The compose file reads it as optional, so with a wrong path each

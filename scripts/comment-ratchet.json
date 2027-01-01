@@ -15,7 +15,7 @@
     "broker/sign-in-terms": 12,
     "broker/theme": 3,
     "broker/verified-email": 15,
-    "conformance": 12,
+    "conformance": 11,
     "deploy": 16,
     "deploy/settings": 31,
     "mock-identity-source": 9,

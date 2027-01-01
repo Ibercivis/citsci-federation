@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -91,43 +92,58 @@ function evaluate(expression: string, run: Run): string {
   throw new Error(`The test cannot evaluate ${expression}.`);
 }
 
+const pairsIn = (text: string): Record<string, string> =>
+  Object.fromEntries(
+    text
+      .split("\n")
+      .filter((line) => line !== "")
+      .map((line): [string, string] => {
+        const eq = line.indexOf("=");
+        if (eq < 0) throw new Error(`Expected NAME=VALUE, got: ${line}`);
+        return [line.slice(0, eq), line.slice(eq + 1)];
+      }),
+  );
+
 /** As a composite step runs it: `bash -e -o pipefail`, with the step's env
  *  read from action.yml and evaluated for this run. */
+function runStep(
+  step: string,
+  run: Run,
+  environment: Record<string, string>,
+): string {
+  const env = Object.fromEntries(
+    Object.entries(envOf(step)).map(([name, value]) => [
+      name,
+      evaluate(value, run),
+    ]),
+  );
+  return execFileSync(
+    "bash",
+    ["--noprofile", "--norc", "-e", "-o", "pipefail", "-c", runOf(step)],
+    {
+      encoding: "utf8",
+      env: { PATH: process.env.PATH, ...environment, ...env },
+    },
+  );
+}
+
 function startWith(inputs: Record<string, string>): Record<string, string> {
   const run: Run = {
     inputs: { switch: "open", start: "env", ...inputs },
     fetch: { ca: "/ca" },
   };
-  const env = Object.fromEntries(
-    Object.entries(envOf("Start the application")).map(([name, value]) => [
-      name,
-      evaluate(value, run),
-    ]),
-  );
-  const shown = execFileSync(
-    "bash",
-    [
-      "--noprofile",
-      "--norc",
-      "-e",
-      "-o",
-      "pipefail",
-      "-c",
-      runOf("Start the application"),
-    ],
-    { encoding: "utf8", env: { PATH: process.env.PATH, ...env } },
-  );
-  return Object.fromEntries(
-    shown
-      .trim()
-      .split("\n")
-      .map((line): [string, string] => {
-        const eq = line.indexOf("=");
-        if (eq < 0)
-          throw new Error(`Expected NAME=VALUE from env, got: ${line}`);
-        return [line.slice(0, eq), line.slice(eq + 1)];
-      }),
-  );
+  const directory = mkdtempSync(join(tmpdir(), "conformance-action-"));
+  try {
+    const GITHUB_ENV = join(directory, "env");
+    writeFileSync(GITHUB_ENV, "");
+    runStep("Give the candidate's addresses to the steps below", run, {
+      GITHUB_ENV,
+    });
+    const given = pairsIn(readFileSync(GITHUB_ENV, "utf8"));
+    return pairsIn(runStep("Start the application", run, given));
+  } finally {
+    rmSync(directory, { recursive: true });
+  }
 }
 
 describe("the Action starts the application", () => {
