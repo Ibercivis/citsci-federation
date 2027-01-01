@@ -1,19 +1,23 @@
 #!/usr/bin/env bash
-# Prints our vocabulary in what a branch adds to an external repository. The
-# rule is in docs/agents/external-repos.md, "Vocabulary: the application's
-# words, never ours".
-#
-# Run it from inside the external repository's clone:
-#
-#   .../citsci-federation/scripts/check-foreign-vocabulary.sh         # the branch's diff
-#   .../check-foreign-vocabulary.sh --base origin/main                # against another base
-#   .../check-foreign-vocabulary.sh pr-body.md                        # whole files
-#   gh pr view 1 --json body -q .body | .../check-foreign-vocabulary.sh -
-#
-# Exit 0 when it finds nothing, 1 when it finds something, 2 when it cannot
-# compare HEAD with the base. A hit is not a defect by itself. What is checked
-# is that somebody read it.
 set -euo pipefail
+
+usage() {
+  cat <<'USAGE'
+Prints our vocabulary in what a branch adds to an external repository. Run it
+from inside the clone of that repository.
+
+  .../citsci-federation/scripts/check-foreign-vocabulary.sh   the diff of the branch
+  .../check-foreign-vocabulary.sh --base origin/main          against another base
+  .../check-foreign-vocabulary.sh pr-body.md                  whole files
+  gh pr view 1 --json body -q .body | .../check-foreign-vocabulary.sh -
+
+Exit 0: it finds nothing. Exit 1: read each line, and decide if it stays.
+Exit 2: it cannot compare HEAD with the base.
+
+The rule: docs/agents/external-repos.md, "Vocabulary: the application's words,
+never ours".
+USAGE
+}
 
 # Lowercase, because the diff scan lowercases what it compares.
 LOOSE='pilot|brokered app|federated app|federation proxy|broker'
@@ -26,7 +30,7 @@ files=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --base) base="${2:?--base needs a ref}"; shift 2 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
     *) files+=("$1"); shift ;;
   esac
 done
