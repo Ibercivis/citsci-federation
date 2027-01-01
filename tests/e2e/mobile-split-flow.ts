@@ -3,16 +3,8 @@
  *  tested, because a Dart build needs a device. */
 
 import { beforeAll, expect, it } from "vitest";
-import {
-  ACCEPTS_THE_TERMS,
-  Browser,
-  attempt,
-  createPkce,
-  follow,
-  formsOn,
-  termsFormOn,
-} from "../brokered-app.ts";
-import { PERSON_IDENTIFIER, fetchDiscovery } from "../broker.ts";
+import { attempt, createPkce, requestCode } from "../brokered-app.ts";
+import { PERSON_IDENTIFIER } from "../broker.ts";
 import { CONFIDENTIAL_CLIENT, type Client } from "../clients.ts";
 import { aPersonWithACredential } from "../registering.ts";
 import { requireAnswering } from "./composition.ts";
@@ -103,71 +95,21 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
     }
   }
 
-  /** Returns the code unredeemed: only the API has the secret. The app also
-   *  sends a `nonce`. This request has none, because the Broker must not
-   *  require one of a confidential client (ADR-0016). */
+  /** No `nonce`: the Broker must not require one of a confidential client
+   *  (ADR-0016). */
   async function authorizeAsTheApp(): Promise<Authorized> {
-    const browser = new Browser();
-    const { verifier, challenge, method } = createPkce("S256");
-    const { authorization_endpoint } = await fetchDiscovery();
-    const query = new URLSearchParams({
-      client_id: client.id,
-      redirect_uri: client.redirectUri,
-      response_type: "code",
-      scope: "openid email",
-      code_challenge: challenge,
-      code_challenge_method: method,
+    const pkce = createPkce();
+    const authorized = await requestCode(client, {
+      pkce,
+      params: { scope: "openid email" },
+      as: { username: person.address, password: person.password },
     });
-    let response = await browser.get(
-      `${authorization_endpoint}?${query.toString()}`,
-    );
-
-    // The Broker remembers the terms and the consent, so earlier sign-ins
-    // decide which pages come.
-    for (let question = 0; question < 4; question += 1) {
-      const landing = await follow(browser, response, client);
-      if (landing.at === "the application") {
-        const code = new URL(landing.location).searchParams.get("code");
-        if (!code) {
-          throw new Error(
-            `The app's own scheme was reached without a code: ${landing.location}`,
-          );
-        }
-        return { code, verifier };
-      }
-      const signInForm = formsOn(landing.page).find(
-        (form) => "username" in form.fields && "password" in form.fields,
+    if (authorized.outcome !== "code") {
+      throw new Error(
+        `The Broker gave the app no code: ${JSON.stringify(authorized)}`,
       );
-      const terms = termsFormOn(landing.page);
-      const consent = formsOn(landing.page).find(
-        (form) => "accept" in form.controls,
-      );
-      if (signInForm) {
-        response = await browser.postForm(signInForm.action, {
-          ...signInForm.fields,
-          username: person.address,
-          password: person.password,
-          login: signInForm.controls.login ?? "",
-        });
-      } else if (terms) {
-        response = await browser.postForm(terms.action, {
-          ...terms.fields,
-          [ACCEPTS_THE_TERMS]: "",
-        });
-      } else if (consent) {
-        response = await browser.postForm(consent.action, {
-          ...consent.fields,
-          accept: consent.controls.accept ?? "",
-        });
-      } else {
-        throw new Error(
-          `The Broker asked something else at ${landing.page.url}`,
-        );
-      }
     }
-    throw new Error(
-      "The dialogue asked more questions than this app can answer.",
-    );
+    return { code: authorized.code, verifier: pkce.verifier };
   }
 
   async function postToTheApi(

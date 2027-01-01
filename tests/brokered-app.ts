@@ -635,6 +635,12 @@ export async function introspect(
  * code. `token-in-fragment` gives it a name, so that no case takes it for a
  * refusal.
  */
+type NoCode =
+  | { outcome: "refused-at-authorization"; error: string | null }
+  | { outcome: "refused-in-the-browser"; complaint: string }
+  | { outcome: "token-in-fragment"; location: string }
+  | { outcome: "redirected-without-error"; location: string };
+
 export type Attempt =
   | {
       outcome: "authenticated";
@@ -644,11 +650,8 @@ export type Attempt =
       refreshToken: string;
       asked: Asked[];
     }
-  | { outcome: "refused-at-authorization"; error: string | null }
-  | { outcome: "refused-in-the-browser"; complaint: string }
   | { outcome: "refused-at-token"; status: number; error: string | null }
-  | { outcome: "token-in-fragment"; location: string }
-  | { outcome: "redirected-without-error"; location: string };
+  | NoCode;
 
 export interface AttemptOptions {
   pkce?: Pkce | null;
@@ -662,17 +665,13 @@ export interface AttemptOptions {
   browser?: Browser;
 }
 
-export async function attempt(
+/** Stops before the redemption, for a client whose server has the secret. */
+export async function requestCode(
   client: Client,
-  options: AttemptOptions = {},
-): Promise<Attempt> {
+  options: Pick<AttemptOptions, "pkce" | "params" | "as" | "browser"> = {},
+): Promise<{ outcome: "code"; code: string; asked: Asked[] } | NoCode> {
   const browser = options.browser ?? new Browser();
-  const nonce =
-    options.nonce === undefined ? base64url(randomBytes(16)) : options.nonce;
-  const params: Record<string, string> = {
-    ...(nonce === null ? {} : { nonce }),
-    ...options.params,
-  };
+  const params: Record<string, string> = { ...options.params };
   if (options.pkce) {
     params.code_challenge = options.pkce.challenge;
     params.code_challenge_method = options.pkce.method;
@@ -703,6 +702,21 @@ export async function attempt(
   }
   const code = new URL(dialogue.location).searchParams.get("code");
   if (!code) return refusedAtAuthorization(dialogue.location);
+  return { outcome: "code", code, asked: dialogue.asked };
+}
+
+export async function attempt(
+  client: Client,
+  options: AttemptOptions = {},
+): Promise<Attempt> {
+  const nonce =
+    options.nonce === undefined ? base64url(randomBytes(16)) : options.nonce;
+  const authorized = await requestCode(client, {
+    ...options,
+    params: { ...(nonce === null ? {} : { nonce }), ...options.params },
+  });
+  if (authorized.outcome !== "code") return authorized;
+  const { code, asked } = authorized;
 
   const verifier =
     options.verifier === undefined ? options.pkce?.verifier : options.verifier;
@@ -733,12 +747,12 @@ export async function attempt(
     idToken: tokens.body.id_token,
     accessToken: tokens.body.access_token ?? "",
     refreshToken: tokens.body.refresh_token ?? "",
-    asked: dialogue.asked,
+    asked,
   };
 }
 
 /** An implicit response has its tokens, or its error, in the fragment. */
-function refusedAtAuthorization(location: string): Attempt {
+function refusedAtAuthorization(location: string): NoCode {
   const url = new URL(location);
   const fragment = new URLSearchParams(url.hash.replace(/^#/, ""));
   const error = url.searchParams.get("error") ?? fragment.get("error");
