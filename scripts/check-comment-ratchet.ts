@@ -6,10 +6,10 @@
 //
 //   node scripts/check-comment-ratchet.ts            # the gate
 //   node scripts/check-comment-ratchet.ts --update   # record today's figures
-import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { classify, syntaxOf, type Syntax } from "./comment-lines.ts";
+import { trackedFiles } from "./tracked-files.ts";
 
 interface Baseline {
   longBlockLines: number;
@@ -53,20 +53,11 @@ function count(text: string, syntax: Syntax): Count {
 }
 
 function measure(longBlockLines: number) {
-  const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
-    .split("\0")
-    .filter(Boolean);
   const areas = new Map<string, { code: number; comment: number }>();
   let longBlocks = 0;
-  for (const path of files) {
+  for (const [path, text] of trackedFiles()) {
     const syntax = syntaxOf(path);
     if (syntax === null) continue;
-    let text: string;
-    try {
-      text = readFileSync(path, "utf8");
-    } catch {
-      continue; // listed by git, deleted in the working tree
-    }
     const c = count(text, syntax);
     longBlocks += c.blocks.filter((n) => n > longBlockLines).length;
     for (const key of [areaOf(path), ALL]) {
