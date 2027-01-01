@@ -19,11 +19,16 @@ never ours".
 USAGE
 }
 
-# Lowercase, because the diff scan lowercases what it compares.
-LOOSE='pilot|brokered app|federated app|federation proxy|broker'
-# The common noun is the application's; the capitalised term is ours.
-STRICT_GREP='\b(Person|Persons)\b'
-STRICT_AWK='(^|[^A-Za-z])(Person|Persons)([^A-Za-z]|$)'
+OURS_ANY_CASE='pilot|brokered app|federated app|federation proxy|broker'
+OURS_CAPITALISED='(^|[^A-Za-z])(Person|Persons)([^A-Za-z]|$)'
+
+# Reads "source <TAB> line number <TAB> text", and judges the text alone.
+ours() {
+  awk -F '\t' -v any_case="$OURS_ANY_CASE" -v capitalised="$OURS_CAPITALISED" '{
+    text = substr($0, length($1) + length($2) + 3)
+    if (tolower(text) ~ any_case || text ~ capitalised) print $1 ":" $2 ":" text
+  }'
+}
 
 base=""
 files=()
@@ -45,9 +50,8 @@ if [ ${#files[@]} -gt 0 ]; then
     else
       text=$(cat -- "$f"); src="$f"
     fi
-    # The filename is added after the match: one with our word would flag every line.
-    report "$(printf '%s\n' "$text" | grep -nEi "$LOOSE" | sed "s|^|$src:|" || true)"
-    report "$(printf '%s\n' "$text" | grep -nE "$STRICT_GREP" | sed "s|^|$src:|" || true)"
+    report "$(printf '%s\n' "$text" |
+      awk -v src="$src" '{ printf "%s\t%d\t%s\n", src, NR, $0 }' | ours)"
   done
 else
   if [ -z "$base" ]; then
@@ -64,18 +68,13 @@ else
   echo "# added lines and added paths, against $base" >&2
 
   report "$(git diff --name-only --diff-filter=AR "$base...HEAD" \
-    | grep -Ei "$LOOSE" | sed 's|^|added path: |' || true)"
+    | grep -Ei "$OURS_ANY_CASE" | sed 's|^|added path: |' || true)"
 
-  # The filter is inside awk, so that it never reads the path it prints.
-  report "$(git diff --unified=0 "$base...HEAD" | awk -v loose="$LOOSE" -v strict="$STRICT_AWK" '
-    /^\+\+\+ b\// { file = substr($0, 7); next }
-    /^@@/        { split($0, a, "+"); split(a[2], b, /[ ,]/); line = b[1]; next }
-    /^\+/ {
-      content = substr($0, 2)
-      if (tolower(content) ~ loose || content ~ strict) print file ":" line ":" content
-      line++
-    }
-  ')"
+  report "$(git diff --unified=0 "$base...HEAD" | awk '
+    /^\+\+\+ b\// { file = substr($0, 7); sub(/\t$/, "", file); next }
+    /^@@/         { split($0, a, "+"); split(a[2], b, /[ ,]/); line = b[1]; next }
+    /^\+/         { printf "%s\t%s\t%s\n", file, line++, substr($0, 2) }
+  ' | ours)"
 fi
 
 if [ "$hits" -eq 0 ]; then
