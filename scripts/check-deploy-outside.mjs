@@ -1,9 +1,10 @@
-// Rules for the staging configuration of each application outside the
-// composition (ADR-0009). check-deploy.sh passes one rendered file per
-// application, in the order of `apps`. A message names a variable and never
-// prints its value.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import {
+  environmentProblems,
+  environmentValue,
+  healthCheckProblems,
+} from "./deploy-rules.mjs";
 
 const configs = process.argv
   .slice(2)
@@ -111,24 +112,18 @@ apps.forEach((app, index) => {
     if (service.build?.dockerfile_inline !== undefined) {
       say(`${name} is built from a Dockerfile written in its overlay`);
     }
-    const test = service.healthcheck?.test?.join(" ") ?? "";
-    if (test.includes("pg_isready") && !test.includes("-h 127.0.0.1")) {
-      say(`${name} is checked on its socket, not over TCP`);
-    }
+    healthCheckProblems(name, service).forEach(say);
   }
 
   // A bare key is checked on every Django service.
-  const value = (service, key) =>
-    (config.services[service]?.environment?.[key] ?? "").replaceAll("$$", "$");
   for (const [where, variable] of Object.entries(app.expected)) {
     const [service, key] = where.includes(" ")
       ? where.split(" ")
       : [null, where];
     for (const name of service ? [service] : app.django) {
-      const got = value(name, key);
-      if (got === "" || got !== process.env[variable]) {
-        say(`${name}'s ${key} is not ${variable}`);
-      }
+      environmentProblems(name, config.services[name], key, variable).forEach(
+        say,
+      );
     }
   }
 
@@ -163,10 +158,10 @@ apps.forEach((app, index) => {
       say(`${name} is missing`);
       continue;
     }
-    if (value(name, "DJANGO_SETTINGS_MODULE") !== app.settings) {
+    if (environmentValue(service, "DJANGO_SETTINGS_MODULE") !== app.settings) {
       say(`${name} does not run ${app.settings}`);
     }
-    if (value(name, "IBERCIVIS_ACCOUNT_ONLY") !== "True") {
+    if (environmentValue(service, "IBERCIVIS_ACCOUNT_ONLY") !== "True") {
       say(`${name}'s IBERCIVIS_ACCOUNT_ONLY is not True`);
     }
     const mount = (service.volumes ?? []).find(

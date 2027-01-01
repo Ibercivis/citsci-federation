@@ -1,6 +1,5 @@
-// Checks the two rendered configurations that check-deploy.sh passes. Never
-// print the value of a variable: the development one includes `.env.local`.
 import { readFileSync } from "node:fs";
+import { environmentProblems, healthCheckProblems } from "./deploy-rules.mjs";
 
 const [development, staging] = process.argv
   .slice(2)
@@ -37,13 +36,8 @@ for (const [name, service] of services) {
   }
 }
 
-// On the socket, the check passes while PostgreSQL is still creating its data.
-// Django's runserver then stays up without a database.
 for (const [name, service] of services) {
-  const test = service.healthcheck?.test?.join(" ") ?? "";
-  if (test.includes("pg_isready") && !test.includes("-h 127.0.0.1")) {
-    problems.push(`${name} is checked on its socket, not over TCP`);
-  }
+  problems.push(...healthCheckProblems(name, service));
 }
 
 // docs/notes/2026-12-04-keycloak-builds-on-every-start.md
@@ -113,12 +107,10 @@ for (const app of ["lostatnight", "geonity"]) {
   }
 }
 for (const [where, variable] of Object.entries(expected)) {
-  const [service, key] = where.split(" ");
-  // `config` prints each `$` as `$$`, and a bcrypt hash is full of them.
-  const value = staging.services[service]?.environment?.[key] ?? "";
-  if (value === "" || value.replaceAll("$$", "$") !== process.env[variable]) {
-    problems.push(`${service}'s ${key} is not ${variable}`);
-  }
+  const [name, key] = where.split(" ");
+  problems.push(
+    ...environmentProblems(name, staging.services[name], key, variable),
+  );
 }
 
 for (const service of ["lostatnight", "geonity-api"]) {
