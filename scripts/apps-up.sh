@@ -28,21 +28,12 @@ compose() {
     ${APPS_EXTRA_COMPOSE_FILE:+-f "$APPS_EXTRA_COMPOSE_FILE"} "$@"
 }
 
-# Every address is declared in `.env`. The shell overrides any of them, as it
-# does for compose. Sourcing a file assigns every name in it, so `export -p`
-# saves the shell's exported values first, and the eval restores them.
-#
-# `.env` derives COMPOSE_PROFILES from BROKER_MODE by interpolation. When the
-# shell sets the mode, COMPOSE_PROFILES is unset, and compose interpolates it
-# again from the shell's mode.
+# The shell overrides `.env`, as it does for compose. Nothing here is exported:
+# compose reads the file itself, and derives COMPOSE_PROFILES from the mode.
 shell_env=$(export -p)
-shell_mode=${BROKER_MODE-}
-set -a
 # shellcheck disable=SC1091
 . ./.env
 eval "$shell_env"
-[ -z "$shell_mode" ] || unset COMPOSE_PROFILES
-set +a
 
 # Compose would refuse too, with an error about a dependency and not the mode.
 if [ "$BROKER_MODE" = production ]; then
