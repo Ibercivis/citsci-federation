@@ -49,7 +49,6 @@ export const GEONITY: BrokeredApp = {
   ibercivisOffer: (page) =>
     page.getByRole("button", { name: "Sign in with your Ibercivis account" }),
   profilePath: "/profile",
-  // Skipped: the composition runs Geonity closed (`compose.apps.yaml` says why).
   existingAccounts: { ...ADA, registration: { signUpPath: "/register" } },
   closedState: {
     account: ADA,
@@ -153,9 +152,7 @@ export const GEONITY: BrokeredApp = {
   },
 
   async arrive(page) {
-    // The callback page can ask two things before it goes home, in this order:
-    // to link an account from before the Broker (ADR-0027), and to accept the
-    // terms of Geonity.
+    // Geonity can ask to link the account (ADR-0027), then to accept its terms.
     const terms = page.getByRole("button", { name: "Accept and continue" });
     const link = page.getByRole("button", { name: "Link my account" });
     await Promise.race([

@@ -59,10 +59,9 @@ describe("LostAtNight, signed in with an Ibercivis account", () => {
       login.html,
       "the sign-in page offers an Ibercivis account",
     ).toContain(SIGN_IN_PATH);
-    // ADR-0027. The sign-up address still answers, to explain itself.
     expect(
       login.html,
-      "and no longer offers to create an account here",
+      "and no longer offers to create an account here (ADR-0027)",
     ).not.toContain("/accounts/signup/");
 
     const broker = await land(
@@ -83,13 +82,12 @@ describe("LostAtNight, signed in with an Ibercivis account", () => {
       password: DEMO_IDENTITY.password,
     });
 
-    // Asked once per version, so earlier runs decide whether they appear.
+    // Earlier runs decide whether the terms and the consent appear.
     const terms = termsFormOn(page);
     if (terms) {
       page = await press(browser, page, terms, { [ACCEPTS_THE_TERMS]: "" });
     }
 
-    // Asked once per Person and application.
     const consent = formsOn(page).find(
       (candidate) => "accept" in candidate.controls,
     );

@@ -35,9 +35,8 @@ export interface ExistingAccounts extends ExistingAccount {
   registration: Part<Registration>;
 }
 
-/** Not "Confirm password", and not a "Show password" toggle. The asterisk is for
- *  a required field, as in MUI's "Password *": `getByLabel` reads the whole text
- *  of a label, `aria-hidden` parts included. */
+/** Not a "Show password" toggle. The asterisk is for a required field: `getByLabel`
+ *  reads the whole text of a label, `aria-hidden` parts included. */
 const PASSWORD_LABEL = /^\s*Password\s*\*?\s*$/;
 
 export function signInLabels(account: ExistingAccount): {
@@ -118,8 +117,6 @@ export function existingAccounts(
             `ADR-0027: ${name} keeps its own registration until the Cutover`,
             async () => {
               await page.goto(`${base}${signUpPath}`);
-              // The sign-in page has a password field too, so the address is
-              // checked below.
               await page
                 .locator("input[type=password]")
                 .filter({ visible: true })

@@ -23,9 +23,7 @@ export async function sendToTheBroker(
 }
 
 /** Watches the requests, because the Broker can redirect back without showing a
- *  page. It stays on a page of its own when it asks the Person to confirm:
- *  `docs/agents/brokered-app-integration.md`, "What a sign-out
- *  does at every application". */
+ *  page. */
 export async function signOutAt(page: Page, app: BrokeredApp): Promise<void> {
   const appHost = new URL(app.base).host;
   const isMain = (frame: Frame) => frame === page.mainFrame();
@@ -69,7 +67,6 @@ export async function signOutAt(page: Page, app: BrokeredApp): Promise<void> {
   }
 }
 
-/** A sign-in through the suite's own client would cross nothing. */
 export async function asTheCandidate<T>(
   page: Page,
   candidate: BrokeredApp,
@@ -87,7 +84,6 @@ export async function asTheCandidate<T>(
   return result;
 }
 
-/** With no `person`, a sign-in form is a failure, as in `throughTheBroker`. */
 export async function signInAtTheCandidate(
   page: Page,
   candidate: BrokeredApp,

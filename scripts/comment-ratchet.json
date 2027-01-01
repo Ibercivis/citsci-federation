@@ -1,6 +1,6 @@
 {
   "longBlockLines": 15,
-  "longBlocks": 1,
+  "longBlocks": 0,
   "areas": {
     ".claude/workflows": 2,
     ".github": 34,
@@ -15,7 +15,7 @@
     "broker/sign-in-terms": 12,
     "broker/theme": 3,
     "broker/verified-email": 15,
-    "conformance": 17,
+    "conformance": 12,
     "deploy": 16,
     "deploy/settings": 31,
     "mock-identity-source": 9,
@@ -23,7 +23,7 @@
     "scripts": 9,
     "scripts/hooks": 12,
     "tests": 7,
-    "tests/e2e": 12,
+    "tests/e2e": 10,
     "tests/fixtures": 6
   }
 }

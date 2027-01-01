@@ -1,9 +1,5 @@
-/**
- * Reads a Candidate from a descriptor file, for the released runner. The
- * application writes that file outside this repository, where no type checks
- * it, so this module checks it before any case is registered. `parts.ts` checks
- * its parts.
- */
+/** Reads a descriptor written outside this repository, where no type checks it.
+ *  `parts.ts` checks its parts. */
 
 import { access } from "node:fs/promises";
 import { resolve } from "node:path";

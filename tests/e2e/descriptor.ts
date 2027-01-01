@@ -1,10 +1,7 @@
-/**
- * What a Candidate's descriptor may import, and the shape of its default
- * export. An application outside the composition writes its descriptor in its
- * own repository, and the published runner mounts it inside the suite. There it
- * imports this module as `#conformance-suite`, and nothing else of the suite:
- * whatever this module does not export can change in any release.
- */
+/** An application outside the composition writes its descriptor in its own
+ *  repository, and the published runner mounts it inside the suite. There it
+ *  imports this module as `#conformance-suite`, and nothing else of the suite:
+ *  whatever this module does not export can change in any release. */
 
 import type { Locator, Page } from "playwright";
 import type { AnonymousUse } from "./anonymous-use.ts";

@@ -1,6 +1,4 @@
-# The Conformance Suite's runner (ADR-0029), built from the repository root. It
-# runs on the host's network
-# (`docs/notes/2026-12-11-a-browser-in-a-container-signs-in.md`).
+# The Conformance Suite's runner (ADR-0029), built from the repository root.
 FROM mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
 
 # Without it, `*.localhost` resolves only if the host's DNS server answers it, and

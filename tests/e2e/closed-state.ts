@@ -33,9 +33,8 @@ export interface Trying {
 /** One way in at the application's API, or at a route that a form posts to. */
 export interface WayIn {
   /** Sends the request that the application's own client sends. It is valid,
-   *  except for what only a third party can give, such as a Google token. An
-   *  application can check the request before its switch, and then the answer
-   *  to an invalid one is not `refusal`. */
+   *  except for what only a third party can give, such as a Google token: an
+   *  application can check the request before its switch. */
   attempt(trying: Trying): Promise<Response>;
   /** Matches the body of the switch's refusal, for example its code, and the
    *  body of no other error. */
@@ -151,8 +150,7 @@ export function closedState(
         await claim(
           `ADR-0027: ${name}'s sign-in page shows no password field`,
           async () => {
-            // By label and by type, because each finds a field that the other
-            // can miss.
+            // Each of the two finds a field that the other can miss.
             const password = page
               .getByLabel(signInLabels(account).password)
               .or(page.locator("input[type=password]"))
@@ -287,8 +285,7 @@ export function closedState(
             async () => {
               await sendToTheBroker(page, candidate, signUpPath);
               expect(hostOf(page), "the Broker's own page").toBe(BROKER_HOST);
-              // The Broker shows its sign-in page first, with a link to its
-              // registration.
+              // The Broker's sign-in page comes first, and links to registration.
               await page.getByRole("link", { name: /register/i }).waitFor();
             },
           );

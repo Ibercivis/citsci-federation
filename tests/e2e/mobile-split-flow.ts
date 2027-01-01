@@ -1,13 +1,6 @@
-/**
- * The Conformance Suite's mobile part: the split flow at a custom
- * scheme (ADR-0022). A Dart build needs a device, so the suite acts as
- * the app's browser half and hands the code to the API. The app's own Dart
- * code is not tested.
- *
- * Each run registers a new Person. The API refuses a Person whose address
- * belongs to an account that is not linked to them, and an earlier run can
- * leave such an account at the `demo` Identity's address (issue #337).
- */
+/** The suite acts as the app's browser half of the split flow
+ *  (`docs/mobile-sign-in.md`, "The split flow"). The app's own Dart code is not
+ *  tested, because a Dart build needs a device. */
 
 import { beforeAll, expect, it } from "vitest";
 import {
@@ -24,9 +17,6 @@ import { CONFIDENTIAL_CLIENT, type Client } from "../clients.ts";
 import { aPersonWithACredential } from "../registering.ts";
 import { requireAnswering } from "./composition.ts";
 
-/** Each API redeems the code in a module of its own
- *  (`docs/agents/brokered-app-integration.md`, "No shared library for the
- *  sign-in"). */
 export interface MobileSplitFlow {
   /** The web application's client, at the mobile callback (ADR-0022). Its
    *  secret is here so that the refusals below can try to use it. */
@@ -92,8 +82,9 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
       new URL(webCallback).origin,
     ]);
     await requireTheSignIn();
-    // Through the web client, whose sign-in page offers registration. The
-    // Person belongs to the realm, so the mobile client can sign them in.
+    // A new Person on each run: an earlier run can leave an account that is not
+    // linked at the `demo` Identity's address, and the API refuses it. Registered
+    // through the web client, whose sign-in page offers registration.
     person = await aPersonWithACredential(CONFIDENTIAL_CLIENT);
   });
 
@@ -104,8 +95,6 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
       body: "{}",
       signal: AbortSignal.timeout(5_000),
     });
-    // The endpoint refuses an empty body with 400. Without an Ibercivis account
-    // configured, it answers 404.
     if (probe.status !== 400) {
       throw new Error(
         `${signIn} answered ${probe.status} to an empty body, not 400: this ` +
@@ -252,8 +241,6 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
   });
 
   it("serves its web callback too, and leaves the refusal of the app's code there to the Broker", async () => {
-    // The API accepts this callback, so the refusal is the Broker's: it issued
-    // the code for the app's callback.
     const { code, verifier } = await authorizeAsTheApp();
     const listed = await postToTheApi({
       code,
@@ -274,8 +261,7 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
   });
 
   it("gets no code at all without PKCE S256, or at another callback", async () => {
-    // ADR-0022 relies on the verifier staying in the app. `plain` would put it
-    // in the authorization request.
+    // `plain` would put the verifier in the authorization request (ADR-0022).
     for (const [sent, pkce] of [
       ["none", null],
       ["plain", createPkce("plain")],

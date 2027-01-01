@@ -1,16 +1,7 @@
 # Runs the Conformance Suite against one Candidate, in that application's own
-# CI. An application runs it with its switch open and with it closed
-# (`docs/agents/brokered-app-integration.md`, "Every integration passes the
-# Conformance Suite in its own CI"):
-#
-#   - uses: Ibercivis/citsci-federation/conformance@conformance-vX.Y.Z
-#     with:
-#       descriptor: path/to/its/descriptor.ts
-#       start: path/to/its/start.sh
-#       switch: closed
-#
-# The application reaches the Broker at its issuer,
-# `https://broker.localtest.me:8443/realms/citsci`.
+# CI. How to use it: `docs/agents/brokered-app-integration.md`, "Every
+# integration passes the Conformance Suite in its own CI". An example:
+# `Ibercivis/citsci-federation-example`.
 
 name: Conformance Suite
 description: Checks a Brokered App against what the Broker asks of every Brokered App.

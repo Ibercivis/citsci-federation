@@ -1,8 +1,5 @@
-/**
- * Renders `compose.yaml`, the template beside this file, for a release. Reads
- * `.env` and never `.env.local`: a release is public, and that file has the
- * credentials of the Identity Sources.
- */
+/** Never reads `.env.local`: a release is public, and that file has the
+ *  credentials of the Identity Sources. */
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

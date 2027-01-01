@@ -125,7 +125,6 @@ async function callback(page: Page, state: string): Promise<URLSearchParams> {
   return answer;
 }
 
-/** With no `person`, a sign-in form is a failure, as in `throughTheBroker`. */
 export async function signInThroughTheSuite(
   page: Page,
   person?: Person,
@@ -178,7 +177,6 @@ export async function asksSilently(
   }
 }
 
-/** With `id_token_hint`, the Broker must not ask the Person to confirm. */
 export async function signOutThroughTheSuite(
   page: Page,
   idToken: string,
@@ -200,7 +198,6 @@ export async function signOutThroughTheSuite(
   }
 }
 
-/** `clients` has the client of each authorization request, in order. */
 export async function clientsAskedFor<T>(
   page: Page,
   step: () => Promise<T>,
