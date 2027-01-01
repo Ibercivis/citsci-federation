@@ -20,7 +20,6 @@ if (ports.join() !== "proxy 127.0.0.1 8099:8080") {
   problems.push(`published ports: ${ports.join(", ")}`);
 }
 
-// Staging has no local certificate authority: what waits for one never starts.
 for (const [name, service] of services) {
   const text = JSON.stringify(service);
   for (const word of [
@@ -31,7 +30,7 @@ for (const [name, service] of services) {
     "broker.localtest.me",
   ]) {
     if (text.includes(word) || name === word) {
-      problems.push(`${name} still mentions ${word}`);
+      problems.push(`${name} mentions ${word}, which staging does not have`);
     }
   }
 }
@@ -47,7 +46,6 @@ if (
   problems.push("keycloak builds again on every start");
 }
 
-// An `!override` of the health check on staging would drop its test too.
 {
   const local = { ...development.services.keycloak.healthcheck };
   const staged = { ...staging.services.keycloak.healthcheck };
@@ -61,12 +59,12 @@ if (
   }
 }
 
-// Public on purpose, or filler that reaches nothing.
-const notSecret = /^(VITE_|CLIENT_API_KEY_|NASA_API_KEY$|AWS_)/;
+const publicOrFiller = /^(VITE_|CLIENT_API_KEY_|NASA_API_KEY$|AWS_)/;
 for (const [name, service] of services) {
   const before = development.services[name]?.environment ?? {};
   for (const [key, value] of Object.entries(service.environment ?? {})) {
-    if (!/PASSWORD|SECRET|_KEY$/.test(key) || notSecret.test(key)) continue;
+    if (!/PASSWORD|SECRET|_KEY$/.test(key) || publicOrFiller.test(key))
+      continue;
     if (value === before[key]) {
       problems.push(`${name} keeps the development ${key}`);
     }

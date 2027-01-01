@@ -1,14 +1,7 @@
 #!/bin/sh
-# Starts the whole Brokered Composition (ADR-0009). docs/trying-it-by-hand.md
-# says what it does, step by step.
-#
-# With no arguments it builds. Any arguments replace that default and go to
-# `docker compose up` as they are, for example `--no-build`. Compose refuses
-# `--build --no-build`, so `--build` cannot be hardcoded and added to.
-#
-# `--reset` deletes the data of the composition first, as `pnpm apps:reset`
-# does. It is here, and not chained before this script, so that a mode that
-# cannot start is refused before anything is deleted.
+# `docs/trying-it-by-hand.md` explains each step. Arguments replace `--build`,
+# because compose refuses `--build --no-build`. `--reset` deletes the data here,
+# and not in a command before this one, so that the mode is checked first.
 
 set -eu
 
@@ -21,8 +14,8 @@ if [ "${1-}" = --reset ]; then
   shift
 fi
 
-# APPS_EXTRA_COMPOSE_FILE names one more file to lay on top: CI's image cache.
-# Compose ignores COMPOSE_FILE once `-f` is given, so it cannot be that.
+# Compose ignores COMPOSE_FILE once `-f` is given, so one more file needs a
+# variable of ours.
 compose() {
   docker compose -f compose.yaml -f compose.apps.yaml \
     ${APPS_EXTRA_COMPOSE_FILE:+-f "$APPS_EXTRA_COMPOSE_FILE"} "$@"
@@ -35,7 +28,6 @@ shell_env=$(export -p)
 . ./.env
 eval "$shell_env"
 
-# Compose would refuse too, with an error about a dependency and not the mode.
 if [ "$BROKER_MODE" = production ]; then
   echo "BROKER_MODE is production, which runs no mail catcher, and every" >&2
   echo "application of the composition sends its mail there." >&2
@@ -46,12 +38,9 @@ fi
 
 if [ "$reset" = yes ]; then
   echo "== the composition's data, thrown away"
-  # Orphans too: a container started under this project's name from files
-  # that are not these is what seam 2 sends a reset to clear.
   compose --profile '*' down -v --remove-orphans
 fi
 
-# Compose would say only that it cannot bind the port.
 if [ -n "$(docker compose -f compose.yaml ps --status running --quiet 2>/dev/null)" ]; then
   echo "The Broker-only stack is up, and it holds port 8080." >&2
   echo "Bring it down first: \`docker compose down\` keeps its data," >&2
@@ -69,13 +58,8 @@ echo "== the composition"
 # keep answering to its name on the composition's network.
 compose up -d --wait --remove-orphans "$@"
 
-# A failure below is reported at the end, and the run goes on: the addresses
-# are what somebody came for.
 failed=0
 
-# How the shared steps fetch an address: through the proxy. `--cacert`
-# because only the proxy's own authority signs the Broker's certificate. Plain
-# HTTP addresses ignore it.
 fetch() {
   curl -sS --max-time 15 --cacert proxy/data/ca/root.crt -w '%{http_code}' "$1"
 }

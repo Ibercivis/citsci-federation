@@ -108,9 +108,10 @@ apps.forEach((app, index) => {
     for (const word of ["broker.localtest.me", "broker.localhost"]) {
       if (text.includes(word)) say(`${name} still mentions ${word}`);
     }
-    // A recipe written here breaks unseen when the application moves a folder.
     if (service.build?.dockerfile_inline !== undefined) {
-      say(`${name} is built from a Dockerfile written in its overlay`);
+      say(
+        `${name} is built from a Dockerfile written in its overlay, which breaks unseen when the application moves a folder`,
+      );
     }
     healthCheckProblems(name, service).forEach(say);
   }
@@ -212,8 +213,7 @@ apps.forEach((app, index) => {
   }
 });
 
-// The recipe may say `npm run build`, although one build folder is `build`, and
-// its comments may name a build tool.
+// The recipe may run `npm run build`, and its comments may name a build tool.
 const recipeText = readFileSync(recipe, "utf8");
 const recipeCode = recipeText
   .split("\n")

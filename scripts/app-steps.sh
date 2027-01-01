@@ -1,22 +1,14 @@
-# The steps `apps-up.sh` and `deploy/deploy.sh` share: migrate, seed, and read
-# every address back. Sourced, never run: it needs the caller's `.env` values
-# and two functions of the caller's.
-#
+# Sourced by `apps-up.sh` and `deploy/deploy.sh`, after they read `.env` and define:
 #   compose ARGS...  runs docker compose against the caller's files
 #   fetch URL        prints the body, then the three-digit status code
-#
-# Two optional variables:
-#
-#   SEED_PASSWORD  the seeded accounts' password. When it is set, the seed's
-#                  output is thrown away, because the seed prints it.
-#   LABELS_ONLY    `yes` prints names instead of addresses and markers, for
-#                  output that is public.
+# They may also set:
+#   SEED_PASSWORD    the seed prints it, so the output of the seed is then discarded
+#   LABELS_ONLY      `yes` for public output: names instead of addresses and markers
 # shellcheck shell=sh
 
 APP_SERVICES="lostatnight geonity-api"
 
-# Seeds only a database with no accounts, because the seed commands refuse any
-# other. The first sign-in through the Broker already creates an account.
+# Only with no accounts: a second seed resets the passwords of the seeded ones.
 seed() {
   app=$1
   accounts=$(
@@ -65,18 +57,10 @@ migrate_and_seed() {
   return "$steps_failed"
 }
 
-# Fetches an address the way a browser does: by hostname, through the proxy. A
-# 502 means the application is not up. A 400 usually means it refused the
-# hostname.
-#
-# The verdict depends on a marker, not on the status code: a proxy with a stale
-# Caddyfile sends every hostname to the Broker, which answers each one with a
-# 302 (`issue #201`). The marker is a string that only that application puts in
-# the answer. Read it off the running composition, never off a template. No
-# redirect is followed, because that 302 leads to a page of the Broker.
-#
-# The code is always three digits, so the tail of the answer is the code. The
-# fallback covers a curl that could not run at all.
+# A proxy with a stale Caddyfile sends every hostname to the Broker, which answers
+# 302 (`issue #201`). So each address needs a marker that only its application
+# returns, and `fetch` follows no redirect. Read the marker off the running
+# composition, never off a template.
 check() {
   label=$1
   url=$2
@@ -102,20 +86,14 @@ check() {
 check_addresses() {
   addresses_failed=0
 
-  # The realm announces the issuer it was configured with (ADR-0002), so no
-  # other Keycloak can answer with it.
   check broker "$BROKER_ISSUER/.well-known/openid-configuration" "\"issuer\":\"$BROKER_ISSUER\""
 
   check lostatnight "$LOSTATNIGHT_BASE_URL/" '<title>Lost At Night</title>'
 
-  # Not `/admin/login/`: Django's login page is the same in every application
-  # that has not customised its admin. The schema carries the title that this
-  # application set, and building it imports every serializer and URLconf.
+  # Not `/admin/login/`: that page of Django is the same in every application.
   check geonity-api "$GEONITY_API_BASE_URL/api/schema/" 'title: citsci-api'
 
-  # The two Geonity front ends are one template used twice, and differ only in
-  # the icon. So the icon is the marker: a change of favicon fails this check,
-  # and the fix is the line below.
+  # The two Geonity front ends differ only in the icon.
   check geonity-web "$GEONITY_WEB_BASE_URL/" 'href="/favicon.webp"'
   check geonity-admin "$GEONITY_ADMIN_BASE_URL/" 'href="/favicon.png"'
 

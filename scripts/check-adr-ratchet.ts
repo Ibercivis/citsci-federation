@@ -1,9 +1,4 @@
-// The limits of docs/agents/domain.md, "When a decision needs an ADR". An ADR
-// already past a limit has its figure in `adr-ratchet.json`, which may only
-// fall.
-//
-//   node scripts/check-adr-ratchet.ts            # the gate
-//   node scripts/check-adr-ratchet.ts --update   # record lower figures, and the number of ADRs
+// The limits of `docs/agents/domain.md`, "When a decision needs an ADR".
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { retirement } from "./doc-pointers.ts";

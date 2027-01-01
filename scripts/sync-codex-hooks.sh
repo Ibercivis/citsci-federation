@@ -1,14 +1,5 @@
 #!/bin/sh
-#
-# Rewrites `.codex/hooks.json` from the `hooks` block in `.claude/settings.json`,
-# so that Codex runs the same `scripts/hooks/` as Claude Code.
-#
-#   pnpm codex:hooks          # rewrites the file
-#   pnpm codex:hooks:check    # fails if it is stale
-#
-# `.claude/settings.json` is the one place a hook is wired
-# (`scripts/hooks/README.md`, "Codex runs them too"). The one substitution:
-# `$CLAUDE_PROJECT_DIR` becomes `$(git rev-parse --show-toplevel)`.
+# `scripts/hooks/README.md`, "Codex runs them too".
 
 set -eu
 

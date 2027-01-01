@@ -1,15 +1,9 @@
 #!/bin/sh
-# Refuses a commit that stages anything under docs/private/.
-#
-# The rule: AGENTS.md, "Internal notes". `git add -f` defeats the ignore rule,
-# and a push to the public remote cannot be undone. This cannot stop
-# `git commit --no-verify`: it catches the mistake, not the decision.
+# `AGENTS.md`, "Internal notes".
 
 set -u
 
-# Matches the path itself as well as anything under it: the nested repository
-# makes individual files unstageable, but `git add -f docs/private` still
-# records a gitlink, and a pointer to a private repository has no business here.
+# `git add -f docs/private` stages a gitlink, with no file under it.
 staged=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^docs/private(/|$)' || true)
 
 [ -z "$staged" ] && exit 0

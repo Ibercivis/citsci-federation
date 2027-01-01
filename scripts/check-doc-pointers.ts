@@ -1,6 +1,4 @@
-// Every pointer leads to the text it names (CODING_STANDARDS.md, "Comments").
-// In a line of code or JSON, where a string can cite an ADR, it checks only the
-// ADR number.
+// Every pointer leads to the text it names (`CODING_STANDARDS.md`, "Comments").
 import { lstatSync } from "node:fs";
 import { brokenPointers } from "./doc-pointers.ts";
 import { trackedFiles } from "./tracked-files.ts";

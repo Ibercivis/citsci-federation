@@ -16,11 +16,12 @@ export interface Repo {
 const ADR_FILE = /^docs\/adr\/(\d{4})-[^/]+\.md$/;
 const ADR = /ADR-(\d{4})/g;
 const MD_PATH = /(?<![\w./-])((?:[\w.-]+\/)*[\w.-]+\.md)(?![\w-])/g;
-// A path inside a command, such as `cat > docs/notes/x.md`, is an example.
 const CODE_SPAN = /`[^`]*`/g;
 const QUOTED = /^`?[,:]?\s*\(?"([^"]+)"/;
-// The number that the cases of this check use for an ADR that does not exist.
-const INVENTED = { path: "tests/doc-pointers.test.ts", number: "0099" };
+const ADR_INVENTED_BY_OUR_TESTS = {
+  path: "tests/doc-pointers.test.ts",
+  number: "0099",
+};
 const RETIRED = /^(Superseded by ADR-\d{4}|Withdrawn:)/;
 
 const MARKER: Record<Syntax, RegExp> = {
@@ -36,8 +37,7 @@ function collapse(text: string): string {
   return text.replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
 }
 
-// Emphasis marks differ between a Markdown passage and a quote of it.
-function flatten(text: string): string {
+function withoutEmphasis(text: string): string {
   return collapse(text).replace(/[*_]/g, "");
 }
 
@@ -154,7 +154,11 @@ export function brokenPointers(repo: Repo): string[] {
     const checkPhrase = (target: string, name: string, end: number) => {
       const phrase = quoted(text, end);
       if (phrase === undefined) return;
-      if (!flatten(repo.files.get(target) ?? "").includes(flatten(phrase)))
+      if (
+        !withoutEmphasis(repo.files.get(target) ?? "").includes(
+          withoutEmphasis(phrase),
+        )
+      )
         problems.push(`${where}: ${name} does not contain "${phrase}"`);
     };
 
@@ -164,8 +168,8 @@ export function brokenPointers(repo: Repo): string[] {
       const name = `ADR-${number}`;
       if (
         passage.source === "code" &&
-        passage.path === INVENTED.path &&
-        number === INVENTED.number
+        passage.path === ADR_INVENTED_BY_OUR_TESTS.path &&
+        number === ADR_INVENTED_BY_OUR_TESTS.number
       )
         continue;
       if (target === undefined) {

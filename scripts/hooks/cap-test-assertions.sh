@@ -1,6 +1,5 @@
 #!/bin/sh
-# Runs check-test-assertions.py on each edited Python file
-# (docs/agents/external-repos.md, "One behaviour per test").
+# `docs/agents/external-repos.md`, "One behaviour per test".
 
 set -u
 
