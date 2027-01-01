@@ -206,9 +206,8 @@ function theCrossing(candidate: BrokeredApp, browser: () => Browser): void {
     it(`asks for credentials at ${name} once the Person has signed out through the suite's client`, async () => {
       const { page, close } = await visit(browser());
       try {
-        // The Person never enters the candidate in this case. It would keep its
-        // own session after a sign-out elsewhere (ADR-0025, half 2), and its
-        // sign-in page could then let them in unasked.
+        // The Person never enters the candidate here: its own session would outlive
+        // a sign-out elsewhere (ADR-0025, half 2) and let them in unasked.
         const { idToken } = await claim(
           "a Person signs in through the suite's client",
           async () => {

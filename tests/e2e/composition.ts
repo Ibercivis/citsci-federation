@@ -1,6 +1,5 @@
 /**
- * Drives a real Chromium. Nothing here names an application: each one is a
- * descriptor in `candidates/`. The rules of every test in this folder:
+ * The rules of every test in this folder:
  *
  * - A case fails, and never skips, when an application does not answer. A
  *   skip is a green run that checked nothing.
@@ -41,13 +40,10 @@ export const PERSON: Person = {
   password: setting("BROWSER_TESTS_PASSWORD", DEMO_IDENTITY.password),
 };
 
-/**
- * The SHA-256 of the Broker's public key, for Chromium to accept. No flag
- * makes Chromium trust a certificate authority, and its own trust store is the
- * machine's, which the tests must not change. So Node verifies the certificate
- * against the proxy's authority, and Chromium accepts only that key. Read on
- * every launch, because the proxy renews the certificate.
- */
+/** No flag makes Chromium trust a certificate authority, and the tests must not
+ *  change the machine's trust store. So Node verifies the certificate, and
+ *  Chromium accepts only its key. Read on every launch, because the proxy renews
+ *  the certificate. */
 function brokerKeyPin(): Promise<string> {
   const { hostname, port } = new URL(ISSUER);
   const targetPort = port ? Number(port) : 443;
@@ -89,7 +85,6 @@ export interface Visit {
   close: () => Promise<void>;
 }
 
-/** Git-ignored: a trace holds every page the case saw. */
 const RESULTS = join(import.meta.dirname, "../../test-results");
 
 function caseDirectory(): string {
@@ -98,11 +93,8 @@ function caseDirectory(): string {
   return join(RESULTS, name.replace(/[^\w.-]+/g, "-").slice(0, 150));
 }
 
-/**
- * Every visit is traced, because the pages of a failed case are gone by the
- * time it is known to have failed. `npx playwright show-trace <trace.zip>`
- * replays the trace.
- */
+/** The pages of a failed case are gone once it is known to have failed. To
+ *  replay them: `npx playwright show-trace <trace.zip>`. */
 export async function visit(browser: Browser): Promise<Visit> {
   // The descriptors read the labels a Person reads, in English.
   const context = await browser.newContext({ locale: "en-US" });
@@ -147,11 +139,9 @@ export async function visit(browser: Browser): Promise<Visit> {
   return { page, requested, close };
 }
 
-/**
- * Runs one step of a case, and puts the claim it checks before the error. The
- * name starts with `ADR-NNNN: ` when an ADR decides the claim. It never cites a
- * story of the spec, because stories can be renumbered.
- */
+/** Puts `name` before the error. It starts with `ADR-NNNN: ` when an ADR decides
+ *  the claim, and never cites a story of the spec, because stories can be
+ *  renumbered. */
 export async function claim<T>(
   name: string,
   step: () => Promise<T>,
@@ -178,8 +168,7 @@ function reasonOf(error: unknown): string {
     : error.message;
 }
 
-/** Why `base` does not answer, or `undefined` when it does. */
-async function silence(base: string): Promise<string | undefined> {
+async function reasonForSilence(base: string): Promise<string | undefined> {
   try {
     const { status } = await fetch(base, {
       redirect: "manual",
@@ -196,7 +185,7 @@ async function lastingSilence(base: string): Promise<string | undefined> {
   let reason: string | undefined;
   for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
     if (attempt > 1) await sleep(PAUSE_MS);
-    reason = await silence(base);
+    reason = await reasonForSilence(base);
     if (!reason) return undefined;
     console.warn(`${base}, attempt ${attempt} of ${ATTEMPTS}: ${reason}`);
   }
@@ -275,12 +264,9 @@ export async function brokerAsksForCredentials(page: Page): Promise<boolean> {
   return (await nextOnTheBroker(page)) === "password";
 }
 
-/**
- * Goes through the Broker until the browser is back on an application's host.
- * With no `person`, a sign-in form is a failure. The terms and a consent
- * screen are accepted either way (`docs/specs/spec-cutover.md`, "What a
- * Person sees").
- */
+/** With no `person`, a sign-in form is a failure. The terms and a consent screen
+ *  are accepted either way (`docs/specs/spec-cutover.md`, "What a Person
+ *  sees"). */
 export async function throughTheBroker(
   page: Page,
   person?: Person,

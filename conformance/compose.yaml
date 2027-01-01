@@ -1,19 +1,8 @@
 # The Conformance Suite, as a Brokered App's CI runs it (ADR-0029), through the
-# Action or by hand:
+# Action, whose `action.yml` sets the variables, or by hand:
 #
 #   docker compose up --detach --wait
 #   docker compose run --rm runner
-#
-# `render.ts` writes in every variable for a release, except the ones that the
-# application sets:
-#
-#   CONFORMANCE_DESCRIPTOR  its descriptor
-#   CONFORMANCE_SWITCH      the state of its switch, `open` or `closed`
-#   CONFORMANCE_CA          the folder for the proxy's certificate authority,
-#                           which the application's API trusts
-#   CONFORMANCE_RESULTS     the folder for the trace of a failing case
-#   CONFORMANCE_ENV_FILE    what its descriptor reads with `setting()`
-#   CONFORMANCE_CANDIDATE_* its addresses, for a generic candidate client
 #
 # Every credential here is a development constant.
 
@@ -80,8 +69,7 @@ services:
     image: ${BROKER_IMAGE}
     environment:
       BROKER_ISSUER: ${BROKER_ISSUER:?declare it in .env}
-      # The realm import needs the values of every Brokered App's client, not
-      # only of the one under test.
+      # The realm import needs the values of every Brokered App's client.
       LOSTATNIGHT_BASE_URL: ${LOSTATNIGHT_BASE_URL:?declare it in .env}
       LOSTATNIGHT_CLIENT_ID: ${LOSTATNIGHT_CLIENT_ID:?declare it in .env}
       LOSTATNIGHT_CLIENT_SECRET: ${LOSTATNIGHT_CLIENT_SECRET:?declare it in .env}
@@ -143,9 +131,8 @@ services:
       retries: 20
       start_period: 60s
 
-  # The suite registers Persons, and the runner reads their confirmation mail
-  # here. 8035, because the applications' own local inboxes use 8025 to 8029
-  # (`docs/local-development.md`).
+  # The runner reads the confirmation mails here. 8035, because the applications'
+  # own local inboxes use 8025 to 8029 (`docs/local-development.md`).
   mailpit:
     image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
     ports:
@@ -156,10 +143,9 @@ services:
     networks:
       default:
         aliases:
-          # The realm has Mock Identity Sources at this name, over plain HTTP.
-          # Keycloak refuses to import them unless the name resolves to a
-          # private address. None runs here, so the name is on a service that
-          # starts before Keycloak.
+          # Keycloak refuses to import the realm's Mock Identity Sources unless
+          # this name resolves to a private address. None runs here, so a service
+          # that starts before Keycloak has the name.
           - mock-identity-source.localhost
 
   # Why it is on the host's network:

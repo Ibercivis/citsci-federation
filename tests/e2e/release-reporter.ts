@@ -1,8 +1,5 @@
-/**
- * Names the suite's release and the Broker's commit after a failed run, so that
- * an application can tell a new release of the suite from a change of its own.
- * Both come from the runner image. A run from a checkout has neither.
- */
+/** So that an application can tell a new release of the suite from a change of its
+ *  own. A run from a checkout has neither value. */
 
 import type { Reporter } from "vitest/node";
 

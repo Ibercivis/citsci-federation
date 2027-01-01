@@ -1,9 +1,6 @@
-/**
- * What a part is, and how the suite reports an absent one:
- * `docs/specs/spec-shared-identification.md`, "The rest of the Conformance
- * Suite is parts". No type checks a descriptor written outside this
- * repository, so the functions here handle any value in place of a part.
- */
+/** `docs/specs/spec-shared-identification.md`, "The rest of the Conformance Suite
+ *  is parts". No type checks a descriptor written outside this repository, so the
+ *  functions here handle any value in place of a part. */
 
 import { inspect } from "node:util";
 import { describe, expect, it } from "vitest";
@@ -45,8 +42,7 @@ export function part<T extends object>(
   declared: Part<T> | undefined,
   checks: (present: T) => void,
 ): void {
-  // `isAbsent` throws on a value that is not an object, and that would stop the
-  // collection of the suite.
+  // `isAbsent` would throw here, and stop the collection of the suite.
   if (typeof declared !== "object" || declared === null) {
     undeclared();
     return;

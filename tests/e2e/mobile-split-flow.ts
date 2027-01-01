@@ -1,32 +1,14 @@
-/**
- * The Conformance Suite's mobile part: the split flow at a custom
- * scheme (ADR-0022). A Dart build needs a device, so the suite acts as
- * the app's browser half and hands the code to the API. The app's own Dart
- * code is not tested.
- *
- * Each run registers a new Person. The API refuses a Person whose address
- * belongs to an account that is not linked to them, and an earlier run can
- * leave such an account at the `demo` Identity's address (issue #337).
- */
+/** The suite acts as the app's browser half of the split flow
+ *  (`docs/mobile-sign-in.md`, "The split flow"). The app's own Dart code is not
+ *  tested, because a Dart build needs a device. */
 
 import { beforeAll, expect, it } from "vitest";
-import {
-  ACCEPTS_THE_TERMS,
-  Browser,
-  attempt,
-  createPkce,
-  follow,
-  formsOn,
-  termsFormOn,
-} from "../brokered-app.ts";
-import { PERSON_IDENTIFIER, fetchDiscovery } from "../broker.ts";
+import { attempt, createPkce, requestCode } from "../brokered-app.ts";
+import { PERSON_IDENTIFIER } from "../broker.ts";
 import { CONFIDENTIAL_CLIENT, type Client } from "../clients.ts";
 import { aPersonWithACredential } from "../registering.ts";
 import { requireAnswering } from "./composition.ts";
 
-/** Each API redeems the code in a module of its own
- *  (`docs/agents/brokered-app-integration.md`, "No shared library for the
- *  sign-in"). */
 export interface MobileSplitFlow {
   /** The web application's client, at the mobile callback (ADR-0022). Its
    *  secret is here so that the refusals below can try to use it. */
@@ -92,8 +74,9 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
       new URL(webCallback).origin,
     ]);
     await requireTheSignIn();
-    // Through the web client, whose sign-in page offers registration. The
-    // Person belongs to the realm, so the mobile client can sign them in.
+    // A new Person on each run: an earlier run can leave an account that is not
+    // linked at the `demo` Identity's address, and the API refuses it. Registered
+    // through the web client, whose sign-in page offers registration.
     person = await aPersonWithACredential(CONFIDENTIAL_CLIENT);
   });
 
@@ -104,8 +87,6 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
       body: "{}",
       signal: AbortSignal.timeout(5_000),
     });
-    // The endpoint refuses an empty body with 400. Without an Ibercivis account
-    // configured, it answers 404.
     if (probe.status !== 400) {
       throw new Error(
         `${signIn} answered ${probe.status} to an empty body, not 400: this ` +
@@ -114,71 +95,21 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
     }
   }
 
-  /** Returns the code unredeemed: only the API has the secret. The app also
-   *  sends a `nonce`. This request has none, because the Broker must not
-   *  require one of a confidential client (ADR-0016). */
+  /** No `nonce`: the Broker must not require one of a confidential client
+   *  (ADR-0016). */
   async function authorizeAsTheApp(): Promise<Authorized> {
-    const browser = new Browser();
-    const { verifier, challenge, method } = createPkce("S256");
-    const { authorization_endpoint } = await fetchDiscovery();
-    const query = new URLSearchParams({
-      client_id: client.id,
-      redirect_uri: client.redirectUri,
-      response_type: "code",
-      scope: "openid email",
-      code_challenge: challenge,
-      code_challenge_method: method,
+    const pkce = createPkce();
+    const authorized = await requestCode(client, {
+      pkce,
+      params: { scope: "openid email" },
+      as: { username: person.address, password: person.password },
     });
-    let response = await browser.get(
-      `${authorization_endpoint}?${query.toString()}`,
-    );
-
-    // The Broker remembers the terms and the consent, so earlier sign-ins
-    // decide which pages come.
-    for (let question = 0; question < 4; question += 1) {
-      const landing = await follow(browser, response, client);
-      if (landing.at === "the application") {
-        const code = new URL(landing.location).searchParams.get("code");
-        if (!code) {
-          throw new Error(
-            `The app's own scheme was reached without a code: ${landing.location}`,
-          );
-        }
-        return { code, verifier };
-      }
-      const signInForm = formsOn(landing.page).find(
-        (form) => "username" in form.fields && "password" in form.fields,
+    if (authorized.outcome !== "code") {
+      throw new Error(
+        `The Broker gave the app no code: ${JSON.stringify(authorized)}`,
       );
-      const terms = termsFormOn(landing.page);
-      const consent = formsOn(landing.page).find(
-        (form) => "accept" in form.controls,
-      );
-      if (signInForm) {
-        response = await browser.postForm(signInForm.action, {
-          ...signInForm.fields,
-          username: person.address,
-          password: person.password,
-          login: signInForm.controls.login ?? "",
-        });
-      } else if (terms) {
-        response = await browser.postForm(terms.action, {
-          ...terms.fields,
-          [ACCEPTS_THE_TERMS]: "",
-        });
-      } else if (consent) {
-        response = await browser.postForm(consent.action, {
-          ...consent.fields,
-          accept: consent.controls.accept ?? "",
-        });
-      } else {
-        throw new Error(
-          `The Broker asked something else at ${landing.page.url}`,
-        );
-      }
     }
-    throw new Error(
-      "The dialogue asked more questions than this app can answer.",
-    );
+    return { code: authorized.code, verifier: pkce.verifier };
   }
 
   async function postToTheApi(
@@ -252,8 +183,6 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
   });
 
   it("serves its web callback too, and leaves the refusal of the app's code there to the Broker", async () => {
-    // The API accepts this callback, so the refusal is the Broker's: it issued
-    // the code for the app's callback.
     const { code, verifier } = await authorizeAsTheApp();
     const listed = await postToTheApi({
       code,
@@ -274,8 +203,7 @@ export function mobileSplitFlow(mobile: MobileSplitFlow): void {
   });
 
   it("gets no code at all without PKCE S256, or at another callback", async () => {
-    // ADR-0022 relies on the verifier staying in the app. `plain` would put it
-    // in the authorization request.
+    // `plain` would put the verifier in the authorization request (ADR-0022).
     for (const [sent, pkce] of [
       ["none", null],
       ["plain", createPkce("plain")],
