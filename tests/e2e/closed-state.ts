@@ -15,6 +15,7 @@ import type { BrokeredApp } from "./descriptor.ts";
 import { BROKER_HOST, claim, hostOf, visit } from "./composition.ts";
 import {
   type ExistingAccount,
+  type NameOnTheSite,
   type Registration,
   expectTheProfileOf,
   signInLabels,
@@ -56,12 +57,8 @@ export interface ClosedState {
   /** The sign-in providers that the application uses without the Broker. Each
    *  key is the name that the provider's button shows, such as "Google". */
   ownProviders: Part<Record<string, WayIn>>;
-  /** The name of the link or button to registration on the sign-in page, for a
-   *  site that does not show English to the suite's browser. A string matches
-   *  any name that contains it, in any letter case. */
-  registrationOffer?: string | RegExp;
-  /** The same for the password reset. */
-  passwordResetOffer?: string | RegExp;
+  registrationOffer?: NameOnTheSite;
+  passwordResetOffer?: NameOnTheSite;
 }
 
 const AN_OFFER_TO_REGISTER = /sign ?up|register|create (an |your )?account/i;
@@ -78,10 +75,7 @@ function namesOf(providers: Part<Record<string, WayIn>> | undefined): string[] {
 
 const QUOTED = 300;
 
-async function expectNoOffer(
-  page: Page,
-  offer: RegExp | string,
-): Promise<void> {
+async function expectNoOffer(page: Page, offer: NameOnTheSite): Promise<void> {
   for (const role of ["link", "button"] as const) {
     await expect(
       page.getByRole(role, { name: offer }).all(),
@@ -128,7 +122,7 @@ export function closedState(
   const trying = (): Trying => ({ account, newAddress: freshAddress() });
 
   // Google is always looked for, because a descriptor can forget to name it.
-  const providerOffers: Array<[string, RegExp | string]> = [
+  const providerOffers: Array<[string, NameOnTheSite]> = [
     ["ADR-0027: the application's own Google", AN_OFFER_OF_GOOGLE],
     ...namesOf(closed.ownProviders)
       .filter((provider) => !AN_OFFER_OF_GOOGLE.test(provider))
@@ -159,7 +153,7 @@ export function closedState(
           },
         );
 
-        const offers: Array<[string, RegExp | string]> = [
+        const offers: Array<[string, NameOnTheSite]> = [
           [
             "ADR-0027: registration",
             closed.registrationOffer ?? AN_OFFER_TO_REGISTER,

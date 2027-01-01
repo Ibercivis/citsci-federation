@@ -8,6 +8,10 @@ import { BROKER_HOST, claim, navigating, visit } from "./composition.ts";
 import { type Part, casesWhile, partWhile } from "./parts.ts";
 import type { SwitchState } from "./switch.ts";
 
+/** The name of a field, link or button, for a site that does not show English to
+ *  the suite's browser. A string matches any name that contains it. */
+export type NameOnTheSite = string | RegExp;
+
 /** An invented account from the application's seed data, never a real one. */
 export interface ExistingAccount {
   email: string;
@@ -15,12 +19,9 @@ export interface ExistingAccount {
   /** Text on the application's profile page that names this account and no
    *  other. */
   shownAs: string;
-  /** The label of the address field on the sign-in form, for a site that does
-   *  not show English to the suite's browser. By default, "Email". */
-  emailLabel?: string | RegExp;
-  /** The same for the password field. By default, "Password". It must match that
-   *  field and no other. */
-  passwordLabel?: string | RegExp;
+  emailLabel?: NameOnTheSite;
+  /** It must match that field and no other. */
+  passwordLabel?: NameOnTheSite;
 }
 
 /** The page is also visited after the Cutover, because old links and mails still
@@ -40,8 +41,8 @@ export interface ExistingAccounts extends ExistingAccount {
 const PASSWORD_LABEL = /^\s*Password\s*\*?\s*$/;
 
 export function signInLabels(account: ExistingAccount): {
-  email: string | RegExp;
-  password: string | RegExp;
+  email: NameOnTheSite;
+  password: NameOnTheSite;
 } {
   return {
     email: account.emailLabel ?? "Email",
