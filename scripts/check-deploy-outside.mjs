@@ -27,8 +27,8 @@ const apps = [
         VITE_IBERCIVIS_ACCOUNT_CLIENT_ID: "CITSCISORT_CLIENT_ID",
       },
     },
-    expected: {
-      "db POSTGRES_PASSWORD": "CITSCISORT_DB_PASSWORD",
+    databasePassword: "CITSCISORT_DB_PASSWORD",
+    djangoVariables: {
       DB_PASSWORD: "CITSCISORT_DB_PASSWORD",
       SECRET_KEY: "CITSCISORT_SECRET_KEY",
       IBERCIVIS_ACCOUNT_ISSUER: "BROKER_ISSUER",
@@ -42,8 +42,8 @@ const apps = [
     django: ["web", "worker"],
     settings: "staging_observatorio",
     front: { web: "observatorio:8000" },
-    expected: {
-      "db POSTGRES_PASSWORD": "OBSERVATORIO_DB_PASSWORD",
+    databasePassword: "OBSERVATORIO_DB_PASSWORD",
+    djangoVariables: {
       DATABASE_PASSWORD: "OBSERVATORIO_DB_PASSWORD",
       SECRET_KEY: "OBSERVATORIO_SECRET_KEY",
       SOCIAL_AUTH_IBERCIVIS_OIDC_ENDPOINT: "BROKER_ISSUER",
@@ -71,8 +71,8 @@ const apps = [
         REACT_APP_IBERCIVIS_ACCOUNT_CLIENT_ID: "OPENRED_CLIENT_ID",
       },
     },
-    expected: {
-      "db POSTGRES_PASSWORD": "OPENRED_DB_PASSWORD",
+    databasePassword: "OPENRED_DB_PASSWORD",
+    djangoVariables: {
       DB_PASSWORD: "OPENRED_DB_PASSWORD",
       SECRET_KEY: "OPENRED_SECRET_KEY",
       IBERCIVIS_ACCOUNT_ISSUER: "BROKER_ISSUER",
@@ -115,12 +115,14 @@ apps.forEach((app, index) => {
     healthCheckProblems(name, service).forEach(say);
   }
 
-  // A bare key is checked on every Django service.
-  for (const [where, variable] of Object.entries(app.expected)) {
-    const [service, key] = where.includes(" ")
-      ? where.split(" ")
-      : [null, where];
-    for (const name of service ? [service] : app.django) {
+  environmentProblems(
+    "db",
+    config.services.db,
+    "POSTGRES_PASSWORD",
+    app.databasePassword,
+  ).forEach(say);
+  for (const [key, variable] of Object.entries(app.djangoVariables)) {
+    for (const name of app.django) {
       environmentProblems(name, config.services[name], key, variable).forEach(
         say,
       );
