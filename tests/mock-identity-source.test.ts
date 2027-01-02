@@ -55,11 +55,11 @@ describe("a Person arriving through the Mock Identity Source", () => {
   });
 
   it("is never known to a Brokered App by the source's own identifier", async () => {
-    // The source's own identifier for this Identity is its username.
-    const sourceSub = "mock-verified";
+    const sourceSub = (await signInAtMock("mock-verified")).idToken.sub;
+    expect(sourceSub, "the source names nobody").toEqual(expect.any(String));
     const { claims, accessToken } = await authenticate(
       CONFIDENTIAL_CLIENT,
-      arrivingAs(sourceSub),
+      arrivingAs("mock-verified"),
     );
     const places: Array<[string, unknown]> = [
       ["the ID token", claims],
