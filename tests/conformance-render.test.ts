@@ -50,9 +50,6 @@ describe("the compose file a release publishes", () => {
     expect(renderCompose(template, { BROKER_ISSUER: "x" })).toBe(template);
   });
 
-  // Without a name, Keycloak imports the realm's default, and a candidate's
-  // address never reaches its client. Without it in the runner, the runner
-  // checks no address, and a pattern passes the suite.
   it.each(["keycloak", "runner"])(
     "passes %s every name the realm leaves for the candidate to set",
     (service) => {
@@ -77,6 +74,7 @@ describe("the compose file a release publishes", () => {
         realm.filter(
           (name) => !new RegExp(`^ {6}${name}:`, "m").test(block ?? ""),
         ),
+        `add to the ${service} service's environment in conformance/compose.yaml`,
       ).toEqual([]);
     },
   );

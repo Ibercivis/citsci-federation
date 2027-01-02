@@ -3,14 +3,11 @@
 
 import { ISSUER } from "./broker.ts";
 
-/** Cut from the issuer as compose.yaml cuts Keycloak's `--hostname`, never
- *  assembled (ADR-0002). */
 const [, SITE, REALM] = /^(.*)\/realms\/([^/]+)$/.exec(ISSUER) ?? [];
 if (!SITE || !REALM) {
   throw new Error(`${ISSUER} does not end in /realms/<realm>.`);
 }
 
-/** The bootstrap administrator compose.yaml declares, in the `master` realm. */
 const BOOTSTRAP_ADMIN = { username: "admin", password: "admin" };
 
 async function adminToken(): Promise<string> {
@@ -81,8 +78,7 @@ async function thePersonHolding(
   return person;
 }
 
-/** As the admin console's Save does: the whole representation read, changed
- *  and put back. */
+/** As the admin console's Save: the whole Person, not only the change. */
 export async function writeAsAnAdministrator(
   address: string,
   change: Record<string, unknown>,

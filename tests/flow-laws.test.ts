@@ -3,11 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Realm } from "../broker/realm/derive.ts";
 import { checkFlows, renderFlowTree } from "../broker/realm/flows.ts";
 
-/**
- * Laws over generated flow forests. `realm-derivation.test.ts` has the worked
- * examples, and only a generator shows that every sound forest is accepted and
- * drawn, in any order. Why the rest of the derivation has no laws: issue #425.
- */
+/** Why only the flows have laws: issue #425. */
 
 type Entry = Record<string, unknown>;
 
@@ -64,8 +60,6 @@ function withAliases(trees: Tree[]): NamedFlow[] {
   return trees.map(name);
 }
 
-/** As the realm lists them. A priority of 0 is left out, which means the
- *  same. */
 function flattened(roots: NamedFlow[]): Entry[] {
   const flows: Entry[] = [];
   const visit = (flow: NamedFlow, topLevel: boolean) => {
@@ -115,7 +109,6 @@ const forestArb = fc
       .map((flows) => ({ roots, flows })),
   );
 
-/** What `renderFlowTree` draws, made from the tree instead of the list. */
 function drawn(root: NamedFlow): string {
   const rows: { name: string; requirement: string }[] = [];
   const visit = (flow: NamedFlow, depth: number) => {
@@ -150,7 +143,6 @@ const holding = (alias: string, flow: Entry): Entry => ({
   priority: freePriority(flow),
 });
 
-/** The root first. */
 function flowsIn(root: NamedFlow): NamedFlow[] {
   return [
     root,
@@ -165,16 +157,13 @@ const subflowsOf = (roots: NamedFlow[]) =>
 
 interface Break {
   name: string;
-  /** So that a break refused by another rule fails. */
   refusedFor: RegExp;
-  /** Null where the forest has nothing to break. */
   apply: (
     forest: { roots: NamedFlow[]; flows: Entry[] },
     pick: number,
   ) => Entry[] | null;
 }
 
-/** Each leaves every other rule of `checkFlows` standing. */
 const BREAKS: Break[] = [
   {
     name: "a ring of subflows nothing top-level reaches",

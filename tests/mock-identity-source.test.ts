@@ -20,12 +20,8 @@ import {
   signInAtMock,
 } from "./mock-identity-source.ts";
 
-/** The Mock Identity Source: `mock-identity-source/README.md`. Also asserted
- *  at the source's own seam, because the Broker passes on its own claims,
- *  never the source's. */
+/** What each Identity is for: `mock-identity-source/README.md`. */
 
-/** An affirming source, so that no mail to confirm the address comes first
- *  (ADR-0004). */
 const arrivingAs = (identity: MockIdentity) =>
   arriving(AFFIRMING_SOURCE_A, identity);
 
@@ -41,7 +37,6 @@ describe("a Person arriving through the Mock Identity Source", () => {
   });
 
   it("is the same Person each time they arrive", async () => {
-    // Two browsers: nothing carries over between the arrivals but the Identity.
     const first = await authenticate(
       CONFIDENTIAL_CLIENT,
       arrivingAs("mock-verified"),
@@ -82,8 +77,7 @@ describe("a Person arriving through the Mock Identity Source", () => {
 
 describe("a Person arriving through either of two sources", () => {
   it("leaves a Brokered App unable to tell which one they used", async () => {
-    // Why: `docs/specs/spec-shared-identification.md`, "never to learn which
-    // Identity Source".
+    // `docs/specs/spec-shared-identification.md`, "never to learn which".
     const throughA = await everyPlace(
       CONFIDENTIAL_CLIENT,
       arriving(AFFIRMING_SOURCE_A, "either-verified"),
@@ -141,8 +135,6 @@ describe("the Mock Identity Source on the Broker's sign-in page", () => {
   });
 });
 
-/** A source that said the same in the ID token and in userinfo would let the
- *  case about the `trustEmail` advisory pass without staging it. */
 describe("the Mock Identity Source says what it is told to", () => {
   it("can present an address as unverified", async () => {
     const { idToken, userinfo: fromUserinfo } =
@@ -164,7 +156,10 @@ describe("the Mock Identity Source says what it is told to", () => {
       email: "split@mock.test",
       email_verified: true,
     });
-    expect(fromUserinfo).toMatchObject({
+    expect(
+      fromUserinfo,
+      "the same answer twice would let the `trustEmail` case pass without staging it",
+    ).toMatchObject({
       email: "shared@mock.test",
       email_verified: false,
     });
@@ -201,8 +196,6 @@ describe("the Mock Identity Source says what it is told to", () => {
   });
 
   it("can give one Identity another address the next time it signs in", async () => {
-    // The same `sub` both times, or the case about an address changing
-    // upstream stages nothing.
     const identity = aRelocatingIdentity();
 
     const before = await signInAtMock(identity.credentials("before"));
@@ -213,7 +206,10 @@ describe("the Mock Identity Source says what it is told to", () => {
       [after, "after"],
     ] as const) {
       for (const claims of [answer.idToken, answer.userinfo]) {
-        expect(claims).toMatchObject({
+        expect(
+          claims,
+          "the same `sub` both times, or the case about a changed address stages nothing",
+        ).toMatchObject({
           sub: identity.subject,
           email: identity.address(label),
           email_verified: true,

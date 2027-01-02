@@ -23,8 +23,7 @@ import {
   register,
 } from "./registering.ts";
 
-/** The rules these cases hold: `docs/broker/registration.md`, "The sign-in
- *  service's terms, once per version". */
+/** `docs/broker/registration.md`, "The sign-in service's terms". */
 
 const VERSION = (() => {
   const action = base.requiredActions.find(
@@ -47,6 +46,8 @@ async function recordOf(address: string): Promise<Record<string, string[]>> {
   return found[0]?.attributes ?? {};
 }
 
+const CLOCK_TOLERANCE_MS = 1000;
+
 const kinds = (asked: Asked[]) => asked.map((page) => page.kind);
 
 const termsPage = (asked: Asked[]): string => {
@@ -63,18 +64,14 @@ describe("the sign-in service's terms", () => {
       CONFIDENTIAL_CLIENT,
       newcomer.through(AFFIRMING_SOURCE_A),
     );
-    // Before the grant screen, so before the application receives any claim.
-    expect(kinds(created.asked)).toEqual([
-      "choose-source",
-      "sign-in",
-      "terms",
-      "consent",
-    ]);
+    expect(
+      kinds(created.asked),
+      "the terms come before the application receives any claim",
+    ).toEqual(["choose-source", "sign-in", "terms", "consent"]);
     expect((await recordOf(newcomer.address)).signInTermsVersion).toEqual([
       VERSION,
     ]);
 
-    // Again, in a browser with no Broker session.
     const again = await authenticate(
       CONFIDENTIAL_CLIENT,
       newcomer.through(AFFIRMING_SOURCE_A),
@@ -82,16 +79,14 @@ describe("the sign-in service's terms", () => {
     expect(kinds(again.asked)).toEqual(["choose-source", "sign-in"]);
     expect(again.claims.sub).toBe(created.claims.sub);
 
-    // The terms are the sign-in service's: accepted once for every application.
     const elsewhere = await authenticate(
       PUBLIC_CLIENT,
       newcomer.through(AFFIRMING_SOURCE_A),
     );
-    expect(kinds(elsewhere.asked)).toEqual([
-      "choose-source",
-      "sign-in",
-      "consent",
-    ]);
+    expect(
+      kinds(elsewhere.asked),
+      "accepted once for every application",
+    ).toEqual(["choose-source", "sign-in", "consent"]);
   });
 
   it("carry the Art. 13 information and the version being accepted", async () => {
@@ -120,11 +115,13 @@ describe("the sign-in service's terms", () => {
     expect(record.signInTermsVersion).toEqual([VERSION]);
     const [acceptedAt] = record.signInTermsAcceptedAt ?? [];
     const at = new Date(acceptedAt ?? "");
-    // One second of tolerance between Keycloak's clock and this one.
-    expect(at.getTime()).toBeGreaterThanOrEqual(before.getTime() - 1000);
-    expect(at.getTime()).toBeLessThanOrEqual(after.getTime() + 1000);
+    expect(at.getTime()).toBeGreaterThanOrEqual(
+      before.getTime() - CLOCK_TOLERANCE_MS,
+    );
+    expect(at.getTime()).toBeLessThanOrEqual(
+      after.getTime() + CLOCK_TOLERANCE_MS,
+    );
 
-    // Only the terms page: the grant screen after it is Keycloak's consent.
     expect(readableTextOf(termsPage(asked))).not.toMatch(/consent/i);
     expect(Object.keys(record).join(" ")).not.toMatch(/consent/i);
   });

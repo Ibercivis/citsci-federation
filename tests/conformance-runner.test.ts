@@ -1,7 +1,3 @@
-/** A bump of `package.json` alone leaves the runner looking for a browser its
- *  image does not have. Without this case, that shows only when a release is
- *  built. */
-
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it } from "vitest";
@@ -19,7 +15,8 @@ it("builds the runner on the Playwright image of the version package.json pins",
   const base = /^FROM mcr\.microsoft\.com\/playwright:v([\d.]+)-/m.exec(
     dockerfile,
   );
-  expect(base?.[1], "the runner's base image").toBe(
-    pkg.devDependencies.playwright,
-  );
+  expect(
+    base?.[1],
+    "the image has only the browsers of its own Playwright version",
+  ).toBe(pkg.devDependencies.playwright);
 });

@@ -128,6 +128,8 @@ Firefox: Settings → Privacy & Security → Certificates → View Certificates 
 Authorities → Import, and tick "trust this CA to identify websites". If you delete `proxy/data/`,
 the next `up` makes a new certificate authority, and you must trust it again. A reset does not
 change the certificate authority. The containers and the test suite trust it automatically.
+The test suite adds it to the certificates that Node trusts. Never turn verification off: a test
+against a Broker whose certificate nobody checked proves nothing that a Brokered App can rely on.
 
 Every map is blank.
 [`docs/trying-it-by-hand.md`](docs/trying-it-by-hand.md) explains why, and lists what

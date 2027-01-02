@@ -14,11 +14,7 @@ import {
   runningStack,
 } from "./stack.ts";
 
-/**
- * Seam 2 (`docs/specs/spec-shared-identification.md`, "Seam 2"): nothing here
- * asserts the Broker's behaviour, and every failure says how to bring the
- * declared stack back.
- */
+/** `docs/specs/spec-shared-identification.md`, "Seam 2". */
 
 const STACK: Stack = runningStack();
 
@@ -32,8 +28,7 @@ interface Container {
   imageVersion: string;
 }
 
-/** An override that borrows this name puts its containers in this project,
- *  whichever files it was started from. */
+/** Compose groups containers by this name, whichever files they come from. */
 function projectName(): string {
   return (
     JSON.parse(compose(STACK, "config", "--format", "json")) as {
@@ -42,8 +37,7 @@ function projectName(): string {
   ).name;
 }
 
-/** Without one-off containers: an interrupted `docker compose run` leaves
- *  them behind. */
+/** An interrupted `docker compose run` leaves a one-off container behind. */
 function containersOf(project: string): Container[] {
   const ids = docker(
     "ps",
@@ -156,9 +150,7 @@ describe("the Keycloak running", () => {
   });
 });
 
-/** The image carries the realm derived at build, and the database keeps the
- *  first realm imported: `broker/README.md`, "The realm is applied from the
- *  declaration". */
+/** `broker/README.md`, "The realm is applied from the declaration". */
 describe("the realm running", () => {
   const MODE = configured("BROKER_MODE");
   const declared = derive(
@@ -186,8 +178,7 @@ describe("the realm running", () => {
   });
 
   it("was imported by the Keycloak container running now", () => {
-    // Keycloak logs this once per import, and nothing when the realm is already
-    // in the database, as it is for a container recreated over the volume.
+    // Keycloak logs this only when it imports, not when the realm is there.
     const realm = `Realm '${String(declared["realm"])}'`;
     const verdicts = compose(STACK, "logs", "--no-log-prefix", "keycloak")
       .split("\n")
@@ -202,8 +193,7 @@ describe("the realm running", () => {
 });
 
 describe("a shell inside a stack's container", () => {
-  /** The two stacks share the proxy's port, so the one `runningStack()` did
-   *  not pick is down. With neither up, this is the composition. */
+  /** Both stacks use the proxy's port, so only one of them can be up. */
   const NOT_UP = STACK === COMPOSITION ? BROKER_ONLY : COMPOSITION;
 
   it("refuses a stack that is down, naming the command that brings it back", () => {

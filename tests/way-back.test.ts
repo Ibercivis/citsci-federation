@@ -14,13 +14,11 @@ import {
   choosePassword,
   freshAddress,
   openConfirmation,
-  pageIn,
   pageOf,
   register,
 } from "./registering.ts";
 
-/** `docs/broker/clients.md`, "A base address on every client, so a Person can
- *  get back". */
+/** `docs/broker/clients.md`, "A base address on every client". */
 
 /** A trailing `*` is a pattern: Keycloak accepts any address that matches it. */
 const asClient = (declared: DeclaredClient): Client => ({
@@ -29,9 +27,6 @@ const asClient = (declared: DeclaredClient): Client => ({
   redirectUri: (declared.redirectUris[0] ?? "").replace(/\*$/, "way-back"),
 });
 
-/** The third value is the client's `baseUrl`, not the origin of a redirect URI:
- *  Geonity's mobile callback, `es.ibercivis.geonity:/oauth2redirect`, has
- *  none. */
 const EVERY_CLIENT_AND_ITS_HOME: ReadonlyArray<[string, Client, string]> =
   registeredClients().map((declared) => [
     declared.name || declared.clientId,
@@ -39,16 +34,15 @@ const EVERY_CLIENT_AND_ITS_HOME: ReadonlyArray<[string, Client, string]> =
     declared.baseUrl,
   ]);
 
-/** Finishes a registration in a second browser. `confirmed` is the page after
- *  the password and the terms. `refreshed` is the same address loaded again,
- *  when the Broker has forgotten the dialogue. */
 async function strandedBy(
   client: Client,
 ): Promise<{ confirmed: Page; refreshed: Page }> {
   const address = freshAddress();
   const { landing } = await register(client, address);
-  // Throws if registering did not leave the Person on a page of the Broker.
-  pageIn(landing);
+  expect(
+    landing.at,
+    "registering leaves the Person on a page of the Broker",
+  ).toBe("a page");
 
   const elsewhere = new Browser();
   const form = await openConfirmation(elsewhere, client, address);
