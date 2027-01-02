@@ -82,8 +82,8 @@ openred.localhost -> HTTP 200
 
 while the log says `Failed to compile. Module not found: Error: Can't resolve ...`. The health
 check connects to port 3010, and a `react-scripts` dev server binds that port whether or not the
-bundle compiles. This is independent of the install guard and survives any fix to it; `issue #284`
-carries it.
+bundle compiles. This is independent of the install guard and survives any fix to it. `issue #284`
+fixed it.
 
 ## The fix space, corrected
 

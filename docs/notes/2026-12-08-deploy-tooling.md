@@ -10,7 +10,7 @@ remedy is to rewrite `deploy/deploy.sh` in TypeScript, run by Node on the host w
 One module, `deploy/apps.ts`, lists the applications. Containers are recreated with
 `--force-recreate` instead of from a hand-kept list, and the checks are tested in vitest. The tool
 for a production deploy is chosen when ADR-0023's "When to revisit" fires, not before.
-`issue #421` carries the work.
+`issue #421` rejected the rewrite, because each application will deploy itself.
 
 **Read on only if** somebody proposes Ansible, Terraform, Kamal or a remote `docker --context` for
 the deploy, or a production deploy is being designed.

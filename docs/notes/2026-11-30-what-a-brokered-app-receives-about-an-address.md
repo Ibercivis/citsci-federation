@@ -89,6 +89,10 @@ registration that never finished is asked for another one" means taking an addre
 already existed, and such a Person can hold sessions. Build that without clearing their sessions and
 this stops needing an administrator.
 
+Three issues closed these cases after the measurement. `issue #148` removed the inherited
+`UPDATE_PASSWORD` for an arrival whose own Identity Source affirmed the address, and `issue #316` for
+an arrival that the Broker has to mail. `issue #255` closed the refresh case by ending the session.
+
 ## How to repeat it
 
 The harness has everything but the admin write: `everyPlace` in `tests/brokered-app.ts` reads all
