@@ -1,7 +1,6 @@
 #!/bin/sh
-# The per-application stacks keep their data, because somebody may be debugging
-# in one. They stop because people mistake them for the composition
-# (`docs/trying-it-by-hand.md`, "From nothing").
+# `docs/trying-it-by-hand.md`, "From nothing". The per-application stacks keep
+# their data, because somebody may be debugging in one.
 
 set -eu
 
