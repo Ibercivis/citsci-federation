@@ -106,9 +106,9 @@ A commit subject starts with the issue that the commit is for:
 `[#51] Rename Federated App to Brokered App`. If no issue asked for the commit, the subject has no
 prefix.
 
-**The prefix does not close the issue.** The body of the pull request closes it, when the pull
-request is merged into `main`. A pull request that finishes an issue has the line `Closes #<n>` in
-its body. A pull request that only moves an issue forward has `Part of #<n>`.
+**The prefix does not close the issue.** The body of the pull request closes it, at the merge into
+`main`. A pull request that finishes an issue has the line `Closes #<n>` in its body. A pull request
+that only moves an issue forward has `Part of #<n>`.
 
 The prefix and these two lines are for this repository only. An application repository has its own
 issues, and `docs/agents/external-repos.md` gives the lines to use there.

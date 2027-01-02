@@ -41,11 +41,10 @@ This repository keeps its issues and specs as GitHub issues. Use the `gh` CLI fo
   whose name begins with `issue-<n>`, a hook makes the claim for you. See **Hooks** below.
 - **Link a pull request to its issue**: if the pull request finishes the issue, put `Closes #<n>`
   in the PR **body**. If the pull request does only part of the work of the issue, put `Part of #<n>`.
-  A commit for an issue has `[#<n>]` at the start of its subject, in this repository only: an
-  application repository has its own issues, and `scripts/hooks/private-sync.sh` writes the commits
-  of `docs/private/`. That prefix is for traceability, and it closes nothing. GitHub closes the issue
-  because of the keyword in the body, and only when the pull request is merged into the default
-  branch.
+  A commit for an issue has `[#<n>]` at the start of its subject. The commits of `docs/private/` have
+  no prefix: `scripts/hooks/private-sync.sh` writes them. That prefix is for traceability, and it
+  closes nothing. GitHub closes the issue because of the keyword in the body, and only when the pull
+  request is merged into the default branch.
 
 Infer the repository from `git remote -v`. When you run `gh` inside a clone, `gh` does this
 automatically.
