@@ -1,5 +1,4 @@
-/** Runs `fixtures/parts-declared.ts` in a Vitest of its own, because some of its
- *  cases must fail. */
+/** The fixture has a Vitest of its own, because some of its cases must fail. */
 
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -31,8 +30,7 @@ beforeAll(async () => {
     }
   } finally {
     await vitest.close();
-    // The failed cases of the fixture set the exit code of this process. Put
-    // back, and not set to zero, so that an earlier failure still counts.
+    // The fixture's failures set it, and zero would hide an earlier failure.
     process.exitCode = exitCode;
   }
 });

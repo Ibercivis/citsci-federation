@@ -8,12 +8,7 @@ import {
   MISCONFIGURED_CLIENT,
   PUBLIC_CLIENT,
 } from "./clients.ts";
-import {
-  Browser,
-  attempt,
-  createPkce,
-  requestAuthorization,
-} from "./brokered-app.ts";
+import { Browser, attempt, createPkce, requestSignIn } from "./brokered-app.ts";
 import { asImported, declaredClients } from "./realm.ts";
 
 /** Why: `docs/broker/clients.md`, "Code flow only, for every client". The cases
@@ -122,12 +117,8 @@ async function answerFor(
   client: Client,
   redirectUri: string,
 ): Promise<{ status: number; html: string }> {
-  const { challenge } = createPkce("S256");
-  const response = await requestAuthorization(new Browser(), client, {
-    redirect_uri: redirectUri,
-    nonce: "redirect-uri",
-    code_challenge: challenge,
-    code_challenge_method: "S256",
+  const response = await requestSignIn(new Browser(), client, {
+    params: { redirect_uri: redirectUri },
   });
   return { status: response.status, html: await response.text() };
 }

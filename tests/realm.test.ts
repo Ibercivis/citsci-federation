@@ -20,12 +20,8 @@ describe("an alias the realm declares no Identity Source under", () => {
   });
 });
 
-/**
- * Keycloak keeps `clients.description` in a `varchar(255)`. With a longer one,
- * the import of the whole realm fails and names no client and no field. The
- * Broker then does not start, and every case in every other file fails.
- */
-
+/** Keycloak keeps a client's description in a `varchar(255)`. A longer one fails
+ *  the import of the whole realm, and the error names no client and no field. */
 const KEYCLOAK_VARCHAR = 255;
 
 const clients = (["base", "testing"] as const).flatMap((layer) =>
@@ -50,10 +46,9 @@ describe("every client the realm declares", () => {
 });
 
 describe("a declaration string with a default, as Keycloak imports it", () => {
-  // A name nothing else reads, so that setting it changes no other case.
-  const NAME = "CONFORMANCE_REALM_TEST_ADDRESS";
+  const A_NAME_NOTHING_ELSE_READS = "CONFORMANCE_REALM_TEST_ADDRESS";
   afterEach(() => {
-    delete process.env[NAME];
+    delete process.env[A_NAME_NOTHING_ELSE_READS];
   });
 
   it.each([
@@ -61,8 +56,10 @@ describe("a declaration string with a default, as Keycloak imports it", () => {
     ["is set", "http://localhost:4000", "http://localhost:4000"],
     ["is set to nothing", "", ""],
   ])("when the name %s", (_when, value, imported) => {
-    if (value !== undefined) process.env[NAME] = value;
+    if (value !== undefined) process.env[A_NAME_NOTHING_ELSE_READS] = value;
 
-    expect(asImported(`\${${NAME}:http://localhost:3005}`)).toBe(imported);
+    expect(
+      asImported(`\${${A_NAME_NOTHING_ELSE_READS}:http://localhost:3005}`),
+    ).toBe(imported);
   });
 });

@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   ACCOUNT_CONSOLE,
@@ -21,7 +20,7 @@ import {
   formsOn,
   readableTextOf,
   redeemCode,
-  requestAuthorization,
+  requestSignIn,
   termsFormOn,
   verifyIdToken,
 } from "./brokered-app.ts";
@@ -144,11 +143,7 @@ describe("registering a Local Credential", () => {
       browser,
       await follow(
         browser,
-        await requestAuthorization(browser, CONFIDENTIAL_CLIENT, {
-          nonce: randomUUID(),
-          code_challenge: createPkce("S256").challenge,
-          code_challenge_method: "S256",
-        }),
+        await requestSignIn(browser, CONFIDENTIAL_CLIENT),
         CONFIDENTIAL_CLIENT,
       ),
     );
@@ -386,12 +381,7 @@ async function toTheConsole(
 ): Promise<Landing> {
   return follow(
     browser,
-    await requestAuthorization(browser, ACCOUNT_CONSOLE, {
-      nonce: randomUUID(),
-      code_challenge: pkce.challenge,
-      code_challenge_method: pkce.method,
-      ...params,
-    }),
+    await requestSignIn(browser, ACCOUNT_CONSOLE, { pkce, params }),
     ACCOUNT_CONSOLE,
   );
 }

@@ -3,16 +3,11 @@ import { describe, expect, it } from "vitest";
 import { ISSUER, configured } from "./broker.ts";
 import { linkMailedTo, mailCountTo, mailsSince, mailsTo } from "./mailbox.ts";
 
-/**
- * `mailbox.ts` against the catcher, with the catcher's drop of its oldest mail
- * staged (`issue #319`). A false "no mail reached" is a false alarm about
- * ADR-0004's negative direction. A real drop comes only after hours, on a
- * chance address, and CI never reaches the catcher's bound.
- */
+/** These cases stage what the catcher does when it is full: it drops its oldest
+ *  mail (issue #319). CI never fills it. */
 
 const MAILBOX = configured("MAIL_BASE_URL");
 
-/** The link is to ISSUER, because `linkMailedTo` returns no other. */
 async function deliver(address: string, subject: string): Promise<void> {
   const response = await fetch(`${MAILBOX}/api/v1/send`, {
     method: "POST",
@@ -31,8 +26,6 @@ async function deliver(address: string, subject: string): Promise<void> {
   }
 }
 
-/** It confirms the drop, because both cases below also pass when no mail was
- *  dropped. */
 async function dropTheOldestAsTheCatcherWould(
   address: string,
   mailsAlreadyThere: readonly string[],
@@ -50,7 +43,9 @@ async function dropTheOldestAsTheCatcherWould(
     throw new Error(`The catcher refused a drop: HTTP ${response.status}.`);
   }
   if ((await mailsTo(address)).includes(oldest)) {
-    throw new Error(`The catcher kept ${oldest} after accepting the drop.`);
+    throw new Error(
+      `The catcher kept ${oldest} after accepting the drop, so this case stages nothing.`,
+    );
   }
 }
 
@@ -66,8 +61,6 @@ describe("a mail is read by which mail it is, never by how many there are", () =
     expect(mailsAlreadyThere).toHaveLength(2);
 
     await deliver(address, "third");
-    // Counted, the address holds two mails before and after: the arrival and
-    // the drop cancel out.
     await dropTheOldestAsTheCatcherWould(address, mailsAlreadyThere);
 
     expect(await linkMailedTo(address, mailsAlreadyThere)).toBe(

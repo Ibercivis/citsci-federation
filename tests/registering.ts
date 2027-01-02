@@ -15,7 +15,7 @@ import {
   formsOn,
   linksOn,
   readableTextOf,
-  requestAuthorization,
+  requestSignIn,
 } from "./brokered-app.ts";
 import { linkMailedTo, mailsTo } from "./mailbox.ts";
 
@@ -67,11 +67,7 @@ export async function offeredOnSignIn(
   const pkce = createPkce("S256");
   const signIn = await pageOf(
     browser,
-    await requestAuthorization(browser, client, {
-      nonce: randomUUID(),
-      code_challenge: pkce.challenge,
-      code_challenge_method: pkce.method,
-    }),
+    await requestSignIn(browser, client, { pkce }),
     client,
   );
   const offer = linksOn(signIn).find((each) => link.test(each.text));

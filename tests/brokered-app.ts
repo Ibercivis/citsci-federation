@@ -95,6 +95,24 @@ export async function requestAuthorization(
   return browser.get(`${authorization_endpoint}?${query.toString()}`);
 }
 
+/** A request that the Broker accepts from every client: the realm asks a public
+ *  client for a nonce too. */
+export function requestSignIn(
+  browser: Browser,
+  client: Client,
+  {
+    pkce = createPkce("S256"),
+    params = {},
+  }: { pkce?: Pkce; params?: Record<string, string> } = {},
+): Promise<Response> {
+  return requestAuthorization(browser, client, {
+    nonce: base64url(randomBytes(8)),
+    code_challenge: pkce.challenge,
+    code_challenge_method: pkce.method,
+    ...params,
+  });
+}
+
 /** A form on the page can submit to a path relative to `url`. */
 export interface Page {
   url: string;

@@ -22,7 +22,7 @@
     "proxy": 45,
     "scripts": 6,
     "scripts/hooks": 11,
-    "tests": 7,
+    "tests": 6,
     "tests/e2e": 10,
     "tests/fixtures": 6
   }

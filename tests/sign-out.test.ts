@@ -4,11 +4,10 @@ import {
   Browser,
   type Page,
   authenticate,
-  createPkce,
   follow,
   formsOn,
   readableTextOf,
-  requestAuthorization,
+  requestSignIn,
 } from "./brokered-app.ts";
 import { type Client, EXPIRING_CLIENT } from "./clients.ts";
 import { brokeredAppsAsClients } from "./realm.ts";
@@ -42,16 +41,9 @@ async function holdsBrokerSession(
   browser: Browser,
   client: Client,
 ): Promise<boolean> {
-  const { challenge } = createPkce("S256");
   const landing = await follow(
     browser,
-    await requestAuthorization(browser, client, {
-      prompt: "none",
-      // The realm asks every public client for one.
-      nonce: "holds-broker-session",
-      code_challenge: challenge,
-      code_challenge_method: "S256",
-    }),
+    await requestSignIn(browser, client, { params: { prompt: "none" } }),
     client,
   );
   if (landing.at !== "the application") {

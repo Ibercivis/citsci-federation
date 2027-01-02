@@ -20,8 +20,6 @@ describe.each([...CLIENT_TYPES, ...CANDIDATE_CLIENTS])(
     });
 
     it("issues tokens whose iss is the configured issuer", async () => {
-      // The string this repository configures, never one read from the Broker
-      // (ADR-0002).
       const { claims } = await authenticate(client);
 
       expect(claims.iss).toBe(ISSUER);
@@ -29,9 +27,8 @@ describe.each([...CLIENT_TYPES, ...CANDIDATE_CLIENTS])(
   },
 );
 
-/** The browser, not the Broker, enforces CORS, and Node's `fetch` does not:
- *  so the case reads the header that a browser would act on. No code is
- *  redeemed, because Keycloak answers the origin once it knows the client. */
+/** Node's `fetch` does not enforce CORS, so the case reads the header. Keycloak
+ *  sends it once it knows the client, so the code does not have to be real. */
 async function tokenAnswerFrom(
   client: Client,
   origin: string,

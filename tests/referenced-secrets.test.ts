@@ -6,8 +6,7 @@ import { readTexts } from "../broker/realm/texts.ts";
 import { SUPPLIED_AT_RUN } from "../conformance/render.ts";
 import { declaredCredentials, referencedNames } from "./realm.ts";
 
-/** Seam 2: no credential worth protecting is committed. The rule:
- *  `broker/README.md`, "Development credentials in the file". */
+/** `broker/README.md`, "Development credentials in the file". */
 
 const ROOT = new URL("../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, ROOT), "utf8");
@@ -24,8 +23,6 @@ const referenced = new Set(
 
 const constants = new Set(Object.keys(parseEnv(read(".env"))));
 
-/** Commented out there: `docs/broker/identity-sources.md`, "The default applies
- *  only to a name that is unset". */
 const exampleText = read(".env.example");
 const example = Object.fromEntries(
   [...exampleText.matchAll(/^#[ \t]*([A-Z_][A-Z0-9_]*)=(.*)$/gm)].map(
@@ -33,8 +30,6 @@ const example = Object.fromEntries(
   ),
 );
 
-/** A candidate sets these when it runs the suite, as `render.ts` says, and
- *  only a testing Broker reads them. */
 const secrets = [...referenced].filter(
   (name) => !constants.has(name) && !name.startsWith(SUPPLIED_AT_RUN),
 );
@@ -58,8 +53,7 @@ describe("the secrets the realm references", () => {
   });
 
   it("are valued in a file git ignores", () => {
-    // `--no-index` asks the ignore rules alone. Without it, a tracked file reads
-    // as not ignored.
+    // Without `--no-index`, a tracked file reads as not ignored.
     expect(() =>
       git("check-ignore", "--quiet", "--no-index", ".env.local"),
     ).not.toThrow();
@@ -74,8 +68,7 @@ describe("the secrets the realm references", () => {
       } catch {
         return false;
       }
-      // `NAME=value` in a shell or env file, `NAME: value` or `- NAME=value` in
-      // YAML. A value that is itself a `${…}` is for the next case.
+      // In a shell, env or YAML file. A `${…}` value is for the next case.
       return secrets.some((name) =>
         new RegExp(
           `^[ \\t]*(?:export[ \\t]+|-[ \\t]+)?(["']?)${name}\\1[ \\t]*[:=][ \\t]*(?!["']?\\$\\{)\\S`,
@@ -88,9 +81,7 @@ describe("the secrets the realm references", () => {
   });
 
   it("are defaulted to nothing but not-configured, in every tracked file", () => {
-    // A default is a value in the file too: `${NAME:key}` in the realm,
-    // `${NAME:-key}` in compose. Why `not-configured` is the exception:
-    // `docs/broker/identity-sources.md`, "Their credentials are".
+    // `${NAME:key}` in the realm, `${NAME:-key}` in compose.
     const tracked = git("ls-files", "-z").split("\0").filter(Boolean);
     const defaulted = tracked.flatMap((path) => {
       let text: string;
@@ -116,8 +107,8 @@ describe("the secrets the realm references", () => {
   });
 
   it("are what the realm names where a launch source's credentials go", () => {
-    // Somebody pastes the real key here to see the button work. The name is
-    // then gone, and the cases above look for a name that no file mentions.
+    // If somebody pastes a real key here, the name is gone from the realm, and
+    // the cases above no longer look for it.
     const reference = /^\$\{([A-Z_][A-Z0-9_]*):not-configured\}$/;
     const declared = ["google", "github"].flatMap((alias) =>
       Object.entries(declaredCredentials(alias)).map(

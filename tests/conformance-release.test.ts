@@ -188,8 +188,9 @@ describe("version computation", () => {
         },
       ]),
     ).toBe("patch");
+  });
 
-    // The head merge itself still needs its label.
+  it("still refuses the head merge when it has no label", () => {
     expect(() =>
       bumpKindFromCommitRange("merge-3", [
         {
@@ -218,7 +219,6 @@ describe("Brokered App registry", () => {
       const slug = `${app.owner}/${app.repo}`;
       expect(seen.has(slug)).toBe(false);
       seen.add(slug);
-      // The example is ours, so its pull requests go to its `main`.
       expect(app.branch).toBe(slug === EXAMPLE ? "main" : "federation");
       expect(app.workflow).toMatch(/^\.github\/workflows\/.+\.ya?ml$/);
     }
@@ -477,8 +477,6 @@ describe("rolling bump pull request lifecycle", () => {
       },
     ]);
 
-    // The next release, before the first bump pull request is merged. The list
-    // of changes still starts at the version `federation` pins.
     let requestedRange = "";
     const second = await bumpApplication({
       app,
@@ -492,24 +490,28 @@ describe("rolling bump pull request lifecycle", () => {
         ];
       },
     });
-    expect(second.action).toBe("updated");
+    expect(
+      second.action,
+      "the next release, before the first pull request is merged",
+    ).toBe("updated");
     expect(state.pulls).toHaveLength(1);
     expect(state.deletedBranches).toEqual([]);
     expect(state.commits).toHaveLength(2);
-    expect(requestedRange).toBe("conformance-v0.1.1..conformance-v0.2.0");
+    expect(requestedRange, "from the version `federation` pins").toBe(
+      "conformance-v0.1.1..conformance-v0.2.0",
+    );
     expect(state.pulls[0]?.title).toContain("conformance-v0.2.0");
     expect(state.pulls[0]?.body).toContain(
       "Changes since `conformance-v0.1.1`",
     );
 
-    // An older release that finishes late.
     const late = await bumpApplication({
       app,
       newTag: "conformance-v0.1.3",
       client,
       getChanges: () => [],
     });
-    expect(late.action).toBe("skipped");
+    expect(late.action, "an older release that finishes late").toBe("skipped");
     expect(state.commits).toHaveLength(2);
     expect(state.branches.get(BUMP_BRANCH)?.files.get(app.workflow)).toContain(
       "conformance-v0.2.0",
@@ -559,12 +561,10 @@ describe("rolling bump pull request lifecycle", () => {
     expect(state.branches.get(BUMP_BRANCH)?.sha).toBe("maintainer-wip-sha");
   });
 
-  it("syncs stale PR title and body on re-run when the branch already pins newTag", async () => {
+  it("syncs stale PR title and body when an earlier run pinned newTag and then failed to update the pull request", async () => {
     const state = makeState("conformance-v0.1.1");
     const client = createFakeClient(state);
 
-    // The branch already pins v0.2.0, as when `updatePullRequest` failed after
-    // the commit.
     await bumpApplication({
       app,
       newTag: "conformance-v0.1.2",
