@@ -26,17 +26,16 @@ async function adminToken(): Promise<string> {
       }).toString(),
     },
   );
-  // Read as text first: the proxy answers a Broker that is restarting with a
-  // page that is not JSON, and the status is what says so.
-  const text = await response.text();
   if (!response.ok) {
     throw new Error(
-      `The bootstrap administrator was refused: ${response.status} ${text}`,
+      `The bootstrap administrator was refused: ${response.status} ${await response.text()}`,
     );
   }
-  const body = JSON.parse(text) as { access_token?: string };
+  const body = (await response.json()) as { access_token?: string };
   if (!body.access_token) {
-    throw new Error(`The token endpoint issued no access token: ${text}`);
+    throw new Error(
+      `The token endpoint issued no access token: ${JSON.stringify(body)}`,
+    );
   }
   return body.access_token;
 }
