@@ -26,6 +26,7 @@ source said about the first one (issue #182).
 ```text
 citsci first broker login
   idp-review-profile                                REQUIRED
+  citsci-open-to-arrival                            REQUIRED
   citsci create a Person, or join one               REQUIRED
     idp-create-user-if-unique                       ALTERNATIVE
     citsci join the Person holding this address     ALTERNATIVE
@@ -79,8 +80,9 @@ These parts of the flow are decisions:
 arrival at their address. Keycloak limits the repeated mails inside one sign-in, and nothing limits
 the others.
 
-The rest is the same as in the built-in flow, including `idp-review-profile`. The realm keeps the
-built-in flows of Keycloak too.
+`citsci-open-to-arrival` refuses an address that `BROKER_OPEN_TO` does not list
+(`docs/broker/open-to.md`). The rest is the same as in the built-in flow, including
+`idp-review-profile`. The realm keeps the built-in flows of Keycloak too.
 
 ## The rule on the join path's other side: the Person holding the address
 

@@ -1,9 +1,11 @@
 # The Broker's OpenID provider
 
 The Broker is Keycloak at a pinned version, behind the reverse proxy of `compose.yaml`. The
-declaration in `realm/` is its whole configuration. `Dockerfile` builds Keycloak and our extensions
-into one image. The extensions are the Person Identifier mapper, the rules for a Verified Email, the
-terms of the sign-in service, and the mail sent when a password is set.
+declaration in `realm/` is its whole configuration, except for who may sign in: `BROKER_OPEN_TO` in
+the environment decides that. `Dockerfile` builds Keycloak and our extensions into one image. The
+extensions are the Person Identifier mapper, the rules for a Verified Email, the terms of the sign-in
+service, the mail sent when a password is set, and the checks that refuse an address which
+`BROKER_OPEN_TO` does not list.
 
 ```sh
 pnpm broker:up      # builds the image and starts the Broker
@@ -31,6 +33,7 @@ change in the declaration.
 | [`docs/broker/clients.md`](../docs/broker/clients.md) | The clients, their tokens, addresses and sign-out, and the policies that every client obeys | You add or change a Brokered App, a redirect URI, a claim or a scope |
 | [`docs/broker/verified-email.md`](../docs/broker/verified-email.md) | How a new Identity joins a Person, and what happens to an address that nobody affirmed | You change the first broker login flow or `verified-email/`, or raise the Keycloak version |
 | [`docs/broker/registration.md`](../docs/broker/registration.md) | The terms of the sign-in service, the names, and the Local Credential | You change registration, recovery, the password policy, the terms or the user profile |
+| [`docs/broker/open-to.md`](../docs/broker/open-to.md) | The setting that opens the Broker to the team only, or to everyone | You run a Broker in production, change who may sign in, or raise the Keycloak version |
 | [`docs/broker/identity-sources.md`](../docs/broker/identity-sources.md) | Google, GitHub and the Mock Identity Sources | You add or change an Identity Source, or register its credentials |
 | [`docs/broker/themes.md`](../docs/broker/themes.md) | The texts, the login theme, the email theme, and the mail sent when a password is set | You change what a page or a mail shows, or raise the Keycloak version |
 

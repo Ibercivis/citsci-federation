@@ -1,9 +1,6 @@
 #!/bin/sh
-# Deploys the composition on this host (deploy/README.md).
-#
-# The workflow logs are public, so what this script prints shows no password
-# and no address. The full output goes to deploy/logs/, which only the user who
-# runs it can read.
+# Deploys the composition on this host (deploy/README.md). The workflow logs are
+# public, so what `say` prints shows no password and no address.
 
 set -eu
 
@@ -34,7 +31,7 @@ cd "$root"
 
 # ------------------------------------------------------------- output
 
-# The second run, after the checkout changed, keeps writing to the same log.
+restarted=${DEPLOY_LOG:+yes}
 log=${DEPLOY_LOG:-deploy/logs/$(date -u +%Y%m%dT%H%M%SZ)-$$.log}
 mkdir -p deploy/logs
 chmod 700 deploy/logs
@@ -51,9 +48,8 @@ die() {
   exit 1
 }
 
-# The second run below is the same process, so it already holds the lock.
 lock=deploy/logs/lock
-if [ -z "${DEPLOY_LOG-}" ]; then
+if [ -z "$restarted" ]; then
   mkdir "$lock" 2>/dev/null ||
     die "another deploy is running. If none is, remove $lock"
 fi
@@ -70,9 +66,8 @@ trap 'exit 1' HUP INT TERM
 
 [ -f "$env_file" ] || die "no env file. deploy/README.md says how to make one"
 
-# The file holds every secret, on a host with other people's logins, and it is
-# sourced below: a line somebody appends runs as the deploy user, who is in the
-# docker group. -L judges a symlink by its target: a link's own mode is 0777.
+# The file is sourced below: a line that somebody appends runs with the docker
+# group. -L judges a symlink by its target, because a link's own mode is 0777.
 [ -z "$(find -L "$env_file" \( -perm -g+r -o -perm -g+w -o -perm -g+x \
   -o -perm -o+r -o -perm -o+w -o -perm -o+x \))" ] ||
   die "the env file is not private: chmod 600 it"
@@ -94,10 +89,9 @@ others="BROKER_MODE COMPOSE_PROFILES SMTP_HOST SMTP_PORT BROKER_ISSUER BROKER_HO
   MAILPIT_USER MAILPIT_PASSWORD_HASH
   GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET"
 
-# Compose prefers the shell's values to the file's. Clearing them first, and
-# exporting the file's, leaves the file as the only source.
+# Compose prefers the shell's values to the file's.
 unset COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES STAGING_PROXY_PORT \
-  IBERCIVIS_ACCOUNT_ONLY
+  IBERCIVIS_ACCOUNT_ONLY BROKER_OPEN_TO
 for name in $secrets $addresses $others; do unset "$name"; done
 set -a
 # shellcheck disable=SC1090
@@ -127,8 +121,7 @@ case "$BROKER_ISSUER" in
   *) die "BROKER_ISSUER is not https://BROKER_HOST/realms/citsci" ;;
 esac
 
-# A password used on a laptop is public: it is in this repository.
-development=$(
+public_values=$(
   sed -n 's/^[A-Z_]*=//p' .env | tr -d "\"'"
 )
 for name in $secrets; do
@@ -137,7 +130,7 @@ for name in $secrets; do
     *[!A-Za-z0-9_-]*) die "$name holds a character other than letters, digits, _ and -" ;;
     local-development* | django-insecure*) die "$name is a development secret" ;;
   esac
-  if printf '%s\n' "$development" | grep -qxF -- "$value"; then
+  if printf '%s\n' "$public_values" | grep -qxF -- "$value"; then
     die "$name is a development secret"
   fi
   [ "${#value}" -ge 16 ] || die "$name is too short: 16 characters or more"
@@ -154,7 +147,7 @@ esac
 [ -z "$(git status --porcelain)" ] ||
   die "this checkout has local changes, and only commits on main are deployed"
 
-if [ -z "${DEPLOY_LOG-}" ]; then
+if [ -z "$restarted" ]; then
   git fetch --quiet --prune origin '+refs/heads/*:refs/remotes/origin/*' ||
     die "git could not fetch from origin"
   commit=$(git rev-parse --verify --quiet "refs/remotes/origin/$ref^{commit}") ||
@@ -168,7 +161,8 @@ if [ -z "${DEPLOY_LOG-}" ]; then
   fi
   git checkout --quiet --detach "$commit" || die "git could not check it out"
 
-  # The checkout may have replaced this very file, so it starts again.
+  # The checkout may have replaced this very file, so it starts again. `exec`
+  # runs no EXIT trap, so the lock stays.
   set -- --env-file "$env_file" --ref "$commit"
   [ "$reset" = no ] || set -- "$@" --reset
   exec 1>&3 2>&1 3>&-
@@ -182,8 +176,7 @@ say "deploying $(git rev-parse --short HEAD)"
 ./scripts/checkout-apps.sh --from deploy/outside-apps ||
   die "the applications could not be checked out"
 
-# checkout-apps.sh leaves a changed checkout alone and succeeds, so each one is
-# looked at here.
+# checkout-apps.sh leaves a changed checkout alone and succeeds.
 folders=$(./scripts/checkout-apps.sh --list) ||
   die "the application list could not be read"
 outside_folders=$(./scripts/checkout-apps.sh --list --from deploy/outside-apps) ||
@@ -223,9 +216,8 @@ openred() {
 outside="citscisort observatorio openred"
 
 compose config --quiet || die "the configuration does not render"
-# An application's own compose file can gain a port at any commit. A port with
-# no host side renders without `published:`, and still opens a random one on
-# every interface.
+# Not `published:`: a port with no host side renders without it, and still opens
+# a random one on every interface.
 for run in $outside; do
   rendered=$("$run" config) || die "the configuration of $run does not render"
   case "$rendered" in
@@ -233,15 +225,13 @@ for run in $outside; do
   esac
 done
 
-# Build before stopping or wiping anything so a failed build leaves the
-# previous composition running.
+# Before anything stops, so a failed build leaves the old composition running.
 say "building"
 compose build || die "the images could not be built"
 for run in $outside; do
   "$run" build || die "the images of $run could not be built"
 done
 
-# The edge network outlives every project, so a reset leaves it.
 edge=citsci-staging-edge
 docker network inspect "$edge" >/dev/null 2>&1 ||
   docker network create "$edge" >/dev/null ||
@@ -254,8 +244,7 @@ if [ "$reset" = yes ]; then
   done
   compose --profile '*' down -v --remove-orphans || die "the reset failed"
 else
-  # These bind-mount files from the checkout (Caddyfile, app code, or staging
-  # Django settings), so a running container keeps old files unless recreated.
+  # These mount files of the checkout. A running container keeps the old ones.
   compose rm --stop --force proxy lostatnight lostatnight-worker \
     geonity-api geonity-worker geonity-web geonity-admin ||
     die "the old containers could not be removed"
@@ -269,27 +258,32 @@ else
 fi
 
 say "starting"
-# A service these files no longer declare would otherwise keep running, and
-# keep answering to its name on the proxy's network.
+# An orphan would still answer to its name on the proxy's network.
 compose up -d --no-build --wait --remove-orphans ||
   die "the composition did not start"
 for run in $outside; do
   "$run" up -d --no-build --wait || die "$run did not start"
 done
 
-# The checks go to the host's own proxy, which does not depend on public DNS.
-# The password travels on standard input, not on the command line.
-# Called by app-steps.sh.
+# ask URL [CURL-OPTION...]: prints the body, then the status code. It goes to
+# the host's own proxy, which does not depend on public DNS.
+ask() {
+  url=$1
+  shift
+  host=${url#https://}
+  host=${host%%/*}
+  curl -sS --max-time 30 --resolve "$host:443:127.0.0.1" -w '%{http_code}' "$@" "$url"
+}
+
+# Called by app-steps.sh. The password travels on standard input, not on the
+# command line.
 # shellcheck disable=SC2329
 fetch() {
-  host=${1#https://}
-  host=${host%%/*}
   credentials=
   case "$1" in
     "$MAIL_BASE_URL"*) credentials="user = \"$MAILPIT_USER:$MAILPIT_PASSWORD\"" ;;
   esac
-  printf '%s\n' "$credentials" |
-    curl -sS --max-time 30 --config - --resolve "$host:443:127.0.0.1" -w '%{http_code}' "$1"
+  printf '%s\n' "$credentials" | ask "$1" --config -
 }
 
 # Read by app-steps.sh.
@@ -300,11 +294,8 @@ LABELS_ONLY=yes
 
 failed=0
 
-# migrate_and_seed, for one application outside the composition. Its seed sets
-# a password of its own (deploy/README.md, "Who can do what"), so every seeded
-# account then gets SEED_PASSWORD on standard input.
-#
-#     outside_steps RUN SERVICE [COMMAND...]: COMMAND runs before the seed.
+# outside_steps RUN SERVICE [COMMAND...]: COMMAND runs before the seed. The seed
+# sets a password of its own (deploy/README.md, "Who can do what").
 outside_steps() {
   run=$1 service=$2
   shift 2
@@ -352,7 +343,6 @@ with transaction.atomic():
 ' >/dev/null
 }
 
-# Like check_addresses: each marker is text that only that application returns.
 check_outside() {
   addresses_failed=0
   check citscisort "$CITSCISORT_WEB_BASE_URL/" '<title>CitSci Sort'
@@ -378,52 +368,38 @@ else
   failed=1
 fi
 
-# Kept in two steps: each check runs in a subshell, and its status is what
-# says whether every address answered.
-if results=$(check_addresses); then :; else failed=1; fi
+results=$(check_addresses) || failed=1
 say "$results"
-if results=$(check_outside); then :; else failed=1; fi
+results=$(check_outside) || failed=1
 say "$results"
 
-# expect_401 LABEL URL: refused without credentials.
-expect_401() {
-  host=${2#https://}
-  host=${host%%/*}
-  code=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' \
-    --resolve "$host:443:127.0.0.1" "$2") || true
-  if [ "$code" = 401 ]; then
-    say "ok      401  $1"
+# expect_status CODE LABEL URL [CURL-OPTION...]
+expect_status() {
+  expected=$1 label=$2 url=$3
+  shift 3
+  code=$(ask "$url" -o /dev/null "$@") || true
+  if [ "$code" = "$expected" ]; then
+    say "ok      $code  $label"
   else
-    say "FAILED  $code  $1"
+    say "FAILED  $code  $label"
     failed=1
   fi
 }
-expect_401 "mail, without the password" "$MAIL_BASE_URL/"
-expect_401 "Keycloak's Admin API, without a token" \
+expect_status 401 "mail, without the password" "$MAIL_BASE_URL/"
+expect_status 401 "Keycloak's Admin API, without a token" \
   "https://$BROKER_HOST/admin/realms/citsci"
 
-# A mobile callback added to base.json after Keycloak's first start is missing
-# on this host (deploy/README.md), and the address checks cannot see it. The
-# challenge is the example in RFC 7636: Keycloak refuses one of the wrong
-# length, and nothing redeems a code with it.
-#
-# expect_callback LABEL CLIENT_ID REDIRECT_URI: the Broker shows its sign-in page.
-expect_callback() {
-  code=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' \
-    --resolve "$BROKER_HOST:443:127.0.0.1" --get \
+# expect_sign_in_page LABEL CLIENT_ID REDIRECT_URI: deploy/README.md, "When to
+# use `--reset`", says what a failure means. The challenge is the example in
+# RFC 7636, because Keycloak refuses one of the wrong length.
+expect_sign_in_page() {
+  expect_status 200 "$1" "$BROKER_ISSUER/protocol/openid-connect/auth" --get \
     --data-urlencode "client_id=$2" \
     --data-urlencode response_type=code \
     --data-urlencode scope=openid \
     --data-urlencode "redirect_uri=$3" \
     --data-urlencode code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM \
-    --data-urlencode code_challenge_method=S256 \
-    "$BROKER_ISSUER/protocol/openid-connect/auth") || true
-  if [ "$code" = 200 ]; then
-    say "ok      200  $1"
-  else
-    say "FAILED  $code  $1"
-    failed=1
-  fi
+    --data-urlencode code_challenge_method=S256
 }
 
 # A URI that starts with ${ is an address from the env file, not a scheme.
@@ -437,7 +413,7 @@ for app in json.load(open(sys.argv[1]))["brokeredApps"]:
 ' broker/realm/base.json); then
   while IFS=$tab read -r prefix uri name; do
     [ -n "$prefix" ] || continue
-    expect_callback "broker, the mobile callback of $name" \
+    expect_sign_in_page "broker, the mobile callback of $name" \
       "$(value_of "${prefix}_CLIENT_ID")" "$uri"
   done <<EOF
 $callbacks
@@ -447,8 +423,8 @@ else
   failed=1
 fi
 
-# Containers reach the Broker over public HTTPS. From inside, this check sees a
-# firewall rule or a certificate failure that the checks above cannot see.
+# Only a container sees a firewall rule that stops containers, or a certificate
+# that they refuse.
 if compose exec -T lostatnight python -c '
 import json, os, sys, urllib.request
 issuer = os.environ["IBERCIVIS_ACCOUNT_ISSUER"]

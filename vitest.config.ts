@@ -12,8 +12,8 @@ export default defineConfig({
     // which started without it.
     pool: "forks",
     include: ["tests/**/*.test.ts"],
-    // Run by `vitest.e2e.config.ts`.
-    exclude: [...configDefaults.exclude, "tests/e2e/**"],
+    // Run by `vitest.e2e.config.ts` and `vitest.open-to.config.ts`.
+    exclude: [...configDefaults.exclude, "tests/e2e/**", "tests/open-to/**"],
     // Each case drives a real authorization code flow against a real Broker,
     // and several cases sign the same Identity in and out.
     fileParallelism: false,

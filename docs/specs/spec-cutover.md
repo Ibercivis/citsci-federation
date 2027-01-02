@@ -255,7 +255,8 @@ Weeks before the date, each application and the Broker are in production (ADR-00
   application refuses it, and its page says so before the button.
 - **The Broker itself refuses everybody outside the team.** A hidden button alone stops nobody. The
   one exception is the account that the store reviewers use. The Broker lets it in from the submission
-  of a mobile release until both stores approve it.
+  of a mobile release until both stores approve it. `BROKER_OPEN_TO` is the list of addresses that
+  the Broker lets in (`docs/broker/open-to.md`).
 - **We leave no deploy and no merge for the day.** If we also deployed the code that day, a failure
   would have two possible causes.
 
@@ -271,7 +272,8 @@ In this order. Each step names what goes wrong if it moves.
    existing account, and an account with no password has no other way in. Clearing the stale
    confirmations before the closure lets a person change an address after the command, and that
    address keeps its mark.
-3. **The Broker opens to the public.** Before step 2, a Person could be created while the old sign-in
+3. **The Broker opens to the public**, with one setting: `docs/broker/open-to.md`, "Change the list, or
+   open the Broker". Before step 2, a Person could be created while the old sign-in
    still works, and the two ways in would coexist on the day ADR-0027 says they stop.
 4. **Verify, then leave maintenance.** Leaving first means the first real arrivals are the test.
 

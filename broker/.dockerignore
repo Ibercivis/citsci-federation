@@ -8,6 +8,8 @@
 !sign-in-terms/src/
 !password-notice/pom.xml
 !password-notice/src/
+!open-to/pom.xml
+!open-to/src/
 !realm/
 !theme/
 # The jars that CI compiles: EXTENSIONS_FROM in the Dockerfile.
@@ -15,3 +17,4 @@
 !extensions/verified-email.jar
 !extensions/sign-in-terms.jar
 !extensions/password-notice.jar
+!extensions/open-to.jar

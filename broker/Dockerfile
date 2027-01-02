@@ -56,6 +56,16 @@ RUN mvn --batch-mode package
 COPY password-notice/src ./src
 RUN mvn --batch-mode --quiet package
 
+FROM maven:3.10.2-eclipse-temurin-27 AS open-to
+ARG MAVEN_RETRY
+ENV MAVEN_ARGS="${MAVEN_RETRY}"
+WORKDIR /build
+COPY maven-settings.xml /root/.m2/settings.xml
+COPY open-to/pom.xml .
+RUN mvn --batch-mode package
+COPY open-to/src ./src
+RUN mvn --batch-mode --quiet package
+
 # EXTENSIONS_FROM: `maven`, the default, compiles the jars above. `context`
 # takes them from `extensions/`, where CI puts them (issue #317).
 FROM scratch AS extensions-maven
@@ -63,10 +73,11 @@ COPY --from=mapper /build/target/person-identifier.jar /
 COPY --from=condition /build/target/verified-email.jar /
 COPY --from=terms /build/target/sign-in-terms.jar /
 COPY --from=notice /build/target/password-notice.jar /
+COPY --from=open-to /build/target/open-to.jar /
 
 FROM scratch AS extensions-context
 COPY extensions/person-identifier.jar extensions/verified-email.jar extensions/sign-in-terms.jar \
-  extensions/password-notice.jar /
+  extensions/password-notice.jar extensions/open-to.jar /
 
 FROM extensions-${EXTENSIONS_FROM} AS extensions
 
@@ -91,7 +102,10 @@ LABEL org.opencontainers.image.source="https://github.com/Ibercivis/citsci-feder
   org.opencontainers.image.description="The Broker: Keycloak with this repository's extensions and realm" \
   org.opencontainers.image.licenses="EUPL-1.2"
 COPY --from=extensions /person-identifier.jar /verified-email.jar /sign-in-terms.jar \
-  /password-notice.jar /opt/keycloak/providers/
+  /password-notice.jar /open-to.jar /opt/keycloak/providers/
+# `open-to` reads it: with no BROKER_OPEN_TO, `production` does not start.
+ARG BROKER_MODE
+ENV BROKER_MODE=${BROKER_MODE}
 # `--import-realm` reads this folder.
 COPY --from=realm /realm/realm-citsci.json /opt/keycloak/data/import/
 # `loginTheme` and `emailTheme` of the realm: `docs/broker/themes.md`.
