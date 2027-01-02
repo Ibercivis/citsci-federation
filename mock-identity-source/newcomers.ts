@@ -1,16 +1,11 @@
-/**
- * The newcomers of `README.md`, "An Identity the Broker has never met". The
- * tests import this file to learn a newcomer's address. They cannot import
- * `server.ts`, because it listens on a port as it loads.
- */
+/** The newcomers of `README.md`. Apart from `server.ts`, which the tests cannot
+ *  import: it listens on a port as it loads. */
 
 import { randomUUID } from "node:crypto";
 import declaration from "./mock.json" with { type: "json" };
 
-/** `email_verified` can be missing only from userinfo, as in `advisory-silent`.
- *  The ID token always carries it, because the Broker reads it there. */
+/** Missing only from userinfo: the Broker reads it in the ID token. */
 export interface DeclaredIdentity {
-  /** Set only when the `sub` is not the username: see `aRelocatingNewcomer`. */
   subject?: string;
   password: string;
   idToken: { email: string; email_verified: boolean };
@@ -21,8 +16,6 @@ export const NEWCOMERS = declaration.newcomers;
 
 export type NewcomerShape = (typeof NEWCOMERS)[keyof typeof NEWCOMERS];
 
-/** A username under two prefixes would get the shape that is read first.
- *  Checked at load, so neither the source nor the suite starts. */
 export function refuseOverlappingPrefixes(
   shapes: ReadonlyArray<{ usernamePrefix: string }>,
 ): void {
@@ -52,8 +45,6 @@ const filledIn = <Claims extends { email: string }>(
   email: claims.email.replaceAll("{username}", username),
 });
 
-/** Throws for a username without `subjectEndsAt`: it would arrive as a `sub`
- *  of its own, at an address that no label asked for. */
 function subjectOf(
   shape: NewcomerShape,
   username: string,

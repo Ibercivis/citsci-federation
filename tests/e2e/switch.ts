@@ -7,8 +7,7 @@ const STATES: readonly SwitchState[] = ["open", "closed"];
 const isState = (value: string): value is SwitchState =>
   (STATES as readonly string[]).includes(value);
 
-/** The suite cannot read the switch. The application's CI sets it, and gives
- *  the same state here. */
+/** The suite cannot read the switch, so the application's CI gives its state. */
 export function switchOfTheRun(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): SwitchState {

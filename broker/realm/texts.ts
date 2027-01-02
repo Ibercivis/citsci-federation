@@ -8,8 +8,7 @@ const TEXT_FILE = /^(?<key>.+)\.(?:html|txt)$/;
 const visibleIn = (folder: string) =>
   readdirSync(folder).filter((name) => !name.startsWith("."));
 
-/** The texts in `<folder>/<locale>/<key>.txt` or `.html`. Why only the last
- *  newline goes: `docs/broker/themes.md`, "The texts of the pages". */
+/** Only the last newline goes: `docs/broker/themes.md`, "The texts of the pages". */
 export function readTexts(
   folder = join(import.meta.dirname, "texts"),
 ): LocalizationTexts {

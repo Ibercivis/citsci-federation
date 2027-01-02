@@ -6,8 +6,6 @@ import { refuseOverlappingPrefixes } from "./newcomers.ts";
 interface GitHubIdentity {
   password: string;
   id: number;
-  /** The public profile address. `null` makes Keycloak's provider read the
-   *  list to find the primary. */
   email: string | null;
   emails:
     | ReadonlyArray<{ email: string; primary: boolean; verified: boolean }>
@@ -20,11 +18,9 @@ const IDENTITIES: Record<string, GitHubIdentity> =
 export type GitHubNewcomerShape =
   (typeof declaration.github.newcomers)[keyof typeof declaration.github.newcomers];
 
-// The four shapes, and why two of them put the address on `/user`:
-// `README.md`, "The GitHub imitation".
+// The four shapes: `README.md`, "The GitHub imitation".
 export const GITHUB_NEWCOMERS = declaration.github.newcomers;
 
-// Apart from the OpenID shapes: a GitHub login never reaches their handler.
 refuseOverlappingPrefixes(Object.values(GITHUB_NEWCOMERS));
 
 const idFromLogin = (login: string): number =>

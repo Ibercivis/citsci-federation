@@ -1,7 +1,5 @@
-# The Brokered Composition with a released Broker, not the one it builds:
-#
-#   CONFORMANCE_BROKER_IMAGE=ghcr.io/…@sha256:… \
-#     APPS_EXTRA_COMPOSE_FILE=conformance/composition.yaml pnpm apps:up
+# The composition with a released Broker. For `pnpm apps:up`, set
+# CONFORMANCE_BROKER_IMAGE, and APPS_EXTRA_COMPOSE_FILE to this file.
 
 services:
   keycloak:

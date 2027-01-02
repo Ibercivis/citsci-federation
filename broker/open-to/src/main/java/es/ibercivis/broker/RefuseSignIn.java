@@ -43,16 +43,13 @@ public class RefuseSignIn implements RequiredActionProvider, RequiredActionFacto
     requiredActionChallenge(context);
   }
 
-  /**
-   * This must be SUPPORTED. If it is not, Keycloak skips the refusal when a request has {@code
-   * kc_action=citsci-open-to-sign-in}.
-   */
+  /** If this is not SUPPORTED, a request with {@code kc_action=citsci-open-to-sign-in} skips
+   * the refusal. */
   @Override
   public InitiatedActionSupport initiatedActionSupport() {
     return InitiatedActionSupport.SUPPORTED;
   }
 
-  /** A Person with no address confirms one first, and then this runs again. */
   private boolean allows(UserModel person) {
     boolean confirmsAnAddressFirst =
         person.getEmail() == null

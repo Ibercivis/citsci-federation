@@ -29,10 +29,8 @@ broker/extensions/
 # The applications' own repositories: scripts/checkout-apps.sh.
 apps/
 
-# Each agent worktree is a copy of this repository. Without this line,
-# `pnpm lint` stops on the lint config of the copy.
+# Copies of this repository: `pnpm lint` stops on their lint config.
 .claude/worktrees/
 
-# The private key of this machine's certificate authority: README.md, "No two
-# machines share a certificate authority".
+# The private key of this machine's certificate authority: README.md.
 proxy/data/

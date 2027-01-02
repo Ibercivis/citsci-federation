@@ -1,5 +1,4 @@
-/** Why each address is refused: `docs/broker/clients.md`, "Two clients for a
- *  Candidate not yet integrated". */
+/** Why each one is refused: `docs/broker/clients.md`. */
 export function checkCandidateAddresses(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): void {

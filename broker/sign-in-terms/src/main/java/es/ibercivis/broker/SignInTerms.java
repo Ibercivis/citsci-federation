@@ -12,10 +12,7 @@ import org.keycloak.models.RealmModel;
 import org.keycloak.models.RequiredActionProviderModel;
 import org.keycloak.models.UserModel;
 
-/**
- * The sign-in service's terms, accepted once per version:
- * docs/broker/registration.md, "The sign-in service's terms, once per version".
- */
+/** docs/broker/registration.md, "The sign-in service's terms, once per version". */
 public class SignInTerms implements RequiredActionProvider, RequiredActionFactory {
 
   public static final String PROVIDER_ID = "citsci-sign-in-terms";

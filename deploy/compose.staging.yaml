@@ -1,9 +1,5 @@
-# The Brokered Composition on a shared host, as a demo for the team (ADR-0009).
-# deploy.sh runs it on top of compose.yaml and compose.apps.yaml.
-#
-# Compose adds a list here to the same list in the other files. `!override`
-# replaces it instead, and `!reset` removes it. `pnpm deploy:check` reads the
-# result.
+# The Brokered Composition on a shared host: deploy/README.md.
+# Compose adds lists together: `!override` replaces one, `!reset` removes it.
 
 name: citsci-staging
 
@@ -24,7 +20,6 @@ services:
     environment:
       MAILPIT_USER: ${MAILPIT_USER:?fill it in .env.staging}
       MAILPIT_PASSWORD_HASH: ${MAILPIT_PASSWORD_HASH:?fill it in .env.staging}
-      # Served from their own compose files (ADR-0009).
       OPENRED_API_BASE_URL: ${OPENRED_API_BASE_URL:?fill it in .env.staging}
       OPENRED_WEB_BASE_URL: ${OPENRED_WEB_BASE_URL:?fill it in .env.staging}
       CITSCISORT_WEB_BASE_URL: ${CITSCISORT_WEB_BASE_URL:?fill it in .env.staging}
@@ -46,7 +41,6 @@ services:
         export BROKER_SITE="http://$${origin#https://}:8080"
         exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     # Without the local name: the public one belongs to the host's proxy.
-    # `edge` is where the applications outside the composition answer.
     networks: !override
       default: {}
       edge: {}
@@ -57,8 +51,7 @@ services:
     restart: unless-stopped
     mem_limit: 2g
     env_file: !reset []
-    # The margin for a slow host, and for Keycloak's new tables after a reset.
-    # Failures in this time spend no retry, and a healthy answer ends it.
+    # For a slow host, and for Keycloak's new tables after a reset.
     healthcheck:
       start_period: 10m
     environment:
@@ -179,8 +172,7 @@ services:
     mem_limit: 1536m
 
 networks:
-  # Made by deploy.sh, and shared with the overlays beside this file. Only the
-  # proxy joins it from here.
+  # Made by deploy.sh.
   edge:
     name: citsci-staging-edge
     external: true

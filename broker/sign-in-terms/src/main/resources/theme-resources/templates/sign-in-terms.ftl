@@ -1,16 +1,11 @@
-<#--
-  Plain buttons, not the theme's `buttons.ftl`, so the page does not depend on
-  which login theme the realm uses. The accepting button is `accept-terms`, not
-  `accept`: `accept` is the grant screen's, and the test drivers tell the two
-  pages apart by that name.
--->
+<#-- Plain buttons, not the theme's `buttons.ftl`: the page must not depend on
+  which login theme the realm uses. -->
 <#import "template.ftl" as layout>
 <@layout.registrationLayout displayMessage=false; section>
     <#if section = "header">
         ${msg("signInTermsTitle")}
     <#elseif section = "form">
-    <#-- The login theme resets lists and paragraph spacing, which ran the
-         Art. 13 items together into one block. -->
+    <#-- The login theme resets the spacing of lists and paragraphs. -->
     <style>
         #citsci-sign-in-terms p { margin-bottom: 0.75em; }
         #citsci-sign-in-terms ul { list-style: disc; padding-left: 1.25em; margin-bottom: 0.75em; }

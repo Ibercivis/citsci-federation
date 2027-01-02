@@ -16,8 +16,7 @@
     "allowImportingTsExtensions": true
   },
   "include": ["**/*.ts"],
-  // `apps/` holds the Brokered Apps that scripts/checkout-apps.sh checks out.
-  // TypeScript reads no `.gitignore`, so without this line `pnpm check` fails
-  // only on a machine that has run the Brokered Composition, and CI stays green.
+  // The checkouts of scripts/checkout-apps.sh. TypeScript reads no `.gitignore`,
+  // so without this line `pnpm check` fails only where they exist, not in CI.
   "exclude": ["node_modules", "apps"]
 }

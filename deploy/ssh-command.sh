@@ -1,9 +1,6 @@
 #!/bin/sh
-# The only thing CI's SSH key can run (deploy/README.md). sshd puts what the
-# client asked for in SSH_ORIGINAL_COMMAND, and two requests are accepted:
-#
-#     deploy <ref>
-#     deploy <ref> reset
+# The only thing CI's SSH key can run: deploy <ref> [reset].
+# sshd puts what the client asked for in SSH_ORIGINAL_COMMAND.
 set -eu
 
 refuse() {

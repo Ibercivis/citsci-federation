@@ -6,8 +6,6 @@ from core_code.settings.local import HOST, REST_FRAMEWORK
 from behind_https import *  # noqa: F401,F403
 from behind_https import PROXIES
 
-# DEBUG stays on: seed_local refuses to run without it (deploy/README.md).
-
 # Its own compose file allows localhost only, and HOST is the public address.
 ALLOWED_HOSTS = [urlsplit(HOST).hostname]
 

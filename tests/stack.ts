@@ -1,18 +1,13 @@
-/**
- * The compose stack that is up. `pnpm broker:up` and `pnpm apps:up` run the
- * Broker in two different compose projects, so a case that reaches a
- * container asks this module which one it is looking at.
- */
+/** Which compose project is up: `pnpm broker:up` and `pnpm apps:up` run the
+ *  Broker in two different ones. */
 
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
-/** Compose runs from here, so that it reads the `.env` beside the compose
- *  files. */
+/** Compose reads the `.env` of the folder it runs from. */
 export const ROOT = join(import.meta.dirname, "..");
 
 export interface Stack {
-  /** Relative to ROOT. */
   files: ReadonlyArray<string>;
   recreate: string;
 }
@@ -43,9 +38,8 @@ export function compose(stack: Stack, ...args: string[]): string {
   );
 }
 
-/** Every profile on: outside the modes that run the mail catcher, the
- *  composition is not a valid project, and compose refuses even to say that
- *  nothing is running. */
+/** Every profile on: without the mail catcher's, the composition is not a
+ *  valid project, and compose refuses every command. */
 function composeInAnyMode(stack: Stack, ...args: string[]): string {
   return compose(stack, "--profile", "*", ...args);
 }
@@ -63,17 +57,12 @@ function isRunning(stack: Stack, service: string): boolean {
   );
 }
 
-/** The Broker-only stack unless the composition is up: CI runs the Broker
- *  only. */
 export function runningStack(): Stack {
   return isRunning(COMPOSITION, "keycloak") ? COMPOSITION : BROKER_ONLY;
 }
 
-/**
- * `exec`, never `run`: a `run` against a stack that is down starts what the
- * service waits on, and leaves a project behind under a name that a second
- * checkout of this repository shares (issue #106).
- */
+/** `exec`, never `run`: on a stack that is down, `run` starts services and
+ *  leaves a project that another checkout shares (issue #106). */
 export function inContainer(
   stack: Stack,
   service: string,

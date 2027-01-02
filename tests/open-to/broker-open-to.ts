@@ -6,8 +6,6 @@ export const EVERYONE = "everyone";
 
 export const NOTHING_SET = "";
 
-/** As the operator does it: the setting changes, and Compose starts the
- *  Keycloak container again over the same database. */
 export function openTheBrokerTo(who: string): void {
   const stack = runningStack();
   const mode = inContainer(stack, "keycloak", 'echo "$BROKER_MODE"').trim();
@@ -20,8 +18,7 @@ export function openTheBrokerTo(who: string): void {
   compose(stack, "up", "-d", "--wait", "--no-deps", "keycloak");
 }
 
-/** What a second Keycloak container logs when it refuses to start. `run`,
- *  because `exec` cannot start one, and `--no-deps` leaves nothing behind. */
+/** `run`, because `exec` cannot start one; `--no-deps` leaves nothing behind. */
 export async function refusalToStart(
   who: string,
   mode = "testing",

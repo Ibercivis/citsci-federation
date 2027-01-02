@@ -1,5 +1,4 @@
-# This keeps `.env` out above all: the published compose file gives the runner
-# its values.
+# An allowlist: `.env` must stay out.
 *
 !package.json
 !pnpm-lock.yaml

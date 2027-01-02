@@ -26,18 +26,14 @@ jobs:
         with:
           node-version-file: package.json
 
-      # Through the environment, never `${{ }}` in the script: on a public
-      # repository, anybody can write the title and the body.
       - name: The title and body the merge commit would publish
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
-          # Two rules do not apply to Dependabot: the script says which and why.
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: ./scripts/check-pr-metadata.sh "$PR_TITLE" "$PR_BODY" "$PR_AUTHOR"
 
-      # A change to the suite needs a release label
-      # (`docs/agents/brokered-app-integration.md`).
+      # `docs/agents/brokered-app-integration.md`, "Releasing the Conformance Suite".
       - name: The release label, when the suite changes
         env:
           GH_TOKEN: ${{ github.token }}
