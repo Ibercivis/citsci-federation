@@ -99,23 +99,27 @@ is not a reason to ask either.
 ### Issue tracker
 
 We track issues in GitHub Issues, in `Ibercivis/citsci-federation`, with the `gh` CLI. Before you
-create, edit, claim or close an issue, read `docs/agents/issue-tracker.md`.
+create, edit, claim or close an issue, or open a pull request for one, read
+`docs/agents/issue-tracker.md`.
 
 A commit subject starts with the issue that the commit is for:
 `[#51] Rename Federated App to Brokered App`. If no issue asked for the commit, the subject has no
-prefix. This rule is for this repository only.
+prefix.
 
-**The pull request body is what closes the issue, not the prefix.** A pull request that finishes an
-issue has the line `Closes #<n>` in its body. A pull request that only moves an issue forward has
-`Part of #<n>`.
+**The prefix does not close the issue.** The body of the pull request closes it, when the pull
+request is merged into `main`. A pull request that finishes an issue has the line `Closes #<n>` in
+its body. A pull request that only moves an issue forward has `Part of #<n>`.
+
+The prefix and these two lines are for this repository only. An application repository has its own
+issues, and `docs/agents/external-repos.md` gives the lines to use there.
 
 To claim an issue, assign it to yourself. On an `issue-<n>` branch, a hook assigns it for you.
 
-**When you mention an issue or a pull request, name its kind**: `issue #62`, `PR #63`. GitHub numbers
-both from one sequence, so `#62` alone is ambiguous. This rule applies to a reply to the user as
-much as to a document. Only the `[#62]` commit prefix and the `Closes` and `Part of` lines keep the
-number alone, because GitHub and a hook match them exactly. If you do not know the kind, run
-`gh pr view <n>`: it fails on an issue.
+**When you mention an issue or a pull request, name its kind**: `issue #62`, `PR #63`. GitHub
+numbers both from one sequence, so `#62` alone is ambiguous. This rule applies to a reply to the
+user as much as to a document. The commit prefix and the `Closes` and `Part of` lines keep the
+number alone, because a machine reads them. If you do not know the kind, run `gh pr view <n>`: it
+fails on an issue.
 
 ### Comments in the code
 
@@ -156,9 +160,10 @@ person does every merge: that person reads the diff, then presses the button. Pa
 condition for a merge, but they never decide the merge. `docs/verification.md`, "The gate on `main`",
 gives the rules of a merge and their reasons.
 
-To update a branch, rebase it onto `main`. Never merge `main` into it. Stop rebasing a branch after
-somebody else has pulled it: rewriting the history under that person is worse than the merge commit
-that the rebase avoids.
+To update a branch, rebase it onto `main`. Never merge `main` into it. Then the only merge commit
+in the history of the branch is the one that merges the branch into `main`. Stop rebasing a branch
+after somebody else has pulled it: rewriting the history under that person is worse than the merge
+commit that the rebase avoids.
 
 ### Domain docs
 
@@ -173,9 +178,10 @@ the project. These files decide nothing. If one of them disagrees with the spec,
 `docs/adr/`, the explanation is wrong. Keep the files **short**: each one links to the source and
 does not repeat it. When people understand what a file explains, somebody deletes it.
 
-**Publish nothing as a Claude artifact**, because a published page has no diff and no review. Commit
-a figure as ASCII or as an SVG file. `.claude/settings.json` denies the `Artifact` tools, because
-the harness tells an agent to publish. Do not remove the denial.
+**Publish nothing as a Claude artifact.** A published page has no diff and no review, so nobody
+notices when it stops agreeing with the ADRs. This happened to two pages. Commit a figure as ASCII
+or as an SVG file. `.claude/settings.json` denies the `Artifact` tools, because the harness tells an
+agent to publish, and this rule alone would compete with that instruction. Do not remove the denial.
 
 ### External repositories
 
@@ -184,10 +190,11 @@ that branch from the latest commit of the branch that production follows. That i
 two repositories: `master` in `openred-react`, and `spanish-platform` in `refactored_platform`, the
 repository of the Observatorio. We commit nothing to `main`, `master` or `spanish-platform`.
 
-Our pull requests target `federation`, and the Brokered Composition deploys from it. The only other
-kind is a fix for a clear defect in the production branch. The maintainer of the application merges
-`federation` into the production branch through pull requests. The first of them is merged at the
-integration release (ADR-0027).
+Our pull requests target `federation`, and the Brokered Composition deploys from it. Only two kinds
+of pull request target the production branch: `federation` itself, from the integration release on
+(ADR-0027), and a fix for a clear defect that is already there. The maintainer of the application
+merges them. A fix for a security weakness starts in a private advisory, never in a public branch:
+read `docs/agents/security-findings.md`.
 
 **Name what we add there with the words of that application, never with our words.** Before you
 change anything in one of these repositories, or open a pull request there, read
@@ -199,14 +206,15 @@ Before you write an integration, or change the Broker because of an application,
 `docs/agents/brokered-app-integration.md`. It gives the criteria, and the questions that the pull
 request of each integration answers. We weigh the criteria in this order: security, extensibility,
 and the cost to the application that we integrate. We never give up security to gain anything else.
-ADR-0022 is the only exception.
+ADR-0022 is the only exception. If each application can meet one of our rules only by writing
+protocol code by hand, that is evidence against the rule (ADR-0016).
 
 ### Local environments
 
 **Every Brokered App gets a local environment, built while we integrate the application**, and **no
 local environment takes data from production**. Before you build, start or repair one, read
 `docs/local-development.md`. It gives the two things that must work, and says what is not a defect:
-for example, a blank map.
+for example, a map that is blank because it needs a Mapbox token.
 
 ### Dependency pins
 
@@ -232,9 +240,9 @@ and the register of security findings. This repository is **public**. Never quot
 pull requests, commit messages, orientation docs or any other published place. Read it to do the
 work, and describe your conclusions without those details. Never `git add -f` anything under it.
 
-`docs/private/` is **its own private repository**, and nobody runs git by hand in it: the session
-hooks pull it, and commit and push it to its `main`. It has no pull requests. In a new checkout,
-clone it once, into an empty `docs/private/`:
+`docs/private/` is **its own private repository**, and nobody runs git by hand in it: the hooks in
+`.claude/settings.json` pull it, and commit and push it to its `main`. It has no pull requests. In
+a new checkout, clone it once, into an empty `docs/private/`:
 
     git clone https://github.com/ibercivis-federation/citsci-federation-private.git docs/private
 
@@ -262,7 +270,8 @@ is not permission. A write that looks like the obvious next step is not permissi
 Read-only diagnosis needs no permission. When a write looks necessary, stop, say exactly what you
 would run, and let the user decide.
 
-Nothing technical enforces this rule: for now, we chose cooperation instead. The reasons are in
+Nothing technical enforces this rule: for now, we chose cooperation instead of a real
+technical boundary. The reasons are in
 `docs/notes/deferred/preventing-agent-writes-to-production-databases.md`.
 
 ### Deferred notes
