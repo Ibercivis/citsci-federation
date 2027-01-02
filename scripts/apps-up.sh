@@ -51,21 +51,19 @@ fi
 echo "== the applications, at their federation branch"
 ./scripts/checkout-apps.sh
 
-echo
-echo "== the composition"
-[ "$#" -gt 0 ] || set -- --build
-# A service these files no longer declare would otherwise keep running, and
-# keep answering to its name on the composition's network.
-compose up -d --wait --remove-orphans "$@"
-
-failed=0
-
 fetch() {
   curl -sS --max-time 15 --cacert proxy/data/ca/root.crt -w '%{http_code}' "$1"
 }
 
 # shellcheck source=scripts/app-steps.sh
 . ./scripts/app-steps.sh
+
+echo
+echo "== the composition"
+[ "$#" -gt 0 ] || set -- --build
+start_composition "$@"
+
+failed=0
 
 echo
 echo "== the data each application existed with before the Broker"
