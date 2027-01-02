@@ -3,12 +3,11 @@ import { ISSUER } from "./broker.ts";
 import { ACCOUNT_CONSOLE } from "./clients.ts";
 import {
   Browser,
-  createPkce,
   follow,
   linksOn,
   marksOn,
   type Page,
-  requestAuthorization,
+  requestSignIn,
 } from "./brokered-app.ts";
 import { declaredSource } from "./realm.ts";
 
@@ -39,14 +38,9 @@ const LAUNCH_SOURCES = [
 /** From the Account Console, which a `production` Broker has too. */
 async function signInPage(): Promise<{ browser: Browser; page: Page }> {
   const browser = new Browser();
-  const { challenge } = createPkce("S256");
   const landing = await follow(
     browser,
-    await requestAuthorization(browser, ACCOUNT_CONSOLE, {
-      nonce: "launch-sources",
-      code_challenge: challenge,
-      code_challenge_method: "S256",
-    }),
+    await requestSignIn(browser, ACCOUNT_CONSOLE),
     ACCOUNT_CONSOLE,
   );
   if (landing.at !== "a page") {

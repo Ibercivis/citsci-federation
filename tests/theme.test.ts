@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 import { ISSUER } from "./broker.ts";
 import {
   Browser,
-  createPkce,
   follow,
   imagesOn,
   type Page,
   pageTitleOf,
   readableTextOf,
-  requestAuthorization,
+  requestSignIn,
   stylesheetsOn,
 } from "./brokered-app.ts";
 import {
@@ -23,15 +22,9 @@ import { declaredText } from "./realm.ts";
 
 async function signInPage(client: Client = PUBLIC_CLIENT): Promise<Page> {
   const browser = new Browser();
-  const { challenge, method } = createPkce();
   const landing = await follow(
     browser,
-    await requestAuthorization(browser, client, {
-      // The realm asks every public client for one.
-      nonce: "theme",
-      code_challenge: challenge,
-      code_challenge_method: method,
-    }),
+    await requestSignIn(browser, client),
     client,
   );
   if (landing.at !== "a page")

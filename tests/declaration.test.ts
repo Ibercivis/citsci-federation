@@ -10,7 +10,7 @@ import {
   follow,
   formsOn,
   linkTextsOn,
-  requestAuthorization,
+  requestSignIn,
 } from "./brokered-app.ts";
 import base from "../broker/realm/base.json" with { type: "json" };
 import testing from "../broker/realm/testing.json" with { type: "json" };
@@ -65,13 +65,7 @@ const NOT_THE_CLAIMED_MODE = `This Broker is not the ${MODE} declaration: built 
 
 async function landingFor(client: Client) {
   const browser = new Browser();
-  const { challenge } = createPkce("S256");
-  const response = await requestAuthorization(browser, client, {
-    nonce: "declaration-check",
-    code_challenge: challenge,
-    code_challenge_method: "S256",
-  });
-  return follow(browser, response, client);
+  return follow(browser, await requestSignIn(browser, client), client);
 }
 
 /** A client the Broker does not know gets an error page, with no form. */
