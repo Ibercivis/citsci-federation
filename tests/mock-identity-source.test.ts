@@ -94,7 +94,6 @@ describe("a Person arriving through either of two sources", () => {
     );
     expect(throughB.idToken.sub).toBe(throughA.idToken.sub);
 
-    const address = String(throughA.idToken.email);
     const sourceNames = MOCK_IDENTITY_SOURCES.flatMap((source) => [
       source.alias,
       source.name,
@@ -105,9 +104,7 @@ describe("a Person arriving through either of two sources", () => {
         Object.keys(body).toSorted(),
       );
       for (const seen of [body, other]) {
-        // Without the address: its domain, `mock.test`, could collide with an
-        // alias.
-        const text = JSON.stringify(seen).replaceAll(address, "");
+        const text = JSON.stringify(seen);
         for (const name of sourceNames) {
           expect(text, place).not.toContain(name);
         }
