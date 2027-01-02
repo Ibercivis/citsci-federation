@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { derive, readDeclaration } from "../broker/realm/derive.ts";
@@ -136,6 +136,21 @@ function pinnedKeycloak(): string {
   }
   return pin;
 }
+
+describe("the Keycloak that the extensions compile against", () => {
+  const broker = join(ROOT, "broker");
+  const extensions = readdirSync(broker).filter((folder) =>
+    existsSync(join(broker, folder, "pom.xml")),
+  );
+
+  it.each(extensions)("is the version broker/Dockerfile pins: %s", (folder) => {
+    const pom = readFileSync(join(broker, folder, "pom.xml"), "utf8");
+    expect(
+      /<keycloak\.version>(.+)<\/keycloak\.version>/.exec(pom)?.[1],
+      `broker/${folder}/pom.xml compiles against the classes of another Keycloak than the one that runs it. Change its keycloak.version`,
+    ).toBe(pinnedKeycloak());
+  });
+});
 
 describe("the Keycloak running", () => {
   it("is the version broker/Dockerfile pins", () => {
