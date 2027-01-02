@@ -161,7 +161,8 @@ the same for `gh` and for the GitHub UI.
 
 ### Triage labels
 
-Use the five canonical triage labels, without changes. See `docs/agents/triage-labels.md`.
+Use the canonical triage labels, without changes: one category label and one state label for each
+triaged issue. See `docs/agents/triage-labels.md`.
 
 ### Merging
 
