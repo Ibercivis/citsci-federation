@@ -1,12 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import {
-  ROOT,
-  compose,
-  dockerEnv,
-  inContainer,
-  runningStack,
-} from "../stack.ts";
+import { ROOT, compose, inContainer, runningStack } from "../stack.ts";
 
 export const EVERYONE = "everyone";
 
@@ -50,7 +44,6 @@ export async function refusalToStart(
       ],
       {
         cwd: ROOT,
-        env: dockerEnv(),
         timeout: 60_000,
         maxBuffer: 16 * 1024 * 1024,
       },

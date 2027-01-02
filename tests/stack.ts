@@ -11,17 +11,6 @@ import { join } from "node:path";
  *  files. */
 export const ROOT = join(import.meta.dirname, "..");
 
-/**
- * Without `COMPOSE_PROFILES`. `.env` declares it as `${BROKER_MODE}`, and the
- * Node loader in `broker.ts` expands nothing, so compose would get the literal
- * as a profile name and refuse the project. Compose reads `.env` itself. Read
- * per call, because `.env` may load after this module.
- */
-export function dockerEnv(): NodeJS.ProcessEnv {
-  const { COMPOSE_PROFILES: _shadowed, ...env } = process.env;
-  return env;
-}
-
 export interface Stack {
   /** Relative to ROOT. */
   files: ReadonlyArray<string>;
@@ -43,7 +32,6 @@ export function docker(...args: string[]): string {
     cwd: ROOT,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
-    env: dockerEnv(),
   });
 }
 
