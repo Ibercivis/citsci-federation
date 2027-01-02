@@ -17,7 +17,10 @@ named exactly `federation`, and we treat it as our main branch there:
 - **A change gets into `federation` only through a reviewed pull request.** Write the change on a
   topic branch created from `federation`, and open the pull request with `--base federation`.
 - If `federation` exists, use it. Refresh it from the latest commit of `main` only as a deliberate
-  step, and say so in the pull request.
+  step, and say so in the pull request. To refresh it, create a topic branch from `federation`,
+  merge `origin/main` into that topic branch, and open the pull request with `--base federation`.
+  The rule "Never merge `main` into it" in `AGENTS.md`, "Merging", is only for the branches of this
+  repository.
 - The composition deploys from `federation`. The application's own deployment follows `main`.
 - The application's **container recipe** is on `federation` too: a Dockerfile and the environment
   that the container needs. The application's local environment and staging run it, and so does the
