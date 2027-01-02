@@ -66,9 +66,11 @@ works. This rule applies until the owner has fixed the weakness or has said that
 
 Git ignores the register in this repository. `docs/private/` is a separate private git repository,
 cloned at that path. That repository is the canonical copy, and it keeps the history and the backup
-of the register. Commit there, never here. The `pre-commit` guard, a check that runs before each
-commit, refuses a commit that stages anything under `docs/private/`. The session hooks in
-`.claude/settings.json` pull and push that repository for you.
+of the register. It is in an organisation of its own, `ibercivis-federation`, so that only the three
+people who need it have access, and not every owner of `Ibercivis`. Commit there, never here. The
+`pre-commit` guard, a check that runs before each commit, refuses a commit that stages anything
+under `docs/private/`. The session hooks in `.claude/settings.json` pull and push that repository
+for you.
 
 ## When we write the fix
 
