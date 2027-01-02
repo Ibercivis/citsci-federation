@@ -8,6 +8,12 @@
 
 APP_SERVICES="lostatnight geonity-api"
 
+# Without `--remove-orphans`, a service that the files no longer declare keeps
+# running, and answers to its name on the composition's network.
+start_composition() {
+  compose up -d --wait --remove-orphans "$@"
+}
+
 # Only with no accounts: a second seed resets the passwords of the seeded ones.
 seed() {
   app=$1

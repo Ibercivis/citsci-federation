@@ -257,14 +257,6 @@ else
     die "the old containers could not be removed"
 fi
 
-say "starting"
-# An orphan would still answer to its name on the proxy's network.
-compose up -d --no-build --wait --remove-orphans ||
-  die "the composition did not start"
-for run in $outside; do
-  "$run" up -d --no-build --wait || die "$run did not start"
-done
-
 # ask URL [CURL-OPTION...]: prints the body, then the status code. It goes to
 # the host's own proxy, which does not depend on public DNS.
 ask() {
@@ -291,6 +283,12 @@ fetch() {
 LABELS_ONLY=yes
 # shellcheck source=scripts/app-steps.sh
 . ./scripts/app-steps.sh
+
+say "starting"
+start_composition --no-build || die "the composition did not start"
+for run in $outside; do
+  "$run" up -d --no-build --wait || die "$run did not start"
+done
 
 failed=0
 

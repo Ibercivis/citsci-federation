@@ -315,7 +315,7 @@ grep -q "publishes a port" "$work/out" ||
 deploy --env-file "$good"
 [ "$status" = 0 ] || problem "deploy.sh refuses the good env file: $(cat "$work/out")"
 grep -q ' build$' "$DOCKER_LOG" || problem "a deploy builds nothing"
-grep -q 'compose\.staging\.yaml up -d --no-build --wait --remove-orphans$' "$DOCKER_LOG" ||
+grep -q 'compose\.staging\.yaml up -d --wait --remove-orphans --no-build$' "$DOCKER_LOG" ||
   problem "a deploy leaves running what the composition no longer declares"
 grep -q 'openid-configuration' "$DOCKER_LOG" ||
   problem "deploy.sh does not check the Broker from inside a backend container"
@@ -344,7 +344,7 @@ for run in citscisort observatorio openred; do
     problem "a deploy does not start $run"
 done
 network_line=$(grep -n 'network create citsci-staging-edge$' "$DOCKER_LOG" | cut -d: -f1)
-up_line=$(grep -n ' up -d --no-build --wait' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
+up_line=$(grep -n ' up -d ' "$DOCKER_LOG" | head -n 1 | cut -d: -f1)
 [ -n "$network_line" ] && [ -n "$up_line" ] && [ "$network_line" -lt "$up_line" ] ||
   problem "deploy.sh starts the proxy before the network it joins exists"
 
