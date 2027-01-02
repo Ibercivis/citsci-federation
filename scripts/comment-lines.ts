@@ -41,9 +41,7 @@ const LINE: Partial<Record<Syntax, string>> = {
   hash: "#",
   env: "#",
 };
-// `# GOOGLE_CLIENT_ID=` is a setting to fill in, not a comment.
-const UNSET_VALUE = /^# ?[A-Z][A-Z0-9_]*=\S*$/;
-// Tool directives and licence tags are read by a tool, not by a person.
+const COMMENTED_OUT_SETTING = /^# ?[A-Z][A-Z0-9_]*=\S*$/;
 const NOT_PROSE = /^(#!|(#|\/\/)\s*(shellcheck|oxlint|eslint|@ts-)|.*SPDX-)/;
 
 export function syntaxOf(path: string): Syntax | null {
@@ -84,7 +82,7 @@ export function classify(text: string, syntax: Syntax): Line[] {
       opens ||
       (marker !== undefined &&
         line.startsWith(marker) &&
-        !(syntax === "env" && UNSET_VALUE.test(line)));
+        !(syntax === "env" && COMMENTED_OUT_SETTING.test(line)));
     if (block !== undefined && (inBlock || opens))
       inBlock = !line
         .slice(opens ? block.open.length : 0)

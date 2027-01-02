@@ -1,9 +1,4 @@
-/**
- * Requires or refuses the release label of a pull request
- * (`docs/agents/brokered-app-integration.md`, "Releasing the Conformance
- * Suite"). Reads the changed paths from stdin and the labels from `PR_LABELS`.
- */
-
+// `docs/agents/brokered-app-integration.md`, "Releasing the Conformance Suite".
 import { readFileSync } from "node:fs";
 import { checkReleaseLabels } from "./conformance-version.ts";
 

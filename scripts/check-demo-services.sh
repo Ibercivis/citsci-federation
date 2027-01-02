@@ -1,11 +1,4 @@
 #!/bin/sh
-# What compose starts beside the realm in `demo`, which `compose.yaml` declares
-# as profiles and nothing else checks: the mail catcher, which the applications
-# send to, and no Mock Identity Source, because every Identity in a demo comes
-# from a real source.
-#
-# `docker compose config` resolves `.env` and the profiles and starts nothing.
-# `BROKER_MODE` is set in the environment, which overrides `.env`.
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)

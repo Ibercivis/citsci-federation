@@ -1,13 +1,8 @@
-// The limits of docs/agents/domain.md, "When a decision needs an ADR". An ADR
-// already past a limit has its figure in `adr-ratchet.json`, which may only
-// fall.
-//
-//   node scripts/check-adr-ratchet.ts            # the gate
-//   node scripts/check-adr-ratchet.ts --update   # record lower figures, and the number of ADRs
-import { execFileSync } from "node:child_process";
+// The limits of `docs/agents/domain.md`, "When a decision needs an ADR".
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { retirement } from "./doc-pointers.ts";
+import { trackedFiles } from "./tracked-files.ts";
 
 interface Shape {
   words: number;
@@ -70,21 +65,9 @@ function shapeOf(text: string): Shape {
 
 // Untracked files too: the author of a new ADR runs this before `git add`.
 function liveAdrs(): Map<string, Shape> {
-  const paths = execFileSync(
-    "git",
-    ["ls-files", "-z", "-co", "--exclude-standard", "docs/adr/*.md"],
-    { encoding: "utf8" },
-  )
-    .split("\0")
-    .filter(Boolean);
+  const adrs = trackedFiles("-co", "--exclude-standard", "docs/adr/*.md");
   const live = new Map<string, Shape>();
-  for (const path of new Set(paths)) {
-    let text: string;
-    try {
-      text = readFileSync(path, "utf8");
-    } catch {
-      continue; // listed by git, deleted in the working tree
-    }
+  for (const [path, text] of adrs) {
     if (retirement(text) === undefined)
       live.set(basename(path).slice(0, 4), shapeOf(text));
   }

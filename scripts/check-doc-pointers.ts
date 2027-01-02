@@ -1,24 +1,13 @@
-// Every pointer leads to the text it names (CODING_STANDARDS.md, "Comments").
-// In a line of code or JSON, where a string can cite an ADR, it checks only the
-// ADR number.
-import { execFileSync } from "node:child_process";
-import { lstatSync, readFileSync } from "node:fs";
+// Every pointer leads to the text it names (`CODING_STANDARDS.md`, "Comments").
+import { lstatSync } from "node:fs";
 import { brokenPointers } from "./doc-pointers.ts";
+import { trackedFiles } from "./tracked-files.ts";
 
-const files = new Map<string, string>();
-const links = new Set<string>();
-for (const path of execFileSync("git", ["ls-files", "-z"], {
-  encoding: "utf8",
-})
-  .split("\0")
-  .filter(Boolean)) {
-  try {
-    files.set(path, readFileSync(path, "utf8"));
-    if (lstatSync(path).isSymbolicLink()) links.add(path); // CLAUDE.md is AGENTS.md
-  } catch {
-    continue; // listed by git, deleted in the working tree
-  }
-}
+const files = trackedFiles();
+// CLAUDE.md is a link to AGENTS.md.
+const links = new Set(
+  [...files.keys()].filter((path) => lstatSync(path).isSymbolicLink()),
+);
 
 const problems = brokenPointers({ files, links });
 if (problems.length > 0) {

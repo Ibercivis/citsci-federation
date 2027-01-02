@@ -1,6 +1,5 @@
 #!/bin/sh
-# Pulls docs/private/ when a session starts and pushes it when a turn ends:
-# see CLAUDE.md, "Internal notes".
+# `AGENTS.md`, "Internal notes".
 
 set -u
 
@@ -34,8 +33,7 @@ case "${1:-}" in
     has_remote || exit 0
     git_private pull --rebase --autostash --quiet 2>/dev/null && exit 0
 
-    # Both sides add entries to the end of the same file, so a conflict is normal. The
-    # hook does not choose an order: it puts the repository back and leaves it to a person.
+    # Both sides add to the end of the same file, so a person resolves the conflict.
     mid_operation && git_private rebase --abort >/dev/null 2>&1
 
     echo "internal notes: docs/private/ and its remote have both moved; nothing was changed." >&2

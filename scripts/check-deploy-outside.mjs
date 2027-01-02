@@ -1,9 +1,10 @@
-// Rules for the staging configuration of each application outside the
-// composition (ADR-0009). check-deploy.sh passes one rendered file per
-// application, in the order of `apps`. A message names a variable and never
-// prints its value.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import {
+  environmentProblems,
+  environmentValue,
+  healthCheckProblems,
+} from "./deploy-rules.mjs";
 
 const configs = process.argv
   .slice(2)
@@ -26,8 +27,8 @@ const apps = [
         VITE_IBERCIVIS_ACCOUNT_CLIENT_ID: "CITSCISORT_CLIENT_ID",
       },
     },
-    expected: {
-      "db POSTGRES_PASSWORD": "CITSCISORT_DB_PASSWORD",
+    databasePassword: "CITSCISORT_DB_PASSWORD",
+    djangoVariables: {
       DB_PASSWORD: "CITSCISORT_DB_PASSWORD",
       SECRET_KEY: "CITSCISORT_SECRET_KEY",
       IBERCIVIS_ACCOUNT_ISSUER: "BROKER_ISSUER",
@@ -41,8 +42,8 @@ const apps = [
     django: ["web", "worker"],
     settings: "staging_observatorio",
     front: { web: "observatorio:8000" },
-    expected: {
-      "db POSTGRES_PASSWORD": "OBSERVATORIO_DB_PASSWORD",
+    databasePassword: "OBSERVATORIO_DB_PASSWORD",
+    djangoVariables: {
       DATABASE_PASSWORD: "OBSERVATORIO_DB_PASSWORD",
       SECRET_KEY: "OBSERVATORIO_SECRET_KEY",
       SOCIAL_AUTH_IBERCIVIS_OIDC_ENDPOINT: "BROKER_ISSUER",
@@ -70,8 +71,8 @@ const apps = [
         REACT_APP_IBERCIVIS_ACCOUNT_CLIENT_ID: "OPENRED_CLIENT_ID",
       },
     },
-    expected: {
-      "db POSTGRES_PASSWORD": "OPENRED_DB_PASSWORD",
+    databasePassword: "OPENRED_DB_PASSWORD",
+    djangoVariables: {
       DB_PASSWORD: "OPENRED_DB_PASSWORD",
       SECRET_KEY: "OPENRED_SECRET_KEY",
       IBERCIVIS_ACCOUNT_ISSUER: "BROKER_ISSUER",
@@ -107,28 +108,25 @@ apps.forEach((app, index) => {
     for (const word of ["broker.localtest.me", "broker.localhost"]) {
       if (text.includes(word)) say(`${name} still mentions ${word}`);
     }
-    // A recipe written here breaks unseen when the application moves a folder.
     if (service.build?.dockerfile_inline !== undefined) {
-      say(`${name} is built from a Dockerfile written in its overlay`);
+      say(
+        `${name} is built from a Dockerfile written in its overlay, which breaks unseen when the application moves a folder`,
+      );
     }
-    const test = service.healthcheck?.test?.join(" ") ?? "";
-    if (test.includes("pg_isready") && !test.includes("-h 127.0.0.1")) {
-      say(`${name} is checked on its socket, not over TCP`);
-    }
+    healthCheckProblems(name, service).forEach(say);
   }
 
-  // A bare key is checked on every Django service.
-  const value = (service, key) =>
-    (config.services[service]?.environment?.[key] ?? "").replaceAll("$$", "$");
-  for (const [where, variable] of Object.entries(app.expected)) {
-    const [service, key] = where.includes(" ")
-      ? where.split(" ")
-      : [null, where];
-    for (const name of service ? [service] : app.django) {
-      const got = value(name, key);
-      if (got === "" || got !== process.env[variable]) {
-        say(`${name}'s ${key} is not ${variable}`);
-      }
+  environmentProblems(
+    "db",
+    config.services.db,
+    "POSTGRES_PASSWORD",
+    app.databasePassword,
+  ).forEach(say);
+  for (const [key, variable] of Object.entries(app.djangoVariables)) {
+    for (const name of app.django) {
+      environmentProblems(name, config.services[name], key, variable).forEach(
+        say,
+      );
     }
   }
 
@@ -163,10 +161,10 @@ apps.forEach((app, index) => {
       say(`${name} is missing`);
       continue;
     }
-    if (value(name, "DJANGO_SETTINGS_MODULE") !== app.settings) {
+    if (environmentValue(service, "DJANGO_SETTINGS_MODULE") !== app.settings) {
       say(`${name} does not run ${app.settings}`);
     }
-    if (value(name, "IBERCIVIS_ACCOUNT_ONLY") !== "True") {
+    if (environmentValue(service, "IBERCIVIS_ACCOUNT_ONLY") !== "True") {
       say(`${name}'s IBERCIVIS_ACCOUNT_ONLY is not True`);
     }
     const mount = (service.volumes ?? []).find(
@@ -215,8 +213,7 @@ apps.forEach((app, index) => {
   }
 });
 
-// The recipe may say `npm run build`, although one build folder is `build`, and
-// its comments may name a build tool.
+// The recipe may run `npm run build`, and its comments may name a build tool.
 const recipeText = readFileSync(recipe, "utf8");
 const recipeCode = recipeText
   .split("\n")

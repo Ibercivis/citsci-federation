@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-#
-# The cases of `hooks/cap-test-assertions.sh`.
 
 set -euo pipefail
 
@@ -35,8 +33,6 @@ passes() {
   [ "$(decision "$2")" = "pass" ] || note "$1: the hook blocked an edit it should leave alone."
 }
 
-# --- What it is for ---------------------------------------------------------
-
 test_with test_six 6 >"$repo/test_new.py"
 blocks "a new test file with six assertions" "$repo/test_new.py"
 
@@ -50,8 +46,6 @@ passes "five assertions, the limit itself" "$repo/test_five.py"
 } >"$repo/test_helper.py"
 passes "a named helper counts once per call" "$repo/test_helper.py"
 
-# --- The application's own tests --------------------------------------------
-
 test_with test_theirs 9 >"$repo/test_theirs.py"
 git -C "$repo" add test_theirs.py
 git -C "$repo" -c user.name=x -c user.email=x@x commit -q -m theirs
@@ -62,8 +56,6 @@ passes "a wall already on the base, untouched" "$repo/test_theirs.py"
 
 perl -pi -e 's/^(def test_theirs\(\):)$/$1\n    x = 1/' "$repo/test_theirs.py"
 blocks "a wall already on the base, edited" "$repo/test_theirs.py"
-
-# --- Not a test -------------------------------------------------------------
 
 test_with not_a_test 6 >"$repo/module.py"
 passes "a module that is not a test file" "$repo/module.py"

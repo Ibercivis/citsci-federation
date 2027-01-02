@@ -1,16 +1,13 @@
-# What the `check-*.sh` files that run cases share. Sourced, never run. A hook
-# never sources it: `CODING_STANDARDS.md`, "What a gate may share, a hook may
-# not".
+# A hook never sources this file: `CODING_STANDARDS.md`, "What a gate may share,
+# a hook may not".
 # shellcheck shell=bash
 
-# `pre-push` runs `pnpm check`, and git gives a hook its own repository in the
-# environment. With these set, a `git` call in a case reads this checkout, or
-# commits to its branch, whatever directory the call names.
+# The `pre-push` hook runs `pnpm check`, and git sets these for a hook. A `git`
+# call in a case would then commit to this checkout, whatever directory it names.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR \
   GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 
-# `pwd -P`, because git reports the real path, and on macOS `mktemp -d` returns
-# one that goes through a symlink.
+# Git reports the real path, and on macOS `mktemp -d` returns a symlinked one.
 work=$(cd "$(mktemp -d)" && pwd -P)
 trap 'rm -rf "$work"' EXIT
 
@@ -21,7 +18,6 @@ failures=()
 total=0
 note() { failures+=("$1"); }
 
-# report NAME: prints the failed cases and exits 1, or prints how many passed.
 report() {
   if ((${#failures[@]} > 0)); then
     printf '\n  %d of %d cases in %s fail:\n\n' "${#failures[@]}" "$total" "$1" >&2

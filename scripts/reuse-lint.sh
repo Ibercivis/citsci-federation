@@ -1,10 +1,6 @@
 #!/bin/sh
-# Checks every tracked file for copyright and licence information (ADR-0013).
-#
-# It hands `reuse` the tracked files and does not let it walk the tree. In a
-# worktree, `.git` points outside the volume, so `reuse` cannot read
-# `.gitignore` and takes `node_modules` for our code. Do not fix that by adding
-# the licence it then asks for: the code would still be declared as ours.
+# ADR-0013. In a worktree, `.git` points outside the volume, so `reuse` reads no
+# `.gitignore` and checks `node_modules`: pass it the tracked files instead.
 # `lint-file` does not report a text in `LICENSES/` that no file uses.
 set -eu
 

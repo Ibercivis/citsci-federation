@@ -1,20 +1,12 @@
 #!/bin/sh
-# Leaves this machine with nothing of the composition running and no data behind it,
-# so that the next `pnpm apps:up` is a first run again.
-#
-# This repository's two stacks, the Brokered Composition and the Broker alone,
-# lose their volumes. The per-application stacks of `docs/local-development.md`
-# belong to other repositories: they stop and keep their data, because somebody
-# may be debugging in one. They stop because people mistake them for the
-# composition (`docs/trying-it-by-hand.md`, "From nothing").
+# `docs/trying-it-by-hand.md`, "From nothing". The per-application stacks keep
+# their data, because somebody may be debugging in one.
 
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 
-# For the output, not the exit code: `down` on an unknown project warns and
-# exits 0, and a line that names what was not there reads better.
 exists() {
   docker compose ls --all --quiet | grep -qx "$1"
 }
@@ -30,9 +22,9 @@ done
 
 echo
 echo "== the per-application stacks, stopped, their data kept"
-# The names that those repositories give their compose projects. If a name
-# changes, a line says so and that stack stays up.
-for project in lostatnight-local citsci-api openred-local; do
+# Other repositories choose these names: if one changes, its stack stays up.
+for project in lostatnight-local citsci-api openred-local citscisort-local \
+  refactored_platform; do
   if exists "$project"; then
     docker compose -p "$project" down --remove-orphans
   else

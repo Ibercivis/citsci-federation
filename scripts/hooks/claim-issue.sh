@@ -1,6 +1,5 @@
 #!/bin/sh
-# Assigns the issue that an `issue-<n>` branch is for, once per issue per checkout.
-# The rules and their reasons: `docs/agents/issue-tracker.md`, "Hooks".
+# `docs/agents/issue-tracker.md`, "Hooks".
 
 set -u
 
