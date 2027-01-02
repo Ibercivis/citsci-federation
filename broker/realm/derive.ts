@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkFlows } from "./flows.ts";
-import { type Texts, readTexts } from "./texts.ts";
+import { type LocalizationTexts, readTexts } from "./texts.ts";
 
 export type Realm = Record<string, unknown>;
 
@@ -15,7 +15,7 @@ export interface Declaration {
   base: Realm;
   testing: Realm;
   userProfile: object;
-  texts: Texts;
+  texts: LocalizationTexts;
 }
 
 const MODES = ["testing", "production", "demo"];

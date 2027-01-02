@@ -56,14 +56,13 @@ public class SignInTerms implements RequiredActionProvider, RequiredActionFactor
     context.success();
   }
 
-  /** An acceptance of no version is worth nothing as a record, so a realm must declare one. */
   private static String currentVersion(RealmModel realm) {
     RequiredActionProviderModel action = realm.getRequiredActionProviderByAlias(PROVIDER_ID);
     Map<String, String> config = action == null ? null : action.getConfig();
     String version = config == null ? null : config.get("version");
     if (version == null || version.isBlank()) {
       throw new IllegalStateException(
-          "The realm declares no version of the sign-in terms: "
+          "An acceptance of no version is worth nothing as a record, and the realm declares none: "
               + PROVIDER_ID
               + " needs a \"version\" in its config.");
     }
