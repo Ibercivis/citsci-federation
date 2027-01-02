@@ -14,7 +14,7 @@ export const LOSTATNIGHT: BrokeredApp = {
   base: configured("LOSTATNIGHT_BASE_URL"),
 
   signInPath: "/accounts/login/",
-  // The label is longer on the page that replaced the sign-up form.
+  // The label is longer on the closed sign-up page.
   ibercivisOffer: (page) => page.getByRole("link", { name: /Ibercivis/ }),
   profilePath: "/user-profile/",
   existingAccounts: {

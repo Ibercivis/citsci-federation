@@ -1,13 +1,10 @@
-/**
- * Builds the one realm file that Keycloak imports, inside the image build:
- * `broker/README.md`, "Two layers, one realm". Keycloak gives no error for
- * most of the mistakes that this file and `flows.ts` refuse.
- */
+/** Keycloak gives no error for most of the mistakes that this file and
+ *  `flows.ts` refuse: `broker/README.md`, "Two layers, one realm". */
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkFlows } from "./flows.ts";
-import { type Texts, readTexts } from "./texts.ts";
+import { type LocalizationTexts, readTexts } from "./texts.ts";
 
 export type Realm = Record<string, unknown>;
 
@@ -15,7 +12,7 @@ export interface Declaration {
   base: Realm;
   testing: Realm;
   userProfile: object;
-  texts: Texts;
+  texts: LocalizationTexts;
 }
 
 const MODES = ["testing", "production", "demo"];
@@ -70,20 +67,15 @@ export function derive(
   return realm;
 }
 
-/** Not a field of Keycloak's realm format: `expandBrokeredApps` removes it. */
 const BROKERED_APPS = "brokeredApps";
 
-/** What differs between applications: `docs/broker/clients.md`, "And one client
- *  per Brokered App". */
+/** `docs/broker/clients.md`, "And one client per Brokered App". */
 interface BrokeredApp {
   prefix: string;
   name: string;
   description: string;
-  /** `docs/broker/clients.md`, "A base address on every client". */
   baseUrl: string;
-  /** `docs/broker/clients.md`, "No redirect URI here is a pattern". */
   redirectUris: ReadonlyArray<string>;
-  /** Only once the application serves the endpoint (ADR-0025, half 2). */
   backchannelLogoutUrl?: string;
   logo?: string;
 }
@@ -115,8 +107,7 @@ const personIdentifier = (claim: string) => ({
   },
 });
 
-/** Its sign-out settings: `docs/broker/clients.md`, "Signing out: the Broker
- *  session". */
+/** `docs/broker/clients.md`, "Signing out: the Broker session". */
 function brokeredAppClient({
   prefix,
   name,
@@ -177,8 +168,7 @@ function brokeredAppClient({
 /** `asImported` in `tests/realm.ts` substitutes only upper-case names. */
 const PREFIX = /^[A-Z][A-Z0-9_]*$/;
 
-/** Keycloak imports an incomplete entry without an error: with no prefix, the
- *  client id is the literal `${undefined_CLIENT_ID}`. */
+/** With no prefix, Keycloak imports `${undefined_CLIENT_ID}` without an error. */
 function brokeredApp(entry: unknown, at: number): BrokeredApp {
   const {
     prefix,
@@ -261,9 +251,7 @@ export function expandBrokeredApps(layer: Realm): Realm {
 
 const IMITATION_PREFIX = "mock-identity-source-";
 
-/** No test can sign in through the launch source itself, so nothing else
- *  notices when the two providers differ: `docs/broker/identity-sources.md`,
- *  "The Mock Identity Source". */
+/** Both alike: `docs/broker/identity-sources.md`, "The Mock Identity Source". */
 function checkImitations(realm: Realm): void {
   const providers = (realm["identityProviders"] ?? []) as ReadonlyArray<{
     alias: string;
@@ -305,8 +293,7 @@ function appendLayer(field: string, base: unknown, layer: unknown): unknown[] {
   return [...base, ...layer];
 }
 
-/** Per layer, because `appendLayer` refuses a key that is in both. Nobody has
- *  checked what Keycloak does with a duplicate. */
+/** Per layer, because `appendLayer` refuses a key that is in both. */
 function checkUnique(layerName: string, layer: Realm): void {
   for (const [field, entries] of Object.entries(layer)) {
     if (!Array.isArray(entries)) continue;
@@ -354,8 +341,7 @@ function withIssuer(value: unknown, issuer: string): unknown {
   return value;
 }
 
-/** The realm format takes a user profile only as one string:
- *  `docs/broker/registration.md`, "Names are optional". */
+/** One string: `docs/broker/registration.md`, "Names are optional". */
 function userProfileComponent(profile: object) {
   return {
     "org.keycloak.userprofile.UserProfileProvider": [

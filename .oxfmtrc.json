@@ -2,7 +2,6 @@
   // Prose is not formatted. The Markdown output pads every table cell to the
   // widest one, so an edit to one row reflows the whole table, and it rewrites
   // `*emphasis*` as `_emphasis_`. A reflowed realm text is a changed mail.
-  // Ignore patterns, so that a new file type is formatted without being listed.
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "ignorePatterns": ["**/*.md", "broker/realm/texts/**"],
 

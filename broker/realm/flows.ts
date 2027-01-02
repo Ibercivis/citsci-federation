@@ -1,9 +1,5 @@
-/**
- * The Broker's authentication flows as a tree. The realm format declares them
- * as a flat list, so `base.json` does not show a break in the tree.
- * `derive()` calls `checkFlows`, so a break fails the image build and not a
- * sign-in.
- */
+/** The flows as a tree: `base.json` is a flat list, so it does not show a break.
+ *  A break fails the image build, not a sign-in. */
 
 import type { Realm } from "./derive.ts";
 
@@ -24,10 +20,7 @@ interface Flow {
 /** Keycloak reads a missing `priority` as 0, so a missing one can tie. */
 const priorityOf = (execution: Execution) => execution.priority ?? 0;
 
-/**
- * Keycloak imports a `flowAlias` that names no flow without an error. When two
- * executions of a flow have the same `priority`, Keycloak decides their order.
- */
+/** Keycloak imports a `flowAlias` that names no flow without an error. */
 export function checkFlows(realm: Realm): void {
   const flows = declaredFlows(realm);
   const declared = new Set<string>();

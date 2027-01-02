@@ -28,12 +28,9 @@ export const meta = {
 };
 
 // To compare two candidates on the same passages, resume from the run that
-// picked them (`resumeFromRunId`). A fresh run picks new passages, and its
-// numbers cannot be compared with an earlier run.
-//
-// The rewriters, the readers and the judge are Explore agents, because those
-// never load AGENTS.md: the only rules that they apply are the ones in the
-// prompt. What the numbers of a run are worth:
+// picked them (`resumeFromRunId`): a fresh run picks new ones.
+// The agents are Explore agents, which never load AGENTS.md: the only rules they
+// apply are the ones in the prompt. What the numbers of a run are worth:
 // docs/notes/2026-12-17-a-blind-test-of-the-plain-english-rules.md.
 
 const A = args || {};

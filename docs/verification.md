@@ -33,6 +33,9 @@ of the hook need `jq`, and the hook itself has always needed `jq`. Every case in
 (`pnpm test`) uses the same running Broker, instead of starting its own. The cases do not run in parallel, because several of
 them sign the same Identity in and out.
 
+The end-to-end tests run in Vitest too, and not in `@playwright/test`. That would be a second runner,
+and its parallel workers are of no use on one shared composition.
+
 The linter runs only the `correctness` and `suspicious` categories. Type-aware rules are on, and
 oxlint runs them with `tsrs`, the Rust port of the TypeScript compiler. `.oxlintrc.json` gives the
 reasons, and says which `tsrs` version goes with which `typescript` pin. `tsc --noEmit` stays as a

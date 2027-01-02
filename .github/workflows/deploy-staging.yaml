@@ -13,7 +13,6 @@ on:
         type: boolean
         default: false
 
-# A deploy is never cut short: a second one waits.
 concurrency:
   group: deploy-staging
   cancel-in-progress: false
@@ -26,9 +25,8 @@ jobs:
     timeout-minutes: 60
     environment: staging
     steps:
-      # The inputs reach the script as variables, never as script text. The
-      # host checks them again, in `deploy/ssh-command.sh`. `ssh -q`, because
-      # its messages name the host, and this log is public.
+      # Inputs as variables, never as script text: actionlint does not check these.
+      # `ssh -q`: its messages name the host, and this log is public.
       - name: Deploy
         env:
           REF: ${{ inputs.ref }}

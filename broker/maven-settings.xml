@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Keycloak's poms inherit `jboss-public-repository`, at repository.jboss.org,
-  from `jboss-parent`. Maven asks it first for every artifact it lacks. When
-  that server fails, each request waits for minutes, and the CI job times out.
-  Everything this build needs is on Central.
+  Keycloak's poms inherit `jboss-public-repository`. When its server fails,
+  each request waits for minutes, and the CI job times out.
 
-  The mirror names one id and not `*`, so that Maven still reaches a
-  repository that a pom of ours declares on purpose.
--->
+  The mirror names one id and not `*`: a repository that a pom of ours
+  declares on purpose stays reachable. -->
 <settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
           xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">

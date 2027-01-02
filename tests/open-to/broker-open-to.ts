@@ -1,19 +1,11 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import {
-  ROOT,
-  compose,
-  dockerEnv,
-  inContainer,
-  runningStack,
-} from "../stack.ts";
+import { ROOT, compose, inContainer, runningStack } from "../stack.ts";
 
 export const EVERYONE = "everyone";
 
 export const NOTHING_SET = "";
 
-/** As the operator does it: the setting changes, and Compose starts the
- *  Keycloak container again over the same database. */
 export function openTheBrokerTo(who: string): void {
   const stack = runningStack();
   const mode = inContainer(stack, "keycloak", 'echo "$BROKER_MODE"').trim();
@@ -26,8 +18,7 @@ export function openTheBrokerTo(who: string): void {
   compose(stack, "up", "-d", "--wait", "--no-deps", "keycloak");
 }
 
-/** What a second Keycloak container logs when it refuses to start. `run`,
- *  because `exec` cannot start one, and `--no-deps` leaves nothing behind. */
+/** `run`, because `exec` cannot start one; `--no-deps` leaves nothing behind. */
 export async function refusalToStart(
   who: string,
   mode = "testing",
@@ -50,7 +41,6 @@ export async function refusalToStart(
       ],
       {
         cwd: ROOT,
-        env: dockerEnv(),
         timeout: 60_000,
         maxBuffer: 16 * 1024 * 1024,
       },

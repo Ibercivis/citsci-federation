@@ -15,7 +15,11 @@ export const PERSON_IDENTIFIER =
 
 export function configured(name: string): string {
   // The released runner has no `.env`: its compose file sets every name.
-  if (!process.env[name] && existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
+  if (!process.env[name] && existsSync(ENV_FILE)) {
+    process.loadEnvFile(ENV_FILE);
+    // `.env` gives `${BROKER_MODE}`, which Node does not expand. Compose reads it.
+    delete process.env.COMPOSE_PROFILES;
+  }
   const value = process.env[name];
   if (!value) {
     throw new Error(

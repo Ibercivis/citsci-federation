@@ -6,8 +6,6 @@ import { refuseOverlappingPrefixes } from "./newcomers.ts";
 interface GitHubIdentity {
   password: string;
   id: number;
-  /** The public profile address. `null` makes Keycloak's provider read the
-   *  list to find the primary. */
   email: string | null;
   emails:
     | ReadonlyArray<{ email: string; primary: boolean; verified: boolean }>
@@ -20,15 +18,17 @@ const IDENTITIES: Record<string, GitHubIdentity> =
 export type GitHubNewcomerShape =
   (typeof declaration.github.newcomers)[keyof typeof declaration.github.newcomers];
 
-// The four shapes, and why two of them put the address on `/user`:
-// `README.md`, "The GitHub imitation".
+// The four shapes: `README.md`, "The GitHub imitation".
 export const GITHUB_NEWCOMERS = declaration.github.newcomers;
 
-// Apart from the OpenID shapes: a GitHub login never reaches their handler.
 refuseOverlappingPrefixes(Object.values(GITHUB_NEWCOMERS));
 
-/** The `id` is derived from the login, so the same login is the same Identity
- *  on every sign-in. */
+const idFromLogin = (login: string): number =>
+  Number.parseInt(
+    createHash("sha256").update(login).digest("hex").slice(0, 12),
+    16,
+  );
+
 function newcomerNamed(login: string): GitHubIdentity | undefined {
   const shape = Object.values(GITHUB_NEWCOMERS).find((candidate) =>
     login.startsWith(candidate.usernamePrefix),
@@ -42,10 +42,7 @@ function newcomerNamed(login: string): GitHubIdentity | undefined {
       : address;
   return {
     password: shape.password,
-    id: Number.parseInt(
-      createHash("sha256").update(login).digest("hex").slice(0, 12),
-      16,
-    ),
+    id: idFromLogin(login),
     email: shape.publicEmail ? address : null,
     emails:
       shape.list === "unreadable"

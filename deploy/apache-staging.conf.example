@@ -1,16 +1,13 @@
 # The host's Apache 2.4, in front of the composition. Copy it to
 # /etc/apache2/sites-available/, replace example.org, and change 8088 if
 # STAGING_PROXY_PORT is another port. Then:
-#
 #     a2enmod proxy proxy_http proxy_wstunnel headers ssl
 #     a2ensite <this file> && systemctl reload apache2
 #     certbot --apache --redirect
-#
-# Certbot copies the lines below into a new HTTPS virtual host, and adds a
-# redirect to this one. Check that the HTTPS one has all of them. Then delete
-# every Proxy and RequestHeader line of this one. If they stay, a name that is
-# missing from certbot's RewriteCond lines is served over plain HTTP, while
-# X-Forwarded-Proto says HTTPS. Its secure cookies are then sent in clear.
+# Check that certbot copied every line below into the new HTTPS virtual host.
+# Then delete every Proxy and RequestHeader line of this one. If they stay, a name
+# missing from certbot's RewriteCond lines is served over plain HTTP with
+# X-Forwarded-Proto saying HTTPS, and its secure cookies are sent in clear.
 
 <VirtualHost *:80>
     ServerName broker.staging.example.org

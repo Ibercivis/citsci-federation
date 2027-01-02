@@ -1,8 +1,6 @@
 name: Conformance Suite auto-release
 
-# How a merge becomes a release: `docs/agents/brokered-app-integration.md`.
-# A tag pushed with GITHUB_TOKEN starts no workflow, so `release` calls the
-# release workflow.
+# `docs/agents/brokered-app-integration.md`, "Releasing the Conformance Suite".
 
 on:
   push:
@@ -17,10 +15,7 @@ permissions:
   contents: read
 
 jobs:
-  # One at a time, so that two merges never compute the same version. A
-  # concurrency group keeps one pending job, so a third merge can cancel the
-  # second. For this reason the script reads every untagged release commit
-  # since the latest tag.
+  # One pending job: `docs/agents/brokered-app-integration.md` says what it cancels.
   tag:
     runs-on: ubuntu-latest
     timeout-minutes: 5

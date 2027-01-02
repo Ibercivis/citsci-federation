@@ -13,10 +13,7 @@ import org.keycloak.protocol.oidc.mappers.UserInfoTokenMapper;
 import org.keycloak.provider.ProviderConfigProperty;
 import org.keycloak.representations.IDToken;
 
-/**
- * Emits the Person Identifier, {@code <uuid>@<scope>} (ADR-0002):
- * docs/broker/clients.md, "The Person Identifier: the user id, scoped".
- */
+/** docs/broker/clients.md, "The Person Identifier: the user id, scoped". */
 public class PersonIdentifierMapper extends AbstractOIDCProtocolMapper
     implements OIDCAccessTokenMapper,
         OIDCIDTokenMapper,
@@ -66,10 +63,7 @@ public class PersonIdentifierMapper extends AbstractOIDCProtocolMapper
     return CONFIG;
   }
 
-  /**
-   * Mappers run in ascending priority. 100 is above Keycloak's subject mapper and the default
-   * of zero, so the {@code sub} written here replaces the bare user id.
-   */
+  /** Ascending order: after Keycloak's subject mapper, so this sub replaces its own. */
   @Override
   public int getPriority() {
     return 100;

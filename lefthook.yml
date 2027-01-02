@@ -1,21 +1,17 @@
-# Git hooks for this repository: https://lefthook.dev/configuration/
-
 skip_output:
   - meta
   - execution_info
 
-# pre-commit checks and never fixes. A hook that fixes and stages again
-# commits bytes that you did not read. When it fails, run `pnpm check:fix`,
-# read what it did, and stage it yourself.
+# Checks, never fixes: a hook that fixes and stages commits bytes that you
+# did not read. Run `pnpm check:fix` and stage it yourself.
 pre-commit:
   parallel: true
   jobs:
     - name: internal notes stay out of this public repository
       run: ./scripts/check-private.sh
 
-    # No Markdown: `.oxfmtrc.json` does not format prose. A commit of
-    # documents only leaves the glob empty, and without
-    # `--no-error-on-unmatched-pattern` the formatter then exits non-zero.
+    # A commit of documents only leaves the glob empty, and the formatter fails
+    # without `--no-error-on-unmatched-pattern`.
     - name: format
       glob: "*.{ts,mts,cts,js,mjs,cjs,json,jsonc,yml,yaml}"
       run: pnpm exec oxfmt --check --no-error-on-unmatched-pattern {staged_files}
@@ -29,10 +25,9 @@ pre-push:
     - name: check
       run: pnpm check
 
-    # Each case drives a real authorization code flow, so with no Broker up
-    # every case fails for a reason unrelated to the push, and people learn to
-    # pass `--no-verify`. The skip also covers a machine without Docker. CI
-    # starts its own stack.
+    # Each case drives a real authorization code flow. With no Broker up, every
+    # case fails for a reason unrelated to the push, and people learn to pass
+    # `--no-verify`. The skip also covers a machine without Docker.
     - name: tests
       run: pnpm test
       skip:

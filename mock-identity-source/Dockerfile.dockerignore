@@ -1,5 +1,4 @@
-# An allowlist: the build context is the repository root, and nothing else in
-# it, `docs/private/` least of all, is sent to the builder.
+# An allowlist: `docs/private/` must never reach the builder.
 *
 !package.json
 !pnpm-lock.yaml

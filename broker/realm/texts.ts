@@ -1,17 +1,17 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-/** Each locale's texts by message key: the realm's `localizationTexts`. */
-export type Texts = Record<string, Record<string, string>>;
+export type LocalizationTexts = Record<string, Record<string, string>>;
 
 const TEXT_FILE = /^(?<key>.+)\.(?:html|txt)$/;
 
 const visibleIn = (folder: string) =>
   readdirSync(folder).filter((name) => !name.startsWith("."));
 
-/** The texts in `<folder>/<locale>/<key>.txt` or `.html`. Why only the last
- *  newline goes: `docs/broker/themes.md`, "The texts of the pages". */
-export function readTexts(folder = join(import.meta.dirname, "texts")): Texts {
+/** Only the last newline goes: `docs/broker/themes.md`, "The texts of the pages". */
+export function readTexts(
+  folder = join(import.meta.dirname, "texts"),
+): LocalizationTexts {
   return Object.fromEntries(
     visibleIn(folder).map((locale) => [
       locale,

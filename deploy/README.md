@@ -143,7 +143,8 @@ Logs of this workflow are public. They show names, commits and pass or fail.
   without `DEBUG`. Caddy hides the error 500 pages, which show settings. Django's detailed 404 pages
   stay visible.
 - **Django's HTTPS settings** are in `deploy/settings/`, one module for each application, so no
-  `federation` branch changes for staging. They break if an application renames its settings module.
+  `federation` branch changes for staging. Each module imports `behind_https.py`, which has the
+  settings that all of them share. A module breaks if its application renames its settings.
 - **Each application's Django admin** answers at `/admin/` on its own address, so each one is
   another login page on the internet. `SEED_PASSWORD` is all that is in front of them, it is the same
   password for every seeded account, and the seeded superusers' handles are in those applications'

@@ -55,6 +55,8 @@ else
   problem "the staging configuration does not render from the example env file"
 fi
 
+./scripts/check-staging-settings.py || failed=1
+
 # The applications outside the composition (ADR-0009), on stand-ins for their
 # own compose files: CI has no checkout of them.
 mkdir -p "$work/stand-in"
